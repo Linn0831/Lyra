@@ -16,6 +16,7 @@
       status_idle: '还没有歌，画面在待机。点“播放演示曲”，或把你自己的音频文件拖到画面上。',
       status_synth: '正在合成《Vega》……',
       status_ready: '《Vega》已经交给播放器。点一下画面就能用键盘：空格暂停，← → 快退快进，P 打开设置，E 导出视频。',
+      status_auto: '《Vega》已经在播放器里。没有声音的话，点一下页面任意处。',
       status_own: '{name} 已经交给播放器，只在这个浏览器里分析。',
       status_fail: '这个浏览器没能合成演示曲：{e}',
       status_file: '从本地文件打开这一页时，浏览器不让播放器读取演示曲。请通过网址打开，或直接打开 logo-v6-live.html 再拖入歌曲。',
@@ -52,6 +53,7 @@
       status_idle: 'No song yet, so the player is idling. Press “Play the demo song”, or drop an audio file of your own onto the picture.',
       status_synth: 'Synthesising “Vega”…',
       status_ready: '“Vega” is in the player. Click the picture to use the keyboard: Space pauses, ← → seek, P opens the settings, E exports a video.',
+      status_auto: '“Vega” is in the player. If you hear nothing, tap anywhere on the page.',
       status_own: '{name} is in the player, analysed in this browser only.',
       status_fail: 'This browser could not synthesise the demo song: {e}',
       status_file: 'Opened from a local file, the browser keeps the demo song from the player. Open this page from the web, or open logo-v6-live.html and drop a song on it.',
@@ -157,7 +159,7 @@
         // the player fetches ?src=; where the page's rules forbid fetching a blob: address (a sandboxed preview), the song is dropped on it instead
         if (await fetch(songUrl).then(r => r.ok, () => false)) { songShown = true; frame.src = playerUrl(location.href, { lang, fx, src: songUrl, play: true }); }
         else { await loaded; if (!drop(songFile)) throw new Error('player not reachable'); songShown = false; }
-        setStatus('status_ready');
+        setStatus(quiet === true ? 'status_auto' : 'status_ready');
       } catch (e) { setStatus('status_fail', { e: String(e && e.message || e) }); }
       busy = false; $('play').disabled = false;
     }
@@ -178,12 +180,18 @@
     $('pick').addEventListener('change', () => { const f = $('pick').files && $('pick').files[0]; if (f) giveFile(f); $('pick').value = ''; });
     // a browser that held the player's sound back (Safari, or a page opened without a click): the next tap lets it play.
     // (reads the player's own `ac` and `playing`; if those ever change names, this quietly does nothing)
-    const wake = () => { try { frame.contentWindow.eval('typeof ac !== "undefined" && ac && playing && ac.state !== "running" && ac.resume()'); } catch (e) { /* not reachable */ } };
+    // Where the page's rules forbid eval: after a song started with no click at all (data-autostart), the first tap presses the
+    // player's own Space once, which lets held sound play.
+    let held = false;
+    const wake = () => {
+      try { frame.contentWindow.eval('typeof ac !== "undefined" && ac && playing && ac.state !== "running" && ac.resume()'); held = false; return; } catch (e) { /* no eval, or not reachable */ }
+      if (held) { held = false; try { frame.contentWindow.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true })); } catch (e) { /* not reachable */ } }
+    };
     const loaded = new Promise(r => frame.addEventListener('load', r, { once: true })); // (the first player page, before a song is dropped on it)
     frame.addEventListener('load', () => { try { frame.contentWindow.addEventListener('pointerdown', wake, true); } catch (e) { /* not reachable */ } });
     addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
     frame.src = playerUrl(location.href, { lang, fx });
-    if (document.body.hasAttribute('data-autostart')) playDemo(true); // (a page that should start the demo song by itself)
+    if (document.body.hasAttribute('data-autostart')) { held = !(navigator.userActivation && navigator.userActivation.hasBeenActive); playDemo(true); } // (a page that starts the demo song by itself)
     if (root.LyraSky) sky = root.LyraSky.mount($('sky'), { text: { vega: tr('vega') }, onPluck: () => $('hint').classList.add('gone') });
     markFx('none'); applyText();
   }
