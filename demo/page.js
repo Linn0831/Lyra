@@ -101,7 +101,7 @@
 
   function start() {
     const $ = id => document.getElementById(id), frame = $('player');
-    let lang = langOf(location.search, navigator.language), fx = '', songUrl = '', songShown = false, busy = false, status = ['status_idle'], sky = null;
+    let lang = langOf(location.search, navigator.language), fx = '', songUrl = '', songFile = null, songShown = false, busy = false, status = ['status_idle'], sky = null;
     const tr = (k, vars) => { let s = TEXT[lang][k] || TEXT.en[k] || k; for (const v in vars || {}) s = s.replace('{' + v + '}', vars[v]); return s; };
     function setStatus(key, vars) { status = [key, vars]; $('status').textContent = tr(key, vars); }
     function applyText() {
@@ -151,19 +151,24 @@
           setStatus('status_synth'); await wait(60); // (the message shows before the work starts)
           const song = root.LyraSong.render(), pic = root.LyraSky ? await root.LyraSky.cover(640) : null;
           const bytes = root.LyraSong.wav(song, { title: 'Vega', artist: 'Lyra', album: 'Lyra demo', comment: 'Synthesised in the browser by the Lyra demo page', cover: pic });
-          songUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' })); // (kept for the visit: the player fetches it again after a reload)
+          songFile = new File([bytes], 'Vega.wav', { type: 'audio/wav' });
+          songUrl = URL.createObjectURL(songFile); // (kept for the visit: the player fetches it again after a reload)
         }
-        songShown = true; frame.src = playerUrl(location.href, { lang, fx, src: songUrl, play: true });
+        // the player fetches ?src=; where the page's rules forbid fetching a blob: address (a sandboxed preview), the song is dropped on it instead
+        if (await fetch(songUrl).then(r => r.ok, () => false)) { songShown = true; frame.src = playerUrl(location.href, { lang, fx, src: songUrl, play: true }); }
+        else { await loaded; if (!drop(songFile)) throw new Error('player not reachable'); songShown = false; }
         setStatus('status_ready');
       } catch (e) { setStatus('status_fail', { e: String(e && e.message || e) }); }
       busy = false; $('play').disabled = false;
     }
-    function giveFile(file) { // a visitor's song: dropped onto the player exactly as if it had been dragged there
+    function drop(file) { // a file dropped onto the player exactly as if it had been dragged there
       try {
         const w = frame.contentWindow, dt = new DataTransfer(); dt.items.add(file);
-        w.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
-        songShown = false; setStatus('status_own', { name: file.name });
-      } catch (e) { setStatus('status_fail', { e: String(e && e.message || e) }); }
+        w.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); return true;
+      } catch (e) { return false; }
+    }
+    function giveFile(file) { // a visitor's song
+      if (drop(file)) { songShown = false; setStatus('status_own', { name: file.name }); } else setStatus('status_fail', { e: 'player not reachable' });
     }
     for (const b of document.querySelectorAll('[data-fx]')) b.addEventListener('click', () => setFx(b.dataset.fx));
     $('lang').addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh'));
@@ -174,6 +179,7 @@
     // a browser that held the player's sound back (Safari, or a page opened without a click): the next tap lets it play.
     // (reads the player's own `ac` and `playing`; if those ever change names, this quietly does nothing)
     const wake = () => { try { frame.contentWindow.eval('typeof ac !== "undefined" && ac && playing && ac.state !== "running" && ac.resume()'); } catch (e) { /* not reachable */ } };
+    const loaded = new Promise(r => frame.addEventListener('load', r, { once: true })); // (the first player page, before a song is dropped on it)
     frame.addEventListener('load', () => { try { frame.contentWindow.addEventListener('pointerdown', wake, true); } catch (e) { /* not reachable */ } });
     addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
     frame.src = playerUrl(location.href, { lang, fx });
