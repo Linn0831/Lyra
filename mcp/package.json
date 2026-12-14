@@ -1,0 +1,11 @@
+{
+  "name": "lyra-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for the Lyra music visualizer: open songs, look at them, change the look, make MP4 videos, PNG sequences and data for Blender, After Effects, DaVinci Resolve and OBS.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "bin": { "lyra-mcp": "server.mjs" },
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.mjs", "test": "node --test test/*.test.mjs" }
+}

@@ -1,0 +1,76 @@
+// The player's script interface for the MCP server (window.lyraBridge: status ... videoPart), run on the page's own code.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadPage, SR } from './page-harness.mjs';
+
+const B = p => p.world.lyraBridge;
+const plain = x => JSON.parse(JSON.stringify(x)); // (objects from the page's realm)
+
+test('status, describe and set', async () => {
+  const p = await loadPage(), b = B(p);
+  for (const k of ['status', 'describe', 'set', 'pack', 'audio', 'pause', 'stop', 'still', 'begin', 'next', 'end', 'video', 'videoPart']) assert.equal(typeof b[k], 'function', k);
+  let st = b.status();
+  assert.equal(st.song, null); assert.equal(st.exporting, false); assert.equal(st.failed, ''); assert.equal(st.theme, 'dark');
+  p.withSong();
+  st = b.status();
+  assert.equal(st.song.file, 'test-song.wav'); assert.equal(st.song.duration, 5); assert.equal(st.song.sample_rate, SR);
+  assert.equal(st.song.meter, '4/4'); assert.ok(Math.abs(st.song.bpm - 120) < 3, `bpm ${st.song.bpm}`);
+  const d = b.describe();
+  for (const k of ['meter', 'bpm', 'sens', 'disc', 'lyr', 'fx', 'meters']) assert.ok(d.options[k] && 'value' in d.options[k] && 'default' in d.options[k], k);
+  assert.deepEqual(plain(d.options.sens.range), [0.25, 4]); assert.deepEqual(plain(d.options.disc.choices), ['corner', 'dial', 'behind', 'off']);
+  assert.deepEqual(plain(d.sizes), [1080, 1440, 2160]); assert.ok(d.channels.kick);
+  const r = b.set({ theme: 'light', sens: 9, disc: 'behind', nope: 1, hist: 0 });
+  assert.deepEqual(plain(r.set), { theme: 'light', sens: 4, disc: 'behind' }); assert.deepEqual(plain(r.skipped), ['nope', 'hist']);
+  assert.equal(b.status().theme, 'light'); assert.equal(b.describe().options.sens.value, 4);
+});
+
+test('pack: the data, its companion and the names, as the PNG export writes them', async () => {
+  const p = (await loadPage()).withSong(), b = B(p);
+  const pk = b.pack({ fps: 30, from: 1, to: 3, w: 1920, h: 1080, only: 'logo', clear: true, bands: 8 });
+  assert.equal(pk.frames, 60);
+  assert.match(pk.folder, /^test-song_.*1080p30_logo$/);
+  const data = JSON.parse(pk.data), info = JSON.parse(pk.info);
+  assert.equal(data.meta.frames, 60); assert.equal(data.channels.kick.length, 60); assert.equal(data.meta.bands.count, 8);
+  assert.deepEqual(info.meta, data.meta); assert.equal(info.meta.files.count, 60); assert.equal(info.meta.files.layers, 'logo');
+  for (const k of ['data', 'info', 'audio', 'frames']) assert.equal(typeof pk.names[k], 'string', k);
+  assert.match(pk.names.frames, /#{6}\.png$/);
+
+  // the panel's PNG export writes the same files (through a .zip here: no folder picker in this stand-in)
+  p.run(`brZip = (f => () => { const z = f(), add = z.add; window.__zip = {}; z.add = (n, d) => { window.__zip[n] = new TextDecoder().decode(d); add(n, d); }; return z; })(brZip);
+    xo.res = '1080'; xo.fps = '30'; xo.range = 'inout'; xpIn = 1; xpOut = 3; brO.only = 'logo'; brO.bands = '8';`);
+  await p.run('brFrames({ zip: true })');
+  const zip = p.world.__zip, names = Object.keys(zip);
+  assert.equal(p.world.__bridge.frames, 60);
+  assert.equal(zip[pk.names.data], pk.data); assert.equal(zip[pk.names.info], pk.info);
+  assert.ok(names.includes(pk.names.audio));
+  assert.equal(names.filter(n => n.endsWith('.png')).length, 60);
+  assert.ok(names.includes(pk.names.frames.replace('######', '000001')) && names.includes(pk.names.frames.replace('######', '000060')));
+});
+
+test('pictures: a sequence in order, a still, and the page is free again after', async () => {
+  const p = (await loadPage()).withSong(), b = B(p);
+  assert.deepEqual(plain(b.begin({ width: 1280, layers: 'around', background: 'clear' })), { width: 1280, height: 720 });
+  assert.equal(b.status().exporting, true); assert.equal(b.status().sequence, true);
+  assert.throws(() => b.begin({}), /busy/);
+  const a = Buffer.from(b.next(1).split(',')[1], 'base64').toString(), c = Buffer.from(b.next(1.5, 'jpeg').split(',')[1], 'base64').toString();
+  assert.match(a, /^image\/png 1280x720/); assert.match(c, /^image\/jpeg 1280x720/);
+  b.end();
+  assert.equal(b.status().exporting, false); assert.equal(p.run('xp'), null);
+  const s = Buffer.from(b.still({ t: 2, width: 960, type: 'jpeg' }).split(',')[1], 'base64').toString();
+  assert.match(s, /^image\/jpeg 960x540/);
+  assert.equal(b.status().exporting, false);
+  assert.throws(() => { p.run('song = null'); b.begin({}); }, /no song/);
+});
+
+test('sound, data and the video export without an encoder', async () => {
+  const p = (await loadPage()).withSong(), b = B(p);
+  const w = b.audio({ from: 1, to: 2 });
+  assert.equal(w.length, 44 + SR * 6);
+  assert.equal(String.fromCharCode(...w.slice(0, 4)), 'RIFF'); assert.equal(new DataView(w.buffer).getUint32(24, true), SR);
+  const d = b.data({ fps: 10, from: 0, to: 5, bands: 8 });
+  assert.equal(d.channels.energy.length, 50); assert.ok(d.events.bars.length >= 2);
+  await assert.rejects(b.video({ size: 1080, fps: 30, from: 0, to: 1 }), /H\.264/); // (no VideoEncoder in this stand-in: the page's own message)
+  assert.equal(b.status().exporting, false);
+  await assert.rejects(b.video({ size: 2160, fps: 60, quality: 3, from: 0, to: 5 * 60 }), /./); // (5 s song: clamped, then no encoder)
+  b.stop(); b.pause();
+});
