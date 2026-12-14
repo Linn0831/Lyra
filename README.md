@@ -8,6 +8,7 @@ A local, audio-reactive visualizer. The foreground is a procedural stereo spectr
 - `bridge/`: the player in After Effects, Blender, DaVinci Resolve and OBS: an export of transparent frames plus what the song does on every frame, import scripts, and guides for using them through MCP with an AI assistant (`bridge/README.md`, 中文 `bridge/README.zh-CN.md`).
 - `mcp/`: Lyra's own MCP server, so an AI assistant can open songs, try settings, make videos and exports, and set up OBS for you (`mcp/README.md`, 中文 `mcp/README.zh-CN.md`). Needs Node.js 20+ and Chrome or Edge; nothing to install.
 - `cue/`: cue-midi, a draft protocol for driving the visual from a DAW-exported MIDI file (`SPEC.md`, parser `cue-midi.js`, `guide.html` with a built-in checker).
+- `index.html` and `demo/`: the project page, in Simplified Chinese and English. It embeds the player and plays a demo song, "Vega", that the page synthesises in code, so no audio file is downloaded.
 
 ## Effects preview
 
