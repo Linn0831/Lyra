@@ -19,6 +19,20 @@ you ──"import my Lyra export and make the cube follow the kick"──> AI ap
 
 You need three things: an AI app that speaks MCP, one MCP server per program, and the program itself running.
 
+## Lyra's own server
+
+Lyra has an MCP server of its own, in [`mcp/`](../mcp/README.md). With it the assistant uses the visualizer itself:
+opens a song, reads its structure, tries settings and looks at the result, makes an MP4, and makes the export folder
+that the servers below bring into each program (`lyra_export`, then `lyra_import_code` for the import code). It needs
+Node.js 20+ and Chrome or Edge, and nothing else:
+
+```json
+"lyra": { "command": "node", "args": ["C:/path/to/Lyra/mcp/server.mjs", "C:/path/to/your/music"] }
+```
+
+Setup, the tools and what it does on your computer: [`mcp/README.md`](../mcp/README.md) (中文
+[`mcp/README.zh-CN.md`](../mcp/README.zh-CN.md)). The rest of this page is about the programs' own servers.
+
 ## 1. An AI app that speaks MCP
 
 Claude Desktop, Claude Code, Cursor, VS Code and others do. Where the list of servers lives:
@@ -115,14 +129,16 @@ WebSocket server. Note the port (4455) and the password shown under "Show Connec
 
 ## 3. One config with everything
 
-[`mcp-config.example.json`](mcp-config.example.json) holds the Blender, After Effects and OBS entries above in one
-file. Copy the entries you want into your AI app's config, put your OBS password in, and restart the app. Add Resolve
+[`mcp-config.example.json`](mcp-config.example.json) holds the Lyra, Blender, After Effects and OBS entries above in
+one file. Copy the entries you want into your AI app's config, change the Lyra paths, put your OBS password in, and
+restart the app. Add Resolve
 from its own page, since it needs paths that differ per machine.
 
 ## 4. First things to say
 
 Start the program first (and, in Blender, press "Start MCP Server"). Then, in your AI app:
 
+- "Open my newest song with Lyra and export the chorus for Blender with a transparent background."
 - "Read `D:\Lyra\bridge\FOR-AI.md`, then import my export at `D:\exports\song_lyra_1080p30` into Blender."
 - "Make the cube's scale follow the kick, and the light's strength follow the energy."
 - "In After Effects, import the export and make the title layer pulse with the kick, 30% at most."

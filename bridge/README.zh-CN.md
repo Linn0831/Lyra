@@ -13,7 +13,12 @@ English: [README.md](README.md) · MCP 入门（英文，更细）：[MCP.md](MC
 这些脚本的设计是**让 AI 助手通过各软件的 MCP 服务器来运行**：你说要什么，助手去导入，再接着做
 （“让标题跟着 kick 跳”）。不用 MCP、不用 AI，每个脚本也都能手动运行。
 
+Lyra 还有**自己的 MCP 服务器**（[`mcp/`](../mcp/README.zh-CN.md)）：接上后，助手能按你说的打开歌、做下面这种导出，
+再把导入代码交给各软件的服务器。
+
 ## 一、导出
+
+接了 Lyra 的 MCP 服务器，就直接让助手导出（它用 `lyra_export`）。手动导出：
 
 1. 用电脑上的 Chrome 或 Edge 打开 `lyra.html`，把歌拖进去。
 2. 按 **E**，选分辨率、帧率和范围（整首歌，或入点到出点）。
@@ -42,8 +47,9 @@ Cursor 等）启动服务器，在你的要求需要时调用这些工具。
 - **Claude Code：** 在终端里 `claude mcp add <名字> -- <命令> <参数...>`。
 - 多数服务器用 `uvx`（随 uv 安装）或 `npx`（随 Node.js 安装）启动。
 
-[`mcp-config.example.json`](mcp-config.example.json) 里是 Blender、AE、OBS 三个服务器的现成配置，把要用的条目抄进
-你的配置、填上 OBS 的密码、重启 AI 应用即可。
+[`mcp-config.example.json`](mcp-config.example.json) 里是 Lyra、Blender、AE、OBS 四个服务器的现成配置，把要用的条目
+抄进你的配置、改好 Lyra 的两个路径、填上 OBS 的密码、重启 AI 应用即可。Lyra 自己的服务器怎么接、有哪些工具：
+[`mcp/README.zh-CN.md`](../mcp/README.zh-CN.md)。
 
 下面这些服务器都是别人的项目，信息是 2026-12-13 从它们各自的页面读到的，本说明没有安装或运行过其中任何一个。
 安装前请看一眼它们的页面。
@@ -61,6 +67,7 @@ Cursor 等）启动服务器，在你的要求需要时调用这些工具。
 
 装好之后，先打开软件，再对 AI 说：
 
+- “用 Lyra 打开我最新的那首歌，把副歌导出给 Blender，背景透明。”
 - “先读 `D:\Lyra\bridge\FOR-AI.md`，然后把 `D:\exports\song_lyra_1080p30` 这个导出导入 Blender。”
 - “让方块的缩放跟着 kick，让灯的强度跟着能量。”
 - “在 AE 里导入这个导出，让标题图层跟着 kick 跳，最多放大 30%。”

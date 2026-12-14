@@ -1,5 +1,9 @@
 {
   "mcpServers": {
+    "lyra": {
+      "command": "node",
+      "args": ["C:/path/to/Lyra/mcp/server.mjs", "C:/path/to/your/music"]
+    },
     "blender": {
       "command": "uvx",
       "args": ["mcp-for-blender"]

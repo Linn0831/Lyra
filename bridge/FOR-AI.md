@@ -14,9 +14,19 @@ folder is in; `<export>` is the export folder the person names.
 3. **Show the one-line result** each script returns. It says what was made and, under `notes`, what was skipped.
 4. **Ask before anything that cannot be undone** in the person's project (deleting, overwriting a saved file), and do
    not install software or MCP servers on their machine without their yes.
-5. If no export exists yet, the person makes one: open `lyra.html` in Chrome or Edge, drop the song, press E,
-   then "PNG SEQUENCE + DATA". You cannot do this step for them unless you control their browser.
+5. If no export exists yet and you have Lyra's own MCP server (tools named `lyra_*`), make it: `lyra_open`, then
+   `lyra_export`, then `lyra_import_code` for the program's import code. Without it, the person makes the export:
+   open `lyra.html` in Chrome or Edge, drop the song, press E, then "PNG SEQUENCE + DATA".
    `<repo>/bridge/sample/` has a small data-only file for trying things out.
+
+## With Lyra's own MCP server
+
+The `lyra_*` tools (setup: `mcp/README.md`) run the player for you. A good order: `lyra_files` to find the song,
+`lyra_open`, `lyra_song` for its structure (bars, energy, where it rises), `lyra_describe` and `lyra_set` for the
+look, `lyra_still` to see it before anything long, then `lyra_video` for an MP4 or `lyra_export` for a folder.
+Videos and exports run on by themselves: check them with `lyra_export_status` rather than starting them again.
+Paths must be inside the folders the server was given; `lyra_files` lists them. For OBS, `lyra_obs_source` gives the
+`CreateInput` settings for the OBS server. The person may not see a still in their app, so say in words what it shows.
 
 ## The channels (what to drive things with)
 

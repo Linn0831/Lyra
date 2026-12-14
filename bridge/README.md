@@ -15,6 +15,9 @@ The scripts are meant to be run **by an AI assistant through an MCP server** for
 the assistant runs the import and then builds on it ("make the title pulse with the kick"). Every script also runs by
 hand, without MCP and without AI.
 
+Lyra also has **its own MCP server** ([`mcp/`](../mcp/README.md)): with it the assistant can open the song, make the
+export below, and hand the import code to the program's server, all from what you say.
+
 ```
 song ──> lyra.html ──(E, PNG SEQUENCE + DATA)──> <song>_lyra_1080p30/
                                                           ├ lyra_000001.png ...   picture, alpha
@@ -28,6 +31,8 @@ song ──> lyra.html ──(E, PNG SEQUENCE + DATA)──> <song>_lyra_1080p30
 ```
 
 ## 1. Make an export
+
+With Lyra's MCP server, ask the assistant (it uses `lyra_export`). By hand:
 
 1. Open `lyra.html` in desktop Chrome or Edge and drop a song on it.
 2. Press **E**. Choose the resolution, the frame rate and the range (whole song, or in to out).
