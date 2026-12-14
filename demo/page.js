@@ -1,0 +1,191 @@
+// The demo page (index.html): its text in two languages, the player embedded below the sky, the demo song handed to it.
+// The player is used only through what it offers any page: its URL (?src= ?play= ?fx= ?lang= ?preview=), dropping a file on it,
+// and setOpt() for a setting while it runs (documented in the README). The visitor's own saved player settings are left as they were.
+(function (root) {
+  'use strict';
+  const TEXT = {
+    zh: {
+      doc_title: 'Lyra · 开源音乐可视化',
+      nav_demo: '演示', nav_features: '功能', nav_ai: '和 AI 一起做', nav_github: 'GitHub', lang_switch: 'English', lang_switch_label: 'Switch to English',
+      hero_kicker: '开源 · 在浏览器里运行',
+      hero_lead: '让音乐被看见。Lyra 是一个开源的音乐可视化播放器：把歌拖进来，它就在你自己的电脑上分析节拍和频谱，画出跟着音乐跳动的画面。',
+      hero_play: '播放演示曲《Vega》', hero_own: '用我自己的歌',
+      hero_note: '演示曲由这个页面里的代码现场合成，没有下载任何音频文件。',
+      lyre_hint: '点一下星空，再划过天琴座的琴弦', vega: '织女星 Vega', sky_label: '天琴座星图：点一下，再划过琴弦就能弹；也可以按数字键 1 到 6',
+      stage_title: '现场演示', stage_lead: '这就是 Lyra 播放器本身，和你下载后打开的是同一个文件。',
+      status_idle: '还没有歌，画面在待机。点“播放演示曲”，或把你自己的音频文件拖到画面上。',
+      status_synth: '正在合成《Vega》……',
+      status_ready: '《Vega》已经交给播放器。点一下画面就能用键盘：空格暂停，← → 快退快进，P 打开设置，E 导出视频。',
+      status_own: '{name} 已经交给播放器，只在这个浏览器里分析。',
+      status_fail: '这个浏览器没能合成演示曲：{e}',
+      status_file: '从本地文件打开这一页时，浏览器不让播放器读取演示曲。请通过网址打开，或直接打开 logo-v6-live.html 再拖入歌曲。',
+      fx_title: '特效', fx_none: '原样', fx_stardust: '星尘', fx_nebula: '星云', fx_negative: '反色', fx_all: '全开',
+      fx_none_d: '不加特效', fx_stardust_d: '背景上一层雪花噪点', fx_nebula_d: '背景模糊，像隔着星云', fx_negative_d: '只把中间的频谱反色', fx_all_d: '三种特效一起开',
+      open_full: '全屏打开播放器', open_preview: '特效对比页', pick_file: '选择音频文件',
+      own_title: '放你自己的歌',
+      own_body: '把 MP3、WAV、FLAC 等音频文件拖到上面的画面里，或者点“选择音频文件”。歌曲只在你的浏览器里解码和分析，不会上传。桌面版 Chrome 或 Edge 效果最好。',
+      features_title: '它能做什么',
+      f1_t: '立体声频谱', f1_b: '左右声道分开画，节拍钟、电平表、响度和波形一起跟着音乐动。',
+      f2_t: '导出视频', f2_b: '按 E，按歌曲的时间一帧一帧渲染成 MP4，电脑慢也不会掉帧。',
+      f3_t: '歌单、唱盘、歌词', f3_b: '几首歌排成歌单，封面变成转动的唱盘，.lrc 歌词同步显示。',
+      f4_t: '特效', f4_b: '雪花屏、反色、背景模糊，每种都能单独调强度和作用范围，写进网址就能带走。',
+      f5_t: '桌面壁纸', f5_b: '有 Wallpaper Engine 版本，跟着电脑里正在放的声音动。',
+      f6_t: '16 种界面语言', f6_b: '在设置里切换，或在网址里加 ?lang=。',
+      ai_title: '和 AI 一起做音乐可视化',
+      ai_lead: 'Lyra 不只想做一个播放器：它要让每个人都能借助 AI，做出自己的音乐可视化。所以它的设置、特效和每一帧背后的数据，都开放给脚本和 AI 工具。',
+      ai_1: '把每一帧的数据和透明画面导出到 After Effects、Blender、DaVinci Resolve 和 OBS，附带让 AI 助手通过 MCP 来操作的说明。',
+      ai_2: 'cue-midi 协议草案：用编曲软件导出的 MIDI 文件来指挥画面。',
+      ai_3: '脚本接口：linnBridge.fxDescribe() 列出全部特效，setOpt(\'fx\', …) 修改特效；网址参数也一样能用：',
+      ai_link1: 'bridge 说明', ai_link2: 'cue-midi 指南', ai_link3: '源代码',
+      foot_1: 'Lyra 以 MIT 许可开源。',
+      foot_2: '演示曲《Vega》和这片星空都是代码做出来的：天琴座按真实星位简化绘制，琴弦是想象出来的。本页没有任何音频或图片文件。',
+    },
+    en: {
+      doc_title: 'Lyra · open-source music visualizer',
+      nav_demo: 'Demo', nav_features: 'Features', nav_ai: 'Make it with AI', nav_github: 'GitHub', lang_switch: '中文', lang_switch_label: '切换到中文',
+      hero_kicker: 'Open source · runs in your browser',
+      hero_lead: 'See your music. Lyra is an open-source music visualizer: drop in a song and it analyses the beat and the spectrum on your own computer, then draws a picture that moves with the music.',
+      hero_play: 'Play the demo song “Vega”', hero_own: 'Use my own song',
+      hero_note: 'The demo song is synthesised by this page’s code as you listen. No audio file is downloaded.',
+      lyre_hint: 'Tap the sky, then sweep across the strings of the Lyre', vega: 'Vega', sky_label: 'Star map of Lyra: tap, then sweep across the strings to play them, or press the keys 1 to 6',
+      stage_title: 'Live demo', stage_lead: 'This is the Lyra player itself, the same file you get when you download it.',
+      status_idle: 'No song yet, so the player is idling. Press “Play the demo song”, or drop an audio file of your own onto the picture.',
+      status_synth: 'Synthesising “Vega”…',
+      status_ready: '“Vega” is in the player. Click the picture to use the keyboard: Space pauses, ← → seek, P opens the settings, E exports a video.',
+      status_own: '{name} is in the player, analysed in this browser only.',
+      status_fail: 'This browser could not synthesise the demo song: {e}',
+      status_file: 'Opened from a local file, the browser keeps the demo song from the player. Open this page from the web, or open logo-v6-live.html and drop a song on it.',
+      fx_title: 'Effects', fx_none: 'Clean', fx_stardust: 'Stardust', fx_nebula: 'Nebula', fx_negative: 'Negative', fx_all: 'All three',
+      fx_none_d: 'No effects', fx_stardust_d: 'TV static over the background', fx_nebula_d: 'A blurred background, as if seen through a nebula', fx_negative_d: 'Only the spectrum in the middle inverted', fx_all_d: 'All three effects at once',
+      open_full: 'Open the full player', open_preview: 'Compare the effects', pick_file: 'Choose an audio file',
+      own_title: 'Play your own song',
+      own_body: 'Drop an MP3, WAV, FLAC or other audio file onto the picture above, or press “Choose an audio file”. The song is decoded and analysed in your browser and never uploaded. Desktop Chrome or Edge work best.',
+      features_title: 'What it does',
+      f1_t: 'Stereo spectrum', f1_b: 'Left and right drawn apart, with a beat clock, meters, loudness and waveforms that follow the music.',
+      f2_t: 'Video export', f2_b: 'Press E to render an MP4 frame by frame from the song’s time, smooth even on a slow computer.',
+      f3_t: 'Playlists, disc, lyrics', f3_b: 'Line songs up in a playlist, see the cover on a spinning disc, show synced .lrc lyrics.',
+      f4_t: 'Effects', f4_b: 'TV static, inversion and background blur, each with its own strength and scope, carried in the URL.',
+      f5_t: 'Desktop wallpaper', f5_b: 'A Wallpaper Engine build moves with whatever your computer is playing.',
+      f6_t: '16 languages', f6_b: 'Switch in the settings, or add ?lang= to the URL.',
+      ai_title: 'Make music visuals with AI',
+      ai_lead: 'Lyra means to be more than a player: it should let anyone make their own music visuals with the help of AI. So its settings, its effects and the data behind every frame are open to scripts and AI tools.',
+      ai_1: 'Export each frame’s data and transparent frames to After Effects, Blender, DaVinci Resolve and OBS, with guides for letting an AI assistant drive them over MCP.',
+      ai_2: 'cue-midi, a draft protocol for directing the picture with a MIDI file exported from your DAW.',
+      ai_3: 'Scripting: linnBridge.fxDescribe() lists every effect and setOpt(\'fx\', …) changes them. The URL takes the same settings:',
+      ai_link1: 'bridge guide', ai_link2: 'cue-midi guide', ai_link3: 'Source code',
+      foot_1: 'Lyra is open source under the MIT licence.',
+      foot_2: 'The demo song “Vega” and this sky are made by code: the Lyre is drawn from the real star positions, simplified, and its strings are imagined. This page contains no audio or image files.',
+    },
+  };
+  const FX = { // the effect presets: the player's own ?fx= strings
+    none: '', stardust: 'static@back:0.3', nebula: 'blur@back:0.6', negative: 'invert@logo:1', all: 'blur@back:0.4;invert@logo:1;static@all:0.16',
+  };
+  const PLAYER = 'logo-v6-live.html';
+  const playerLang = lang => lang === 'zh' ? 'zh-Hans' : 'en';
+  function langOf(search, navLang) { // ?lang=zh / en, else the browser's language
+    const q = new URLSearchParams(search || '').get('lang');
+    if (q) return /^zh/i.test(q) ? 'zh' : 'en';
+    return /^zh/i.test(navLang || '') ? 'zh' : 'en';
+  }
+  // the embedded player: preview=1 keeps the visitor's saved playlist and history out of it, and the demo out of them
+  function playerUrl(base, { lang, fx, src, play, at } = {}) {
+    const u = new URL(PLAYER, base), p = u.searchParams;
+    p.set('preview', '1'); p.set('lang', playerLang(lang));
+    if (fx) p.set('fx', fx);
+    if (src) { p.set('src', src); if (play) p.set('play', '1'); if (at) p.set('at', String(Math.round(at * 10) / 10)); }
+    return u.href;
+  }
+  function fullUrl(base, { lang, fx } = {}) { // the player on its own (a new tab): the visitor's own list and settings, the chosen effect for this visit
+    const u = new URL(PLAYER, base), p = u.searchParams; p.set('lang', playerLang(lang)); if (fx) p.set('fx', fx); return u.href;
+  }
+
+  function start() {
+    const $ = id => document.getElementById(id), frame = $('player');
+    let lang = langOf(location.search, navigator.language), fx = '', songUrl = '', songShown = false, busy = false, status = ['status_idle'], sky = null;
+    const tr = (k, vars) => { let s = TEXT[lang][k] || TEXT.en[k] || k; for (const v in vars || {}) s = s.replace('{' + v + '}', vars[v]); return s; };
+    function setStatus(key, vars) { status = [key, vars]; $('status').textContent = tr(key, vars); }
+    function applyText() {
+      document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
+      document.title = tr('doc_title');
+      for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
+      for (const el of document.querySelectorAll('[data-t-title]')) el.title = tr(el.dataset.tTitle);
+      for (const el of document.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', tr(el.dataset.tLabel));
+      $('status').textContent = tr(status[0], status[1]);
+      $('full').href = fullUrl(location.href, { lang, fx });
+      $('compare').href = new URL('preview.html', location.href).href;
+      if (sky) sky.setText({ vega: tr('vega') });
+    }
+    // a setting changed while the player runs, through its setOpt(); whatever that saves in this browser is put back as it was,
+    // so the demo leaves the visitor's own player settings alone. False: the player offers no setOpt (then it is reloaded)
+    function quietSet(k, v) {
+      let w; try { w = frame.contentWindow; if (!w || typeof w.setOpt !== 'function') return false; } catch (e) { return false; }
+      const before = new Map(); try { for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); before.set(key, localStorage.getItem(key)); } } catch (e) { /* storage off */ }
+      try { w.setOpt(k, v); } catch (e) { return false; }
+      try {
+        const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+        for (const key of keys) if (!before.has(key)) localStorage.removeItem(key); else if (localStorage.getItem(key) !== before.get(key)) localStorage.setItem(key, before.get(key));
+      } catch (e) { /* storage off */ }
+      return true;
+    }
+    const reload = () => { frame.src = playerUrl(location.href, { lang, fx, src: songShown ? songUrl : '', play: songShown }); };
+    function markFx(name) {
+      fx = FX[name] || '';
+      for (const b of document.querySelectorAll('[data-fx]')) b.setAttribute('aria-pressed', String(b.dataset.fx === name));
+      $('full').href = fullUrl(location.href, { lang, fx });
+      $('fxcode').textContent = PLAYER + '?fx=' + (fx || FX.all);
+    }
+    function setFx(name) { markFx(name); if (!quietSet('fx', fx)) reload(); }
+    function setLang(l) {
+      lang = l; applyText();
+      if (!quietSet('lang', playerLang(lang))) reload();
+      try { const u = new URL(location.href); u.searchParams.set('lang', lang); history.replaceState(null, '', u.href); } catch (e) { /* file: */ }
+    }
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    async function playDemo(quiet) {
+      if (busy) return;
+      if (quiet !== true) $('stage').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+      if (location.protocol === 'file:') { setStatus('status_file'); return; }
+      busy = true; $('play').disabled = true;
+      try {
+        if (!songUrl) {
+          setStatus('status_synth'); await wait(60); // (the message shows before the work starts)
+          const song = root.LyraSong.render(), pic = root.LyraSky ? await root.LyraSky.cover(640) : null;
+          const bytes = root.LyraSong.wav(song, { title: 'Vega', artist: 'Lyra', album: 'Lyra demo', comment: 'Synthesised in the browser by the Lyra demo page', cover: pic });
+          songUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' })); // (kept for the visit: the player fetches it again after a reload)
+        }
+        songShown = true; frame.src = playerUrl(location.href, { lang, fx, src: songUrl, play: true });
+        setStatus('status_ready');
+      } catch (e) { setStatus('status_fail', { e: String(e && e.message || e) }); }
+      busy = false; $('play').disabled = false;
+    }
+    function giveFile(file) { // a visitor's song: dropped onto the player exactly as if it had been dragged there
+      try {
+        const w = frame.contentWindow, dt = new DataTransfer(); dt.items.add(file);
+        w.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+        songShown = false; setStatus('status_own', { name: file.name });
+      } catch (e) { setStatus('status_fail', { e: String(e && e.message || e) }); }
+    }
+    for (const b of document.querySelectorAll('[data-fx]')) b.addEventListener('click', () => setFx(b.dataset.fx));
+    $('lang').addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh'));
+    $('play').addEventListener('click', () => playDemo());
+    $('own').addEventListener('click', () => { $('stage').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('pick').click(); });
+    $('pickbtn').addEventListener('click', () => $('pick').click());
+    $('pick').addEventListener('change', () => { const f = $('pick').files && $('pick').files[0]; if (f) giveFile(f); $('pick').value = ''; });
+    // a browser that held the player's sound back (Safari, or a page opened without a click): the next tap lets it play.
+    // (reads the player's own `ac` and `playing`; if those ever change names, this quietly does nothing)
+    const wake = () => { try { frame.contentWindow.eval('typeof ac !== "undefined" && ac && playing && ac.state !== "running" && ac.resume()'); } catch (e) { /* not reachable */ } };
+    frame.addEventListener('load', () => { try { frame.contentWindow.addEventListener('pointerdown', wake, true); } catch (e) { /* not reachable */ } });
+    addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+    frame.src = playerUrl(location.href, { lang, fx });
+    if (document.body.hasAttribute('data-autostart')) playDemo(true); // (a page that should start the demo song by itself)
+    if (root.LyraSky) sky = root.LyraSky.mount($('sky'), { text: { vega: tr('vega') }, onPluck: () => $('hint').classList.add('gone') });
+    markFx('none'); applyText();
+  }
+
+  const api = { TEXT, FX, playerUrl, fullUrl, langOf, start };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.LyraPage = api;
+  if (typeof document !== 'undefined' && document.getElementById && document.getElementById('player')) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
