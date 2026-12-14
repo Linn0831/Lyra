@@ -3724,7 +3724,7 @@ function brSaveData() { // DATA ONLY: lyra-data.json for the range and frame rat
 async function brFrames(o = {}) { // o.zip: collect into a .zip even where a folder could be written (no dialog: for scripts)
   if (!song || xRun) return;
   const [w, h] = XRES[xo.res], fps = +xo.fps, [a, b] = xRange(), nF = Math.max(1, Math.round((b - a) * fps)), only = brO.only, clear = brO.bg === 'clear';
-  const folder = `${brStem()}_lyra_${xo.res}p${xo.fps}${only === 'all' ? '' : '_' + only}`, te = new TextEncoder();
+  const folder = brFolder(xo.res, xo.fps, only), te = new TextEncoder();
   let root = null, dir = null, zip = null;
   if (window.showDirectoryPicker && !o.zip) { try { root = await window.showDirectoryPicker({ id: 'lyra-bridge', mode: 'readwrite' }); } catch (e) { if (e && e.name === 'AbortError') return; root = null; } }
   if (xRun) return;
@@ -3737,31 +3737,25 @@ async function brFrames(o = {}) { // o.zip: collect into a .zip even where a fol
       else zip.add(name, data instanceof Uint8Array ? data : new Uint8Array(await data.arrayBuffer()));
     };
     if (playing) pause();
-    const d = brData({ fps, from: a, to: b });
-    d.meta.files = { frames: 'lyra_######.png', first: 1, count: nF, width: w, height: h, background: clear ? 'transparent' : 'solid', layers: only, theme: light ? 'light' : 'dark', audio: 'lyra-audio.wav' };
-    await put('lyra-data.json', brJson(d));
-    const fr = l => l.map(t0 => Math.round(t0 * fps)); // (the small companion: the description and the grid without the per-frame channels, for tools and assistants that should not load those)
-    await put('lyra-info.json', JSON.stringify({ about: 'the small companion of lyra-data.json: its meta and the bar / beat grid (frames count from 0 at the first frame, lyra_000001.png)', meta: d.meta,
-      bars: { seconds: d.events.bars, frames: fr(d.events.bars) }, beats: { seconds: d.events.beats, frames: fr(d.events.beats) } }, null, 1) + '\n');
-    await put('lyra-audio.wav', brWav(a, b));
+    const pk = brPack({ fps, from: a, to: b, w, h, only, clear });
+    await put(pk.names.data, pk.data); await put(pk.names.info, pk.info); await put(pk.names.audio, brWav(a, b));
     const xc = document.createElement('canvas'); xc.width = w; xc.height = h;
-    const keep = { cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 }, mainCtx = ctx, xctx = xc.getContext('2d');
+    const mainCtx = ctx, xctx = xc.getContext('2d');
     xp = { t: a, clear, only: only === 'all' ? '' : only }; field.reset();
     try {
       for (let k = 0; k < nF; k++) {
         if (run.stop) break;
         xp.t = a + k / fps;
-        cv = xc; ctx = xctx; VS = w / W; VOX = VOY = 0; VX0 = 0; VY0 = 0; VX1 = W; VY1 = H;
-        try { render(); } finally { ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep); }
+        brDraw(xc, xctx, w, h);
         const png = await new Promise(r => xc.toBlob(r, 'image/png')); if (!png) throw new Error('PNG');
         if (zip && k === 0 && zip.size + png.size * nF > 1.5e9) throw new Error(tr('br_big').replace('{mb}', Math.round((zip.size + png.size * nF) / 1048576)));
-        await put(`lyra_${String(k + 1).padStart(6, '0')}.png`, png);
+        await put(brFrameName(pk.names.frames, k + 1), png);
         if (k % 10 === 0) { mainCtx.setTransform(1, 0, 0, 1, 0, 0); if (clear) { mainCtx.fillStyle = T.bg; mainCtx.fillRect(0, 0, cv.width, cv.height); } mainCtx.drawImage(xc, 0, 0, cv.width, cv.height); }
         if (k % 4 === 0) { const el = (performance.now() - run.t0) / 1000, rate = (k + 1) / el;
           xProg((k + 1) / nF); brMsg(`${tr('x_frames').replace('{i}', k + 1).replace('{n}', nF)} · ${tr('x_speed').replace('{fps}', rate.toFixed(1)).replace('{left}', xTime((nF - k - 1) / rate))}`, zip ? 'warn' : 'msg');
           await new Promise(r => setTimeout(r, 0)); }
       }
-    } finally { ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep); xp = null; field.reset(); }
+    } finally { xp = null; field.reset(); }
     if (run.stop) throw new DOMException('cancelled', 'AbortError');
     if (zip) { brMsg(tr('x_finish')); brDownload(zip.blob(), folder + '.zip'); }
     xProg(1); brMsg(`${tr('br_done').replace('{n}', nF).replace('{time}', xTime((performance.now() - run.t0) / 1000))} · ${folder}${zip ? '.zip' : ''}`);
@@ -3769,6 +3763,110 @@ async function brFrames(o = {}) { // o.zip: collect into a .zip even where a fol
   } catch (e) {
     if (e && e.name === 'AbortError') { xProg(0); brMsg(tr('x_cancelled')); } else brMsg(tr('x_fail').replace('{e}', String(e && e.message || e)), 'warn');
   } finally { xRun = null; panelXSync(); }
+}
+const brFolder = (res, fps, only) => `${brStem()}_lyra_${res}p${fps}${only === 'all' ? '' : '_' + only}`; // an export's folder
+const brFrameName = (pattern, k) => pattern.replace(/#+/, m => String(k).padStart(m.length, '0')); // the k-th frame's file (from 1)
+function brDraw(xc, xctx, w, h) { // one picture at the song time xp.t, drawn into the canvas xc (w x h) instead of the page's
+  const keep = { cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 };
+  cv = xc; ctx = xctx; VS = w / W; VOX = VOY = 0; VX0 = 0; VY0 = 0; VX1 = W; VY1 = H;
+  try { render(); } finally { ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep); }
+}
+// what an export folder holds besides the frames and the sound: the data, its small companion, and the files' names
+function brPack({ fps, from: a, to: b, w, h, only = 'all', clear = true, bands }) {
+  const d = brData({ fps, from: a, to: b, bands }), nF = d.meta.frames;
+  d.meta.files = { frames: 'lyra_######.png', first: 1, count: nF, width: w, height: h, background: clear ? 'transparent' : 'solid', layers: only, theme: light ? 'light' : 'dark', audio: 'lyra-audio.wav' };
+  const fr = l => l.map(t0 => Math.round(t0 * fps)); // (the small companion: the description and the grid without the per-frame channels, for tools and assistants that should not load those)
+  const info = JSON.stringify({ about: 'the small companion of lyra-data.json: its meta and the bar / beat grid (frames count from 0 at the first frame, lyra_000001.png)', meta: d.meta,
+    bars: { seconds: d.events.bars, frames: fr(d.events.bars) }, beats: { seconds: d.events.beats, frames: fr(d.events.beats) } }, null, 1) + '\n';
+  return { data: brJson(d), info, frames: nF, folder: brFolder(h, fps, only), names: { data: 'lyra-data.json', info: 'lyra-info.json', audio: d.meta.files.audio, frames: d.meta.files.frames } };
+}
+// ---------- for the MCP server (mcp/ in the repository), which runs this page in a browser without a window: what the page is doing,
+// its settings, and pictures one at a time (a still, or a sequence: begin, next for each frame in order, end) ----------
+const r4b = v => Number.isFinite(v) ? Math.round(v * 1e4) / 1e4 : 0;
+function brStatus() {
+  const s = song, nt = dropEl.hidden ? '' : document.getElementById('dropT').textContent;
+  let so = null;
+  if (s) { const m = meter(), map = s.map, first = qTime(map.first, map) + opt.offset / 1000;
+    so = { file: s.name, title: NOW ? NOW.title : stripExt(s.name), artist: NOW ? NOW.artist : '', album: NOW ? NOW.album : '', duration: r4b(s.dur), sample_rate: s.sr,
+      bpm: r4b(map.bpm), bpm_auto: r4b(s.auto.bpm), meter: m.label, quarters_per_bar: m.qBar, first_downbeat: r4b(first), cover: !!(NOW && NOW.cover), lyric_lines: LY.cur ? LY.cur.lines.length : 0 }; }
+  const xm = document.getElementById('x_msg');
+  return { version: BRV, busy, exporting: !!xRun, sequence: !!brSeq, video_message: xRun && !xRun.seq && !xRun.br && xm ? xm.textContent : '', playing, theme: light ? 'light' : 'dark', song: so,
+    failed: nt && nt === tr('d_fail') ? document.getElementById('dropS').textContent : '' };
+}
+function brDescribe() { // every setting: its value, its default and what it takes
+  const o = {};
+  for (const k in PDEF) {
+    const e = { value: opt[k], default: PDEF[k] };
+    if (PNUM[k]) e.range = PNUM[k].slice();
+    else if (PDISC[k] || PCHO[k]) e.choices = (PDISC[k] || PCHO[k]).slice();
+    else if (PSHOW.includes(k) || PEXTRA.includes(k)) e.choices = [0, 1];
+    else if (k === 'sub') e.choices = ['8', '16', 't'];
+    else if (k === 'idle') e.choices = IDLES.slice();
+    else if (k === 'bpm') { e.range = [40, 300]; e.or = 'auto'; }
+    else if (k === 'meter') e.pattern = 'N/D: N 2 to 7, D 4 or 8';
+    else if (k === 'group') e.pattern = 'group lengths joined by + that add up to N (empty: the usual grouping)';
+    else if (k === 'fx') e.pattern = fxDescribe();
+    o[k] = e;
+  }
+  return { options: o, theme: light ? 'light' : 'dark', themes: ['dark', 'light'], layers: ['all', 'logo', 'around'], backgrounds: ['solid', 'clear'],
+    sizes: Object.keys(XRES).map(Number), bands: [8, 16, 32, 64], channels: JSON.parse(JSON.stringify(BRINFO)) };
+}
+function brSet(o = {}) { // settings by name (as brDescribe gives them) and theme: dark | light; returns what each became, and the names not taken
+  const set = {}, skipped = [];
+  for (const k in o) {
+    if (k === 'theme' && (o[k] === 'light' || o[k] === 'dark')) { light = o[k] === 'light'; set.theme = o[k]; continue; }
+    if (!Object.hasOwn(PDEF, k) || k === 'hist') { skipped.push(k); continue; }
+    setOpt(k, o[k]); set[k] = opt[k];
+  }
+  return { set, skipped };
+}
+let brSeq = null;
+function brBegin(o = {}) { // o.width: 160 to 3840 (the height follows, 16:9); o.layers: all | logo | around; o.background: solid | clear
+  if (!song) throw new Error('no song is open');
+  if (xRun) throw new Error('the page is busy with an export');
+  const w = Math.round(Math.min(3840, Math.max(160, +o.width || 1920)) / 2) * 2, h = Math.round(w * H / W / 2) * 2, only = ['logo', 'around'].includes(o.layers) ? o.layers : '';
+  if (playing) pause();
+  const xc = mk(w, h); brSeq = { xc, xctx: xc.getContext('2d'), w, h };
+  xRun = { stop: false, t0: performance.now(), seq: true }; panelXSync();
+  xp = { t: 0, clear: o.background === 'clear', only }; field.reset();
+  return { width: w, height: h };
+}
+function brNext(t, type = 'png', quality = 0.86) { // the picture at song time t, as a data: URL (the particles move on from the last picture: ask in order)
+  if (!brSeq) throw new Error('no sequence: call begin first');
+  xp.t = Math.min(song.dur, Math.max(0, +t || 0));
+  brDraw(brSeq.xc, brSeq.xctx, brSeq.w, brSeq.h);
+  return brSeq.xc.toDataURL(type === 'jpeg' ? 'image/jpeg' : 'image/png', quality);
+}
+function brEnd() { if (!brSeq) return; brSeq = null; xp = null; field.reset(); xRun = null; panelXSync(); }
+function brStill(o = {}) { // one picture at o.t; the second before it is drawn first, so the particles look as they do when the song plays
+  brBegin(o);
+  try { const t = Math.min(song.dur, Math.max(0, +o.t || 0)), warm = Math.min(t, 1);
+    for (let k = Math.round(warm * 30); k > 0; k--) { xp.t = t - k / 30; brDraw(brSeq.xc, brSeq.xctx, brSeq.w, brSeq.h); }
+    return brNext(t, o.type, o.quality); } finally { brEnd(); }
+}
+// an MP4 as the export panel (E) makes it, kept in this page (xLast) instead of saved; the server reads it out with videoPart.
+// o.size 1080 | 1440 | 2160, o.fps 30 | 60, o.from / o.to in seconds, o.quality 0 to 3, o.audio auto | aac | opus, o.lyrics on | off
+async function brVideo(o = {}) {
+  if (!song) throw new Error('no song is open');
+  if (xRun) throw new Error('the page is busy with an export');
+  const keep = { ...xo }, io = [xpIn, xpOut], pick = Object.getOwnPropertyDescriptor(window, 'showSaveFilePicker');
+  if (XRES[o.size]) xo.res = String(o.size); if (['30', '60'].includes(String(o.fps))) xo.fps = String(o.fps);
+  if (['0', '1', '2', '3'].includes(String(o.quality))) xo.q = String(o.quality); if (['auto', 'aac', 'opus'].includes(o.audio)) xo.audio = o.audio; if (['on', 'off'].includes(o.lyrics)) xo.lyr = o.lyrics;
+  xo.range = 'inout'; xpIn = Math.min(song.dur, Math.max(0, +o.from || 0)); xpOut = o.to === undefined ? song.dur : Math.min(song.dur, Math.max(xpIn, +o.to || 0));
+  const mb = xBitrate(xo) * (xpOut - xpIn) / 8 / 1048576;
+  try {
+    if (mb > 1500) throw new Error(`about ${Math.round(mb)} MB would not fit in memory: choose a shorter range, a smaller size or a lower quality`);
+    xLast = null; window.__export = null;
+    if (pick) Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true, writable: true }); // (in memory, never a dialog)
+    await exportVideo();
+  } finally { if (pick) Object.defineProperty(window, 'showSaveFilePicker', pick); Object.assign(xo, keep); [xpIn, xpOut] = io; }
+  if (!xLast || !window.__export) { const m = document.getElementById('x_msg'); throw new Error(m && m.textContent || 'the video was not made'); }
+  return { ...window.__export, name: xLast.name, bytes: xLast.blob.size };
+}
+async function brVideoPart(from, length) { // bytes of the video just made, as base64
+  if (!xLast) throw new Error('no video in this page');
+  const b = xLast.blob.slice(from, from + length);
+  return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(r.error); r.readAsDataURL(b); });
 }
 function brBuild() { // the bridge's part of the export panel, under the video's
   const sel = (id, items) => `<select id="br_${id}">${items.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`, row = (lab, ctl) => `<label><span>${lab}</span>${ctl}<output></output></label>`;
@@ -3787,7 +3885,10 @@ function brSync() { // the bridge's controls show their choices (and CANCEL whil
   for (const k of ['only', 'bg', 'bands']) { $(k).value = brO[k]; $(k).disabled = !!xRun; }
   const mine = !!xRun && !!xRun.br; $('go').textContent = mine ? tr('x_cancel') : tr('br_go'); $('go').disabled = !song || (!!xRun && !mine); $('data').disabled = !song || !!xRun;
 }
-if (!WE) window.lyraBridge = { version: BRV, data: brData, json: brJson, saveData: brSaveData, exportFrames: brFrames, options: brO, fxDescribe };
+if (!WE) window.lyraBridge = { version: BRV, data: brData, json: brJson, saveData: brSaveData, exportFrames: brFrames, options: brO, fxDescribe,
+  status: brStatus, describe: brDescribe, set: brSet, pack: brPack, audio: o => brWav(Math.max(0, +o.from || 0), Math.min(song.dur, +o.to || song.dur)),
+  pause: () => { if (playing) pause(); }, stop: () => { if (xRun) xRun.stop = true; }, still: brStill, begin: brBegin, next: brNext, end: brEnd,
+  video: brVideo, videoPart: brVideoPart }; // (status ... videoPart: the MCP server, mcp/ in the repository)
 
 // ---------- effects in canvas pixels, after the background, on the logo alone, then before guides and HUD ----------
 const fxBuffers = {}, fxGrain = [], fxLines = {};
