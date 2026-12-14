@@ -115,7 +115,7 @@
     </section>
     <aside aria-label="特效控制">
       <div class="line top">
-        <h2>已启用<span id="count" aria-live="polite">0 / 3</span></h2>
+        <h2>已启用<span id="count" aria-live="polite">0 / 5</span></h2>
         <button id="reset" disabled>重置</button>
       </div>
       <div id="effects"></div>
@@ -129,7 +129,9 @@ const player = new URL('./lyra.html', location.href);
 const definitions = [
   ['static', '雪花屏', 'all', 24],
   ['invert', '色反', 'all', 100],
-  ['blur', '背景模糊', 'back', 40]
+  ['blur', '背景模糊', 'back', 40],
+  ['scan', '扫描线', 'all', 40],
+  ['glitch', '错位', 'all', 50]
 ];
 const controls = definitions.map(([id, name, scope, value]) => {
   const row = document.createElement('div');

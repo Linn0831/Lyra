@@ -1203,6 +1203,8 @@ const FXDEF = {
   static: { scope: 'all', strength: 0.24, en: 'TV static opacity', zh: '雪花屏不透明度' },
   invert: { scope: 'all', strength: 1, en: 'Colour inversion', zh: '色反程度' },
   blur: { scope: 'back', strength: 0.4, en: 'Blur radius, up to 48 composition pixels', zh: '模糊半径，最大 48 构图像素' },
+  scan: { scope: 'all', strength: 0.4, en: 'Scanline darkness, with a faint band rolling down every 8 s', zh: '扫描线深浅，带一条每 8 秒下移一遍的淡亮带' },
+  glitch: { scope: 'all', strength: 0.5, en: 'Slice shift, up to 12% of the width; new slices on each kick', zh: '错位幅度，最大画面宽度的 12%；每个鼓点换一次' },
 };
 const FXSCOPES = ['back', 'logo', 'all']; // drawing order, then the order in the string inside each scope
 function fxDescribe() {
@@ -3787,7 +3789,7 @@ function brSync() { // the bridge's controls show their choices (and CANCEL whil
 if (!WE) window.lyraBridge = { version: BRV, data: brData, json: brJson, saveData: brSaveData, exportFrames: brFrames, options: brO, fxDescribe };
 
 // ---------- effects in canvas pixels, after the background, on the logo alone, then before guides and HUD ----------
-const fxBuffers = {}, fxGrain = [];
+const fxBuffers = {}, fxGrain = [], fxLines = {};
 function fxBuffer(key, w, h) {
   let g = fxBuffers[key];
   if (!g || g.canvas.width !== w || g.canvas.height !== h) g = fxBuffers[key] = mk(w, h).getContext('2d');
@@ -3839,14 +3841,38 @@ function fxBlur(g, strength) {
   b.globalCompositeOperation = 'copy'; b.filter = 'blur(' + radius + 'px)'; b.drawImage(a.canvas, 0, 0); b.filter = 'none';
   g.drawImage(b.canvas, p, p, sw, sh, 0, 0, w, h);
 }
+function fxScan(g, strength) { // dark lines every 4 composition pixels and a soft band rolling down, both on the scope's own pixels
+  const { width: w, height: h } = g.canvas, p = Math.max(2, Math.round(4 * VS));
+  if (!fxLines[p]) {
+    const tile = mk(1, p), tg = tile.getContext('2d');
+    tg.fillStyle = '#000'; tg.fillRect(0, 0, 1, Math.ceil(p / 2)); fxLines[p] = g.createPattern(tile, 'repeat');
+  }
+  g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.7 * strength;
+  g.fillStyle = fxLines[p]; g.fillRect(0, 0, w, h);
+  const now = RMQ && RMQ.matches ? 0 : F ? F.tt : idleSec, bh = Math.round(0.12 * h), y = Math.round((now / 8 % 1) * (h + bh)) - bh;
+  const band = g.createLinearGradient(0, y, 0, y + bh);
+  band.addColorStop(0, 'rgba(255,255,255,0)'); band.addColorStop(0.5, '#fff'); band.addColorStop(1, 'rgba(255,255,255,0)');
+  g.globalAlpha = 0.12 * strength; g.fillStyle = band; g.fillRect(0, y, w, bh);
+}
+function fxGlitch(g, strength) { // a few horizontal slices slide sideways, wrapping round; new ones on each kick (no song: twice a second)
+  const { width: w, height: h } = g.canvas, b = fxBuffer('glitch', w, h);
+  const r = rng(RMQ && RMQ.matches ? 7 : F ? 7919 * F.kickN + 13 : Math.floor(idleSec * 2));
+  b.globalCompositeOperation = 'copy'; b.drawImage(g.canvas, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  for (let n = 3 + Math.floor(4 * r()), i = 0; i < n; i++) {
+    const sh = Math.max(1, Math.round((8 + 88 * r() * r()) * VS)), y = Math.floor(r() * (h - sh));
+    const dx = Math.round((2 * r() - 1) * 0.12 * w * strength);
+    if (!dx) continue;
+    g.clearRect(0, y, w, sh);
+    g.drawImage(b.canvas, 0, y, w, sh, dx, y, w, sh);
+    g.drawImage(b.canvas, 0, y, w, sh, dx - Math.sign(dx) * w, y, w, sh);
+  }
+}
+const FXRUN = { static: fxStatic, invert: fxInvert, blur: fxBlur, scan: fxScan, glitch: fxGlitch }; // one function for each name in FXDEF
 function fxApply(list) {
   for (const f of list) {
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-    try {
-      if (f.name === 'static') fxStatic(ctx, f.strength);
-      else if (f.name === 'invert') fxInvert(ctx, f.strength);
-      else if (f.name === 'blur') fxBlur(ctx, f.strength);
-    } finally { ctx.restore(); }
+    try { FXRUN[f.name](ctx, f.strength); } finally { ctx.restore(); }
   }
 }
 function logoGroup(fx) {

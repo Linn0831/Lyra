@@ -27,15 +27,15 @@ function start() {
   vm.runInNewContext(html.split('<script>')[1].split('</script>')[0], { URL, document, location, clearTimeout, setTimeout });
   return { ui: Object.fromEntries(elements), rows };
 }
-test('three scopes, a stable A/B still and a clean player link', () => {
+test('five effects, three scopes, a stable A/B still and a clean player link', () => {
   const { ui, rows } = start();
   const query = frame => new URL(frame.src).searchParams;
   assert.equal(query(ui.base).get('fx'), '');
   assert.equal(query(ui.base).get('shot'), '1');
   assert.equal(query(ui.base).get('preview'), '1');
   assert.ok(existsSync(new URL(ui.base.src)));
-  assert.equal(rows.length, 3);
-  for (const [index, name] of ['static','invert','blur'].entries()) {
+  assert.equal(rows.length, 5);
+  for (const [index, name] of ['static','invert','blur','scan','glitch'].entries()) {
     const row = rows[index], toggle = row.querySelector('input[type=checkbox]'), scope = row.querySelector('select');
     toggle.checked = true; toggle.onchange();
     for (const key of ['all','back','logo']) {
@@ -44,7 +44,7 @@ test('three scopes, a stable A/B still and a clean player link', () => {
       assert.equal(query(ui.result).get('t'),query(ui.base).get('t'));
     }
   }
-  assert.equal(query(ui.result).get('fx').split(';').length, 3);
+  assert.equal(query(ui.result).get('fx').split(';').length, 5);
   ui.before.onclick();
   assert.equal(ui.result.hidden, true);
   ui.after.onclick();

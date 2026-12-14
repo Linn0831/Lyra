@@ -93,7 +93,8 @@ async function draw(script, query='', time){
     assert.equal(doc.documentElement.dataset.ready,'1');
   }
   const fxTrace=current.map((r,i)=>[i,...r]).filter(r=>r[2]==='set filter'||(r[2]==='set globalCompositeOperation' && r[3]==='source-atop'));
-  const output={sha:hash(JSON.stringify(current)),n:current.length,layers:markers,fxTrace,tiles,brk:run('BRK'),fx:run('opt.fx'),song:run('!!F')};
+  const slices=current.filter(r=>r[1]==='drawImage'&&r.length===11&&r[3]===0&&r[5]===2560&&r[9]===2560&&r[4]===r[8]&&r[6]===r[10]).map(r=>[r[4],r[6],r[7]]);
+  const output={sha:hash(JSON.stringify(current)),n:current.length,layers:markers,fxTrace,slices,tiles,brk:run('BRK'),fx:run('opt.fx'),song:run('!!F')};
 
   assert(current.length>10);
   if(time!==undefined)assert.equal(output.song,true);
@@ -109,21 +110,30 @@ test('self-contained scene, guides and spectrum draw with no image resources', a
   assert.equal(we.sha,(await draw(wallpaper,'fx='+combo)).sha);
   assert.equal(we.sha,(await draw(currentPlayer,'we=1')).sha);
 });
-test('three effects work on each scope, in light and dark themes', async () => {
+test('five effects work on each scope, in light and dark themes', async () => {
   for (const theme of ['dark','light']) {
     const q='theme='+theme, normal=await draw(currentPlayer,q);
-    for (const name of ['blur','static','invert']) {
+    for (const name of ['blur','static','invert','scan','glitch']) {
       const variants=new Set([normal.sha]);
       for (const scope of ['all','back','logo']) {
         const query=q+'&fx='+name+'@'+scope;
         const output=await draw(currentPlayer,query);
         assert.equal(output.sha,(await draw(currentPlayer,query)).sha,query);
-        assert.ok(output.fxTrace.length,query);
+        if(name!=='glitch')assert.ok(output.fxTrace.length,query);
         variants.add(output.sha);
       }
       assert.equal(variants.size,4,name);
     }
   }
+});
+test('scanlines and glitch follow the song: the same frame twice, new slices on a new kick', async () => {
+  const query='fx=scan@all:0.5;glitch@back:0.6', a=await draw(currentPlayer,query,.52);
+  assert.equal(a.sha,(await draw(currentPlayer,query,.52)).sha);
+  assert.notEqual(a.sha,(await draw(currentPlayer,query,1.02)).sha);
+  const glitch='fx=glitch@all:0.6', g1=await draw(currentPlayer,glitch,.6), g2=await draw(currentPlayer,glitch,.7), g3=await draw(currentPlayer,glitch,1.1);
+  assert.ok(g1.slices.length>=2);
+  assert.deepEqual(g1.slices,g2.slices);
+  assert.notDeepEqual(g1.slices,g3.slices);
 });
 test('a generated song drives all effects in composition order', async () => {
   for (const [t,theme] of [[.52,'dark'],[2.04,'light']]) {

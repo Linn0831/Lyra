@@ -9,7 +9,7 @@ A local, audio-reactive visualizer. The foreground is a procedural stereo spectr
 
 ## Effects preview
 
-Open the [interactive preview](preview.html) to compare one frame, switch themes and try the animation. Each effect has its own strength and scope. Select Open in player to use the mix with your music.
+Open the [interactive preview](preview.html) to compare one frame, switch themes and try the animation. There are five effects: TV static (`static`), colour inversion (`invert`), blur (`blur`), scanlines (`scan`) and slice glitch (`glitch`). Each effect has its own strength and scope. Select Open in player to use the mix with your music.
 
 Use the same controls in a URL with `?fx=blur@back:0.4;invert@logo:1;static@all:0.24`. The scopes are background (back), spectrum (logo) and the complete scene (all). Effects run in that order, then in written order within a scope. Guides and the HUD stay clean. All effects default to off. The wallpaper ignores effects.
 
