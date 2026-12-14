@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cue-midi guide</title>
+<style>
+  :root { --bg: #0B0C18; --bg2: #11132A; --fg: #F4F4FA; --dim: #8D8FA8; --line: #24264A; --axis: #1B1840;
+    --violet: #5B49E6; --violetL: #9A8CFF; --magenta: #F2479F; --cyan: #12B6F0; --mono: Consolas, 'Cascadia Mono', monospace; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); color: var(--fg); scroll-behavior: smooth; }
+  body { margin: 0; font: 15px/1.6 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif; }
+  :lang(zh-Hans) body, body:lang(zh-Hans) { font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif; }
+  :lang(zh-Hant) body, body:lang(zh-Hant) { font-family: 'Segoe UI', 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans TC', sans-serif; }
+  a { color: var(--cyan); }
+  code, kbd, .mono { font-family: var(--mono); }
+  code { color: var(--violetL); font-size: 0.93em; }
+  kbd { font-size: 0.85em; padding: 0 5px; border: 1px solid var(--line); border-bottom-width: 2px; color: var(--fg); }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(11, 12, 24, 0.94); border-bottom: 1px solid var(--line); backdrop-filter: blur(4px); }
+  .bar { max-width: 1180px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 22px; }
+  .logo { font: 600 14px var(--mono); letter-spacing: 0.22em; color: var(--fg); white-space: nowrap; }
+  .logo i { font-style: normal; color: var(--magenta); }
+  nav { display: flex; gap: 16px; flex: 1; flex-wrap: wrap; }
+  nav a { font: 12px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); text-decoration: none; }
+  nav a:hover { color: var(--fg); }
+  .langs { display: flex; border: 1px solid var(--line); }
+  .langs button { font: 12px var(--mono); background: none; color: var(--dim); border: 0; padding: 4px 10px; cursor: pointer; }
+  .langs button + button { border-left: 1px solid var(--line); }
+  .langs button.on { color: var(--bg); background: var(--cyan); }
+  main { max-width: 1180px; margin: 0 auto; padding: 0 24px 80px; }
+  .hero { position: relative; padding: 56px 0 36px; border-bottom: 1px solid var(--line); overflow: hidden; }
+  .hero h1 { margin: 0 0 14px; font: 600 44px/1.1 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.01em; max-width: 780px; }
+  .hero h1 b { color: var(--magenta); font-weight: 600; }
+  .hero p { max-width: 720px; color: #C9CAE0; font-size: 17px; margin: 0; }
+  .hero .tag { display: inline-block; margin-top: 18px; font: 11px var(--mono); letter-spacing: 0.16em; color: var(--cyan); border: 1px solid var(--cyan); padding: 3px 9px; }
+  .hero svg.deco { position: absolute; right: -40px; top: 18px; width: 380px; height: 300px; opacity: 0.85; pointer-events: none; }
+  section.part { padding: 52px 0 10px; border-bottom: 1px solid var(--line); }
+  .ph { display: flex; align-items: baseline; gap: 18px; margin-bottom: 18px; }
+  .ph .n { font: 600 13px var(--mono); color: var(--magenta); letter-spacing: 0.16em; }
+  .ph h2 { margin: 0; font: 600 28px/1.2 'Segoe UI', system-ui, sans-serif; }
+  .lead { max-width: 820px; color: #C9CAE0; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin: 22px 0; }
+  .three > div { background: var(--bg); padding: 16px 18px 18px; }
+  .three h3 { margin: 0 0 6px; font: 600 12px var(--mono); letter-spacing: 0.14em; }
+  .three p { margin: 0; color: #C9CAE0; font-size: 14px; }
+  .k-sec { color: var(--violetL); } .k-trg { color: var(--magenta); } .k-cc { color: var(--cyan); }
+  .tl-wrap { border: 1px solid var(--line); background: var(--bg2); }
+  .tl { position: relative; cursor: crosshair; user-select: none; }
+  .tl svg { display: block; width: 100%; }
+  .readout { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--line); border-top: 1px solid var(--line); font: 12px/1.5 var(--mono); }
+  .readout > div { background: var(--bg); padding: 8px 12px; min-height: 64px; }
+  .readout b { display: block; font-weight: normal; color: var(--dim); letter-spacing: 0.12em; font-size: 10.5px; text-transform: uppercase; }
+  .readout .v { color: var(--fg); word-break: break-word; }
+  .hint { font: 12px var(--mono); color: var(--dim); margin: 8px 0 0; }
+  .steps { counter-reset: s; }
+  .step { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 470px); gap: 26px; padding: 26px 0; border-top: 1px solid var(--line); }
+  .step:first-child { border-top: 0; }
+  .step .num { font: 600 40px/1 var(--mono); color: var(--violet); }
+  .step h3 { margin: 2px 0 8px; font-size: 19px; }
+  .step p, .step li { color: #C9CAE0; }
+  .step ul { padding-left: 18px; margin: 8px 0; }
+  .step li { margin: 3px 0; }
+  .on-off { font: 11px var(--mono); padding: 0 6px; margin-right: 6px; border: 1px solid; letter-spacing: 0.08em; }
+  .on-off.y { color: var(--cyan); } .on-off.n { color: var(--magenta); } .on-off.m { color: var(--violetL); }
+  .fig { background: var(--bg2); border: 1px solid var(--line); padding: 10px; }
+  .fig svg { display: block; width: 100%; height: auto; }
+  .fig text { font-family: Consolas, monospace; }
+  .note { font-size: 13px; color: var(--dim); border-left: 2px solid var(--violet); padding: 2px 0 2px 12px; margin: 14px 0; max-width: 820px; }
+  .wide { grid-column: 2 / 4; }
+  .keys-tools { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 6px 0 10px; font: 12px var(--mono); color: var(--dim); }
+  .seg { display: inline-flex; border: 1px solid var(--line); }
+  .seg button { font: 12px var(--mono); background: none; color: var(--dim); border: 0; padding: 3px 10px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { color: var(--bg); background: var(--violetL); }
+  .piano { position: relative; height: 150px; margin-top: 4px; }
+  .piano .w, .piano .b { position: absolute; top: 0; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font: 10px/1.2 var(--mono); padding-bottom: 6px; }
+  .piano .w { height: 150px; border: 1px solid #2E3060; background: #E8E8F2; color: #14152B; }
+  .piano .b { height: 92px; z-index: 2; background: #191A33; color: #C9CAE0; border: 1px solid #2E3060; }
+  .piano .act { box-shadow: inset 0 -26px 0 0 var(--c); }
+  .piano .b.act { box-shadow: inset 0 -22px 0 0 var(--c); }
+  .piano .sel { outline: 2px solid var(--cyan); outline-offset: -2px; z-index: 3; }
+  .piano .lbl { font-weight: 600; color: #fff; text-shadow: 0 0 2px #000; margin-bottom: 4px; }
+  .piano .w .lbl { color: #fff; }
+  .piano .b .lbl { font-size: 8.5px; max-width: 100%; overflow: hidden; }
+  .keyinfo { margin-top: 10px; min-height: 66px; border: 1px solid var(--line); background: var(--bg2); padding: 10px 14px; font-size: 14px; }
+  .keyinfo .mono { color: var(--cyan); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font: 11px var(--mono); color: var(--dim); margin-top: 8px; }
+  .legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 11px var(--mono); color: var(--dim); letter-spacing: 0.12em; text-transform: uppercase; font-weight: normal; }
+  td.mono, td code { white-space: nowrap; }
+  .cheat td:first-child { width: 36%; }
+  .daws { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .daws > div { background: var(--bg); padding: 16px 18px; }
+  .daws h3 { margin: 0 0 6px; font: 600 13px var(--mono); letter-spacing: 0.1em; color: var(--violetL); }
+  .daws p { margin: 0; font-size: 14px; color: #C9CAE0; }
+  .src { font: 11px var(--mono); color: var(--dim); margin-top: 8px; display: block; }
+  #checker { scroll-margin-top: 60px; }
+  .drop { border: 1px dashed var(--cyan); padding: 26px; text-align: center; background: rgba(18, 182, 240, 0.04); }
+  .drop.over { border-style: solid; border-color: var(--magenta); background: rgba(242, 71, 159, 0.07); }
+  .drop .big { font: 18px var(--mono); letter-spacing: 0.16em; color: var(--cyan); }
+  .drop.over .big { color: var(--magenta); }
+  .drop p { margin: 6px 0 14px; color: var(--dim); font-size: 13px; }
+  .btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .btn { font: 12px var(--mono); letter-spacing: 0.08em; color: var(--fg); background: none; border: 1px solid var(--line); padding: 6px 12px; cursor: pointer; }
+  .btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .btn.pri { border-color: var(--cyan); color: var(--cyan); }
+  .opts { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; margin: 14px 0 0; font: 12px var(--mono); color: var(--dim); }
+  .opts select, .opts input { font: 12px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); padding: 3px 6px; }
+  .opts input { width: 90px; }
+  .result { margin-top: 22px; }
+  .result[hidden] { display: none; }
+  .sum { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .sum > div { background: var(--bg); padding: 10px 12px; font: 13px/1.45 var(--mono); }
+  .sum b { display: block; font-weight: normal; color: var(--dim); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .sum .cue { color: var(--magenta); }
+  .verdict { margin: 18px 0 8px; font: 600 15px var(--mono); letter-spacing: 0.06em; }
+  .verdict.ok { color: var(--cyan); } .verdict.bad { color: var(--magenta); }
+  .warns { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); }
+  .warns li { display: grid; grid-template-columns: 78px 1fr auto; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 14px; }
+  .warns li:first-child { border-top: 0; }
+  .warns .lv { font: 11px var(--mono); letter-spacing: 0.1em; padding-top: 3px; }
+  .warns .error .lv { color: var(--bg); background: var(--magenta); text-align: center; height: 20px; padding-top: 1px; }
+  .warns .warn .lv { color: var(--magenta); }
+  .warns .info .lv { color: var(--cyan); }
+  .warns .info { color: #B5B6CC; }
+  .warns .at { font: 11px var(--mono); color: var(--dim); padding-top: 3px; white-space: nowrap; }
+  h3.sub { font: 600 12px var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; margin: 26px 0 8px; }
+  .maps { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+  details { margin-top: 14px; border: 1px solid var(--line); padding: 8px 12px; }
+  details summary { cursor: pointer; font: 12px var(--mono); color: var(--dim); letter-spacing: 0.1em; }
+  .evtable { max-height: 360px; overflow: auto; margin-top: 8px; }
+  footer { max-width: 1180px; margin: 0 auto; padding: 26px 24px 40px; font: 12px var(--mono); color: var(--dim); }
+  #selftest { white-space: pre-wrap; font: 12px var(--mono); color: var(--cyan); border: 1px solid var(--cyan); padding: 10px; margin: 20px 24px; }
+  #selftest[hidden] { display: none; }
+  body.only-checker main > section:not(#checker), body.only-checker .hero { display: none; }
+  @media (max-width: 900px) {
+    .three, .daws, .readout, .sum, .maps { grid-template-columns: 1fr 1fr; }
+    .step { grid-template-columns: 1fr; gap: 10px; } .wide { grid-column: auto; }
+    .hero svg.deco { display: none; } nav { display: none; }
+  }
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="logo">CUE<i>/</i>MIDI</div>
+  <nav>
+    <a href="#what" data-i18n="nav.what"></a><a href="#cubase" data-i18n="nav.cubase"></a><a href="#syntax" data-i18n="nav.syntax"></a>
+    <a href="#daws" data-i18n="nav.daws"></a><a href="#checker" data-i18n="nav.check"></a>
+  </nav>
+  <div class="langs" id="langs"><button data-lang="en">EN</button><button data-lang="zh-Hans">简体</button><button data-lang="zh-Hant">繁體</button></div>
+</div></header>
+
+<main>
+<div class="hero">
+  <svg class="deco" viewBox="0 0 380 300" aria-hidden="true">
+    <g fill="none" stroke-width="2">
+      <path d="M40 260 L220 80" stroke="#5B49E6"/><path d="M80 260 L260 80" stroke="#1B1840" stroke-width="18"/>
+      <path d="M150 270 L330 90" stroke="#F2479F"/><path d="M190 270 L370 90" stroke="#12B6F0" stroke-dasharray="4 6"/>
+    </g>
+    <g fill="#F2479F"><rect x="228" y="150" width="22" height="22" transform="rotate(45 239 161)"/></g>
+    <g fill="#12B6F0" opacity="0.9"><rect x="60" y="40" width="6" height="40"/><rect x="72" y="52" width="6" height="28"/><rect x="84" y="30" width="6" height="50"/><rect x="96" y="58" width="6" height="22"/></g>
+  </svg>
+  <h1 data-i18n="hero.h"></h1>
+  <p data-i18n="hero.p"></p>
+  <span class="tag" data-i18n="hero.tag"></span>
+</div>
+
+<section class="part" id="what">
+  <div class="ph"><span class="n">01</span><h2 data-i18n="what.h"></h2></div>
+  <p class="lead" data-i18n="what.p"></p>
+  <div class="three">
+    <div><h3 class="k-sec" data-i18n="what.m.h"></h3><p data-i18n="what.m.p"></p></div>
+    <div><h3 class="k-trg" data-i18n="what.n.h"></h3><p data-i18n="what.n.p"></p></div>
+    <div><h3 class="k-cc" data-i18n="what.c.h"></h3><p data-i18n="what.c.p"></p></div>
+  </div>
+  <div class="tl-wrap" id="demoTl"></div>
+  <p class="hint" data-i18n="what.scrub"></p>
+</section>
+
+<section class="part" id="cubase">
+  <div class="ph"><span class="n">02</span><h2 data-i18n="cb.h"></h2></div>
+  <p class="note" data-i18n="cb.note"></p>
+  <div class="steps">
+    <div class="step"><div class="num">1</div><div><h3 data-i18n="s1.h"></h3><p data-i18n="s1.p"></p></div>
+      <div class="fig"><svg viewBox="0 0 460 150">
+        <rect x="0" y="0" width="460" height="22" fill="#1B1840"/>
+        <g fill="#8D8FA8" font-size="10"><text x="6" y="15">1</text><text x="62" y="15">5</text><text x="118" y="15">9</text><text x="230" y="15">17</text><text x="286" y="15">21</text><text x="398" y="15">29</text></g>
+        <rect x="0" y="30" width="460" height="56" fill="#11132A" stroke="#24264A"/>
+        <g font-size="11" fill="#F4F4FA">
+          <g stroke="#9A8CFF" stroke-width="2"><path d="M4 32v52M60 32v52M116 32v52M228 32v52M284 32v52M396 32v52M452 32v52"/></g>
+          <g fill="#9A8CFF"><path d="M4 32h40l-6 7 6 7h-40z"/><path d="M60 32h40l-6 7 6 7h-40z"/><path d="M116 32h82l-6 7 6 7h-82z" fill="#F2479F"/><path d="M228 32h44l-6 7 6 7h-44z" fill="#12B6F0"/><path d="M284 32h74l-6 7 6 7h-74z" fill="#F2479F"/><path d="M396 32h44l-6 7 6 7h-44z"/></g>
+          <g fill="#0B0C18" font-size="9.5"><text x="7" y="42">INTRO</text><text x="63" y="42">BUILD</text><text x="119" y="42">DROP sens=1.4</text><text x="231" y="42">BREAK</text><text x="287" y="42">DROP 2</text><text x="399" y="42">OUTRO</text></g>
+          <text x="440" y="80" font-size="9" fill="#8D8FA8">END</text>
+        </g>
+        <text x="4" y="110" font-size="11" fill="#12B6F0">Shift-Alt-click → add + name</text>
+        <text x="4" y="128" font-size="11" fill="#8D8FA8">Alt-click → add · Project › Markers (Ctrl-M)</text>
+        <text x="4" y="146" font-size="10" fill="#8D8FA8">Marker</text>
+      </svg></div></div>
+    <div class="step"><div class="num">2</div><div><h3 data-i18n="s2.h"></h3><p data-i18n="s2.p"></p></div>
+      <div class="fig"><svg viewBox="0 0 460 150">
+        <g font-size="11">
+          <rect x="0" y="4" width="200" height="26" fill="#11132A" stroke="#24264A"/><text x="10" y="21" fill="#8D8FA8">Audio  ·  Mix</text>
+          <rect x="0" y="34" width="200" height="26" fill="#11132A" stroke="#24264A"/><text x="10" y="51" fill="#8D8FA8">Marker</text>
+          <rect x="0" y="64" width="200" height="26" fill="#1B1840" stroke="#F2479F"/><text x="10" y="81" fill="#F4F4FA">MIDI  ·  </text><text x="70" y="81" fill="#F2479F" font-weight="bold">CUE</text>
+          <rect x="230" y="4" width="226" height="138" fill="#0B0C18" stroke="#24264A"/>
+          <text x="242" y="24" fill="#F4F4FA">Add Track · MIDI</text>
+          <text x="242" y="50" fill="#8D8FA8">Input Routing</text><rect x="350" y="39" width="94" height="16" fill="#11132A" stroke="#24264A"/>
+          <text x="242" y="74" fill="#8D8FA8">Output Routing</text><rect x="350" y="63" width="94" height="16" fill="#11132A" stroke="#24264A"/>
+          <text x="242" y="98" fill="#F4F4FA">Name</text><rect x="350" y="87" width="94" height="16" fill="#11132A" stroke="#F2479F"/><text x="356" y="99" fill="#F2479F">CUE</text>
+          <rect x="370" y="116" width="74" height="18" fill="none" stroke="#12B6F0"/><text x="380" y="129" fill="#12B6F0">Add Track</text>
+        </g>
+        <text x="0" y="118" font-size="10" fill="#8D8FA8">Project › Add Track › MIDI</text>
+        <text x="0" y="136" font-size="10" fill="#8D8FA8">double-click a name → rename</text>
+      </svg></div></div>
+    <div class="step"><div class="num">3</div><div><h3 data-i18n="s3.h"></h3><p data-i18n="s3.p"></p></div>
+      <div class="fig"><svg viewBox="0 0 460 170">
+        <g font-size="9.5">
+          <rect x="0" y="0" width="460" height="16" fill="#1B1840"/><g fill="#8D8FA8"><text x="64" y="12">9</text><text x="164" y="12">10</text><text x="264" y="12">11</text><text x="364" y="12">12</text></g>
+          <g fill="#F4F4FA"><rect x="0" y="20" width="56" height="18" fill="#E8E8F2"/><rect x="0" y="40" width="56" height="18" fill="#191A33"/><rect x="0" y="60" width="56" height="18" fill="#E8E8F2"/><rect x="0" y="80" width="56" height="18" fill="#E8E8F2"/></g>
+          <text x="4" y="33" fill="#14152B">E1 · 40</text><text x="4" y="53" fill="#C9CAE0">C#1 · 37</text><text x="4" y="73" fill="#14152B">C1 · 36</text><text x="4" y="93" fill="#14152B">C2 · 48</text>
+          <path d="M60 20H460M60 40H460M60 60H460M60 80H460M60 100H460" stroke="#24264A"/>
+          <path d="M60 18V102M160 18V102M260 18V102M360 18V102" stroke="#2E3060"/>
+          <rect x="60" y="62" width="12" height="16" fill="#F2479F"/><rect x="160" y="62" width="12" height="16" fill="#F2479F"/><rect x="260" y="62" width="12" height="16" fill="#F2479F"/><rect x="360" y="62" width="12" height="16" fill="#F2479F"/>
+          <rect x="60" y="42" width="12" height="16" fill="#F2479F"/>
+          <rect x="210" y="82" width="12" height="16" fill="#9A8CFF"/><rect x="410" y="82" width="12" height="16" fill="#9A8CFF"/>
+          <rect x="310" y="22" width="100" height="16" fill="#12B6F0"/><text x="316" y="34" fill="#0B0C18">freeze (held)</text>
+          <text x="76" y="74" fill="#F2479F">hit</text><text x="76" y="54" fill="#F2479F">burst</text><text x="226" y="94" fill="#9A8CFF">L</text>
+          <text x="0" y="118" fill="#8D8FA8">velocity</text>
+          <g fill="#F2479F"><rect x="62" y="124" width="6" height="40"/><rect x="162" y="134" width="6" height="30"/><rect x="262" y="128" width="6" height="36"/><rect x="362" y="134" width="6" height="30"/></g>
+          <rect x="312" y="126" width="6" height="38" fill="#12B6F0"/><g fill="#9A8CFF"><rect x="212" y="130" width="6" height="34"/><rect x="412" y="130" width="6" height="34"/></g>
+        </g>
+      </svg></div>
+      <div class="wide">
+        <div class="keys-tools"><span data-i18n="map.h"></span>
+          <span class="seg" id="nameSeg"><button data-mc="3" data-i18n="map.c3"></button><button data-mc="4" data-i18n="map.c4"></button></span>
+          <span class="seg" id="visSeg"><button data-vis="core" data-i18n="vis.core"></button><button data-vis="linn" data-i18n="vis.linn"></button></span>
+        </div>
+        <div class="piano" id="piano"></div>
+        <div class="legend" id="pianoLegend"></div>
+        <div class="keyinfo" id="keyinfo"></div>
+      </div>
+    </div>
+    <div class="step"><div class="num">4</div><div><h3 data-i18n="s4.h"></h3><p data-i18n="s4.p"></p>
+        <table id="ccTable"></table></div>
+      <div class="fig"><svg viewBox="0 0 460 170">
+        <g font-size="10">
+          <rect x="0" y="0" width="460" height="130" fill="#11132A" stroke="#24264A"/>
+          <path d="M0 32H460M0 65H460M0 98H460" stroke="#1B1840"/>
+          <path d="M0 110H60V104H75V97H90V90H105V83H120V76H135V69H150V62H165V55H180V48H195V41H210V34H225V20H260V70H340V40H460" fill="none" stroke="#12B6F0" stroke-width="2"/>
+          <g fill="#12B6F0"><circle cx="60" cy="104" r="2.5"/><circle cx="75" cy="97" r="2.5"/><circle cx="90" cy="90" r="2.5"/><circle cx="105" cy="83" r="2.5"/><circle cx="120" cy="76" r="2.5"/><circle cx="135" cy="69" r="2.5"/><circle cx="150" cy="62" r="2.5"/><circle cx="165" cy="55" r="2.5"/><circle cx="180" cy="48" r="2.5"/><circle cx="195" cy="41" r="2.5"/><circle cx="210" cy="34" r="2.5"/><circle cx="225" cy="20" r="2.5"/><circle cx="260" cy="70" r="2.5"/><circle cx="340" cy="40" r="2.5"/></g>
+          <text x="6" y="14" fill="#F4F4FA">CC 24 · shatter</text><text x="420" y="14" fill="#8D8FA8">127</text><text x="430" y="124" fill="#8D8FA8">0</text>
+          <path d="M60 140 L225 140" stroke="#9A8CFF" stroke-dasharray="3 3"/><text x="60" y="156" fill="#9A8CFF">Line tool → steps (Length Quantize)</text>
+          <text x="262" y="156" fill="#8D8FA8">value holds →</text>
+        </g>
+      </svg></div></div>
+    <div class="step"><div class="num">5</div><div><h3 data-i18n="s5.h"></h3><p data-i18n="s5.p"></p>
+        <ul>
+          <li><span class="on-off y">ON</span><b>Export Markers</b> · <span data-i18n="s5.mk"></span></li>
+          <li><span class="on-off n">OFF</span><b>Export as Type 0</b> · <span data-i18n="s5.t0"></span></li>
+          <li><span class="on-off n">OFF</span><b>Export Locator Range</b> · <span data-i18n="s5.lr"></span></li>
+          <li><span class="on-off m">ON?</span><b>Export Automation</b> · <span data-i18n="s5.au"></span></li>
+          <li><span class="on-off m">480</span><b>Export Resolution</b> · <span data-i18n="s5.rs"></span></li>
+        </ul>
+        <p data-i18n="s5.tempo"></p></div>
+      <div class="fig"><svg viewBox="0 0 460 200">
+        <g font-size="11">
+          <text x="0" y="12" fill="#8D8FA8">File › Export › MIDI File… › Save</text>
+          <rect x="0" y="22" width="460" height="176" fill="#0B0C18" stroke="#24264A"/>
+          <rect x="0" y="22" width="460" height="22" fill="#1B1840"/><text x="10" y="37" fill="#F4F4FA">Export Options</text>
+          <g fill="#C9CAE0">
+            <g transform="translate(14 58)"><rect width="12" height="12" fill="none" stroke="#8D8FA8"/><text x="22" y="10">Export Inspector Patch</text></g>
+            <g transform="translate(14 78)"><rect width="12" height="12" fill="none" stroke="#8D8FA8"/><text x="22" y="10">Export Inspector Volume/Pan</text></g>
+            <g transform="translate(14 98)"><rect width="12" height="12" fill="none" stroke="#9A8CFF"/><path d="M2 6l3 3 6-7" stroke="#9A8CFF" fill="none" stroke-width="2"/><text x="22" y="10">Export Automation</text></g>
+            <g transform="translate(14 118)"><rect width="12" height="12" fill="none" stroke="#8D8FA8"/><text x="22" y="10">Export Inserts</text></g>
+            <g transform="translate(14 138)"><rect width="12" height="12" fill="none" stroke="#8D8FA8"/><text x="22" y="10">Export Sends</text></g>
+            <g transform="translate(240 58)"><rect width="12" height="12" fill="#12B6F0" stroke="#12B6F0"/><path d="M2 6l3 3 6-7" stroke="#0B0C18" fill="none" stroke-width="2"/><text x="22" y="10" fill="#12B6F0">Export Markers</text></g>
+            <g transform="translate(240 78)"><rect width="12" height="12" fill="none" stroke="#F2479F"/><text x="22" y="10" fill="#F2479F">Export as Type 0</text></g>
+            <g transform="translate(240 98)"><rect width="12" height="12" fill="none" stroke="#F2479F"/><text x="22" y="10" fill="#F2479F">Export Locator Range</text></g>
+            <g transform="translate(240 118)"><rect width="12" height="12" fill="none" stroke="#8D8FA8"/><text x="22" y="10">Export includes Delay</text></g>
+            <text x="240" y="160">Export Resolution</text><rect x="372" y="148" width="56" height="16" fill="#11132A" stroke="#9A8CFF"/><text x="380" y="160" fill="#9A8CFF">480</text>
+          </g>
+          <rect x="380" y="174" width="64" height="18" fill="none" stroke="#12B6F0"/><text x="403" y="187" fill="#12B6F0">OK</text>
+        </g>
+      </svg></div></div>
+    <div class="step"><div class="num">6</div><div><h3 data-i18n="s6.h"></h3><p data-i18n="s6.p"></p></div>
+      <div class="fig"><svg viewBox="0 0 460 130">
+        <g font-size="10">
+          <rect x="0" y="0" width="460" height="16" fill="#1B1840"/><g fill="#8D8FA8"><text x="4" y="12">1</text><text x="104" y="12">3</text><text x="204" y="12">5</text><text x="304" y="12">7</text></g>
+          <rect x="0" y="22" width="460" height="26" fill="#11132A" stroke="#24264A"/><text x="6" y="39" fill="#F2479F">CUE ▮ ▮  ▮▮▮▮  ▮ ▮</text><text x="300" y="39" fill="#8D8FA8">tick 0 = bar 1</text>
+          <rect x="200" y="54" width="260" height="26" fill="#1B1840" stroke="#12B6F0"/><text x="206" y="71" fill="#12B6F0">mix.wav (from bar 5)</text>
+          <path d="M2 92H198" stroke="#9A8CFF" stroke-width="1.5"/><path d="M2 88v8M198 88v8" stroke="#9A8CFF"/>
+          <text x="40" y="110" fill="#9A8CFF">offset = −8 s (120 BPM, 4/4)</text>
+          <text x="210" y="110" fill="#8D8FA8">bar 1 export → offset 0</text>
+        </g>
+      </svg></div></div>
+  </div>
+</section>
+
+<section class="part" id="syntax">
+  <div class="ph"><span class="n">03</span><h2 data-i18n="sx.h"></h2></div>
+  <p class="lead" data-i18n="sx.p"></p>
+  <table class="cheat" id="cheat"></table>
+  <h3 class="sub" data-i18n="sx.keys"></h3>
+  <table id="keysTable"></table>
+</section>
+
+<section class="part" id="daws">
+  <div class="ph"><span class="n">04</span><h2 data-i18n="dw.h"></h2></div>
+  <div class="daws">
+    <div><h3>REAPER</h3><p data-i18n="dw.reaper"></p><span class="src">REAPER User Guide 7.86 · 13.39</span></div>
+    <div><h3>ABLETON LIVE</h3><p data-i18n="dw.live"></p><span class="src">Live 12 Reference Manual · 5</span></div>
+    <div><h3 data-i18n="dw.oh"></h3><p data-i18n="dw.other"></p></div>
+  </div>
+</section>
+
+<section class="part" id="checker">
+  <div class="ph"><span class="n">05</span><h2 data-i18n="ck.h"></h2></div>
+  <div class="drop" id="drop">
+    <div class="big" data-i18n="ck.drop"></div>
+    <p data-i18n="ck.p"></p>
+    <div class="btns">
+      <button class="btn pri" id="bPick" data-i18n="ck.pick"></button>
+      <button class="btn" id="bEx" data-i18n="ck.ex"></button>
+      <button class="btn" id="bBroken" data-i18n="ck.broken"></button>
+      <button class="btn" id="bDlMid" data-i18n="ck.dlmid"></button>
+      <button class="btn" id="bDlJson" data-i18n="ck.dljson"></button>
+    </div>
+    <input type="file" id="pick" accept=".mid,.midi,.smf,.json,audio/midi,application/json" hidden>
+  </div>
+  <div class="opts">
+    <label><span data-i18n="ck.vis"></span> <select id="vis"><option value="core" data-i18n="vis.core"></option><option value="linn" data-i18n="vis.linn"></option></select></label>
+    <label><span data-i18n="ck.offset"></span> <input id="offset" type="number" step="0.01" data-i18n-ph="ck.auto"></label>
+    <label><span data-i18n="ck.dur"></span> <input id="dur" type="number" step="0.1" min="0" data-i18n-ph="ck.unknown"></label>
+  </div>
+  <div class="result" id="result" hidden>
+    <div class="sum" id="sum"></div>
+    <div class="verdict" id="verdict"></div>
+    <ul class="warns" id="warns"></ul>
+    <h3 class="sub" data-i18n="ck.tl"></h3>
+    <div class="tl-wrap" id="ckTl"></div>
+    <div class="maps">
+      <div><h3 class="sub" data-i18n="ck.tempo"></h3><table id="tTempo"></table></div>
+      <div><h3 class="sub" data-i18n="ck.meter"></h3><table id="tMeter"></table></div>
+    </div>
+    <h3 class="sub" data-i18n="ck.secs"></h3><table id="tSecs"></table>
+    <details><summary data-i18n="ck.events"></summary><div class="evtable"><table id="tEvents"></table></div></details>
+    <details><summary data-i18n="ck.json"></summary><div class="evtable"><pre id="jsonOut" class="mono" style="font-size:11px;color:#C9CAE0"></pre></div></details>
+  </div>
+</section>
+</main>
+<footer><span data-i18n="ft"></span> · <a href="SPEC.md">SPEC.md</a> · <a href="cue-midi.js">cue-midi.js</a></footer>
+<div id="selftest" hidden></div>
+
+<script>
+// errors in this page, for the self-test (?selftest=1)
+window.__errors = [];
+addEventListener('error', e => window.__errors.push(String(e.message || e)));
+(function () { const ce = console.error; console.error = function () { window.__errors.push(Array.from(arguments).join(' ')); ce.apply(console, arguments); }; })();
+</script>
+<script id="lib">
+// BEGIN cue-midi.js (inlined by build-guide.mjs: edit cue-midi.js, then run node build-guide.mjs)
+/* cue-midi.js - reads cue scripts for audio-reactive visualizers from a Standard MIDI File (SMF 1.0) or from the
+   equivalent JSON form, and answers "what does the script say at song time t". Protocol: cue-midi 0.1 (working
+   name), specified in SPEC.md beside this file. No dependencies: a browser gets window.CueMidi (works from file://,
+   hand it the ArrayBuffer from a FileReader / File.arrayBuffer()), node gets module.exports (require or import).
+   The parser never throws on bad data: it returns a model whose `warnings` say what was wrong (`ok` is false when
+   nothing usable came out). It only throws when handed something that is not bytes / JSON at all. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.CueMidi = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const PROTOCOL = 'cue-midi', VERSION = '0.1', MAJOR = 0, MINOR = 1;
+
+  // ---------- the protocol tables (SPEC.md sections 5 - 7) ----------
+  // core trigger notes: every visualizer honours these (moment: note length ignored; hold: active while the note sounds)
+  const CORE_NOTES = {
+    36: { id: 'hit', hold: false }, 37: { id: 'burst', hold: false }, 38: { id: 'flash', hold: false }, 39: { id: 'invert', hold: false },
+    40: { id: 'freeze', hold: true }, 41: { id: 'clean', hold: true }, 42: { id: 'blackout', hold: true },
+  };
+  const NOTE_CORE_LO = 36, NOTE_CORE_HI = 47, NOTE_TARGET_LO = 48, NOTE_TARGET_HI = 71;
+  // core controllers (MIDI 1.0 "undefined" controllers 20 - 23); 24 - 31 and 102 - 119 are the visualizer's own
+  const CORE_CCS = {
+    20: { id: 'reactivity', min: 0.25, max: 4, curve: 'gain', default: 1 }, // 64 = x1, every 32 steps doubles / halves
+    21: { id: 'brightness', min: 0, max: 1, curve: 'lin', default: 1 },
+  };
+  const CC_RESERVED = [22, 23];
+  const isTargetCC = cc => (cc >= 24 && cc <= 31) || (cc >= 102 && cc <= 119);
+  const SECTIONS = ['INTRO', 'BUILD', 'DROP', 'BREAK', 'OUTRO'];
+  const CORE_KEYS = { reactivity: 'reactivity', sens: 'reactivity', brightness: 'brightness' }; // marker keys -> core param
+  const TRIGGER_NAME = 'CUE';
+  const LEAD_IN_WARN = 8; // seconds before the first cue that earn a LEAD_IN warning
+
+  // ---------- warnings: a code, a level, data for translation, an English message ----------
+  const MSG = {
+    NOT_SMF: () => 'This is not a Standard MIDI File (it does not start with "MThd").',
+    NOT_SMF_JSON: () => 'This looks like JSON, not a MIDI file: load it as JSON.',
+    SMF_SHORT: () => 'The file ends inside the MIDI header.',
+    SMF_FORMAT2: () => 'SMF format 2 (independent patterns) has no single timeline: export as format 1 (or 0).',
+    SMF_FORMAT_UNKNOWN: d => `Unknown SMF format ${d.format}: read as format 1.`,
+    DIVISION_ZERO: () => 'The header says 0 ticks per quarter note: the file cannot be timed.',
+    SMPTE_DIVISION: d => `Time-code division (${d.fps} fps, ${d.tpf} ticks per frame): times are absolute seconds; bars come from the tempo events.`,
+    CHUNK_UNKNOWN: d => `Skipped ${d.count} unknown chunk(s) (${d.types}).`,
+    TRACK_COUNT: d => `The header announces ${d.declared} track(s), the file holds ${d.found}.`,
+    TRACK_TRUNCATED: d => `Track ${d.track + 1} is cut short (the file ends inside it): read up to tick ${d.tick}.`,
+    BAD_EVENT: d => `Track ${d.track + 1}: unreadable data at tick ${d.tick} (byte 0x${d.byte}); the rest of the track is skipped.`,
+    TRACK_NO_END: d => `Track ${d.track + 1} has no End of Track event.`,
+    NO_TEMPO: () => 'No tempo in the file: 120 BPM assumed (SMF default).',
+    NO_METER: () => 'No time signature in the file: 4/4 assumed (SMF default).',
+    METER_OFF_BAR: d => `The time signature ${d.num}/${d.den} at ${d.where} does not fall on a bar line: a new bar is counted from there.`,
+    VERSION_NEWER: d => `The file declares ${PROTOCOL} ${d.version}; this reader knows ${VERSION}. Newer additions are ignored.`,
+    VERSION_MAJOR: d => `The file declares ${PROTOCOL} ${d.version}, an incompatible major version: read on a best-effort basis.`,
+    VERSION_BAD: d => `Cannot read the version in "${d.text}".`,
+    NO_CUE_TRACK: d => `No trigger track: name a MIDI track "${TRIGGER_NAME}"${d.names ? ` (tracks with notes: ${d.names})` : ''}.`,
+    CUE_TRACK_FALLBACK: d => `No track is named "${TRIGGER_NAME}": using the only track with notes / controllers${d.name ? ` ("${d.name}")` : ''}.`,
+    NO_MARKERS: () => 'No markers: no sections (the visualizer keeps its own section detection).',
+    MARKER_UNKNOWN_NAME: d => `Marker name "${d.name}" is not a known section (${d.count}x): kept as a section with the visualizer's defaults.`,
+    MARKER_TOKEN: d => `Marker "${d.text}": "${d.token}" is not key=value; ignored.`,
+    MARKER_SAME_TICK: d => `Two markers at ${d.where}: "${d.text}" wins.`,
+    KEY_UNKNOWN: d => `Marker key "${d.key}" is not known to this visualizer (${d.count}x); ignored by it.`,
+    KEY_RANGE: d => `Marker key ${d.key}=${d.value} is outside ${d.min} .. ${d.max}; the visualizer clamps it.`,
+    KEY_BAD_VALUE: d => `Marker key ${d.key}="${d.value}" is not a number.`,
+    NOTE_UNMAPPED: d => `Note ${d.note} (${d.name}) has no meaning (${d.count}x); cue notes are ${NOTE_CORE_LO} - ${NOTE_TARGET_HI}.`,
+    NOTE_RESERVED: d => `Note ${d.note} (${d.name}) is reserved for a later version (${d.count}x); ignored.`,
+    NOTE_TARGET_UNDECLARED: d => `Note ${d.note} (${d.name}) is a target slot this visualizer does not declare (${d.count}x); ignored by it.`,
+    NOTE_UNTERMINATED: d => `Note ${d.note} (${d.name}) at ${d.where} never ends: ended at the end of its track.`,
+    HELD_ZERO_LENGTH: d => `Held action "${d.id}" at ${d.where} has no length: it does nothing.`,
+    CC_RESERVED: d => `CC ${d.cc} is reserved for a later version (${d.count} event(s)); ignored.`,
+    CC_UNDECLARED: d => `CC ${d.cc} is a parameter slot this visualizer does not declare (${d.count} event(s)); ignored by it.`,
+    CC_IGNORED: d => `CC ${d.cc} on the trigger track has no meaning here (${d.count} event(s)); ignored.`,
+    MSG_IGNORED: d => `${d.count} ${d.what} message(s) on the trigger track ignored.`,
+    EVENT_BEFORE_START: d => `${d.count} cue(s) fall before the song starts (first at ${d.t.toFixed(2)} s); dropped.`,
+    EVENT_AFTER_END: d => `${d.count} cue(s) fall after the song ends (first at ${d.t.toFixed(2)} s); dropped.`,
+    LEAD_IN: d => `The first cue is at ${d.t.toFixed(1)} s (${d.where}). If the audio starts later than bar 1, set the offset.`,
+    EMPTY: () => 'The script holds no sections, triggers or controllers.',
+    JSON_PARSE: d => `Not valid JSON: ${d.error}`,
+    JSON_PROTOCOL: d => `The JSON does not say "protocol": "${PROTOCOL}"${d.found ? ` (found "${d.found}")` : ''}; read anyway.`,
+    JSON_ENTRY: d => `${d.list}[${d.index}]: ${d.problem}; skipped.`,
+  };
+  function warner() {
+    const list = [], agg = {};
+    const make = (level, code, data, at) => {
+      const w = { level, code, data: data || {}, msg: '' };
+      if (at) for (const k of ['t', 'tick', 'track']) if (at[k] !== undefined && at[k] !== null) w[k] = at[k];
+      return w;
+    };
+    return {
+      add(level, code, data, at) { list.push(make(level, code, data, at)); },
+      // the same problem many times: one warning with a count (and the first place it happened)
+      count(level, code, key, data, at) {
+        const k = code + '|' + key;
+        if (agg[k]) { agg[k].data.count++; return; }
+        const w = make(level, code, Object.assign({ count: 1 }, data), at);
+        agg[k] = w; list.push(w);
+      },
+      done() {
+        for (const w of list) w.msg = MSG[w.code] ? MSG[w.code](w.data) : w.code;
+        const rank = { error: 0, warn: 1, info: 2 };
+        return list.sort((a, b) => rank[a.level] - rank[b.level]);
+      },
+    };
+  }
+
+  // ---------- small helpers ----------
+  const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  // both octave conventions: Cubase (and others) show note 60 as C3, scientific pitch notation calls it C4
+  function noteName(n, middleC) { return NAMES[n % 12] + (Math.floor(n / 12) - (middleC === 4 ? 1 : 2)); }
+  const noteNames = n => `${noteName(n, 3)} / ${noteName(n, 4)}`;
+  function decodeText(u8) {
+    try { if (typeof TextDecoder !== 'undefined') return new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch (e) { /* not UTF-8: Latin-1 */ }
+    let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return s;
+  }
+  function toBytes(x) {
+    if (x instanceof Uint8Array) return x;
+    if (typeof ArrayBuffer !== 'undefined' && x instanceof ArrayBuffer) return new Uint8Array(x);
+    if (x && x.buffer instanceof ArrayBuffer) return new Uint8Array(x.buffer, x.byteOffset || 0, x.byteLength);
+    throw new TypeError('CueMidi.parse expects an ArrayBuffer or Uint8Array');
+  }
+  function lowerBound(arr, t, key) { // last index with arr[i][key] <= t, or -1
+    let lo = 0, hi = arr.length - 1, r = -1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m][key] <= t) { r = m; lo = m + 1; } else hi = m - 1; }
+    return r;
+  }
+  const num = v => (typeof v === 'number' && isFinite(v));
+
+  // a normalised visualizer manifest (SPEC.md section 9); null: no manifest, nothing visualizer-specific is checked
+  function readManifest(m) {
+    if (!m) return null;
+    const out = { name: m.name || '', triggerNames: (m.triggerNames || []).map(String), targets: {}, params: {}, paramById: {}, sections: {}, keys: {} };
+    for (const t of m.targets || []) if (t.note >= NOTE_TARGET_LO && t.note <= NOTE_TARGET_HI) out.targets[t.note] = { id: String(t.id), label: t.label || '', hold: !!t.hold };
+    for (const p of m.params || []) if (isTargetCC(p.cc)) {
+      const q = { cc: p.cc, id: String(p.id), label: p.label || '', min: num(p.min) ? p.min : 0, max: num(p.max) ? p.max : 1, curve: p.curve === 'log' ? 'log' : 'lin', default: p.default };
+      out.params[p.cc] = q; out.paramById[q.id] = q; out.keys[q.id.toLowerCase()] = q;
+    }
+    for (const k of m.keys || []) if (!out.keys[String(k).toLowerCase()]) out.keys[String(k).toLowerCase()] = { id: String(k) };
+    for (const s of m.sections || []) out.sections[String(s).toUpperCase()] = true;
+    return out;
+  }
+
+  // ---------- the SMF reader (RP-001: chunks, variable-length quantities, running status, meta / sysex events) ----------
+  function readChunks(b, W) {
+    const ascii = (p) => String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]);
+    const u32 = (p) => ((b[p] << 24) >>> 0) + (b[p + 1] << 16) + (b[p + 2] << 8) + b[p + 3];
+    if (b.length < 4 || ascii(0) !== 'MThd') {
+      let i = 0; while (i < b.length && i < 64 && (b[i] === 32 || b[i] === 9 || b[i] === 10 || b[i] === 13 || b[i] === 0xEF || b[i] === 0xBB || b[i] === 0xBF)) i++;
+      W.add('error', b[i] === 0x7B ? 'NOT_SMF_JSON' : 'NOT_SMF'); return null;
+    }
+    if (b.length < 14) { W.add('error', 'SMF_SHORT'); return null; }
+    const hlen = u32(4);
+    const hdr = { format: (b[8] << 8) | b[9], ntrks: (b[10] << 8) | b[11], division: (b[12] << 8) | b[13], tracks: [] };
+    let p = 8 + Math.max(6, hlen); // the header may grow: honour its length (RP-001)
+    const alien = {};
+    while (p + 8 <= b.length) {
+      const type = ascii(p); let len = u32(p + 4); const start = p + 8;
+      if (start + len > b.length) len = b.length - start;
+      if (type === 'MTrk') hdr.tracks.push(readTrack(b, start, start + len, hdr.tracks.length, W, start + u32(p + 4) > b.length));
+      else alien[type] = (alien[type] || 0) + 1;
+      p = start + len;
+    }
+    const types = Object.keys(alien);
+    if (types.length) W.add('info', 'CHUNK_UNKNOWN', { count: types.reduce((s, k) => s + alien[k], 0), types: types.join(', ') });
+    if (hdr.tracks.length !== hdr.ntrks) W.add('warn', 'TRACK_COUNT', { declared: hdr.ntrks, found: hdr.tracks.length });
+    return hdr;
+  }
+
+  function readTrack(b, p, end, ti, W, cut) {
+    const tr = { index: ti, name: null, events: [], endTick: 0, hasEnd: false };
+    let tick = 0, rs = 0, order = 0, bad = false;
+    const vlq = () => { // up to 4 bytes (RP-001: the largest value is 0FFFFFFF)
+      let v = 0;
+      for (let i = 0; i < 4; i++) { if (p >= end) return null; const c = b[p++]; v = (v << 7) | (c & 0x7F); if (!(c & 0x80)) return v >>> 0; }
+      return null;
+    };
+    const fail = (byte) => { W.add('warn', 'BAD_EVENT', { track: ti, tick, byte: (byte === undefined ? 0 : byte).toString(16).toUpperCase().padStart(2, '0') }, { tick, track: ti }); bad = true; };
+    while (p < end) {
+      const d = vlq(); if (d === null) { cut = true; break; }
+      tick += d;
+      if (p >= end) { cut = true; break; }
+      let st = b[p];
+      if (st < 0x80) { if (!rs) { fail(st); break; } st = rs; } else p++;
+      if (st < 0xF0) { // channel message; running status applies (and carries across delta-times)
+        rs = st;
+        const hi = st & 0xF0, n = (hi === 0xC0 || hi === 0xD0) ? 1 : 2;
+        if (p + n > end) { cut = true; break; }
+        const a = b[p], c = n === 2 ? b[p + 1] : 0;
+        if (a > 127 || c > 127) { fail(a > 127 ? a : c); break; }
+        p += n;
+        tr.events.push({ tick, order: order++, type: hi, ch: (st & 15) + 1, a, c });
+      } else if (st === 0xFF) { // meta event: cancels running status
+        rs = 0;
+        if (p >= end) { cut = true; break; }
+        const type = b[p++], len = vlq();
+        if (len === null || p + len > end) { cut = true; break; }
+        const data = b.subarray(p, p + len); p += len;
+        if (type === 0x2F) { tr.hasEnd = true; break; }
+        if (type === 0x03 && tr.name === null) tr.name = decodeText(data);
+        tr.events.push({ tick, order: order++, type: 'meta', meta: type, data });
+      } else if (st === 0xF0 || st === 0xF7) { // sysex packet or escape: skipped, cancels running status
+        rs = 0;
+        const len = vlq();
+        if (len === null || p + len > end) { cut = true; break; }
+        p += len;
+      } else { fail(st); break; }
+    }
+    tr.endTick = tick;
+    if (cut && !bad) W.add('warn', 'TRACK_TRUNCATED', { track: ti, tick }, { tick, track: ti });
+    else if (!tr.hasEnd && !bad) W.add('info', 'TRACK_NO_END', { track: ti }, { track: ti });
+    return tr;
+  }
+
+  // ---------- time: tempo map (seconds <-> quarter notes) and meter map (quarter notes <-> bars) ----------
+  // tempo: [{ beat (quarter notes from the map origin), us (microseconds per quarter), sec (file seconds) }], sorted, from 0
+  function buildTempo(list) {
+    list.sort((a, b) => a.beat - b.beat);
+    const out = [];
+    for (const e of list) { if (out.length && Math.abs(out[out.length - 1].beat - e.beat) < 1e-9) out[out.length - 1] = e; else out.push(e); }
+    if (!out.length || out[0].beat > 0) out.unshift({ beat: 0, us: 500000, implicit: true });
+    let sec = 0;
+    for (let i = 0; i < out.length; i++) { if (i) sec += (out[i].beat - out[i - 1].beat) * out[i - 1].us / 1e6; out[i].sec = sec; }
+    return out;
+  }
+  function beatToSec(tempo, q) { const i = Math.max(0, lowerBound(tempo, q, 'beat')), s = tempo[i]; return s.sec + (q - s.beat) * s.us / 1e6; }
+  function secToBeat(tempo, sec) { const i = Math.max(0, lowerBound(tempo, sec, 'sec')), s = tempo[i]; return s.beat + (sec - s.sec) * 1e6 / s.us; }
+  // meter: [{ beat, bar, num, den }] from events [{ beat, num, den }]; a change off a bar line starts a new bar there
+  function buildMeter(list, W) {
+    list.sort((a, b) => a.beat - b.beat);
+    const ev = [];
+    for (const e of list) { if (ev.length && Math.abs(ev[ev.length - 1].beat - e.beat) < 1e-9) ev[ev.length - 1] = e; else ev.push(e); }
+    if (!ev.length || ev[0].beat > 1e-9) ev.unshift({ beat: 0, num: 4, den: 4, implicit: true });
+    const out = [];
+    for (const e of ev) {
+      const m = { beat: e.beat, num: e.num, den: e.den, bar: 1 };
+      if (out.length) {
+        const pv = out[out.length - 1], bars = (e.beat - pv.beat) / (pv.num * 4 / pv.den), whole = Math.round(bars);
+        if (Math.abs(bars - whole) < 1e-6) m.bar = pv.bar + whole;
+        else { m.bar = pv.bar + Math.floor(bars) + 1; if (W) W.add('warn', 'METER_OFF_BAR', { num: e.num, den: e.den, where: fmtPos(beatToBar(out, e.beat)) }, e.at); }
+      }
+      if (e.implicit) m.implicit = true;
+      out.push(m);
+    }
+    return out;
+  }
+  function beatToBar(meter, q) {
+    const i = Math.max(0, lowerBound(meter, q, 'beat')), m = meter[i], qpb = m.num * 4 / m.den;
+    const bars = (q - m.beat) / qpb, fb = Math.floor(bars + 1e-9);
+    return { bar: m.bar + fb, beat: 1 + (bars - fb) * m.num, num: m.num, den: m.den };
+  }
+  function posToBeat(meter, pos) { // "BAR:BEAT" (beat 1-based, in the meter's own note value, fractions allowed)
+    const mt = /^\s*(-?\d+)\s*(?::\s*(\d+(?:\.\d+)?))?\s*$/.exec(String(pos));
+    if (!mt) return null;
+    const bar = +mt[1], beat = mt[2] === undefined ? 1 : +mt[2];
+    let i = meter.length - 1; while (i > 0 && meter[i].bar > bar) i--;
+    const m = meter[i];
+    return m.beat + (bar - m.bar) * m.num * 4 / m.den + (beat - 1) * 4 / m.den;
+  }
+  const fmtPos = (bb) => `${bb.bar}:${(Math.round(bb.beat * 100) / 100).toFixed(2).replace(/\.00$/, '')}`;
+
+  // ---------- marker text: NAME [index] [key=value ...]; '#' starts a comment / the version line ----------
+  const VERSION_RE = /^#?\s*cue-midi\s*[=:/ ]\s*v?(\d+)\.(\d+)(?:\.\d+)?\b(.*)$/i, VERSION_LINE = /^\s*#?\s*cue-midi\b/i;
+  const isComment = text => /^\s*\/\//.test(text) || !text.trim();
+  function parseValue(s) { return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? parseFloat(s) : s; }
+  function parseMarker(text) {
+    const toks = text.trim().replace(/^#\s*/, '').split(/\s+/).filter(Boolean); // a leading # is an optional cue tag
+    if (!toks.length) return null;
+    const out = { name: '', index: null, params: {}, bad: [] };
+    const nm = /^([A-Za-z][A-Za-z_]*?)(?:[-_]?(\d+))?$/.exec(toks[0]);
+    if (nm) { out.name = nm[1].toUpperCase(); if (nm[2] !== undefined) out.index = +nm[2]; } else out.name = toks[0].toUpperCase();
+    let i = 1;
+    if (out.index === null && toks[1] && /^\d+$/.test(toks[1])) { out.index = +toks[1]; i = 2; }
+    for (; i < toks.length; i++) {
+      const kv = /^([A-Za-z][\w.-]*)=(.+)$/.exec(toks[i]);
+      if (kv) out.params[kv[1].toLowerCase()] = parseValue(kv[2]); else out.bad.push(toks[i]);
+    }
+    return out;
+  }
+  function parseVersionLine(text) {
+    const m = VERSION_RE.exec(text.trim());
+    if (!m) return null;
+    const out = { major: +m[1], minor: +m[2], params: {} };
+    for (const t of m[3].trim().split(/\s+/).filter(Boolean)) { const kv = /^([A-Za-z][\w.-]*)=(.+)$/.exec(t); if (kv) out.params[kv[1].toLowerCase()] = parseValue(kv[2]); }
+    return out;
+  }
+
+  // ---------- parse(SMF bytes) ----------
+  function parse(input, opts) {
+    opts = opts || {};
+    const W = warner(), b = toBytes(input), man = readManifest(opts.manifest);
+    const hdr = readChunks(b, W);
+    const model = emptyModel('smf');
+    if (!hdr) return finishEmpty(model, W);
+    model.source.format = hdr.format;
+    if (hdr.format === 2) { W.add('error', 'SMF_FORMAT2'); return finishEmpty(model, W); }
+    if (hdr.format > 2) W.add('warn', 'SMF_FORMAT_UNKNOWN', { format: hdr.format });
+    // division: ticks per quarter note, or time code (bit 15: -fps in the high byte, ticks per frame in the low byte)
+    let ppq = 0, secPerTick = 0;
+    if (hdr.division & 0x8000) {
+      const fps = 256 - (hdr.division >> 8), tpf = hdr.division & 0xFF;
+      const rate = fps === 29 ? 30000 / 1001 : fps;
+      if (![24, 25, 29, 30].includes(fps) || !tpf) { W.add('error', 'DIVISION_ZERO'); return finishEmpty(model, W); }
+      secPerTick = 1 / (rate * tpf);
+      model.source.division = { smpte: { fps, tpf } };
+      W.add('info', 'SMPTE_DIVISION', { fps: fps === 29 ? '29.97 drop' : fps, tpf });
+    } else {
+      ppq = hdr.division;
+      if (!ppq) { W.add('error', 'DIVISION_ZERO'); return finishEmpty(model, W); }
+      model.source.division = { ppq };
+    }
+    // tempo (FF 51) and meter (FF 58) from any track; the same tick twice: the later one in file order wins
+    const tempoEv = [], meterEv = [], markerEv = [], textEv = [];
+    for (const tr of hdr.tracks) for (const e of tr.events) {
+      if (e.type !== 'meta') continue;
+      if (e.meta === 0x51 && e.data.length >= 3) tempoEv.push({ tick: e.tick, us: (e.data[0] << 16) | (e.data[1] << 8) | e.data[2], track: tr.index });
+      else if (e.meta === 0x58 && e.data.length >= 2) meterEv.push({ tick: e.tick, num: e.data[0], den: Math.pow(2, e.data[1]), track: tr.index });
+      else if (e.meta === 0x06 || e.meta === 0x07) markerEv.push({ tick: e.tick, text: decodeText(e.data), track: tr.index }); // Marker, or Cue Point (same syntax)
+      else if (e.meta === 0x01) textEv.push({ tick: e.tick, text: decodeText(e.data), track: tr.index });
+    }
+    const byTick = (a, b2) => a.tick - b2.tick || a.track - b2.track;
+    tempoEv.sort(byTick); meterEv.sort(byTick); markerEv.sort(byTick);
+    if (!tempoEv.length) W.add('info', 'NO_TEMPO');
+    if (!meterEv.length) W.add('info', 'NO_METER');
+    // tick -> file seconds and quarter notes
+    let tempo, tickSec, tickBeat;
+    if (ppq) {
+      tempo = buildTempo(tempoEv.map(e => ({ beat: e.tick / ppq, us: e.us || 500000, tick: e.tick })));
+      tickBeat = tk => tk / ppq; tickSec = tk => beatToSec(tempo, tk / ppq);
+    } else { // time code: seconds are exact, quarter notes come from integrating the tempo over seconds
+      const segs = tempoEv.map(e => ({ sec: e.tick * secPerTick, us: e.us || 500000, tick: e.tick }));
+      const dd = []; for (const s of segs) { if (dd.length && Math.abs(dd[dd.length - 1].sec - s.sec) < 1e-12) dd[dd.length - 1] = s; else dd.push(s); }
+      if (!dd.length || dd[0].sec > 0) dd.unshift({ sec: 0, us: 500000, implicit: true, tick: 0 });
+      let q = 0; for (let i = 0; i < dd.length; i++) { if (i) q += (dd[i].sec - dd[i - 1].sec) * 1e6 / dd[i - 1].us; dd[i].beat = q; }
+      tempo = dd; tickSec = tk => tk * secPerTick; tickBeat = tk => secToBeat(tempo, tk * secPerTick);
+    }
+    // the version line (FF 01 text or FF 06 marker "#cue-midi=0.1 offset=..."): version and file-level keys
+    let fileOffset = null;
+    for (const e of textEv.concat(markerEv)) {
+      const v = VERSION_LINE.test(e.text) ? parseVersionLine(e.text) : null;
+      if (VERSION_LINE.test(e.text) && !v) { W.add('warn', 'VERSION_BAD', { text: e.text }); continue; }
+      if (!v) continue;
+      noteVersion(model, v, W);
+      if (num(v.params.offset)) fileOffset = v.params.offset;
+    }
+    const offset = num(opts.offset) ? opts.offset : (fileOffset !== null ? fileOffset : 0);
+    // the trigger track(s): named CUE (or an alias the visualizer declares); channels carry no meaning in 0.1
+    const aliases = [TRIGGER_NAME].concat(opts.triggerNames || [], man ? man.triggerNames : []);
+    const isCue = name => name !== null && aliases.some(a => new RegExp('^\\s*' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(S)?(?![A-Za-z])', 'i').test(name));
+    const busy = hdr.tracks.filter(tr => tr.events.some(e => e.type === 0x90 || e.type === 0xB0));
+    let cueTracks = hdr.tracks.filter(tr => isCue(tr.name));
+    if (!cueTracks.length) {
+      if (busy.length === 1) { cueTracks = busy; W.add('info', 'CUE_TRACK_FALLBACK', { name: busy[0].name || '' }); }
+      else W.add('warn', 'NO_CUE_TRACK', { names: busy.map(tr => tr.name ? `"${tr.name}"` : `#${tr.index + 1}`).join(', ') });
+    }
+    model.source.tracks = hdr.tracks.map(tr => ({ index: tr.index, name: tr.name, events: tr.events.length, cue: cueTracks.includes(tr) }));
+    const lastTick = hdr.tracks.reduce((m, tr) => Math.max(m, tr.endTick), 0);
+    model.source.length = tickSec(lastTick);
+    // notes: Note On velocity 0 is a Note Off (MIDI 1.0); a Note Off ends the oldest sounding note of that pitch / channel
+    const rawNotes = [], rawCC = [], ignoredMsg = {};
+    const chOk = ch => !num(opts.channel) || ch === opts.channel;
+    for (const tr of cueTracks) {
+      const open = {};
+      for (const e of tr.events) {
+        if (typeof e.type !== 'number' || !chOk(e.ch)) continue;
+        if (e.type === 0x90 && e.c > 0) (open[e.ch * 128 + e.a] = open[e.ch * 128 + e.a] || []).push(e);
+        else if (e.type === 0x80 || e.type === 0x90) { const q = open[e.ch * 128 + e.a]; const on = q && q.shift(); if (on) rawNotes.push({ tick: on.tick, endTick: e.tick, note: e.a, vel: on.c, ch: e.ch, track: tr.index }); }
+        else if (e.type === 0xB0) rawCC.push({ tick: e.tick, cc: e.a, v: e.c, ch: e.ch, track: tr.index, order: e.order });
+        else { const what = { 0xA0: 'poly pressure', 0xC0: 'program change', 0xD0: 'channel pressure', 0xE0: 'pitch bend' }[e.type]; ignoredMsg[what] = (ignoredMsg[what] || 0) + 1; }
+      }
+      for (const k in open) for (const on of open[k]) {
+        rawNotes.push({ tick: on.tick, endTick: tr.endTick, note: on.a, vel: on.c, ch: on.ch, track: tr.index, unterminated: true });
+      }
+    }
+    for (const what in ignoredMsg) W.add('info', 'MSG_IGNORED', { what, count: ignoredMsg[what] });
+    // all into the common form: song time t = file seconds + offset
+    const T = tk => tickSec(tk) + offset;
+    const I = {
+      offset, tempo: tempo.map(s => ({ t: s.sec + offset, tick: s.tick !== undefined ? s.tick : (ppq ? Math.round(s.beat * ppq) : 0), beat: s.beat, bpm: 60e6 / s.us, us: s.us, implicit: !!s.implicit })),
+      meterEv: meterEv.map(e => ({ beat: tickBeat(e.tick), tick: e.tick, num: e.num, den: e.den, at: { tick: e.tick, track: e.track } })),
+      notes: rawNotes.map(n => ({ t: T(n.tick), dur: T(n.endTick) - T(n.tick), tick: n.tick, note: n.note, vel: n.vel, ch: n.ch, track: n.track, unterminated: n.unterminated })),
+      cc: rawCC.sort((a, c) => a.tick - c.tick || a.track - c.track || a.order - c.order).map(c => ({ t: T(c.tick), tick: c.tick, cc: c.cc, v: c.v, ch: c.ch, track: c.track })),
+      sections: [],
+      ppq,
+    };
+    for (const e of markerEv) {
+      if (isComment(e.text) || VERSION_LINE.test(e.text)) continue; // comments and the version line are not sections
+      const m = parseMarker(e.text);
+      I.sections.push({ t: T(e.tick), tick: e.tick, name: m.name, index: m.index, params: m.params, bad: m.bad, raw: e.text, track: e.track });
+    }
+    return finish(model, I, opts, man, W);
+  }
+
+  function noteVersion(model, v, W) {
+    model.version = `${v.major}.${v.minor}`; model.declared = true;
+    if (v.major !== MAJOR) W.add('warn', 'VERSION_MAJOR', { version: model.version });
+    else if (v.minor > MINOR) W.add('info', 'VERSION_NEWER', { version: model.version });
+  }
+
+  function emptyModel(type) {
+    return { protocol: PROTOCOL, version: VERSION, declared: false, ok: true, source: { type }, offset: 0, duration: null, tempo: [], meter: [], sections: [], events: [], lanes: [], warnings: [] };
+  }
+  function finishEmpty(model, W) {
+    model.tempo = [{ t: 0, tick: 0, beat: 0, bpm: 120, us: 500000, implicit: true }];
+    model.meter = [{ t: 0, tick: 0, beat: 0, bar: 1, num: 4, den: 4, implicit: true }];
+    model.warnings = W.done(); model.ok = false; return model;
+  }
+
+  // ---------- the shared second half: classify notes / controllers / sections, check times ----------
+  function finish(model, I, opts, man, W) {
+    const duration = num(opts.duration) ? opts.duration : (num(I.duration) ? I.duration : null);
+    model.offset = I.offset; model.duration = duration;
+    model.tempo = I.tempo;
+    const tempoSecs = model.tempo.map(s => ({ beat: s.beat, us: s.us, sec: s.t })); // song-time tempo map
+    const tToBeat = t => secToBeat(tempoSecs, t), beatToT = q => beatToSec(tempoSecs, q);
+    const meter = buildMeter(I.meterEv, W);
+    model.meter = meter.map(m => ({ t: beatToT(m.beat), tick: m.tick, beat: m.beat, bar: m.bar, num: m.num, den: m.den, implicit: !!m.implicit }));
+    // ticks only exist for SMF input; carry them through where we have them
+    for (let i = 0; i < model.meter.length; i++) { const src = I.meterEv.find(e => Math.abs(e.beat - model.meter[i].beat) < 1e-9); model.meter[i].tick = src && src.tick !== undefined ? src.tick : (I.ppq ? Math.round(model.meter[i].beat * I.ppq) : (model.meter[i].beat === 0 && model.source.type === 'smf' ? 0 : undefined)); if (model.meter[i].tick === undefined) delete model.meter[i].tick; }
+    const where = t => fmtPos(beatToBar(model.meter, tToBeat(t)));
+    const stamp = (o, t) => { const bb = beatToBar(model.meter, tToBeat(t)); o.bar = bb.bar; o.beat = Math.round(bb.beat * 1000) / 1000; return o; };
+    const outside = (t, tick, track) => { // counted: one warning per kind with the number of cues and the first time
+      if (t < -1e-9) { W.count('warn', 'EVENT_BEFORE_START', 'x', { t }, { t, tick, track }); return true; }
+      if (duration !== null && t >= duration) { W.count('warn', 'EVENT_AFTER_END', 'x', { t }, { t, tick, track }); return true; }
+      return false;
+    };
+
+    // notes -> events
+    const events = [];
+    I.notes.sort((a, c) => a.t - c.t || a.note - c.note);
+    for (const n of I.notes) {
+      const e = { t: n.t, dur: Math.max(0, n.dur || 0), note: n.note, vel: n.vel, v: Math.round(n.vel / 127 * 1000) / 1000, kind: 'unmapped', id: null, hold: false };
+      if (n.tick !== undefined) e.tick = n.tick;
+      if (n.ch !== undefined) e.ch = n.ch;
+      if (n.track !== undefined) e.track = n.track;
+      const at = { t: n.t, tick: n.tick, track: n.track }, nd = { note: n.note, name: noteNames(n.note) };
+      if (CORE_NOTES[n.note]) { e.kind = 'core'; e.id = CORE_NOTES[n.note].id; e.hold = CORE_NOTES[n.note].hold; }
+      else if (n.note >= NOTE_CORE_LO && n.note <= NOTE_CORE_HI) { e.kind = 'reserved'; W.count('warn', 'NOTE_RESERVED', n.note, nd, at); }
+      else if (n.note >= NOTE_TARGET_LO && n.note <= NOTE_TARGET_HI) {
+        e.kind = 'target'; e.slot = n.note - NOTE_TARGET_LO;
+        if (man) { const tg = man.targets[n.note]; if (tg) { e.id = tg.id; e.hold = tg.hold; } else W.count('warn', 'NOTE_TARGET_UNDECLARED', n.note, nd, at); }
+      } else W.count('warn', 'NOTE_UNMAPPED', n.note, nd, at);
+      if (n.unterminated) W.add('warn', 'NOTE_UNTERMINATED', Object.assign({ where: where(n.t) }, nd), at);
+      if (outside(e.t, n.tick, n.track)) continue;
+      if (duration !== null && e.t + e.dur > duration) e.dur = duration - e.t;
+      if (e.hold && e.dur <= 0) W.add('warn', 'HELD_ZERO_LENGTH', { id: e.id, where: where(e.t) }, at);
+      events.push(stamp(e, e.t));
+    }
+    model.events = events;
+
+    // controllers -> lanes (a value holds until the next one; null = back to the visualizer's own value, JSON only)
+    const lanes = {};
+    for (const c of I.cc) {
+      const at = { t: c.t, tick: c.tick, track: c.track };
+      let kind = null, param = null;
+      if (CORE_CCS[c.cc]) { kind = 'core'; param = CORE_CCS[c.cc].id; }
+      else if (CC_RESERVED.includes(c.cc)) { W.count('warn', 'CC_RESERVED', c.cc, { cc: c.cc }, at); continue; }
+      else if (isTargetCC(c.cc)) { kind = 'target'; if (man) { if (man.params[c.cc]) param = man.params[c.cc].id; else { W.count('warn', 'CC_UNDECLARED', c.cc, { cc: c.cc }, at); continue; } } }
+      else { W.count('info', 'CC_IGNORED', c.cc, { cc: c.cc }, at); continue; }
+      const L = lanes[c.cc] = lanes[c.cc] || { cc: c.cc, kind, param, points: [], pre: null };
+      if (c.t < -1e-9) { L.pre = c; W.count('warn', 'EVENT_BEFORE_START', 'x', { t: c.t }, at); continue; } // the last value before the song carries into it
+      if (duration !== null && c.t >= duration) { W.count('warn', 'EVENT_AFTER_END', 'x', { t: c.t }, at); continue; }
+      const p = { t: c.t, v: c.v }; if (c.tick !== undefined) p.tick = c.tick;
+      const last = L.points[L.points.length - 1];
+      if (last && Math.abs(last.t - p.t) < 1e-9) L.points[L.points.length - 1] = p; else L.points.push(p);
+    }
+    model.lanes = Object.keys(lanes).map(Number).sort((a, c) => a - c).map(k => {
+      const L = lanes[k];
+      if (L.pre && !(L.points.length && L.points[0].t <= 1e-9)) L.points.unshift({ t: 0, v: L.pre.v });
+      const out = { cc: L.cc, kind: L.kind, param: L.param, points: L.points.map(p => stamp(p, p.t)) };
+      return out;
+    }).filter(L => L.points.length);
+
+    // sections
+    I.sections.sort((a, c) => a.t - c.t);
+    const secs = [];
+    for (const s of I.sections) {
+      const at = { t: s.t, tick: s.tick, track: s.track };
+      if (secs.length && Math.abs(secs[secs.length - 1].t - s.t) < 1e-9) {
+        if (secs[secs.length - 1].raw.trim() === s.raw.trim()) continue; // the same text twice (a Marker and a Cue Point): one section
+        W.add('warn', 'MARKER_SAME_TICK', { where: where(s.t), text: s.raw }, at); secs.pop();
+      }
+      for (const tok of s.bad || []) W.add('warn', 'MARKER_TOKEN', { text: s.raw, token: tok }, at);
+      const known = s.name === 'END' || SECTIONS.includes(s.name) || !!(man && man.sections[s.name]);
+      if (!known) W.count('info', 'MARKER_UNKNOWN_NAME', s.name, { name: s.name }, at);
+      const params = {};
+      for (const k in s.params) {
+        const v = s.params[k], core = CORE_KEYS[k];
+        if (core) {
+          const spec = core === 'reactivity' ? CORE_CCS[20] : CORE_CCS[21];
+          if (typeof v !== 'number') W.add('warn', 'KEY_BAD_VALUE', { key: k, value: v }, at);
+          else if (v < spec.min || v > spec.max) W.add('warn', 'KEY_RANGE', { key: k, value: v, min: spec.min, max: spec.max }, at);
+          params[core] = v;
+        } else {
+          params[k] = v;
+          if (man) {
+            const spec = man.keys[k];
+            if (!spec) W.count('warn', 'KEY_UNKNOWN', k, { key: k }, at);
+            else if (spec.cc !== undefined && typeof v !== 'number') W.add('warn', 'KEY_BAD_VALUE', { key: k, value: v }, at);
+            else if (spec.cc !== undefined && (v < Math.min(spec.min, spec.max) || v > Math.max(spec.min, spec.max))) W.add('warn', 'KEY_RANGE', { key: k, value: v, min: spec.min, max: spec.max }, at);
+          }
+        }
+      }
+      const sec = { t: s.t, end: null, name: s.name, index: s.index, known, params, raw: s.raw };
+      if (s.tick !== undefined) sec.tick = s.tick;
+      secs.push(sec);
+    }
+    for (let i = 0; i < secs.length; i++) secs[i].end = i + 1 < secs.length ? secs[i + 1].t : duration;
+    const sections = [];
+    for (const s of secs) {
+      if (s.name === 'END') continue;
+      if (s.end !== null && s.end <= 1e-9) { W.count('warn', 'EVENT_BEFORE_START', 'x', { t: s.t }, { t: s.t, tick: s.tick }); continue; }
+      if (s.t < -1e-9) s.t = 0; // a section that began before the song is in force at its start
+      if (duration !== null && s.t >= duration) { W.count('warn', 'EVENT_AFTER_END', 'x', { t: s.t }, { t: s.t, tick: s.tick }); continue; }
+      sections.push(stamp(s, s.t));
+    }
+    model.sections = sections;
+    if (!I.sections.length && model.source.type === 'smf') W.add('info', 'NO_MARKERS');
+
+    // a long silence before the first cue usually means the audio does not start at bar 1
+    const firsts = [events.length ? events[0].t : Infinity, sections.length ? sections[0].t : Infinity].concat(model.lanes.map(L => L.points[0].t));
+    const first = Math.min.apply(null, firsts);
+    if (first === Infinity) W.add('warn', 'EMPTY');
+    else if (first > LEAD_IN_WARN) W.add('warn', 'LEAD_IN', { t: first, where: where(first) }, { t: first });
+    model.warnings = W.done();
+    model.ok = !model.warnings.some(w => w.level === 'error');
+    return model;
+  }
+
+  // ---------- fromJSON(the hand-written / saved JSON form) ----------
+  function fromJSON(input, opts) {
+    opts = opts || {};
+    const W = warner(), man = readManifest(opts.manifest);
+    const model = emptyModel('json');
+    let o = input;
+    if (typeof input === 'string' || (input && (input instanceof Uint8Array || (typeof ArrayBuffer !== 'undefined' && input instanceof ArrayBuffer)))) {
+      const s = typeof input === 'string' ? input : decodeText(toBytes(input));
+      try { o = JSON.parse(s.replace(/^﻿/, '')); } catch (e) { W.add('error', 'JSON_PARSE', { error: e.message }); return finishEmpty(model, W); }
+    }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) { W.add('error', 'JSON_PARSE', { error: 'the top level is not an object' }); return finishEmpty(model, W); }
+    if (o.protocol !== PROTOCOL) W.add('warn', 'JSON_PROTOCOL', { found: o.protocol || '' });
+    if (o.version !== undefined) {
+      const m = /^(\d+)\.(\d+)/.exec(String(o.version));
+      if (m) noteVersion(model, { major: +m[1], minor: +m[2] }, W); else W.add('warn', 'VERSION_BAD', { text: String(o.version) });
+    }
+    const offset = num(opts.offset) ? opts.offset : (num(o.offset) ? o.offset : 0);
+    const bad = (list, index, problem) => W.add('warn', 'JSON_ENTRY', { list, index, problem });
+    const arr = k => Array.isArray(o[k]) ? o[k] : [];
+    // meter first (bars -> quarter notes need nothing else), then tempo, then everything else through both
+    const meterEv = [];
+    let mq = 0, prev = null;
+    const mIn = arr('meter').map((m, i) => ({ m, i })).filter(({ m, i }) => {
+      if (!m || !(m.num > 0) || !(m.den > 0) || (m.den & (m.den - 1))) { bad('meter', i, 'needs num and a power-of-two den'); return false; }
+      if (!num(m.bar) && !num(m.beat)) { bad('meter', i, 'needs bar (or beat)'); return false; }
+      return true;
+    }).sort((a, c) => (num(a.m.bar) ? a.m.bar : 0) - (num(c.m.bar) ? c.m.bar : 0));
+    for (const { m } of mIn) { // a meter entry starts at its bar; the quarter-note position follows from the meters before it
+      if (num(m.beat)) mq = m.beat; else if (prev) mq = prev.q + (m.bar - prev.bar) * prev.num * 4 / prev.den; else mq = (m.bar - 1) * 4;
+      prev = { q: mq, bar: num(m.bar) ? m.bar : 1, num: m.num, den: m.den };
+      meterEv.push({ beat: mq, num: m.num, den: m.den });
+    }
+    const meterTmp = buildMeter(meterEv.slice(), null);
+    const tempoEv = [];
+    arr('tempo').forEach((s, i) => {
+      if (!s || !(s.bpm > 0)) return bad('tempo', i, 'needs bpm > 0');
+      const q = num(s.beat) ? s.beat : (s.pos !== undefined ? posToBeat(meterTmp, s.pos) : (s.t === 0 ? 0 : null));
+      if (q === null || !num(q)) return bad('tempo', i, 'needs beat or pos');
+      tempoEv.push({ beat: q, us: 60e6 / s.bpm });
+    });
+    if (!tempoEv.length) W.add('info', 'NO_TEMPO');
+    if (!meterEv.length) W.add('info', 'NO_METER');
+    const tempo = buildTempo(tempoEv);
+    const timeOf = (x, list, i) => {
+      if (num(x.t)) return x.t;
+      if (x.pos !== undefined) { const q = posToBeat(meterTmp, x.pos); if (q !== null) return offset + beatToSec(tempo, q); }
+      if (num(x.beat)) return offset + beatToSec(tempo, x.beat);
+      bad(list, i, 'needs t, pos or beat'); return null;
+    };
+    const I = { offset, duration: o.duration, tempo: tempo.map(s => ({ t: s.sec + offset, beat: s.beat, bpm: 60e6 / s.us, us: s.us, implicit: !!s.implicit })), meterEv, notes: [], cc: [], sections: [] };
+    const coreByAction = {}; for (const n in CORE_NOTES) coreByAction[CORE_NOTES[n].id] = +n;
+    arr('events').forEach((e, i) => {
+      if (!e) return bad('events', i, 'empty');
+      const t = timeOf(e, 'events', i); if (t === null) return;
+      let note = num(e.note) ? e.note : null;
+      if (note === null && e.action) {
+        if (coreByAction[e.action] !== undefined) note = coreByAction[e.action];
+        else if (man) for (const k in man.targets) if (man.targets[k].id === e.action) note = +k;
+      }
+      if (note === null && num(e.slot)) note = NOTE_TARGET_LO + e.slot;
+      if (note === null || note < 0 || note > 127) return bad('events', i, `unknown note / action "${e.action !== undefined ? e.action : e.note}"`);
+      const vel = num(e.vel) ? e.vel : (num(e.v) ? Math.round(e.v * 127) : 127);
+      let dur = num(e.dur) ? e.dur : 0;
+      if (e.endPos !== undefined) { const q = posToBeat(meterTmp, e.endPos); if (q !== null) dur = offset + beatToSec(tempo, q) - t; }
+      I.notes.push({ t, dur, note, vel: Math.max(1, Math.min(127, vel)) });
+    });
+    const ccById = {}; for (const c in CORE_CCS) ccById[CORE_CCS[c].id] = +c; if (man) for (const id in man.paramById) ccById[id] = man.paramById[id].cc;
+    arr('lanes').forEach((L, i) => {
+      const cc = num(L && L.cc) ? L.cc : (L && ccById[L.param] !== undefined ? ccById[L.param] : null);
+      if (cc === null) return bad('lanes', i, `needs cc (or a known param, got "${L && L.param}")`);
+      (Array.isArray(L.points) ? L.points : []).forEach((p, j) => {
+        const pt = Array.isArray(p) ? { t: p[0], v: p[1] } : p;
+        const t = timeOf(pt || {}, `lanes[${i}].points`, j); if (t === null) return;
+        if (pt.v !== null && !(num(pt.v) && pt.v >= 0 && pt.v <= 127)) return bad(`lanes[${i}].points`, j, 'v must be 0 - 127 or null');
+        I.cc.push({ t, cc, v: pt.v });
+      });
+    });
+    I.cc.sort((a, c) => a.t - c.t);
+    arr('sections').forEach((s, i) => {
+      if (!s || !s.name) return bad('sections', i, 'needs name');
+      const t = timeOf(s, 'sections', i); if (t === null) return;
+      const m = parseMarker(String(s.name));
+      const params = Object.assign({}, m ? m.params : {});
+      for (const k in (s.params || {})) params[k.toLowerCase()] = s.params[k];
+      I.sections.push({ t, name: m ? m.name : String(s.name).toUpperCase(), index: num(s.index) ? s.index : (m ? m.index : null), params, bad: m ? m.bad : [], raw: s.raw || String(s.name) });
+    });
+    return finish(model, I, opts, man, W);
+  }
+
+  // ---------- playback helpers: what the script says at song time t ----------
+  function sectionAt(model, t) {
+    const i = lowerBound(model.sections, t, 't');
+    if (i < 0) return null;
+    const s = model.sections[i];
+    return (s.end === null || t < s.end) ? s : null;
+  }
+  function laneValueAt(lane, t) { // the raw 0 - 127 value in force at t, null before the first point or after a release
+    if (!lane) return null;
+    const i = lowerBound(lane.points, t, 't');
+    return i < 0 ? null : lane.points[i].v;
+  }
+  function ccToValue(cc, v, manifest) { // a raw controller value in the parameter's own unit
+    if (v === null || v === undefined) return null;
+    const x = Math.max(0, Math.min(127, v));
+    if (CORE_CCS[cc]) return CORE_CCS[cc].curve === 'gain' ? Math.pow(2, (x - 64) / 32) : x / 127;
+    const man = manifest && manifest.paramById ? manifest : readManifest(manifest);
+    const p = man && man.params[cc];
+    if (!p) return x / 127;
+    if (p.curve === 'log' && p.min > 0 && p.max > 0) return p.min * Math.pow(p.max / p.min, x / 127);
+    return p.min + (p.max - p.min) * x / 127;
+  }
+  // a parameter at t, by precedence: controller lane > section key > null (the visualizer then uses its own preset / setting)
+  function paramAt(model, id, t, manifest) {
+    const man = manifest && manifest.paramById ? manifest : readManifest(manifest);
+    let cc = null;
+    for (const c in CORE_CCS) if (CORE_CCS[c].id === id) cc = +c;
+    if (cc === null && man && man.paramById[id]) cc = man.paramById[id].cc;
+    if (cc !== null) {
+      const v = laneValueAt(model.lanes.find(L => L.cc === cc), t);
+      if (v !== null) return ccToValue(cc, v, man);
+    }
+    const s = sectionAt(model, t);
+    if (s && s.params[id] !== undefined) return s.params[id];
+    return null;
+  }
+  function heldAt(model, t) { // { actionId: strength } for every held action sounding at t (strongest note wins)
+    const out = {};
+    for (const e of model.events) {
+      if (e.t > t) break;
+      if (!e.hold || !e.id || t >= e.t + e.dur) continue;
+      out[e.id] = Math.max(out[e.id] || 0, e.v);
+    }
+    return out;
+  }
+  function hitsIn(model, t0, t1) { // the momentary triggers with t0 < t <= t1 (call once per frame with the previous and current time)
+    const out = [];
+    let i = lowerBound(model.events, t0, 't') + 1;
+    for (; i < model.events.length && model.events[i].t <= t1; i++) { const e = model.events[i]; if (!e.hold && e.id) out.push(e); }
+    return out;
+  }
+  function barBeat(model, t) {
+    const tempoSecs = model.tempo.map(s => ({ beat: s.beat, us: s.us, sec: s.t }));
+    return beatToBar(model.meter, secToBeat(tempoSecs, t));
+  }
+
+  return {
+    PROTOCOL, VERSION, TRIGGER_NAME, SECTIONS: SECTIONS.slice(), CORE_NOTES, CORE_CCS, CC_RESERVED: CC_RESERVED.slice(),
+    NOTE_CORE: [NOTE_CORE_LO, NOTE_CORE_HI], NOTE_TARGET: [NOTE_TARGET_LO, NOTE_TARGET_HI], isTargetCC,
+    parse, fromJSON, sectionAt, laneValueAt, ccToValue, paramAt, heldAt, hitsIn, barBeat, noteName, readManifest,
+    parseMarker, MESSAGES: MSG,
+  };
+});
+// END cue-midi.js
+</script>
+<script id="examples">
+// BEGIN examples (written by build-guide.mjs from example/*.mid and example/*.json)
+const EXAMPLES = {
+  mid: 'TVRoZAAAAAYAAQACAeBNVHJrAAAAowD/AwxFeGFtcGxlIHNvbmcA/wYNI2N1ZS1taWRpPTAuMQD/UQMHoSAA/1gEBAIYCAD/BgVJTlRST7wA/wYFQlVJTES8AP9RAwaKGwD/Bg1EUk9QIHNlbnM9MS40+AD/WAQDAhgIAP8GBUJSRUFLrQD/WAQEAhgIAP8GEkRST1AgMiBzaGF0dGVyPTEuNvgA/wYFT1VUUk+8AP8GA0VORAD/LwBNVHJrAAAC+AD/AwNDVUUAsBRAABgoABV/vAAYKHgYKXgYK3gYLHgYLXgYL3gYMHgYMngYM3gYNHgYNngYN3gYOHgYOngYO3gYPHgYPngYP3gYQHgYQngYQ3gYRXgYRngYR3gYSXgYSngYS3gYTXgYTngYT3gYUXgYUngYVHgYVXgYVngYWHgYWXgYWngYXHgYXXgYXngYYHgYYXgYYngYZHgYZXgYZ3gYaHgYaXgYa3gYbHgYbXgYb3gYcHgYcXgYc3gYdHgYdXgYd3gYeHgYengYe3gYfHgYfniQJH8AJX8AJmQAsBh/eIAkQAAlQAAmQIJosBhQiyCQJGR4gCRAhFiQMlp4gDJAeJAxbniAMUCGSJAkeHiAJECGSJAwbniAMECGSJAkZHiAJECEWJAyWniAMkB4kDFueIAxQIZIkCR4eIAkQIZIkDBueIAwQIZIkCRkeIAkQIRYkDJaeIAyQHiQMW54gDFAhkiQJHh4gCRAhkiQMG54gDBAhkiQJGR4gCRAhFiQMlp4gDJAeJAofwAxbniAMUCGSChAAJApZACwGB6PAIApQJogkCdueIAnQIJokCR/ACZaALAYZHiAJEAAJkCOCJAkc3iAJECGSJAlZAAweHiAJUAAMECGSJAkc3iAJECGSJAlZAAxeHiAJUAAMUCGSJAkc3iAJECGSJAlZAAweHiAJUAAMECGSJAkc3iAJECGSJAlZAAxeHiAJUAAMUCGSJAkc3iAJECGSJAlZAAweHiAJUAAMECGSJAkc3iAJECGSJAlZAAxeHiAJUAAMUCGSJAkc3iAJECGSJAlZAAweHiAJUAAMECGSLAVf4FwFXuBcBV3gXAVc4FwFW+BcBVrgXAVZ4FwFWOBcBVfgXAVW4FwFVeBcBVTgXAVT4FwFUuBcBVHgXAVQ4FwFUCBcBU8gXAVOIFwFTSBcBUwgXAVLIFwFSiBcBUkgXCQKn8AsBUggXAVHIFwFRiBcBUUgXAVEIFwFQyBcBUIgXAVBIFwgCpAALAVAAD/LwA=',
+  broken: 'TVRoZAAAAAYAAQADAeBNVHJrAAAASwD/Aw5Ccm9rZW4gZXhhbXBsZQD/WAQEAhgI+AD/BgZDaG9ydXOeAP8GFERyb3AgMiBzZW5zPWxvdWQgNHRoh0D/WAQDAhgIAP8vAE1UcmsAAABBAP8DA0NVRQCwB2QAsApA+ACQHmR4gB5AhkiQLWR4gC1AhkiQKGQAgChAALAWWoNgkD1kZIA9QJk8kCR4jwD/LwBNVHJrAAAAFQD/AwRCYXNzAJEoZINggShAAP8vAA==',
+  json: 'ew0KICJwcm90b2NvbCI6ICJjdWUtbWlkaSIsDQogInZlcnNpb24iOiAiMC4xIiwNCiAidGl0bGUiOiAiY3VlLW1pZGkgZXhhbXBsZSIsDQogIm9mZnNldCI6IDAsDQogInRlbXBvIjogWw0KICB7DQogICAicG9zIjogIjE6MSIsDQogICAiYnBtIjogMTIwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiOToxIiwNCiAgICJicG0iOiAxNDANCiAgfQ0KIF0sDQogIm1ldGVyIjogWw0KICB7DQogICAiYmFyIjogMSwNCiAgICJudW0iOiA0LA0KICAgImRlbiI6IDQNCiAgfSwNCiAgew0KICAgImJhciI6IDE3LA0KICAgIm51bSI6IDMsDQogICAiZGVuIjogNA0KICB9LA0KICB7DQogICAiYmFyIjogMjEsDQogICAibnVtIjogNCwNCiAgICJkZW4iOiA0DQogIH0NCiBdLA0KICJzZWN0aW9ucyI6IFsNCiAgew0KICAgInBvcyI6ICIxOjEiLA0KICAgIm5hbWUiOiAiSU5UUk8iDQogIH0sDQogIHsNCiAgICJwb3MiOiAiNToxIiwNCiAgICJuYW1lIjogIkJVSUxEIg0KICB9LA0KICB7DQogICAicG9zIjogIjk6MSIsDQogICAibmFtZSI6ICJEUk9QIHNlbnM9MS40Ig0KICB9LA0KICB7DQogICAicG9zIjogIjE3OjEiLA0KICAgIm5hbWUiOiAiQlJFQUsiDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMjE6MSIsDQogICAibmFtZSI6ICJEUk9QIDIgc2hhdHRlcj0xLjYiDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMjk6MSIsDQogICAibmFtZSI6ICJPVVRSTyINCiAgfSwNCiAgew0KICAgInBvcyI6ICIzMzoxIiwNCiAgICJuYW1lIjogIkVORCINCiAgfQ0KIF0sDQogImV2ZW50cyI6IFsNCiAgew0KICAgInBvcyI6ICI5OjEiLA0KICAgIm5vdGUiOiAzNiwNCiAgICJ2ZWwiOiAxMjcNCiAgfSwNCiAgew0KICAgInBvcyI6ICI5OjEiLA0KICAgIm5vdGUiOiAzNywNCiAgICJ2ZWwiOiAxMjcNCiAgfSwNCiAgew0KICAgInBvcyI6ICI5OjEiLA0KICAgIm5vdGUiOiAzOCwNCiAgICJ2ZWwiOiAxMDANCiAgfSwNCiAgew0KICAgInBvcyI6ICIxMDoxIiwNCiAgICJub3RlIjogMzYsDQogICAidmVsIjogMTAwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMTA6Mi41IiwNCiAgICJub3RlIjogNTAsDQogICAidmVsIjogOTANCiAgfSwNCiAgew0KICAgInBvcyI6ICIxMDozIiwNCiAgICJub3RlIjogNDksDQogICAidmVsIjogMTEwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMTE6MSIsDQogICAibm90ZSI6IDM2LA0KICAgInZlbCI6IDEyMA0KICB9LA0KICB7DQogICAicG9zIjogIjExOjMiLA0KICAgIm5vdGUiOiA0OCwNCiAgICJ2ZWwiOiAxMTANCiAgfSwNCiAgew0KICAgInBvcyI6ICIxMjoxIiwNCiAgICJub3RlIjogMzYsDQogICAidmVsIjogMTAwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMTI6Mi41IiwNCiAgICJub3RlIjogNTAsDQogICAidmVsIjogOTANCiAgfSwNCiAgew0KICAgInBvcyI6ICIxMjozIiwNCiAgICJub3RlIjogNDksDQogICAidmVsIjogMTEwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMTM6MSIsDQogICAibm90ZSI6IDM2LA0KICAgInZlbCI6IDEyMA0KICB9LA0KICB7DQogICAicG9zIjogIjEzOjMiLA0KICAgIm5vdGUiOiA0OCwNCiAgICJ2ZWwiOiAxMTANCiAgfSwNCiAgew0KICAgInBvcyI6ICIxNDoxIiwNCiAgICJub3RlIjogMzYsDQogICAidmVsIjogMTAwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMTQ6Mi41IiwNCiAgICJub3RlIjogNTAsDQogICAidmVsIjogOTANCiAgfSwNCiAgew0KICAgInBvcyI6ICIxNDozIiwNCiAgICJub3RlIjogNDksDQogICAidmVsIjogMTEwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMTU6MSIsDQogICAibm90ZSI6IDM2LA0KICAgInZlbCI6IDEyMA0KICB9LA0KICB7DQogICAicG9zIjogIjE1OjMiLA0KICAgIm5vdGUiOiA0OCwNCiAgICJ2ZWwiOiAxMTANCiAgfSwNCiAgew0KICAgInBvcyI6ICIxNjoxIiwNCiAgICJub3RlIjogMzYsDQogICAidmVsIjogMTAwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMTY6Mi41IiwNCiAgICJub3RlIjogNTAsDQogICAidmVsIjogOTANCiAgfSwNCiAgew0KICAgInBvcyI6ICIxNjozIiwNCiAgICJub3RlIjogNDAsDQogICAidmVsIjogMTI3LA0KICAgImVuZFBvcyI6ICIxNzoxIg0KICB9LA0KICB7DQogICAicG9zIjogIjE2OjMiLA0KICAgIm5vdGUiOiA0OSwNCiAgICJ2ZWwiOiAxMTANCiAgfSwNCiAgew0KICAgInBvcyI6ICIxNzoxIiwNCiAgICJub3RlIjogNDEsDQogICAidmVsIjogMTAwLA0KICAgImVuZFBvcyI6ICIxODoyIg0KICB9LA0KICB7DQogICAicG9zIjogIjIwOjMiLA0KICAgIm5vdGUiOiAzOSwNCiAgICJ2ZWwiOiAxMTANCiAgfSwNCiAgew0KICAgInBvcyI6ICIyMToxIiwNCiAgICJub3RlIjogMzYsDQogICAidmVsIjogMTI3DQogIH0sDQogIHsNCiAgICJwb3MiOiAiMjE6MSIsDQogICAibm90ZSI6IDM4LA0KICAgInZlbCI6IDkwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMjI6MSIsDQogICAibm90ZSI6IDM2LA0KICAgInZlbCI6IDExNQ0KICB9LA0KICB7DQogICAicG9zIjogIjIyOjMiLA0KICAgIm5vdGUiOiAzNywNCiAgICJ2ZWwiOiAxMDANCiAgfSwNCiAgew0KICAgInBvcyI6ICIyMjozIiwNCiAgICJub3RlIjogNDgsDQogICAidmVsIjogMTIwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMjM6MSIsDQogICAibm90ZSI6IDM2LA0KICAgInZlbCI6IDExNQ0KICB9LA0KICB7DQogICAicG9zIjogIjIzOjMiLA0KICAgIm5vdGUiOiAzNywNCiAgICJ2ZWwiOiAxMDANCiAgfSwNCiAgew0KICAgInBvcyI6ICIyMzozIiwNCiAgICJub3RlIjogNDksDQogICAidmVsIjogMTIwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMjQ6MSIsDQogICAibm90ZSI6IDM2LA0KICAgInZlbCI6IDExNQ0KICB9LA0KICB7DQogICAicG9zIjogIjI0OjMiLA0KICAgIm5vdGUiOiAzNywNCiAgICJ2ZWwiOiAxMDANCiAgfSwNCiAgew0KICAgInBvcyI6ICIyNDozIiwNCiAgICJub3RlIjogNDgsDQogICAidmVsIjogMTIwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMjU6MSIsDQogICAibm90ZSI6IDM2LA0KICAgInZlbCI6IDExNQ0KICB9LA0KICB7DQogICAicG9zIjogIjI1OjMiLA0KICAgIm5vdGUiOiAzNywNCiAgICJ2ZWwiOiAxMDANCiAgfSwNCiAgew0KICAgInBvcyI6ICIyNTozIiwNCiAgICJub3RlIjogNDksDQogICAidmVsIjogMTIwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMjY6MSIsDQogICAibm90ZSI6IDM2LA0KICAgInZlbCI6IDExNQ0KICB9LA0KICB7DQogICAicG9zIjogIjI2OjMiLA0KICAgIm5vdGUiOiAzNywNCiAgICJ2ZWwiOiAxMDANCiAgfSwNCiAgew0KICAgInBvcyI6ICIyNjozIiwNCiAgICJub3RlIjogNDgsDQogICAidmVsIjogMTIwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMjc6MSIsDQogICAibm90ZSI6IDM2LA0KICAgInZlbCI6IDExNQ0KICB9LA0KICB7DQogICAicG9zIjogIjI3OjMiLA0KICAgIm5vdGUiOiAzNywNCiAgICJ2ZWwiOiAxMDANCiAgfSwNCiAgew0KICAgInBvcyI6ICIyNzozIiwNCiAgICJub3RlIjogNDksDQogICAidmVsIjogMTIwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMjg6MSIsDQogICAibm90ZSI6IDM2LA0KICAgInZlbCI6IDExNQ0KICB9LA0KICB7DQogICAicG9zIjogIjI4OjMiLA0KICAgIm5vdGUiOiAzNywNCiAgICJ2ZWwiOiAxMDANCiAgfSwNCiAgew0KICAgInBvcyI6ICIyODozIiwNCiAgICJub3RlIjogNDgsDQogICAidmVsIjogMTIwDQogIH0sDQogIHsNCiAgICJwb3MiOiAiMzI6MSIsDQogICAibm90ZSI6IDQyLA0KICAgInZlbCI6IDEyNywNCiAgICJlbmRQb3MiOiAiMzM6MSINCiAgfQ0KIF0sDQogImxhbmVzIjogWw0KICB7DQogICAiY2MiOiAyMCwNCiAgICJwb2ludHMiOiBbDQogICAgew0KICAgICAicG9zIjogIjE6MSIsDQogICAgICJ2IjogNjQNCiAgICB9DQogICBdDQogIH0sDQogIHsNCiAgICJjYyI6IDI0LA0KICAgInBvaW50cyI6IFsNCiAgICB7DQogICAgICJwb3MiOiAiMToxIiwNCiAgICAgInYiOiA0MA0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjU6MSIsDQogICAgICJ2IjogNDANCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI1OjEuMjUiLA0KICAgICAidiI6IDQxDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNToxLjUiLA0KICAgICAidiI6IDQzDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNToxLjc1IiwNCiAgICAgInYiOiA0NA0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjU6MiIsDQogICAgICJ2IjogNDUNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI1OjIuMjUiLA0KICAgICAidiI6IDQ3DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNToyLjUiLA0KICAgICAidiI6IDQ4DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNToyLjc1IiwNCiAgICAgInYiOiA1MA0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjU6MyIsDQogICAgICJ2IjogNTENCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI1OjMuMjUiLA0KICAgICAidiI6IDUyDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNTozLjUiLA0KICAgICAidiI6IDU0DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNTozLjc1IiwNCiAgICAgInYiOiA1NQ0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjU6NCIsDQogICAgICJ2IjogNTYNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI1OjQuMjUiLA0KICAgICAidiI6IDU4DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNTo0LjUiLA0KICAgICAidiI6IDU5DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNTo0Ljc1IiwNCiAgICAgInYiOiA2MA0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjY6MSIsDQogICAgICJ2IjogNjINCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI2OjEuMjUiLA0KICAgICAidiI6IDYzDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNjoxLjUiLA0KICAgICAidiI6IDY0DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNjoxLjc1IiwNCiAgICAgInYiOiA2Ng0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjY6MiIsDQogICAgICJ2IjogNjcNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI2OjIuMjUiLA0KICAgICAidiI6IDY5DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNjoyLjUiLA0KICAgICAidiI6IDcwDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNjoyLjc1IiwNCiAgICAgInYiOiA3MQ0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjY6MyIsDQogICAgICJ2IjogNzMNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI2OjMuMjUiLA0KICAgICAidiI6IDc0DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNjozLjUiLA0KICAgICAidiI6IDc1DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNjozLjc1IiwNCiAgICAgInYiOiA3Nw0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjY6NCIsDQogICAgICJ2IjogNzgNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI2OjQuMjUiLA0KICAgICAidiI6IDc5DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNjo0LjUiLA0KICAgICAidiI6IDgxDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNjo0Ljc1IiwNCiAgICAgInYiOiA4Mg0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjc6MSIsDQogICAgICJ2IjogODQNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI3OjEuMjUiLA0KICAgICAidiI6IDg1DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNzoxLjUiLA0KICAgICAidiI6IDg2DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNzoxLjc1IiwNCiAgICAgInYiOiA4OA0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjc6MiIsDQogICAgICJ2IjogODkNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI3OjIuMjUiLA0KICAgICAidiI6IDkwDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNzoyLjUiLA0KICAgICAidiI6IDkyDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNzoyLjc1IiwNCiAgICAgInYiOiA5Mw0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjc6MyIsDQogICAgICJ2IjogOTQNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI3OjMuMjUiLA0KICAgICAidiI6IDk2DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNzozLjUiLA0KICAgICAidiI6IDk3DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNzozLjc1IiwNCiAgICAgInYiOiA5OA0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjc6NCIsDQogICAgICJ2IjogMTAwDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNzo0LjI1IiwNCiAgICAgInYiOiAxMDENCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI3OjQuNSIsDQogICAgICJ2IjogMTAzDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiNzo0Ljc1IiwNCiAgICAgInYiOiAxMDQNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI4OjEiLA0KICAgICAidiI6IDEwNQ0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjg6MS4yNSIsDQogICAgICJ2IjogMTA3DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiODoxLjUiLA0KICAgICAidiI6IDEwOA0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjg6MS43NSIsDQogICAgICJ2IjogMTA5DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiODoyIiwNCiAgICAgInYiOiAxMTENCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI4OjIuMjUiLA0KICAgICAidiI6IDExMg0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjg6Mi41IiwNCiAgICAgInYiOiAxMTMNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI4OjIuNzUiLA0KICAgICAidiI6IDExNQ0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjg6MyIsDQogICAgICJ2IjogMTE2DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiODozLjI1IiwNCiAgICAgInYiOiAxMTcNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI4OjMuNSIsDQogICAgICJ2IjogMTE5DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiODozLjc1IiwNCiAgICAgInYiOiAxMjANCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI4OjQiLA0KICAgICAidiI6IDEyMg0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjg6NC4yNSIsDQogICAgICJ2IjogMTIzDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiODo0LjUiLA0KICAgICAidiI6IDEyNA0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjg6NC43NSIsDQogICAgICJ2IjogMTI2DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiOToxIiwNCiAgICAgInYiOiAxMjcNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICI5OjIiLA0KICAgICAidiI6IDgwDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMTc6MSIsDQogICAgICJ2IjogMzANCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIyMToxIiwNCiAgICAgInYiOiAxMDANCiAgICB9DQogICBdDQogIH0sDQogIHsNCiAgICJjYyI6IDIxLA0KICAgInBvaW50cyI6IFsNCiAgICB7DQogICAgICJwb3MiOiAiMToxIiwNCiAgICAgInYiOiAxMjcNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIyOToxIiwNCiAgICAgInYiOiAxMjcNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIyOToxLjUiLA0KICAgICAidiI6IDEyMw0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjI5OjIiLA0KICAgICAidiI6IDExOQ0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjI5OjIuNSIsDQogICAgICJ2IjogMTE1DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMjk6MyIsDQogICAgICJ2IjogMTExDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMjk6My41IiwNCiAgICAgInYiOiAxMDcNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIyOTo0IiwNCiAgICAgInYiOiAxMDMNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIyOTo0LjUiLA0KICAgICAidiI6IDk5DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMzA6MSIsDQogICAgICJ2IjogOTUNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIzMDoxLjUiLA0KICAgICAidiI6IDkxDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMzA6MiIsDQogICAgICJ2IjogODcNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIzMDoyLjUiLA0KICAgICAidiI6IDgzDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMzA6MyIsDQogICAgICJ2IjogNzkNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIzMDozLjUiLA0KICAgICAidiI6IDc1DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMzA6NCIsDQogICAgICJ2IjogNzENCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIzMDo0LjUiLA0KICAgICAidiI6IDY3DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMzE6MSIsDQogICAgICJ2IjogNjQNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIzMToxLjUiLA0KICAgICAidiI6IDYwDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMzE6MiIsDQogICAgICJ2IjogNTYNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIzMToyLjUiLA0KICAgICAidiI6IDUyDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMzE6MyIsDQogICAgICJ2IjogNDgNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIzMTozLjUiLA0KICAgICAidiI6IDQ0DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMzE6NCIsDQogICAgICJ2IjogNDANCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIzMTo0LjUiLA0KICAgICAidiI6IDM2DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMzI6MSIsDQogICAgICJ2IjogMzINCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIzMjoxLjUiLA0KICAgICAidiI6IDI4DQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMzI6MiIsDQogICAgICJ2IjogMjQNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIzMjoyLjUiLA0KICAgICAidiI6IDIwDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMzI6MyIsDQogICAgICJ2IjogMTYNCiAgICB9LA0KICAgIHsNCiAgICAgInBvcyI6ICIzMjozLjUiLA0KICAgICAidiI6IDEyDQogICAgfSwNCiAgICB7DQogICAgICJwb3MiOiAiMzI6NCIsDQogICAgICJ2IjogOA0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjMyOjQuNSIsDQogICAgICJ2IjogNA0KICAgIH0sDQogICAgew0KICAgICAicG9zIjogIjMzOjEiLA0KICAgICAidiI6IDANCiAgICB9DQogICBdDQogIH0NCiBdDQp9DQo=',
+};
+// END examples
+</script>
+<script>
+// ---------- the guide: languages, the note map, the timeline, the checker ----------
+'use strict';
+const CM = window.CueMidi;
+const q = new URLSearchParams(location.search);
+// the spectrum visualizer's manifest (SPEC.md section 9)
+const LINN = {
+  name: 'linn-logo', triggerNames: ['LINN'],
+  targets: [{ note: 48, id: 'pulse', label: 'pulse the spectrum' }, { note: 49, id: 'ring', label: 'expand the ring' }, { note: 50, id: 'spark', label: 'emit sparks' }],
+  params: [{ cc: 24, id: 'shatter', min: 0, max: 2 }, { cc: 25, id: 'travel', min: 0, max: 1.2 }, { cc: 26, id: 'frame', min: 0.3, max: 1 }, { cc: 27, id: 'width', min: 0, max: 3 }],
+};
+const COL = { INTRO: '#5B49E6', BUILD: '#9A8CFF', DROP: '#F2479F', BREAK: '#12B6F0', OUTRO: '#3D3399', other: '#3A3C5C' };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- texts ----------
+const T = {
+en: {
+  'nav.what': 'What it does', 'nav.cubase': 'Cubase', 'nav.syntax': 'Markers', 'nav.daws': 'Other DAWs', 'nav.check': 'Checker',
+  'hero.h': 'Write the <b>show</b> next to the music.',
+  'hero.p': 'Markers, a MIDI track called CUE and a few controller curves in your DAW project. Export a MIDI file, and the visualizer plays your show in sync with the song.',
+  'hero.tag': 'CUE-MIDI 0.1 · DRAFT · WORKING NAME',
+  'what.h': 'What a script can do',
+  'what.p': 'Three things in your project drive the visuals. Everything else in the project is ignored, so the cue track can live in the real song project.',
+  'what.m.h': 'MARKERS → SECTIONS', 'what.m.p': 'INTRO, BUILD, DROP, BREAK, OUTRO. Each lasts until the next marker. Settings for one section go after the name: DROP sens=0.8',
+  'what.n.h': 'NOTES → ACTIONS', 'what.n.p': 'On the track named CUE. A short note fires a hit, a burst, a flash. A long note on a held key keeps a freeze, a clean picture or a blackout for as long as it lasts. Velocity is strength.',
+  'what.c.h': 'CC CURVES → PARAMETERS', 'what.c.p': 'Also on the CUE track: reactivity, brightness and the visualizer\'s own controls (e.g. shatter and travel). A value holds until the next one.',
+  'what.scrub': 'Move the pointer over the timeline: the panel shows what the visualizer is told at that moment. This is the example file: 120 BPM, 140 from bar 9; 4/4 with a 3/4 break at bar 17.',
+  'ro.time': 'time', 'ro.pos': 'bar : beat', 'ro.sec': 'section', 'ro.held': 'held now', 'ro.hits': 'hits here', 'ro.params': 'parameters', 'ro.none': '—', 'ro.own': 'own setting',
+  'tl.sections': 'sections', 'tl.other': 'other notes', 'tl.tempo': 'tempo / meter',
+  'cb.h': 'In Cubase, step by step',
+  'cb.note': 'Menu and option names are quoted from Steinberg\'s Cubase Pro 16 Operation Manual (the same pages exist for Cubase 14 and 15) and shown as in the English Cubase. The drawings are sketches, not screenshots.',
+  's1.h': 'Mark the sections',
+  's1.p': 'Add a marker track: <b>Add Track</b>, pick <b>Marker</b> (open <b>More Tracks</b> if it is not shown). <kbd>Shift</kbd>-<kbd>Alt</kbd>-click on the marker track adds a marker and lets you name it at once; <kbd>Alt</kbd>-click adds one without a name. Name them <code>INTRO</code> <code>BUILD</code> <code>DROP</code> <code>BREAK</code> <code>OUTRO</code>, and put <code>END</code> where the show stops. <b>Project › Markers</b> (<kbd>Ctrl</kbd>-<kbd>M</kbd>) lists them all for editing.',
+  's2.h': 'Create the CUE track',
+  's2.p': '<b>Project › Add Track › MIDI</b>, type <code>CUE</code> in the <b>Name</b> field. Or double-click the name of any MIDI track and rename it. It needs no instrument: nobody hears it. Several tracks named <code>CUE 1</code>, <code>CUE 2</code> ... are merged.',
+  's3.h': 'Draw the triggers',
+  's3.p': 'Draw a part on the CUE track and double-click it: the <b>Key Editor</b> opens. A click with the <b>Draw</b> tool makes a note as long as the <b>Length Quantize</b> value; drag for a longer one. Short notes fire. Long notes on the held keys (freeze, clean, blackout) last as long as the note. <b>Velocity</b> is the strength: 127 = full.',
+  'map.h': 'NOTE MAP · hover or tap a key', 'map.c3': '60 = C3 (Cubase)', 'map.c4': '60 = C4 (scientific)',
+  'vis.core': 'any visualizer (core)', 'vis.linn': 'Spectrum',
+  'lg.moment': 'core · momentary', 'lg.hold': 'core · held', 'lg.res': 'reserved', 'lg.tgt': 'target (visualizer)', 'lg.tgtfree': 'target · not used',
+  'ki.pick': 'Hover or tap a key to see what it does.', 'ki.note': 'note', 'ki.none': 'No meaning: notes outside 36 – 71 are ignored.',
+  'ki.res': 'Reserved for a later version. Ignored for now.', 'ki.tgt': 'Target slot {slot}: the visualizer decides what it is.', 'ki.tgtfree': 'Target slot {slot}: not used by this visualizer.',
+  'ki.moment': 'momentary · the note length does not matter', 'ki.held': 'held · active while the note sounds',
+  'act.hit': 'HIT · the main impact (the spectrum shatters)', 'act.burst': 'BURST · particles, debris, sparks', 'act.flash': 'FLASH · a short flash of the whole picture',
+  'act.invert': 'INVERT · a short colour inversion', 'act.freeze': 'FREEZE · the picture stops moving', 'act.clean': 'CLEAN · the clean rest picture, no reaction',
+  'act.blackout': 'BLACKOUT · fade to black; velocity = how dark', 'act.pulse': 'PULSE · pulse the spectrum', 'act.ring': 'RING · expand the ring', 'act.spark': 'SPARK · emit sparks',
+  's4.h': 'Draw controller curves',
+  's4.p': 'In the Key Editor\'s controller display, <b>Create Controller Lane</b> and pick the controller. CC 20 and up may not be in the list: choose <b>Set up Available Controllers</b> and add them. Draw with the <b>Draw</b> or the <b>Line</b> tool; a line is written as steps (finer with a smaller Length Quantize). Every value holds until the next one.',
+  'cc.cc': 'CC', 'cc.param': 'parameter', 'cc.map': '0 … 64 … 127', 'cc.core': 'core', 'cc.res': 'reserved', 'cc.linn': 'Spectrum',
+  'cc.20': 'reactivity · how strongly it reacts to the sound', 'cc.21': 'brightness · master fade', 'cc.24': 'shatter · how far the pieces fly', 'cc.25': 'travel · how far the spectrum moves radially',
+  'cc.26': 'frame kick · threshold for the block frames', 'cc.27': 'particle width', 'cc.tgt': 'the visualizer\'s own parameters',
+  's5.h': 'Export the MIDI file',
+  's5.p': '<b>File › Export › MIDI File</b>, choose a name, <b>Save</b>. Then, in the <b>Export Options</b> dialog:',
+  's5.mk': 'writes your markers into the file: the sections', 's5.t0': 'type 1 keeps the CUE track separate and named', 's5.lr': 'the file then starts at the project start, like your audio',
+  's5.au': 'only needed if you drew curves on automation tracks instead of in the part', 's5.rs': 'any value 24 – 960 works; 480 or 960 keeps timing fine',
+  's5.tempo': 'The tempo and time signatures come along from the tempo track. If the tempo track is switched off on the Transport panel, only the current tempo goes into the file.',
+  's6.h': 'Line up with the audio',
+  's6.p': 'Export the mix from bar 1 and nothing else is needed. If the audio starts elsewhere, set the <b>offset</b>: audio that starts at bar 5 of a 120 BPM 4/4 song begins 8 s after bar 1, so offset = −8. The checker below warns when the first cue comes suspiciously late.',
+  'sx.h': 'Marker cheat sheet', 'sx.p': 'Upper or lower case does not matter. Settings are <code>key=value</code> with no spaces, in the parameter\'s own unit.',
+  'sx.c1': 'a section', 'sx.c2': 'a section with a number (DROP, number 2); also Drop2, drop_2', 'sx.c3': 'a section with settings that apply only inside it',
+  'sx.c4': 'the same as DROP: a leading # is an optional tag', 'sx.c5': 'a comment: ignored, does not end a section', 'sx.c6': 'the show ends here',
+  'sx.c7': 'optional version line; may carry the offset', 'sx.c8': 'unknown names still start a section, played with defaults',
+  'sx.keys': 'Settings (keys)', 'sx.k1': 'how strongly the visuals react · 0.25 – 4 · 1 = as analysed', 'sx.k2': 'master brightness · 0 – 1',
+  'sx.k3': 'Spectrum: shatter 0 – 2 · travel 0 – 1.2 · frame 0.3 – 1 · width 0 – 3', 'sx.key': 'key', 'sx.means': 'means', 'sx.write': 'write', 'sx.result': 'result',
+  'dw.h': 'Other DAWs',
+  'dw.reaper': '<b>File › Export Project MIDI</b>. Tick “Embed project tempo/time signature changes” and “Export project markers as MIDI markers or cues” (both are read). “Only export project markers that begin with #” works too: tag cue markers #DROP.',
+  'dw.live': '<b>File › Export MIDI Clip</b> exports one clip. The manual says nothing about tempo changes or locators in it: export the CUE clip, and write sections and tempo in the JSON form.',
+  'dw.oh': 'OTHERS', 'dw.other': 'Check what your DAW\'s MIDI export writes (tempo map, markers, track names): drop the file in the checker below. If something is missing, use the JSON form (see SPEC.md).',
+  'ck.h': 'Checker', 'ck.drop': 'DROP A .MID OR .JSON HERE', 'ck.p': 'Read inside this page; nothing is uploaded. Drop it anywhere on the page.',
+  'ck.pick': 'Choose file', 'ck.ex': 'Load the example', 'ck.broken': 'Load a broken example', 'ck.dlmid': 'Download example .mid', 'ck.dljson': 'Download example .json',
+  'ck.vis': 'visualizer', 'ck.offset': 'offset (s)', 'ck.auto': 'from file', 'ck.dur': 'song length (s)', 'ck.unknown': 'unknown',
+  'ck.tl': 'Timeline · hover to inspect', 'ck.tempo': 'Tempo map', 'ck.meter': 'Meter map', 'ck.secs': 'Sections', 'ck.events': 'ALL TRIGGERS', 'ck.json': 'THE PARSED MODEL (JSON)',
+  'sm.file': 'file', 'sm.format': 'format', 'sm.res': 'resolution', 'sm.tracks': 'tracks', 'sm.length': 'length', 'sm.tempo': 'tempo', 'sm.meter': 'meter', 'sm.secs': 'sections', 'sm.trig': 'triggers', 'sm.lanes': 'CC lanes',
+  'sm.json': 'JSON form', 'sm.type': 'type', 'sm.ppq': 'PPQ', 'sm.declared': 'declared', 'sm.assumed': 'assumed',
+  'vd.ok': 'READY · nothing to fix', 'vd.warn': 'READY · {n} thing(s) to check', 'vd.err': 'NOT USABLE · see below', 'lv.error': 'ERROR', 'lv.warn': 'CHECK', 'lv.info': 'NOTE',
+  'th.at': 'at', 'th.bar': 'bar', 'th.bpm': 'BPM', 'th.sig': 'signature', 'th.name': 'name', 'th.until': 'until', 'th.set': 'settings', 'th.note': 'note', 'th.action': 'action', 'th.vel': 'velocity', 'th.len': 'length',
+  'ft': 'cue-midi 0.1 draft · this page works offline; files you drop stay on your computer',
+},
+'zh-Hans': {
+  'nav.what': '能做什么', 'nav.cubase': 'Cubase 步骤', 'nav.syntax': '标记写法', 'nav.daws': '其他 DAW', 'nav.check': '检查器',
+  'hero.h': '把<b>演出</b>写在音乐旁边。',
+  'hero.p': '在 DAW 工程里放几个标记、一条名为 CUE 的 MIDI 轨和几条控制器曲线，导出 MIDI 文件，可视化器就会跟着歌曲同步播放你的演出。',
+  'hero.tag': 'CUE-MIDI 0.1 · 草案 · 暂定名',
+  'what.h': '脚本能做什么',
+  'what.p': '工程里只有三样东西驱动画面，其余一律忽略，所以 CUE 轨可以直接放在正式的歌曲工程里。',
+  'what.m.h': '标记 → 段落', 'what.m.p': 'INTRO、BUILD、DROP、BREAK、OUTRO。每段持续到下一个标记。只作用于这一段的设置写在名字后面：DROP sens=0.8',
+  'what.n.h': '音符 → 动作', 'what.n.p': '写在名为 CUE 的轨上。短音符触发一次冲击、迸发或闪光；按住类的键上画长音符，冻结、干净画面或黑场会一直保持到音符结束。力度就是强度。',
+  'what.c.h': 'CC 曲线 → 参数', 'what.c.p': '同样在 CUE 轨上：反应强度、亮度，以及可视化器自己的控制项（如碎裂和位移）。一个值一直保持到下一个值。',
+  'what.scrub': '把鼠标移到时间线上，面板会显示这一刻可视化器收到了什么。这是示例文件：120 BPM，第 9 小节起 140；4/4，第 17 小节有一段 3/4 的 break。',
+  'ro.time': '时间', 'ro.pos': '小节 : 拍', 'ro.sec': '段落', 'ro.held': '正在按住', 'ro.hits': '此处触发', 'ro.params': '参数', 'ro.none': '—', 'ro.own': '用自身设置',
+  'tl.sections': '段落', 'tl.other': '其他音符', 'tl.tempo': '速度 / 拍号',
+  'cb.h': '在 Cubase 里一步步做',
+  'cb.note': '菜单和选项名引自 Steinberg 的 Cubase Pro 16 操作手册（Cubase 14、15 有同样的页面），按英文版 Cubase 的界面写。图是示意草图，不是截图。',
+  's1.h': '标出段落',
+  's1.p': '添加一条标记轨：<b>Add Track</b>，选 <b>Marker</b>（没看到就展开 <b>More Tracks</b>）。在标记轨上 <kbd>Shift</kbd>-<kbd>Alt</kbd>-单击会添加标记并立刻命名；<kbd>Alt</kbd>-单击只添加不命名。命名为 <code>INTRO</code> <code>BUILD</code> <code>DROP</code> <code>BREAK</code> <code>OUTRO</code>，演出结束处放 <code>END</code>。<b>Project › Markers</b>（<kbd>Ctrl</kbd>-<kbd>M</kbd>）列出全部标记，可以在里面编辑。',
+  's2.h': '建 CUE 轨',
+  's2.p': '<b>Project › Add Track › MIDI</b>，在 <b>Name</b> 栏输入 <code>CUE</code>。也可以双击任意 MIDI 轨的名字改名。它不需要乐器，没人听得到。多条名为 <code>CUE 1</code>、<code>CUE 2</code>……的轨会合并读取。',
+  's3.h': '画触发音符',
+  's3.p': '在 CUE 轨上画一个片段（part），双击打开 <b>Key Editor</b>。用 <b>Draw</b> 工具单击，音符长度等于 <b>Length Quantize</b> 的值；拖动可以画更长的。短音符负责触发；按住类的键（冻结、干净、黑场）上的长音符，效果持续到音符结束。<b>力度（Velocity）</b>就是强度：127 为最强。',
+  'map.h': '音符表 · 鼠标悬停或点按琴键', 'map.c3': '60 = C3（Cubase）', 'map.c4': '60 = C4（科学音高）',
+  'vis.core': '任意可视化器（核心）', 'vis.linn': '频谱',
+  'lg.moment': '核心 · 瞬时', 'lg.hold': '核心 · 按住', 'lg.res': '保留', 'lg.tgt': '目标（可视化器自定）', 'lg.tgtfree': '目标 · 未使用',
+  'ki.pick': '悬停或点按一个琴键，看它做什么。', 'ki.note': '音符', 'ki.none': '没有含义：36 – 71 以外的音符会被忽略。',
+  'ki.res': '为以后的版本保留，目前忽略。', 'ki.tgt': '目标槽 {slot}：含义由可视化器决定。', 'ki.tgtfree': '目标槽 {slot}：这个可视化器没有用到。',
+  'ki.moment': '瞬时 · 音符长短无关', 'ki.held': '按住 · 音符响着时生效',
+  'act.hit': 'HIT 冲击 · 主要的冲击效果（频谱碎裂）', 'act.burst': 'BURST 迸发 · 粒子、碎片、火花', 'act.flash': 'FLASH 闪光 · 整个画面短暂闪亮',
+  'act.invert': 'INVERT 反色 · 短暂的颜色反转', 'act.freeze': 'FREEZE 冻结 · 画面停止运动', 'act.clean': 'CLEAN 干净 · 回到干净的静止画面，不做反应',
+  'act.blackout': 'BLACKOUT 黑场 · 渐暗到黑；力度 = 暗的程度', 'act.pulse': 'PULSE · 频谱跳动', 'act.ring': 'RING · 圆环扩张', 'act.spark': 'SPARK · 迸出火花',
+  's4.h': '画控制器曲线',
+  's4.p': '在 Key Editor 的控制器区，点 <b>Create Controller Lane</b> 并选择控制器。列表里可能没有 CC 20 及以上：选 <b>Set up Available Controllers</b> 把它们加进来。用 <b>Draw</b> 或 <b>Line</b> 工具画；直线会写成一级级台阶（Length Quantize 越小越细）。每个值都保持到下一个值。',
+  'cc.cc': 'CC', 'cc.param': '参数', 'cc.map': '0 … 64 … 127', 'cc.core': '核心', 'cc.res': '保留', 'cc.linn': '频谱',
+  'cc.20': '反应强度 · 对声音反应有多强', 'cc.21': '亮度 · 总淡入淡出', 'cc.24': '碎裂 · 碎片飞多远', 'cc.25': '位移 · 频谱沿半径移动的距离',
+  'cc.26': '框线阈值 · 块的框线何时出现', 'cc.27': '粒子宽度', 'cc.tgt': '可视化器自己的参数',
+  's5.h': '导出 MIDI 文件',
+  's5.p': '<b>File › Export › MIDI File</b>，取名，<b>Save</b>。然后在 <b>Export Options</b> 对话框里：',
+  's5.mk': '把标记写进文件：也就是段落', 's5.t0': '类型 1 让 CUE 轨保持独立并保留名字', 's5.lr': '这样文件从工程开头算起，和音频一致',
+  's5.au': '只有把曲线画在自动化轨而不是片段里时才需要', 's5.rs': '24 – 960 都可以；480 或 960 时间更精细',
+  's5.tempo': '速度和拍号会从速度轨一起导出。如果在走带面板上关掉了速度轨，文件里只有当前速度。',
+  's6.h': '和音频对齐',
+  's6.p': '从第 1 小节导出混音，就什么都不用做。如果音频从别处开始，设置 <b>offset（偏移）</b>：120 BPM、4/4 的歌从第 5 小节导出的音频比第 1 小节晚 8 秒，offset = −8。第一个提示点来得太晚时，下面的检查器会提醒。',
+  'sx.h': '标记速查', 'sx.p': '大小写不限。设置写成 <code>key=value</code>，中间不留空格，用参数自己的单位。',
+  'sx.c1': '一个段落', 'sx.c2': '带编号的段落（DROP，编号 2）；Drop2、drop_2 也行', 'sx.c3': '带设置的段落，设置只在这一段内有效',
+  'sx.c4': '等同 DROP：开头的 # 是可选标签', 'sx.c5': '注释：忽略，也不会结束段落', 'sx.c6': '演出在这里结束',
+  'sx.c7': '可选的版本行，可以带上 offset', 'sx.c8': '不认识的名字仍会开始一个段落，按默认值播放',
+  'sx.keys': '设置（键）', 'sx.k1': '画面反应有多强 · 0.25 – 4 · 1 = 按分析结果', 'sx.k2': '总亮度 · 0 – 1',
+  'sx.k3': '频谱：shatter 0 – 2 · travel 0 – 1.2 · frame 0.3 – 1 · width 0 – 3', 'sx.key': '键', 'sx.means': '含义', 'sx.write': '写法', 'sx.result': '结果',
+  'dw.h': '其他 DAW',
+  'dw.reaper': '<b>File › Export Project MIDI</b>。勾选 “Embed project tempo/time signature changes” 和 “Export project markers as MIDI markers or cues”（两种都能读）。“Only export project markers that begin with #” 也可以用：把提示标记写成 #DROP。',
+  'dw.live': '<b>File › Export MIDI Clip</b> 只导出一个片段。手册没有提到其中包含速度变化或定位标记：导出 CUE 片段，段落和速度用 JSON 格式来写。',
+  'dw.oh': '其他', 'dw.other': '先看看你的 DAW 导出的 MIDI 里有什么（速度表、标记、轨道名）：把文件拖进下面的检查器。缺了什么，就用 JSON 格式（见 SPEC.md）。',
+  'ck.h': '检查器', 'ck.drop': '把 .MID 或 .JSON 拖到这里', 'ck.p': '只在本页内读取，不上传任何东西。拖到页面任何位置都可以。',
+  'ck.pick': '选择文件', 'ck.ex': '加载示例', 'ck.broken': '加载有错的示例', 'ck.dlmid': '下载示例 .mid', 'ck.dljson': '下载示例 .json',
+  'ck.vis': '可视化器', 'ck.offset': '偏移（秒）', 'ck.auto': '按文件', 'ck.dur': '歌曲长度（秒）', 'ck.unknown': '未知',
+  'ck.tl': '时间线 · 悬停查看', 'ck.tempo': '速度表', 'ck.meter': '拍号表', 'ck.secs': '段落', 'ck.events': '全部触发', 'ck.json': '解析结果（JSON）',
+  'sm.file': '文件', 'sm.format': '格式', 'sm.res': '分辨率', 'sm.tracks': '轨道', 'sm.length': '长度', 'sm.tempo': '速度', 'sm.meter': '拍号', 'sm.secs': '段落', 'sm.trig': '触发', 'sm.lanes': 'CC 曲线',
+  'sm.json': 'JSON 格式', 'sm.type': '类型', 'sm.ppq': 'PPQ', 'sm.declared': '已声明', 'sm.assumed': '推定',
+  'vd.ok': '可以用 · 没有要修的', 'vd.warn': '可以用 · 有 {n} 处要看一下', 'vd.err': '无法使用 · 见下方', 'lv.error': '错误', 'lv.warn': '检查', 'lv.info': '提示',
+  'th.at': '位置', 'th.bar': '小节', 'th.bpm': 'BPM', 'th.sig': '拍号', 'th.name': '名称', 'th.until': '直到', 'th.set': '设置', 'th.note': '音符', 'th.action': '动作', 'th.vel': '力度', 'th.len': '长度',
+  'ft': 'cue-midi 0.1 草案 · 本页离线可用；拖进来的文件只留在你的电脑上',
+},
+'zh-Hant': {
+  'nav.what': '能做什麼', 'nav.cubase': 'Cubase 步驟', 'nav.syntax': '標記寫法', 'nav.daws': '其他 DAW', 'nav.check': '檢查器',
+  'hero.h': '把<b>演出</b>寫在音樂旁邊。',
+  'hero.p': '在 DAW 專案裡放幾個標記、一條名為 CUE 的 MIDI 軌和幾條控制器曲線，匯出 MIDI 檔案，視覺化程式就會跟著歌曲同步播放你的演出。',
+  'hero.tag': 'CUE-MIDI 0.1 · 草案 · 暫定名',
+  'what.h': '腳本能做什麼',
+  'what.p': '專案裡只有三樣東西驅動畫面，其餘一律忽略，所以 CUE 軌可以直接放在正式的歌曲專案裡。',
+  'what.m.h': '標記 → 段落', 'what.m.p': 'INTRO、BUILD、DROP、BREAK、OUTRO。每段持續到下一個標記。只作用於這一段的設定寫在名稱後面：DROP sens=0.8',
+  'what.n.h': '音符 → 動作', 'what.n.p': '寫在名為 CUE 的軌上。短音符觸發一次衝擊、迸發或閃光；在按住類的鍵上畫長音符，凍結、乾淨畫面或黑場會一直保持到音符結束。力度就是強度。',
+  'what.c.h': 'CC 曲線 → 參數', 'what.c.p': '同樣在 CUE 軌上：反應強度、亮度，以及視覺化程式自己的控制項（如碎裂和位移）。一個值會保持到下一個值。',
+  'what.scrub': '把滑鼠移到時間軸上，面板會顯示這一刻視覺化程式收到了什麼。這是範例檔案：120 BPM，第 9 小節起 140；4/4，第 17 小節有一段 3/4 的 break。',
+  'ro.time': '時間', 'ro.pos': '小節 : 拍', 'ro.sec': '段落', 'ro.held': '正在按住', 'ro.hits': '此處觸發', 'ro.params': '參數', 'ro.none': '—', 'ro.own': '用自身設定',
+  'tl.sections': '段落', 'tl.other': '其他音符', 'tl.tempo': '速度 / 拍號',
+  'cb.h': '在 Cubase 裡一步步做',
+  'cb.note': '選單和選項名稱引自 Steinberg 的 Cubase Pro 16 操作手冊（Cubase 14、15 有相同的頁面），依英文版 Cubase 的介面書寫。圖是示意草圖，不是截圖。',
+  's1.h': '標出段落',
+  's1.p': '新增一條標記軌：<b>Add Track</b>，選 <b>Marker</b>（沒看到就展開 <b>More Tracks</b>）。在標記軌上 <kbd>Shift</kbd>-<kbd>Alt</kbd>-點一下會新增標記並立刻命名；<kbd>Alt</kbd>-點一下只新增不命名。命名為 <code>INTRO</code> <code>BUILD</code> <code>DROP</code> <code>BREAK</code> <code>OUTRO</code>，演出結束處放 <code>END</code>。<b>Project › Markers</b>（<kbd>Ctrl</kbd>-<kbd>M</kbd>）會列出所有標記，可在其中編輯。',
+  's2.h': '建立 CUE 軌',
+  's2.p': '<b>Project › Add Track › MIDI</b>，在 <b>Name</b> 欄位輸入 <code>CUE</code>。也可以雙擊任一 MIDI 軌的名稱來重新命名。它不需要樂器，沒有人聽得到。多條名為 <code>CUE 1</code>、<code>CUE 2</code>……的軌會合併讀取。',
+  's3.h': '畫觸發音符',
+  's3.p': '在 CUE 軌上畫一個片段（part），雙擊開啟 <b>Key Editor</b>。用 <b>Draw</b> 工具點一下，音符長度等於 <b>Length Quantize</b> 的值；拖曳可畫更長的。短音符負責觸發；按住類的鍵（凍結、乾淨、黑場）上的長音符，效果持續到音符結束。<b>力度（Velocity）</b>就是強度：127 為最強。',
+  'map.h': '音符表 · 滑鼠停留或點按琴鍵', 'map.c3': '60 = C3（Cubase）', 'map.c4': '60 = C4（科學音高）',
+  'vis.core': '任何視覺化程式（核心）', 'vis.linn': '頻譜',
+  'lg.moment': '核心 · 瞬時', 'lg.hold': '核心 · 按住', 'lg.res': '保留', 'lg.tgt': '目標（視覺化程式自訂）', 'lg.tgtfree': '目標 · 未使用',
+  'ki.pick': '停在或點按一個琴鍵，看看它做什麼。', 'ki.note': '音符', 'ki.none': '沒有意義：36 – 71 以外的音符會被忽略。',
+  'ki.res': '保留給之後的版本，目前忽略。', 'ki.tgt': '目標槽 {slot}：意義由視覺化程式決定。', 'ki.tgtfree': '目標槽 {slot}：這個視覺化程式沒有使用。',
+  'ki.moment': '瞬時 · 與音符長短無關', 'ki.held': '按住 · 音符發聲時有效',
+  'act.hit': 'HIT 衝擊 · 主要的衝擊效果（頻譜碎裂）', 'act.burst': 'BURST 迸發 · 粒子、碎片、火花', 'act.flash': 'FLASH 閃光 · 整個畫面短暫閃亮',
+  'act.invert': 'INVERT 反色 · 短暫的顏色反轉', 'act.freeze': 'FREEZE 凍結 · 畫面停止移動', 'act.clean': 'CLEAN 乾淨 · 回到乾淨的靜止畫面，不做反應',
+  'act.blackout': 'BLACKOUT 黑場 · 漸暗到黑；力度 = 暗的程度', 'act.pulse': 'PULSE · 頻譜跳動', 'act.ring': 'RING · 圓環擴張', 'act.spark': 'SPARK · 迸出火花',
+  's4.h': '畫控制器曲線',
+  's4.p': '在 Key Editor 的控制器區，按 <b>Create Controller Lane</b> 並選擇控制器。清單裡可能沒有 CC 20 以上：選 <b>Set up Available Controllers</b> 把它們加進來。用 <b>Draw</b> 或 <b>Line</b> 工具畫；直線會寫成一階一階（Length Quantize 越小越細）。每個值都保持到下一個值。',
+  'cc.cc': 'CC', 'cc.param': '參數', 'cc.map': '0 … 64 … 127', 'cc.core': '核心', 'cc.res': '保留', 'cc.linn': '頻譜',
+  'cc.20': '反應強度 · 對聲音的反應有多強', 'cc.21': '亮度 · 整體淡入淡出', 'cc.24': '碎裂 · 碎片飛多遠', 'cc.25': '位移 · 頻譜沿半徑移動的距離',
+  'cc.26': '框線門檻 · 區塊框線何時出現', 'cc.27': '粒子寬度', 'cc.tgt': '視覺化程式自己的參數',
+  's5.h': '匯出 MIDI 檔案',
+  's5.p': '<b>File › Export › MIDI File</b>，取名，<b>Save</b>。接著在 <b>Export Options</b> 對話框中：',
+  's5.mk': '把標記寫進檔案：也就是段落', 's5.t0': '類型 1 讓 CUE 軌保持獨立並保留名稱', 's5.lr': '這樣檔案從專案開頭算起，和音訊一致',
+  's5.au': '只有把曲線畫在自動化軌而不是片段裡時才需要', 's5.rs': '24 – 960 都可以；480 或 960 時間更精細',
+  's5.tempo': '速度和拍號會從速度軌一併匯出。如果在走帶面板（Transport）上關閉了速度軌，檔案裡只有目前的速度。',
+  's6.h': '和音訊對齊',
+  's6.p': '從第 1 小節匯出混音，就什麼都不用做。如果音訊從別處開始，請設定 <b>offset（偏移）</b>：120 BPM、4/4 的歌從第 5 小節匯出的音訊比第 1 小節晚 8 秒，offset = −8。第一個提示點來得太晚時，下面的檢查器會提醒。',
+  'sx.h': '標記速查', 'sx.p': '大小寫不拘。設定寫成 <code>key=value</code>，中間不留空格，使用參數自己的單位。',
+  'sx.c1': '一個段落', 'sx.c2': '帶編號的段落（DROP，編號 2）；Drop2、drop_2 也可以', 'sx.c3': '帶設定的段落，設定只在這一段內有效',
+  'sx.c4': '等同 DROP：開頭的 # 是可選標籤', 'sx.c5': '註解：忽略，也不會結束段落', 'sx.c6': '演出在這裡結束',
+  'sx.c7': '可選的版本行，可以帶上 offset', 'sx.c8': '不認得的名稱仍會開始一個段落，以預設值播放',
+  'sx.keys': '設定（鍵）', 'sx.k1': '畫面反應有多強 · 0.25 – 4 · 1 = 依分析結果', 'sx.k2': '整體亮度 · 0 – 1',
+  'sx.k3': '頻譜：shatter 0 – 2 · travel 0 – 1.2 · frame 0.3 – 1 · width 0 – 3', 'sx.key': '鍵', 'sx.means': '意義', 'sx.write': '寫法', 'sx.result': '結果',
+  'dw.h': '其他 DAW',
+  'dw.reaper': '<b>File › Export Project MIDI</b>。勾選「Embed project tempo/time signature changes」和「Export project markers as MIDI markers or cues」（兩種都讀得到）。「Only export project markers that begin with #」也能用：把提示標記寫成 #DROP。',
+  'dw.live': '<b>File › Export MIDI Clip</b> 只匯出一個片段。手冊沒有提到其中包含速度變化或定位標記：匯出 CUE 片段，段落和速度改用 JSON 格式撰寫。',
+  'dw.oh': '其他', 'dw.other': '先看看你的 DAW 匯出的 MIDI 裡有什麼（速度表、標記、軌道名稱）：把檔案拖進下面的檢查器。缺了什麼，就改用 JSON 格式（見 SPEC.md）。',
+  'ck.h': '檢查器', 'ck.drop': '把 .MID 或 .JSON 拖到這裡', 'ck.p': '只在本頁中讀取，不會上傳任何東西。拖到頁面任何位置都可以。',
+  'ck.pick': '選擇檔案', 'ck.ex': '載入範例', 'ck.broken': '載入有錯的範例', 'ck.dlmid': '下載範例 .mid', 'ck.dljson': '下載範例 .json',
+  'ck.vis': '視覺化程式', 'ck.offset': '偏移（秒）', 'ck.auto': '依檔案', 'ck.dur': '歌曲長度（秒）', 'ck.unknown': '未知',
+  'ck.tl': '時間軸 · 停留查看', 'ck.tempo': '速度表', 'ck.meter': '拍號表', 'ck.secs': '段落', 'ck.events': '所有觸發', 'ck.json': '解析結果（JSON）',
+  'sm.file': '檔案', 'sm.format': '格式', 'sm.res': '解析度', 'sm.tracks': '軌道', 'sm.length': '長度', 'sm.tempo': '速度', 'sm.meter': '拍號', 'sm.secs': '段落', 'sm.trig': '觸發', 'sm.lanes': 'CC 曲線',
+  'sm.json': 'JSON 格式', 'sm.type': '類型', 'sm.ppq': 'PPQ', 'sm.declared': '已宣告', 'sm.assumed': '推定',
+  'vd.ok': '可以使用 · 沒有要修正的', 'vd.warn': '可以使用 · 有 {n} 處要確認', 'vd.err': '無法使用 · 見下方', 'lv.error': '錯誤', 'lv.warn': '確認', 'lv.info': '提示',
+  'th.at': '位置', 'th.bar': '小節', 'th.bpm': 'BPM', 'th.sig': '拍號', 'th.name': '名稱', 'th.until': '直到', 'th.set': '設定', 'th.note': '音符', 'th.action': '動作', 'th.vel': '力度', 'th.len': '長度',
+  'ft': 'cue-midi 0.1 草案 · 本頁可離線使用；拖進來的檔案只留在你的電腦上',
+},
+};
+
+// the checker's findings in plain words, by warning code (d = the warning's data)
+const W = {
+en: {
+  NOT_SMF: () => 'This is not a MIDI file. Export it from your DAW (Cubase: File › Export › MIDI File).',
+  NOT_SMF_JSON: () => 'This is a JSON file, not MIDI.',
+  SMF_SHORT: () => 'The file is cut off inside its header. Export it again.',
+  SMF_FORMAT2: () => 'This MIDI file is format 2 (separate patterns). Export a normal type 1 MIDI file.',
+  SMF_FORMAT_UNKNOWN: d => `Unknown MIDI file format ${d.format}; read as type 1.`,
+  DIVISION_ZERO: () => 'The file\'s timing resolution is invalid. Export it again.',
+  SMPTE_DIVISION: d => `Timed in time code (${d.fps} fps): times are exact seconds, bars come from the tempo events.`,
+  CHUNK_UNKNOWN: d => `Skipped ${d.count} unknown block(s) in the file (${d.types}). Harmless.`,
+  TRACK_COUNT: d => `The file says it has ${d.declared} track(s) but holds ${d.found}. It may be damaged.`,
+  TRACK_TRUNCATED: d => `Track ${d.track + 1} is cut off (the file ends inside it). Read up to there.`,
+  BAD_EVENT: d => `Track ${d.track + 1} has unreadable data at tick ${d.tick}; the rest of that track is skipped.`,
+  TRACK_NO_END: d => `Track ${d.track + 1} has no end-of-track mark. Harmless.`,
+  NO_TEMPO: () => 'No tempo in the file: 120 BPM assumed. If the song is not 120 BPM, turn the tempo track on before exporting.',
+  NO_METER: () => 'No time signature in the file: 4/4 assumed.',
+  METER_OFF_BAR: d => `The time signature ${d.num}/${d.den} at ${d.where} is not at the start of a bar; bars are counted anew from there. Move it to a bar line.`,
+  VERSION_NEWER: d => `Written for cue-midi ${d.version}; this checker knows 0.1. Newer features are skipped.`,
+  VERSION_MAJOR: d => `Written for cue-midi ${d.version}, an incompatible version. Read as well as possible.`,
+  VERSION_BAD: d => `Cannot read the version line "${d.text}". Write it as #cue-midi=0.1`,
+  NO_CUE_TRACK: d => `No track is named CUE, so there are no triggers. Rename your trigger track to CUE.${d.names ? ` Tracks with notes: ${d.names}.` : ''}`,
+  CUE_TRACK_FALLBACK: d => `No track is named CUE; the only track with notes${d.name ? ` ("${d.name}")` : ''} is used. Name it CUE to be sure.`,
+  NO_MARKERS: () => 'No markers, so no sections. If you placed markers, tick Export Markers when exporting.',
+  MARKER_UNKNOWN_NAME: d => `Marker "${d.name}" is not a known section name (${d.count}x). It still starts a section, played with defaults. Known: INTRO BUILD DROP BREAK OUTRO END.`,
+  MARKER_TOKEN: d => `In marker "${d.text}", "${d.token}" is not a setting (write key=value). Ignored.`,
+  MARKER_SAME_TICK: d => `Two markers at ${d.where}; "${d.text}" is used.`,
+  KEY_UNKNOWN: d => `Setting "${d.key}" is unknown to this visualizer (${d.count}x); it ignores it.`,
+  KEY_RANGE: d => `${d.key}=${d.value} is outside ${d.min} – ${d.max}; the visualizer will clamp it.`,
+  KEY_BAD_VALUE: d => `${d.key}="${d.value}" should be a number.`,
+  NOTE_UNMAPPED: d => `Note ${d.note} (${d.name}) means nothing (${d.count}x). Cue notes are 36 – 71 (C1 – B3 in Cubase).`,
+  NOTE_RESERVED: d => `Note ${d.note} (${d.name}) is reserved for a later version (${d.count}x); ignored.`,
+  NOTE_TARGET_UNDECLARED: d => `Note ${d.note} (${d.name}) is not used by this visualizer (${d.count}x).`,
+  NOTE_UNTERMINATED: d => `Note ${d.note} (${d.name}) at ${d.where} never ends; it is ended at the end of the track.`,
+  HELD_ZERO_LENGTH: d => `The ${d.id} note at ${d.where} has no length, so it does nothing. Draw it longer.`,
+  CC_RESERVED: d => `CC ${d.cc} is reserved for a later version (${d.count}x); ignored.`,
+  CC_UNDECLARED: d => `CC ${d.cc} is not used by this visualizer (${d.count}x).`,
+  CC_IGNORED: d => `CC ${d.cc} on the CUE track means nothing here (${d.count}x); ignored.${d.cc === 7 || d.cc === 10 ? ' (Export Inspector Volume/Pan writes it: harmless.)' : ''}`,
+  MSG_IGNORED: d => `${d.count} ${d.what} message(s) on the CUE track ignored.`,
+  EVENT_BEFORE_START: d => `${d.count} cue(s) fall before the audio starts (first at ${d.t.toFixed(2)} s); dropped. Check the offset.`,
+  EVENT_AFTER_END: d => `${d.count} cue(s) fall after the song ends (first at ${d.t.toFixed(2)} s); dropped.`,
+  LEAD_IN: d => `The first cue is at ${d.t.toFixed(1)} s (bar ${d.where}). If your audio does not start at bar 1, set the offset.`,
+  EMPTY: () => 'The script is empty: no sections, triggers or curves.',
+  JSON_PARSE: d => `Not valid JSON: ${d.error}`,
+  JSON_PROTOCOL: () => 'The JSON does not say "protocol": "cue-midi"; read anyway.',
+  JSON_ENTRY: d => `${d.list}[${d.index}]: ${d.problem}; skipped.`,
+},
+'zh-Hans': {
+  NOT_SMF: () => '这不是 MIDI 文件。请从 DAW 导出（Cubase：File › Export › MIDI File）。',
+  NOT_SMF_JSON: () => '这是 JSON 文件，不是 MIDI。',
+  SMF_SHORT: () => '文件在文件头里就断了，请重新导出。',
+  SMF_FORMAT2: () => '这个 MIDI 文件是格式 2（各自独立的 pattern）。请导出普通的类型 1 MIDI 文件。',
+  SMF_FORMAT_UNKNOWN: d => `未知的 MIDI 文件格式 ${d.format}，按类型 1 读取。`,
+  DIVISION_ZERO: () => '文件的时间分辨率无效，请重新导出。',
+  SMPTE_DIVISION: d => `按时间码计时（${d.fps} fps）：时间是精确的秒数，小节由速度事件推算。`,
+  CHUNK_UNKNOWN: d => `跳过了文件里 ${d.count} 个未知数据块（${d.types}），没有影响。`,
+  TRACK_COUNT: d => `文件声称有 ${d.declared} 条轨，实际有 ${d.found} 条，可能已损坏。`,
+  TRACK_TRUNCATED: d => `第 ${d.track + 1} 轨被截断（文件在轨中途结束），读到截断处为止。`,
+  BAD_EVENT: d => `第 ${d.track + 1} 轨在 tick ${d.tick} 处有无法读取的数据，这条轨后面的内容被跳过。`,
+  TRACK_NO_END: d => `第 ${d.track + 1} 轨没有轨道结束标志，没有影响。`,
+  NO_TEMPO: () => '文件里没有速度：按 120 BPM 处理。如果歌曲不是 120 BPM，导出前请打开速度轨。',
+  NO_METER: () => '文件里没有拍号：按 4/4 处理。',
+  METER_OFF_BAR: d => `${d.where} 处的拍号 ${d.num}/${d.den} 不在小节开头，从那里重新数小节。请把它移到小节线上。`,
+  VERSION_NEWER: d => `按 cue-midi ${d.version} 写成，本检查器只认识 0.1，较新的功能会被跳过。`,
+  VERSION_MAJOR: d => `按 cue-midi ${d.version} 写成，版本不兼容，尽量读取。`,
+  VERSION_BAD: d => `读不懂版本行 “${d.text}”。请写成 #cue-midi=0.1`,
+  NO_CUE_TRACK: d => `没有名为 CUE 的轨，所以没有触发。请把触发轨改名为 CUE。${d.names ? `有音符的轨：${d.names}。` : ''}`,
+  CUE_TRACK_FALLBACK: d => `没有名为 CUE 的轨，使用了唯一一条有音符的轨${d.name ? `（“${d.name}”）` : ''}。保险起见请命名为 CUE。`,
+  NO_MARKERS: () => '没有标记，所以没有段落。如果放了标记，导出时请勾选 Export Markers。',
+  MARKER_UNKNOWN_NAME: d => `标记 “${d.name}” 不是已知的段落名（${d.count} 次）。它仍会开始一个段落，按默认值播放。已知：INTRO BUILD DROP BREAK OUTRO END。`,
+  MARKER_TOKEN: d => `标记 “${d.text}” 里的 “${d.token}” 不是设置（要写成 key=value），已忽略。`,
+  MARKER_SAME_TICK: d => `${d.where} 处有两个标记，采用 “${d.text}”。`,
+  KEY_UNKNOWN: d => `这个可视化器不认识设置 “${d.key}”（${d.count} 次），会忽略它。`,
+  KEY_RANGE: d => `${d.key}=${d.value} 超出 ${d.min} – ${d.max}，可视化器会把它限制在范围内。`,
+  KEY_BAD_VALUE: d => `${d.key}=“${d.value}” 应该是数字。`,
+  NOTE_UNMAPPED: d => `音符 ${d.note}（${d.name}）没有含义（${d.count} 次）。提示音符是 36 – 71（Cubase 里的 C1 – B3）。`,
+  NOTE_RESERVED: d => `音符 ${d.note}（${d.name}）为以后的版本保留（${d.count} 次），已忽略。`,
+  NOTE_TARGET_UNDECLARED: d => `这个可视化器不使用音符 ${d.note}（${d.name}）（${d.count} 次）。`,
+  NOTE_UNTERMINATED: d => `${d.where} 处的音符 ${d.note}（${d.name}）没有结束，按轨道末尾结束。`,
+  HELD_ZERO_LENGTH: d => `${d.where} 处的 ${d.id} 音符长度为零，不起作用。请画长一点。`,
+  CC_RESERVED: d => `CC ${d.cc} 为以后的版本保留（${d.count} 次），已忽略。`,
+  CC_UNDECLARED: d => `这个可视化器不使用 CC ${d.cc}（${d.count} 次）。`,
+  CC_IGNORED: d => `CUE 轨上的 CC ${d.cc} 在这里没有含义（${d.count} 次），已忽略。${d.cc === 7 || d.cc === 10 ? '（来自 Export Inspector Volume/Pan，没有影响。）' : ''}`,
+  MSG_IGNORED: d => `CUE 轨上的 ${d.count} 条${{ 'poly pressure': '复音触后', 'program change': '音色切换', 'channel pressure': '通道触后', 'pitch bend': '弯音' }[d.what] || d.what}消息已忽略。`,
+  EVENT_BEFORE_START: d => `${d.count} 个提示点落在音频开始之前（第一个在 ${d.t.toFixed(2)} 秒），已丢弃。请检查偏移。`,
+  EVENT_AFTER_END: d => `${d.count} 个提示点落在歌曲结束之后（第一个在 ${d.t.toFixed(2)} 秒），已丢弃。`,
+  LEAD_IN: d => `第一个提示点在 ${d.t.toFixed(1)} 秒（第 ${d.where} 小节）。如果音频不是从第 1 小节开始，请设置偏移。`,
+  EMPTY: () => '脚本是空的：没有段落、触发或曲线。',
+  JSON_PARSE: d => `不是有效的 JSON：${d.error}`,
+  JSON_PROTOCOL: () => 'JSON 里没有写 "protocol": "cue-midi"，仍然读取。',
+  JSON_ENTRY: d => `${d.list}[${d.index}]：${d.problem}，已跳过。`,
+},
+'zh-Hant': {
+  NOT_SMF: () => '這不是 MIDI 檔案。請從 DAW 匯出（Cubase：File › Export › MIDI File）。',
+  NOT_SMF_JSON: () => '這是 JSON 檔案，不是 MIDI。',
+  SMF_SHORT: () => '檔案在檔頭裡就中斷了，請重新匯出。',
+  SMF_FORMAT2: () => '這個 MIDI 檔案是格式 2（各自獨立的 pattern）。請匯出一般的類型 1 MIDI 檔案。',
+  SMF_FORMAT_UNKNOWN: d => `未知的 MIDI 檔案格式 ${d.format}，以類型 1 讀取。`,
+  DIVISION_ZERO: () => '檔案的時間解析度無效，請重新匯出。',
+  SMPTE_DIVISION: d => `以時間碼計時（${d.fps} fps）：時間是精確的秒數，小節由速度事件推算。`,
+  CHUNK_UNKNOWN: d => `略過了檔案中 ${d.count} 個未知資料區塊（${d.types}），沒有影響。`,
+  TRACK_COUNT: d => `檔案宣稱有 ${d.declared} 條軌，實際有 ${d.found} 條，可能已損毀。`,
+  TRACK_TRUNCATED: d => `第 ${d.track + 1} 軌被截斷（檔案在軌道中途結束），讀到截斷處為止。`,
+  BAD_EVENT: d => `第 ${d.track + 1} 軌在 tick ${d.tick} 處有無法讀取的資料，這條軌後面的內容被略過。`,
+  TRACK_NO_END: d => `第 ${d.track + 1} 軌沒有軌道結束標記，沒有影響。`,
+  NO_TEMPO: () => '檔案裡沒有速度：以 120 BPM 處理。如果歌曲不是 120 BPM，匯出前請開啟速度軌。',
+  NO_METER: () => '檔案裡沒有拍號：以 4/4 處理。',
+  METER_OFF_BAR: d => `${d.where} 處的拍號 ${d.num}/${d.den} 不在小節開頭，從那裡重新計算小節。請把它移到小節線上。`,
+  VERSION_NEWER: d => `依 cue-midi ${d.version} 撰寫，本檢查器只認得 0.1，較新的功能會被略過。`,
+  VERSION_MAJOR: d => `依 cue-midi ${d.version} 撰寫，版本不相容，盡量讀取。`,
+  VERSION_BAD: d => `看不懂版本行「${d.text}」。請寫成 #cue-midi=0.1`,
+  NO_CUE_TRACK: d => `沒有名為 CUE 的軌，所以沒有觸發。請把觸發軌重新命名為 CUE。${d.names ? `有音符的軌：${d.names}。` : ''}`,
+  CUE_TRACK_FALLBACK: d => `沒有名為 CUE 的軌，使用了唯一一條有音符的軌${d.name ? `（「${d.name}」）` : ''}。保險起見請命名為 CUE。`,
+  NO_MARKERS: () => '沒有標記，所以沒有段落。如果有放標記，匯出時請勾選 Export Markers。',
+  MARKER_UNKNOWN_NAME: d => `標記「${d.name}」不是已知的段落名稱（${d.count} 次）。它仍會開始一個段落，以預設值播放。已知：INTRO BUILD DROP BREAK OUTRO END。`,
+  MARKER_TOKEN: d => `標記「${d.text}」裡的「${d.token}」不是設定（要寫成 key=value），已忽略。`,
+  MARKER_SAME_TICK: d => `${d.where} 處有兩個標記，採用「${d.text}」。`,
+  KEY_UNKNOWN: d => `這個視覺化程式不認得設定「${d.key}」（${d.count} 次），會忽略它。`,
+  KEY_RANGE: d => `${d.key}=${d.value} 超出 ${d.min} – ${d.max}，視覺化程式會把它限制在範圍內。`,
+  KEY_BAD_VALUE: d => `${d.key}=「${d.value}」應該是數字。`,
+  NOTE_UNMAPPED: d => `音符 ${d.note}（${d.name}）沒有意義（${d.count} 次）。提示音符是 36 – 71（Cubase 中的 C1 – B3）。`,
+  NOTE_RESERVED: d => `音符 ${d.note}（${d.name}）保留給之後的版本（${d.count} 次），已忽略。`,
+  NOTE_TARGET_UNDECLARED: d => `這個視覺化程式不使用音符 ${d.note}（${d.name}）（${d.count} 次）。`,
+  NOTE_UNTERMINATED: d => `${d.where} 處的音符 ${d.note}（${d.name}）沒有結束，以軌道結尾作為結束。`,
+  HELD_ZERO_LENGTH: d => `${d.where} 處的 ${d.id} 音符長度為零，不會有作用。請畫長一點。`,
+  CC_RESERVED: d => `CC ${d.cc} 保留給之後的版本（${d.count} 次），已忽略。`,
+  CC_UNDECLARED: d => `這個視覺化程式不使用 CC ${d.cc}（${d.count} 次）。`,
+  CC_IGNORED: d => `CUE 軌上的 CC ${d.cc} 在這裡沒有意義（${d.count} 次），已忽略。${d.cc === 7 || d.cc === 10 ? '（來自 Export Inspector Volume/Pan，沒有影響。）' : ''}`,
+  MSG_IGNORED: d => `CUE 軌上的 ${d.count} 則${{ 'poly pressure': '複音觸後', 'program change': '音色切換', 'channel pressure': '通道觸後', 'pitch bend': '彎音' }[d.what] || d.what}訊息已忽略。`,
+  EVENT_BEFORE_START: d => `${d.count} 個提示點落在音訊開始之前（第一個在 ${d.t.toFixed(2)} 秒），已捨棄。請檢查偏移。`,
+  EVENT_AFTER_END: d => `${d.count} 個提示點落在歌曲結束之後（第一個在 ${d.t.toFixed(2)} 秒），已捨棄。`,
+  LEAD_IN: d => `第一個提示點在 ${d.t.toFixed(1)} 秒（第 ${d.where} 小節）。如果音訊不是從第 1 小節開始，請設定偏移。`,
+  EMPTY: () => '腳本是空的：沒有段落、觸發或曲線。',
+  JSON_PARSE: d => `不是有效的 JSON：${d.error}`,
+  JSON_PROTOCOL: () => 'JSON 裡沒有寫 "protocol": "cue-midi"，仍然讀取。',
+  JSON_ENTRY: d => `${d.list}[${d.index}]：${d.problem}，已略過。`,
+},
+};
+
+// ---------- language ----------
+let LANG = 'en';
+function pickLang() {
+  const want = q.get('lang') || (function () { try { return localStorage.getItem('cue-midi-lang'); } catch (e) { return null; } })();
+  if (want && T[want]) return want;
+  for (const l of (navigator.languages || [navigator.language || 'en'])) {
+    const s = String(l).toLowerCase();
+    if (/^zh-(tw|hk|mo|hant)/.test(s)) return 'zh-Hant';
+    if (s.startsWith('zh')) return 'zh-Hans';
+    if (s.startsWith('en')) return 'en';
+  }
+  return 'en';
+}
+const tr = (k, vars) => { let s = (T[LANG] && T[LANG][k] !== undefined) ? T[LANG][k] : (T.en[k] !== undefined ? T.en[k] : k); if (vars) for (const v in vars) s = s.split('{' + v + '}').join(vars[v]); return s; };
+function warnText(w) { const f = (W[LANG] && W[LANG][w.code]) || W.en[w.code]; return f ? f(w.data || {}) : (w.msg || w.code); }
+function setLang(l) {
+  LANG = l; document.documentElement.lang = l;
+  try { localStorage.setItem('cue-midi-lang', l); } catch (e) { /* file:// may block storage */ }
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = tr(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = tr(el.dataset.i18nPh); });
+  document.querySelectorAll('#langs button').forEach(b => b.classList.toggle('on', b.dataset.lang === l));
+  renderStatic(); renderDemo(); renderChecker();
+}
+
+// ---------- shared: time <-> bars ----------
+function barToT(model, bar) {
+  let m = model.meter[0];
+  for (const x of model.meter) if (x.bar <= bar) m = x;
+  const beat = m.beat + (bar - m.bar) * m.num * 4 / m.den;
+  let s = model.tempo[0];
+  for (const x of model.tempo) if (x.beat <= beat) s = x;
+  return s.t + (beat - s.beat) * s.us / 1e6;
+}
+const fmtT = t => (t < 0 ? '−' : '') + Math.floor(Math.abs(t) / 60) + ':' + (Math.abs(t) % 60).toFixed(2).padStart(5, '0');
+const fmtPos = bb => `${bb.bar}:${(Math.floor(bb.beat * 100 + 1e-6) / 100).toFixed(2)}`;
+function actLabel(e) {
+  if (e.id && T.en['act.' + e.id]) return e.id;
+  if (e.kind === 'target') return e.id || ('slot ' + e.slot);
+  return e.kind === 'reserved' ? 'reserved' : 'note ' + e.note;
+}
+
+// ---------- the timeline (shared by the intro and the checker) ----------
+function timeline(host, model, manifest) {
+  host.innerHTML = '';
+  if (!model) return;
+  const wrap = document.createElement('div'); wrap.className = 'tl'; host.appendChild(wrap);
+  const ro = document.createElement('div'); ro.className = 'readout'; host.appendChild(ro);
+  const width = Math.max(600, host.clientWidth || 1100), padL = 118, padR = 12;
+  let end = Math.max(model.duration || 0, model.source.length || 0, 1);
+  for (const e of model.events) end = Math.max(end, e.t + e.dur);
+  for (const s of model.sections) end = Math.max(end, s.end || s.t + 2);
+  for (const L of model.lanes) end = Math.max(end, L.points[L.points.length - 1].t + 1);
+  const x = t => padL + Math.max(0, t) / end * (width - padL - padR);
+  // rows: ruler, tempo/meter, sections, one per action, other notes, one per lane
+  const actions = [], seen = {};
+  const order = ['hit', 'burst', 'flash', 'invert', 'freeze', 'clean', 'blackout'];
+  for (const id of order) if (model.events.some(e => e.id === id)) { actions.push(id); seen[id] = 1; }
+  for (const e of model.events) { const k = e.id || (e.kind === 'target' ? 'slot ' + e.slot : null); if (k && !seen[k]) { actions.push(k); seen[k] = 1; } }
+  const others = model.events.filter(e => !e.id && e.kind !== 'target');
+  const slotless = model.events.filter(e => !e.id && e.kind === 'target');
+  const rows = [];
+  let y = 0;
+  const add = (kind, h, data) => { rows.push({ kind, y, h, data }); y += h; };
+  add('ruler', 22); add('tm', 18); add('sec', 30);
+  for (const a of actions) add('act', 20, a);
+  if (others.length) add('other', 20);
+  for (const L of model.lanes) add('lane', 44, L);
+  const H = y + 6;
+  const o = [];
+  o.push(`<svg viewBox="0 0 ${width} ${H}" height="${H}" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, monospace" font-size="10.5">`);
+  o.push(`<rect x="0" y="0" width="${width}" height="${H}" fill="#11132A"/>`);
+  // bar grid
+  const lastBar = CM.barBeat(model, end).bar + 1;
+  let minGap = 30, prevX = -1e9, step = 1;
+  const bx = []; for (let b = 1; b <= lastBar; b++) bx.push([b, x(barToT(model, b))]);
+  if (bx.length > 1) { const avg = (bx[bx.length - 1][1] - bx[0][1]) / (bx.length - 1); step = [1, 2, 4, 8, 16, 32].find(s => s * avg >= minGap) || 64; }
+  for (const [b, px] of bx) {
+    if (px > width - padR + 0.5) break;
+    const major = (b - 1) % step === 0;
+    o.push(`<line x1="${px}" y1="0" x2="${px}" y2="${H}" stroke="${major ? '#24264A' : '#181A36'}"/>`);
+    if (major && px - prevX >= minGap - 2) { o.push(`<text x="${px + 3}" y="15" fill="#8D8FA8">${b}</text>`); prevX = px; }
+  }
+  for (const r of rows) {
+    const label = r.kind === 'ruler' ? '' : r.kind === 'tm' ? tr('tl.tempo') : r.kind === 'sec' ? tr('tl.sections') : r.kind === 'act' ? r.data : r.kind === 'other' ? tr('tl.other') : `CC${r.data.cc} ${r.data.param || ''}`;
+    o.push(`<line x1="0" y1="${r.y}" x2="${width}" y2="${r.y}" stroke="#1B1840"/>`);
+    if (label) o.push(`<text x="8" y="${r.y + Math.min(r.h, 22) / 2 + 4}" fill="${r.kind === 'act' ? (/^(freeze|clean|blackout)$/.test(r.data) ? '#12B6F0' : order.includes(r.data) ? '#F2479F' : '#9A8CFF') : r.kind === 'lane' ? '#12B6F0' : '#8D8FA8'}">${esc(label)}</text>`);
+  }
+  o.push(`<rect x="0" y="22" width="${padL - 4}" height="${H - 22}" fill="none"/>`);
+  const R = k => rows.find(r => r.kind === k);
+  // tempo and meter
+  const tm = R('tm');
+  for (const s of model.tempo) o.push(`<text x="${x(s.t) + 3}" y="${tm.y + 13}" fill="#9A8CFF">${Math.round(s.bpm * 100) / 100}</text>`);
+  for (const m of model.meter) o.push(`<text x="${x(m.t) + 3}" y="${tm.y + 13}" fill="#12B6F0" dx="${model.tempo.some(s => Math.abs(s.t - m.t) < 1e-6) ? 34 : 0}">${m.num}/${m.den}</text>`);
+  // sections
+  const sr = R('sec');
+  for (const s of model.sections) {
+    const x0 = x(s.t), x1 = x(s.end === null ? end : s.end), c = COL[s.name] || COL.other;
+    o.push(`<rect x="${x0}" y="${sr.y + 4}" width="${Math.max(2, x1 - x0 - 1)}" height="${sr.h - 8}" fill="${c}" opacity="${s.known ? 0.95 : 0.6}"/>`);
+    const txt = s.name + (s.index !== null && s.index !== undefined ? ' ' + s.index : '') + (Object.keys(s.params).length ? ' ' + Object.entries(s.params).map(([k, v]) => k + '=' + v).join(' ') : '');
+    o.push(`<clipPath id="c${Math.round(x0)}"><rect x="${x0}" y="${sr.y}" width="${Math.max(2, x1 - x0 - 4)}" height="${sr.h}"/></clipPath><text x="${x0 + 4}" y="${sr.y + 19}" fill="${s.name === 'BUILD' || s.name === 'BREAK' ? '#0B0C18' : '#F4F4FA'}" clip-path="url(#c${Math.round(x0)})">${esc(txt)}</text>`);
+  }
+  // triggers
+  for (const r of rows.filter(r => r.kind === 'act' || r.kind === 'other')) {
+    const list = r.kind === 'other' ? others : model.events.filter(e => (e.id || (e.kind === 'target' ? 'slot ' + e.slot : null)) === r.data);
+    for (const e of list) {
+      const x0 = x(e.t), held = e.hold && e.dur > 0, col = r.kind === 'other' ? '#8D8FA8' : (e.hold ? '#12B6F0' : e.kind === 'target' ? '#9A8CFF' : '#F2479F');
+      const hh = 4 + 10 * e.v;
+      if (held) o.push(`<rect x="${x0}" y="${r.y + 10 - hh / 2}" width="${Math.max(2, x(e.t + e.dur) - x0)}" height="${hh}" fill="${col}" opacity="0.85"/>`);
+      else o.push(`<rect x="${x0 - 1}" y="${r.y + 10 - hh / 2}" width="3" height="${hh}" fill="${col}"/>`);
+    }
+  }
+  void slotless;
+  // lanes (steps)
+  for (const r of rows.filter(r => r.kind === 'lane')) {
+    const L = r.data, top = r.y + 6, h = r.h - 12, yv = v => top + h - v / 127 * h;
+    let d = '';
+    L.points.forEach((p, i) => {
+      if (p.v === null) return;
+      const nx = i + 1 < L.points.length ? x(L.points[i + 1].t) : x(end);
+      d += `M${x(p.t)} ${yv(p.v)}H${nx}`;
+      if (i + 1 < L.points.length && L.points[i + 1].v !== null) d += `V${yv(L.points[i + 1].v)}`;
+    });
+    o.push(`<path d="${d}" fill="none" stroke="#12B6F0" stroke-width="1.6"/>`);
+  }
+  o.push(`<line id="ph" x1="-10" y1="0" x2="-10" y2="${H}" stroke="#F4F4FA" stroke-width="1" opacity="0.8"/>`);
+  o.push('</svg>');
+  wrap.innerHTML = o.join('');
+  const ph = wrap.querySelector('#ph');
+  const man = manifest ? CM.readManifest(manifest) : null;
+  const show = t => {
+    const bb = CM.barBeat(model, t), sec = CM.sectionAt(model, t), held = CM.heldAt(model, t);
+    const near = model.events.filter(e => !e.hold && e.id && Math.abs(e.t - t) <= Math.max(0.06, end / width * 3));
+    const params = model.lanes.map(L => {
+      const v = CM.laneValueAt(L, t), name = L.param || ('CC' + L.cc);
+      if (v === null) return `${name}: ${tr('ro.own')}`;
+      const val = L.kind === 'core' || (man && man.params[L.cc]) ? CM.ccToValue(L.cc, v, man) : v / 127;
+      return `${name}: ${Math.round(val * 100) / 100} <span style="color:#8D8FA8">(${v})</span>`;
+    });
+    if (sec) for (const k in sec.params) if (!model.lanes.some(L => L.param === k)) params.push(`${k}: ${sec.params[k]} <span style="color:#8D8FA8">(${sec.name})</span>`);
+    ro.innerHTML = `<div><b>${tr('ro.time')}</b><span class="v">${fmtT(t)}</span></div>`
+      + `<div><b>${tr('ro.pos')}</b><span class="v">${fmtPos(bb)} · ${bb.num}/${bb.den}</span></div>`
+      + `<div><b>${tr('ro.sec')}</b><span class="v">${sec ? esc(sec.name + (sec.index !== null && sec.index !== undefined ? ' ' + sec.index : '')) : tr('ro.none')}</span></div>`
+      + `<div><b>${tr('ro.held')} · ${tr('ro.hits')}</b><span class="v">${Object.keys(held).map(k => `<span style="color:#12B6F0">${esc(k)} ${Math.round(held[k] * 100)}%</span>`).concat(near.map(e => `<span style="color:${e.kind === 'target' ? '#9A8CFF' : '#F2479F'}">${esc(e.id)} ${Math.round(e.v * 100)}%</span>`)).join(' · ') || tr('ro.none')}</span></div>`
+      + `<div><b>${tr('ro.params')}</b><span class="v">${params.join('<br>') || tr('ro.none')}</span></div>`;
+  };
+  const move = ev => {
+    const r = wrap.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+    const sx = px * width / r.width, t = Math.max(0, Math.min(end, (sx - padL) / (width - padL - padR) * end));
+    ph.setAttribute('x1', x(t)); ph.setAttribute('x2', x(t)); show(t);
+  };
+  wrap.addEventListener('mousemove', move); wrap.addEventListener('touchmove', move, { passive: true });
+  const t0 = model.sections.find(s => s.name === 'DROP') ? model.sections.find(s => s.name === 'DROP').t + 0.01 : 0;
+  ph.setAttribute('x1', x(t0)); ph.setAttribute('x2', x(t0)); show(t0);
+}
+
+// ---------- static parts: note map, CC table, cheat sheet ----------
+let middleC = 3, keyVis = 'linn', selKey = 40;
+const TYPES = { moment: '#F2479F', hold: '#12B6F0', res: '#3A3C5C', tgt: '#9A8CFF', tgtfree: '#2B2A55' };
+function keyType(n) {
+  const c = CM.CORE_NOTES[n];
+  if (c) return c.hold ? 'hold' : 'moment';
+  if (n >= 43 && n <= 47) return 'res';
+  if (n >= 48 && n <= 71) return keyVis === 'linn' && LINN.targets.some(t => t.note === n) ? 'tgt' : (keyVis === 'linn' ? 'tgtfree' : 'tgt');
+  return null;
+}
+function renderPiano() {
+  const host = document.getElementById('piano'); if (!host) return;
+  const W0 = host.clientWidth || 800, whites = [];
+  for (let n = 36; n <= 71; n++) if (![1, 3, 6, 8, 10].includes(n % 12)) whites.push(n);
+  const ww = W0 / whites.length, o = [];
+  const lbl = n => { const c = CM.CORE_NOTES[n]; if (c) return c.id; const t = keyVis === 'linn' && LINN.targets.find(x => x.note === n); return t ? t.id : ''; };
+  whites.forEach((n, i) => { const ty = keyType(n); o.push(`<div class="w${ty ? ' act' : ''}${n === selKey ? ' sel' : ''}" data-n="${n}" style="left:${i * ww}px;width:${ww + 1}px;--c:${TYPES[ty] || 'transparent'}"><span class="lbl">${esc(lbl(n))}</span>${CM.noteName(n, middleC)}<br>${n}</div>`); });
+  whites.forEach((n, i) => { const b = n + 1; if (b <= 71 && [1, 3, 6, 8, 10].includes(b % 12)) { const ty = keyType(b); o.push(`<div class="b${ty ? ' act' : ''}${b === selKey ? ' sel' : ''}" data-n="${b}" style="left:${(i + 1) * ww - ww * 0.32}px;width:${ww * 0.64}px;--c:${TYPES[ty] || 'transparent'}"><span class="lbl">${esc(lbl(b))}</span>${b}</div>`); } });
+  host.innerHTML = o.join('');
+  host.querySelectorAll('[data-n]').forEach(el => { const f = () => { selKey = +el.dataset.n; keyInfo(); host.querySelectorAll('.sel').forEach(s => s.classList.remove('sel')); el.classList.add('sel'); }; el.addEventListener('mouseenter', f); el.addEventListener('click', f); });
+  document.getElementById('pianoLegend').innerHTML = ['moment', 'hold', 'res', 'tgt'].concat(keyVis === 'linn' ? ['tgtfree'] : []).map(k => `<span style="--c:${TYPES[k]}">${tr('lg.' + k)}</span>`).join('');
+  keyInfo();
+}
+function keyInfo() {
+  const el = document.getElementById('keyinfo'), n = selKey; if (!el) return;
+  if (n === null) { el.innerHTML = tr('ki.pick'); return; }
+  const head = `<span class="mono">${tr('ki.note')} ${n} · ${CM.noteName(n, 3)} (60 = C3) · ${CM.noteName(n, 4)} (60 = C4)</span><br>`;
+  const c = CM.CORE_NOTES[n];
+  let body;
+  if (c) body = `<b>${tr('act.' + c.id)}</b><br><span style="color:#8D8FA8">${tr(c.hold ? 'ki.held' : 'ki.moment')}</span>`;
+  else if (n >= 43 && n <= 47) body = tr('ki.res');
+  else if (n >= 48 && n <= 71) {
+    const t = keyVis === 'linn' && LINN.targets.find(x => x.note === n);
+    body = t ? `<b>${tr('act.' + t.id)}</b><br><span style="color:#8D8FA8">${tr('ki.moment')} · ${tr('ki.tgt', { slot: n - 48 })}</span>` : tr(keyVis === 'linn' ? 'ki.tgtfree' : 'ki.tgt', { slot: n - 48 });
+  } else body = tr('ki.none');
+  el.innerHTML = head + body;
+}
+function renderStatic() {
+  document.querySelectorAll('#nameSeg button').forEach(b => b.classList.toggle('on', +b.dataset.mc === middleC));
+  document.querySelectorAll('#visSeg button').forEach(b => b.classList.toggle('on', b.dataset.vis === keyVis));
+  renderPiano();
+  const ccRows = [[20, 'cc.core', 'cc.20', '×0.25 … ×1 … ×3.9'], [21, 'cc.core', 'cc.21', '0 … 0.5 … 1'], ['22 – 23', 'cc.res', '', ''],
+    [24, 'cc.linn', 'cc.24', '0 … 1 … 2'], [25, 'cc.linn', 'cc.25', '0 … 0.6 … 1.2'], [26, 'cc.linn', 'cc.26', '0.3 … 0.65 … 1'], [27, 'cc.linn', 'cc.27', '0 … 1.5 … 3'], ['28 – 31 · 102 – 119', '', 'cc.tgt', '']];
+  document.getElementById('ccTable').innerHTML = `<tr><th>${tr('cc.cc')}</th><th>${tr('cc.param')}</th><th>${tr('cc.map')}</th></tr>`
+    + ccRows.map(([c, kind, k, m]) => `<tr><td class="mono" style="color:#12B6F0">${c}</td><td>${kind ? `<span class="mono" style="color:#8D8FA8;font-size:11px">${tr(kind)}</span> ` : ''}${k ? tr(k) : ''}</td><td class="mono">${m}</td></tr>`).join('');
+  const cheat = [['INTRO', 'sx.c1'], ['Drop 2', 'sx.c2'], ['DROP sens=0.8 shatter=1.5', 'sx.c3'], ['#DROP', 'sx.c4'], ['// idea for the drop', 'sx.c5'], ['END', 'sx.c6'], ['#cue-midi=0.1 offset=-8', 'sx.c7'], ['Chorus', 'sx.c8']];
+  document.getElementById('cheat').innerHTML = `<tr><th>${tr('sx.write')}</th><th>${tr('sx.result')}</th></tr>` + cheat.map(([m, k]) => `<tr><td><code>${esc(m)}</code></td><td>${tr(k)}</td></tr>`).join('');
+  document.getElementById('keysTable').innerHTML = `<tr><th>${tr('sx.key')}</th><th>${tr('sx.means')}</th></tr>`
+    + `<tr><td><code>sens</code> · <code>reactivity</code></td><td>${tr('sx.k1')}</td></tr><tr><td><code>brightness</code></td><td>${tr('sx.k2')}</td></tr><tr><td><code>shatter</code> <code>travel</code> <code>frame</code> <code>width</code></td><td>${tr('sx.k3')}</td></tr>`;
+}
+
+// ---------- examples ----------
+const b64bytes = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+let demoModel = null;
+function renderDemo() {
+  if (typeof EXAMPLES === 'undefined') return;
+  if (!demoModel) demoModel = CM.parse(b64bytes(EXAMPLES.mid), { manifest: LINN });
+  timeline(document.getElementById('demoTl'), demoModel, LINN);
+}
+
+// ---------- the checker ----------
+let ck = null; // { name, bytes, json }
+function manifestNow() { return document.getElementById('vis').value === 'linn' ? LINN : null; }
+function loadBytes(name, bytes) {
+  let i = 0; while (i < bytes.length && i < 64 && [0x20, 0x09, 0x0A, 0x0D, 0xEF, 0xBB, 0xBF].includes(bytes[i])) i++;
+  ck = { name, bytes, json: /\.json$/i.test(name) || bytes[i] === 0x7B };
+  renderChecker();
+  if (!q.has('selftest')) document.getElementById('checker').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function loadFile(f) { f.arrayBuffer().then(buf => loadBytes(f.name, new Uint8Array(buf))); }
+function renderChecker() {
+  const res = document.getElementById('result');
+  if (!ck) { res.hidden = true; return; }
+  const offTxt = document.getElementById('offset').value, durTxt = document.getElementById('dur').value;
+  const opts = { manifest: manifestNow() };
+  if (offTxt !== '' && isFinite(+offTxt)) opts.offset = +offTxt;
+  if (durTxt !== '' && +durTxt > 0) opts.duration = +durTxt;
+  const m = ck.json ? CM.fromJSON(ck.bytes, opts) : CM.parse(ck.bytes, opts);
+  window.__lastModel = m;
+  res.hidden = false;
+  const src = m.source, cueTracks = (src.tracks || []).filter(t => t.cue);
+  const div = src.division ? (src.division.ppq ? `${src.division.ppq} ${tr('sm.ppq')}` : `SMPTE ${src.division.smpte.fps} × ${src.division.smpte.tpf}`) : '—';
+  const bpms = m.tempo.map(s => Math.round(s.bpm * 100) / 100), uniq = [...new Set(bpms)];
+  const nTrig = m.events.filter(e => e.id).length;
+  const cells = [
+    ['sm.file', esc(ck.name)],
+    ['sm.format', ck.json ? tr('sm.json') : (src.format !== undefined ? `SMF ${tr('sm.type')} ${src.format}` : '—')],
+    ['sm.res', ck.json ? '—' : div],
+    ['sm.tracks', ck.json ? '—' : ((src.tracks || []).map(t => t.cue ? `<span class="cue">${esc(t.name || '#' + (t.index + 1))}</span>` : esc(t.name || '#' + (t.index + 1))).join(' · ') || '—')],
+    ['sm.length', m.ok ? fmtT(Math.max(src.length || 0, ...m.events.map(e => e.t + e.dur), ...m.sections.map(s => s.end || s.t))) : '—'],
+    ['sm.tempo', uniq.length > 4 ? `${Math.min(...uniq)} – ${Math.max(...uniq)} (${uniq.length})` : uniq.join(' → ')],
+    ['sm.meter', m.meter.map(x => `${x.num}/${x.den}`).join(' → ')],
+    ['sm.secs', String(m.sections.length)],
+    ['sm.trig', `${nTrig}${m.events.length > nTrig ? ` <span style="color:#8D8FA8">(+${m.events.length - nTrig})</span>` : ''}`],
+    ['sm.lanes', m.lanes.map(L => 'CC' + L.cc).join(' ') || '0'],
+  ];
+  document.getElementById('sum').innerHTML = cells.map(([k, v]) => `<div><b>${tr(k)}</b>${v}</div>`).join('');
+  const nErr = m.warnings.filter(w => w.level === 'error').length, nWarn = m.warnings.filter(w => w.level === 'warn').length;
+  const vd = document.getElementById('verdict');
+  vd.className = 'verdict ' + (nErr || nWarn ? 'bad' : 'ok');
+  vd.textContent = nErr ? tr('vd.err') : nWarn ? tr('vd.warn', { n: nWarn }) : tr('vd.ok');
+  document.getElementById('warns').innerHTML = m.warnings.map(w => `<li class="${w.level}"><span class="lv">${tr('lv.' + w.level)}</span><span>${esc(warnText(w))}</span><span class="at">${w.t !== undefined ? fmtT(w.t) : ''}${w.track !== undefined ? ` · #${w.track + 1}` : ''}</span></li>`).join('');
+  timeline(document.getElementById('ckTl'), m.ok ? m : null, manifestNow());
+  document.getElementById('tTempo').innerHTML = `<tr><th>${tr('th.at')}</th><th>${tr('th.bar')}</th><th>${tr('th.bpm')}</th></tr>` + m.tempo.map(s => `<tr><td class="mono">${fmtT(s.t)}</td><td class="mono">${fmtPos(CM.barBeat(m, s.t))}</td><td class="mono">${Math.round(s.bpm * 1000) / 1000}${s.implicit ? ` <span style="color:#8D8FA8">(${tr('sm.assumed')})</span>` : ''}</td></tr>`).join('');
+  document.getElementById('tMeter').innerHTML = `<tr><th>${tr('th.at')}</th><th>${tr('th.bar')}</th><th>${tr('th.sig')}</th></tr>` + m.meter.map(x => `<tr><td class="mono">${fmtT(x.t)}</td><td class="mono">${x.bar}</td><td class="mono">${x.num}/${x.den}${x.implicit ? ` <span style="color:#8D8FA8">(${tr('sm.assumed')})</span>` : ''}</td></tr>`).join('');
+  document.getElementById('tSecs').innerHTML = `<tr><th>${tr('th.at')}</th><th>${tr('th.bar')}</th><th>${tr('th.name')}</th><th>${tr('th.set')}</th><th>${tr('th.until')}</th></tr>` + m.sections.map(s => `<tr><td class="mono">${fmtT(s.t)}</td><td class="mono">${fmtPos({ bar: s.bar, beat: s.beat })}</td><td><span style="color:${s.name === 'INTRO' || s.name === 'OUTRO' ? '#9A8CFF' : (COL[s.name] || '#8D8FA8')}">${esc(s.name)}</span>${s.index !== null && s.index !== undefined ? ' ' + s.index : ''}</td><td class="mono">${esc(Object.entries(s.params).map(([k, v]) => k + '=' + v).join(' '))}</td><td class="mono">${s.end === null ? '…' : fmtT(s.end)}</td></tr>`).join('');
+  document.getElementById('tEvents').innerHTML = `<tr><th>${tr('th.at')}</th><th>${tr('th.bar')}</th><th>${tr('th.note')}</th><th>${tr('th.action')}</th><th>${tr('th.vel')}</th><th>${tr('th.len')}</th></tr>` + m.events.map(e => `<tr${e.id ? '' : ' style="color:#8D8FA8"'}><td class="mono">${fmtT(e.t)}</td><td class="mono">${fmtPos({ bar: e.bar, beat: e.beat })}</td><td class="mono">${e.note} · ${CM.noteName(e.note, middleC)}</td><td>${esc(actLabel(e))}</td><td class="mono">${e.vel}</td><td class="mono">${e.hold ? e.dur.toFixed(3) + ' s' : ''}</td></tr>`).join('');
+  const lite = Object.assign({}, m, { warnings: m.warnings.map(w => ({ level: w.level, code: w.code, msg: w.msg })) });
+  document.getElementById('jsonOut').textContent = JSON.stringify(lite, (k, v) => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v, 1).slice(0, 200000);
+}
+function download(name, bytes, type) {
+  const url = URL.createObjectURL(new Blob([bytes], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+// ---------- wiring ----------
+function wire() {
+  document.querySelectorAll('#langs button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+  document.querySelectorAll('#nameSeg button').forEach(b => b.addEventListener('click', () => { middleC = +b.dataset.mc; renderStatic(); if (ck) renderChecker(); }));
+  document.querySelectorAll('#visSeg button').forEach(b => b.addEventListener('click', () => { keyVis = b.dataset.vis; renderStatic(); }));
+  const drop = document.getElementById('drop'), pick = document.getElementById('pick');
+  document.getElementById('bPick').addEventListener('click', () => pick.click());
+  pick.addEventListener('change', () => { if (pick.files[0]) loadFile(pick.files[0]); pick.value = ''; });
+  document.getElementById('bEx').addEventListener('click', () => loadBytes('cue-example.mid', b64bytes(EXAMPLES.mid)));
+  document.getElementById('bBroken').addEventListener('click', () => loadBytes('broken-example.mid', b64bytes(EXAMPLES.broken)));
+  document.getElementById('bDlMid').addEventListener('click', () => download('cue-example.mid', b64bytes(EXAMPLES.mid), 'audio/midi'));
+  document.getElementById('bDlJson').addEventListener('click', () => download('cue-example.json', b64bytes(EXAMPLES.json), 'application/json'));
+  ['vis', 'offset', 'dur'].forEach(id => document.getElementById(id).addEventListener('input', renderChecker));
+  addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  addEventListener('dragleave', e => { if (!e.relatedTarget) drop.classList.remove('over'); });
+  addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+  let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { renderPiano(); renderDemo(); if (ck) renderChecker(); }, 150); });
+}
+
+// ---------- start; ?lang= en | zh-Hans | zh-Hant, ?demo=example | broken, ?view=checker, ?selftest=1 ----------
+wire();
+document.getElementById('vis').value = 'linn';
+setLang(pickLang());
+if (q.get('view') === 'checker') document.body.classList.add('only-checker');
+if (q.get('demo') === 'example') loadBytes('cue-example.mid', b64bytes(EXAMPLES.mid));
+if (q.get('demo') === 'broken') loadBytes('broken-example.mid', b64bytes(EXAMPLES.broken));
+if (q.has('selftest')) {
+  const out = { errors: [], langs: {}, example: null, broken: null, json: null };
+  for (const l of ['en', 'zh-Hans', 'zh-Hant']) {
+    setLang(l);
+    const missingT = Object.keys(T.en).filter(k => T[l][k] === undefined), missingW = Object.keys(W.en).filter(k => !W[l][k]);
+    const libCodes = Object.keys(CM.MESSAGES).filter(k => !W[l][k]);
+    const empty = [...document.querySelectorAll('[data-i18n]')].filter(el => !el.textContent.trim()).map(el => el.dataset.i18n);
+    out.langs[l] = { htmlLang: document.documentElement.lang, missingTexts: missingT, missingWarnings: missingW, codesWithoutText: libCodes, emptyElements: empty, h1: document.querySelector('.hero h1').textContent };
+  }
+  loadBytes('cue-example.mid', b64bytes(EXAMPLES.mid));
+  const ex = window.__lastModel;
+  out.example = { ok: ex.ok, events: ex.events.length, sections: ex.sections.map(s => s.name).join(' '), lanes: ex.lanes.length, warnings: ex.warnings.map(w => w.code), timelineSvg: !!document.querySelector('#ckTl svg') };
+  loadBytes('broken-example.mid', b64bytes(EXAMPLES.broken));
+  out.broken = { warnings: window.__lastModel.warnings.map(w => w.code), rendered: document.querySelectorAll('#warns li').length, firstText: document.querySelector('#warns li span:nth-child(2)').textContent };
+  loadBytes('cue-example.json', b64bytes(EXAMPLES.json));
+  out.json = { ok: window.__lastModel.ok, events: window.__lastModel.events.length };
+  loadBytes('junk.mid', new Uint8Array([1, 2, 3, 4, 5, 6]));
+  out.junk = { verdict: document.getElementById('verdict').textContent, warnings: window.__lastModel.warnings.map(w => w.code) };
+  setLang(q.get('lang') || 'en');
+  if (q.get('demo') === 'example') loadBytes('cue-example.mid', b64bytes(EXAMPLES.mid));
+  out.errors = window.__errors.slice();
+  const st = document.getElementById('selftest'); st.hidden = false; st.textContent = 'SELFTEST ' + JSON.stringify(out, null, 1);
+}
+</script>
+</body>
+</html>

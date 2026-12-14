@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "blender": {
+      "command": "uvx",
+      "args": ["mcp-for-blender"]
+    },
+    "aftereffects": {
+      "command": "npx",
+      "args": ["-y", "@kumoproductions/mcp-aftereffects"],
+      "env": { "AE_MCP_ENABLE_EVAL": "1" }
+    },
+    "obs": {
+      "command": "npx",
+      "args": ["-y", "obs-mcp@latest"],
+      "env": {
+        "OBS_WEBSOCKET_URL": "ws://localhost:4455",
+        "OBS_WEBSOCKET_PASSWORD": "PUT-THE-PASSWORD-OBS-SHOWS-HERE"
+      }
+    }
+  }
+}

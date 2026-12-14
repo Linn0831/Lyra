@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FFT · 特效预览</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0c14; --paper: #131420; --ink: #f4f4fa; --muted: #a7abbe;
+    --rule: #323446; --track: #474a5b; --accent: #52d1ff; --on: #05131b;
+    --mono: Consolas, "SFMono-Regular", monospace;
+  }
+  :root.light {
+    color-scheme: light;
+    --bg: #e7e8ed; --paper: #f9f9fc; --ink: #14152b; --muted: #585a70;
+    --rule: #c5c6d3; --track: #a6a8bb; --accent: #006b93; --on: white;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: var(--bg); font: 14px/1.5 "Microsoft YaHei UI", "PingFang SC", sans-serif; }
+  main { width: min(94%, 1760px, max(1080px, calc(172vh + 42px))); margin: auto; padding: clamp(22px, 5vh, 70px) 0 32px; }
+  header, .line, .actions, .switches, .group, .brand, a, label { display: flex; align-items: center; }
+  header, .line, .actions { justify-content: space-between; gap: 14px; }
+  header { padding-bottom: 22px; }
+  .brand { gap: 20px; }
+  .brand strong { font: bold 32px/1 var(--mono); letter-spacing: -.06em; }
+  .brand strong::after { content: ""; display: inline-block; width: 4px; height: 23px; background: var(--accent); transform: skew(-22deg); margin-left: 19px; box-shadow: 6px 0 #f2479f; }
+  h1 { margin: 0; font-size: 19px; font-weight: 550; letter-spacing: .08em; }
+  button, a, select, input { cursor: pointer; color: inherit; font: inherit; }
+  button, a, select { background: transparent; border: 1px solid var(--rule); border-radius: 4px; padding: 7px 13px; }
+  button:disabled { cursor: default; color: var(--muted); }
+  button:not(:disabled):hover, select:hover { border-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  a { background: var(--accent); color: var(--on); font-weight: 600; text-decoration: none; gap: 14px; border-color: transparent; }
+  a:hover { filter: brightness(1.1); }
+  svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+  .workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(310px, 23vw, 370px); gap: clamp(18px, 2vw, 38px); }
+  .stage { position: relative; aspect-ratio: 16/9; background: var(--paper); box-shadow: 0 0 0 1px var(--rule); }
+  iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
+  [hidden] { display: none !important; }
+  .actions { flex-wrap: wrap; margin-top: 16px; }
+  .group { gap: 12px; }
+  .switches button { border-radius: 0; min-width: 62px; }
+  .switches button:first-child { border-radius: 4px 0 0 4px; }
+  .switches button:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
+  button[aria-pressed="true"] { color: var(--accent); background: var(--paper); border-color: currentColor; position: relative; z-index: 1; }
+  #motion { display: flex; align-items: center; gap: 7px; }
+  #motion[aria-pressed="true"] .play, #motion[aria-pressed="false"] .pause { display: none; }
+  p { font-size: 13px; line-height: 1.7; color: var(--muted); margin: 14px 0 0; }
+  aside { align-self: start; background: var(--paper); border-top: 2px solid var(--accent); padding: 0 clamp(16px, 1.5vw, 25px); }
+  .top { padding: 15px 0; }
+  h2 { margin: 0; font-size: 14px; font-weight: 500; letter-spacing: .07em; }
+  #count { font: 14px var(--mono); color: var(--accent); margin-left: 8px; }
+  #reset { padding: 4px 10px; font-size: 13px; }
+  .effect { padding: clamp(16px, 2.5vh, 32px) 0; border-top: 1px solid var(--rule); }
+  label { gap: 11px; font-size: 16px; font-weight: 600; cursor: pointer; }
+  input[type=checkbox] { appearance: none; width: 34px; height: 19px; border: 1px solid var(--track); padding: 3px; margin: 0; border-radius: 20px; }
+  input[type=checkbox]::before { content: ""; display: block; width: 11px; height: 11px; border-radius: 50%; background: var(--muted); }
+  input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+  input[type=checkbox]:checked::before { background: var(--on); transform: translateX(15px); }
+  select { background: var(--paper); font-size: 13px; padding: 6px 8px; min-width: 95px; }
+  .strength { margin-top: 12px; gap: 12px; color: var(--muted); font-size: 13px; }
+  input[type=range] { flex: 1; min-width: 0; width: 0; margin: 0; height: 26px; accent-color: var(--track); }
+  .effect:has(input:checked) input[type=range] { accent-color: var(--accent); }
+  output { text-align: right; width: 4ch; font: 15px var(--mono); }
+  .effect:has(input:checked) output { color: var(--accent); }
+  @media(max-width: 940px) {
+    main { max-width: 760px; padding-top: 20px; }
+    .workspace { grid-template-columns: 1fr; }
+    .effect { padding: 14px 0; }
+    .strength { margin-top: 6px; }
+  }
+  @media(max-width: 540px) {
+    .brand { gap: 13px; }
+    .brand strong { font-size: 24px; }
+    .brand strong::after { height: 17px; margin-left: 10px; width: 3px; }
+    h1 { font-size: 15px; }
+    button, a { padding: 7px 9px; font-size: 13px; }
+    a, .group, .actions { gap: 6px; }
+    .switches button { min-width: 48px; }
+    header { padding-bottom: 16px; }
+    #motion svg { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><strong>FFT</strong><h1>特效预览</h1></div>
+    <a id="open" target="_blank" rel="noopener">在播放器中打开<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+  </header>
+  <div class="workspace">
+    <section aria-label="画面对比">
+      <div class="stage">
+        <iframe title="原图" id="base" tabindex="-1"></iframe>
+        <iframe title="特效画面" id="result" tabindex="-1" hidden></iframe>
+      </div>
+      <div class="actions">
+        <div class="switches" role="group" aria-label="画面对比">
+          <button id="before" aria-pressed="true">原图</button>
+          <button id="after" aria-pressed="false" disabled>效果</button>
+        </div>
+        <div class="group">
+          <button id="motion" aria-pressed="false">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path class="play" d="M5 3 16 10 5 17Z"/><path class="pause" d="M7 3v14M13 3v14"/></svg>
+            <span id="motionText">播放动画</span>
+          </button>
+          <div class="switches" role="group" aria-label="画面主题">
+            <button id="dark" aria-pressed="true">深色</button>
+            <button id="light" aria-pressed="false">浅色</button>
+          </div>
+        </div>
+      </div>
+      <p id="hint" aria-live="polite"></p>
+    </section>
+    <aside aria-label="特效控制">
+      <div class="line top">
+        <h2>已启用<span id="count" aria-live="polite">0 / 3</span></h2>
+        <button id="reset" disabled>重置</button>
+      </div>
+      <div id="effects"></div>
+    </aside>
+  </div>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const player = new URL('./logo-v6-live.html', location.href);
+const definitions = [
+  ['static', '雪花屏', 'all', 24],
+  ['invert', '色反', 'all', 100],
+  ['blur', '背景模糊', 'back', 40]
+];
+const controls = definitions.map(([id, name, scope, value]) => {
+  const row = document.createElement('div');
+  row.className = 'effect';
+  row.innerHTML = `<div class="line">
+    <label><input type="checkbox" role="switch">${name}</label>
+    <select aria-label="${name}的作用范围">
+      <option value="all">全画面</option><option value="back">背景</option><option value="logo">仅前景</option>
+    </select></div>
+    <div class="line strength"><span>强度</span>
+    <input type="range" id="${id}" min="0" max="100" step="1" value="${value}" aria-label="${name}强度">
+    <output for="${id}">${value}%</output></div>`;
+  byId('effects').append(row);
+  const toggle = row.querySelector('input[type=checkbox]'), select = row.querySelector('select');
+  const range = row.querySelector('input[type=range]'), output = row.querySelector('output');
+  select.value = scope;
+  toggle.onchange = () => {
+    if (toggle.checked && +range.value === 0) range.value = value;
+    change();
+  };
+  select.onchange = () => change();
+  range.oninput = () => { toggle.checked = +range.value > 0; change(150); };
+  range.onchange = () => change();
+  return { id, scope, value, toggle, select, range, output };
+});
+let light = false, live = false, original = false, timer;
+function url(fx, preview) {
+  const u = new URL(player);
+  const p = u.searchParams;
+  p.set('lang', 'zh-Hans');
+  p.set('preview', '1');
+  p.set('theme', light ? 'light' : 'dark');
+  p.set('fx', fx);
+  if (preview) {
+    p.set('hud', '0');
+    p.set('t', '0.3');
+    p.set(live ? 'anim' : 'shot', '1');
+  }
+  return u.href;
+}
+function show(id, src, visible) {
+  const frame = byId(id);
+  if (src && frame.src !== src) frame.src = src;
+  frame.hidden = !visible;
+}
+function update(delay = 0) {
+  const active = controls.filter(c => c.toggle.checked && +c.range.value > 0);
+  const fx = active.map(c => c.id + '@' + c.select.value + ':' + (+c.range.value / 100)).join(';');
+  const applied = !!fx && !original;
+  for (const c of controls) c.output.textContent = c.range.value + '%';
+  byId('count').textContent = active.length + ' / ' + controls.length;
+  byId('reset').disabled = !controls.some(c => c.toggle.checked || c.select.value !== c.scope || +c.range.value !== c.value);
+  byId('open').href = url(fx, false);
+  byId('after').disabled = !fx;
+  for (const [id, pressed] of Object.entries({ before: !applied, after: applied, dark: !light, light, motion: live }))
+    byId(id).setAttribute('aria-pressed', String(pressed));
+  byId('motionText').textContent = live ? '返回定帧' : '播放动画';
+  byId('hint').textContent = !fx ? '开启特效或拖动强度滑块。前景指中间的圆形频谱，背景包括刻度和粒子。'
+    : live ? '切回定帧，可在同一时刻对比原图与效果。'
+    : '切换原图与效果，对比同一帧。打开播放器可带上当前特效，拖入自己的音乐。';
+  clearTimeout(timer);
+  const render = () => {
+    // Keep stills loaded for instant comparisons. Only one animation runs at a time.
+    show('base', url(live && applied ? fx : '', true), !applied || live);
+    show('result', applied && !live ? url(fx, true) : '', applied && !live);
+  };
+  if (delay) timer = setTimeout(render, delay);
+  else render();
+}
+function change(delay) { original = false; update(delay); }
+byId('before').onclick = () => { original = true; update(); };
+byId('after').onclick = () => change();
+byId('dark').onclick = () => { light = false; update(); };
+byId('light').onclick = () => { light = true; update(); };
+byId('motion').onclick = () => { live = !live; update(); };
+byId('reset').onclick = () => {
+  for (const c of controls) {
+    c.toggle.checked = false;
+    c.range.value = c.value;
+    c.select.value = c.scope;
+  }
+  change();
+};
+update();
+</script>
+</body>
+</html>

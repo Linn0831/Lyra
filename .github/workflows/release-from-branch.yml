@@ -1,0 +1,72 @@
+# Reusable: makes a GitHub Release from a release/<tag> branch of the repository that calls it. Each repository that releases
+# has a few-line .github/workflows/release.yml that calls this file and is started by hand (Actions > Release from a branch >
+# Run workflow; works in a phone's browser too). The calling workflow must grant permissions: contents: write.
+#
+# A release/<tag> branch holds, at its top level:
+#   - one or more .zip files   (attached to the release)
+#   - release-notes.md         (the release text)
+#   - title.txt                (optional: the release title, first line; else the tag)
+#   - prerelease               (optional, any content: mark the release as a pre-release)
+#   - to-delete                (optional, any content: a throwaway release, e.g. a test; its title starts with [待删] so it is
+#                               easy to find and delete by hand, and it belongs in TO-DELETE.md)
+# The tag is the part after release/ and is set on the newest commit of main. An existing release of that tag is never
+# touched (the run stops). After the release is made and every attachment's size checked, the run deletes the release/
+# branch it used, and nothing else.
+#
+# Leave "branch" empty to release every release/ branch there is, or type one (e.g. release/bundle-2027-01-05).
+name: Release from a branch (reusable)
+on:
+  workflow_call:
+    inputs:
+      branch:
+        description: 'release/<tag> branch (empty: every release/ branch)'
+        type: string
+        required: false
+        default: ''
+permissions:
+  contents: write # (a called workflow can only keep or narrow what the caller grants)
+concurrency:
+  group: release-from-branch
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Make the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          WANT: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+          if [ -n "$WANT" ]; then branches="$WANT"
+          else branches=$(gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[].name | select(startswith("release/"))'); fi
+          if [ -z "$branches" ]; then echo "::error::No release/ branch to release."; exit 1; fi
+          main=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          for b in $branches; do
+            if ! [[ "$b" =~ ^release/[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then echo "::error::Not a release/<tag> branch name: $b"; exit 1; fi
+            tag="${b#release/}"
+            echo "::group::$b -> release $tag"
+            if gh release view "$tag" --repo "$REPO" >/dev/null 2>&1; then echo "::error::Release $tag already exists; left as it is, branch $b kept."; exit 1; fi
+            if git ls-remote --exit-code --tags "https://x-access-token:${GH_TOKEN}@github.com/$REPO.git" "refs/tags/$tag" >/dev/null; then
+              echo "::error::Tag $tag already exists; branch $b kept."; exit 1; fi
+            rm -rf work && git clone -q --depth 1 --branch "$b" "https://x-access-token:${GH_TOKEN}@github.com/$REPO.git" work
+            cd work
+            [ -f release-notes.md ] || { echo "::error::$b has no release-notes.md"; exit 1; }
+            shopt -s nullglob; zips=(*.zip); shopt -u nullglob
+            [ ${#zips[@]} -ge 1 ] || { echo "::error::$b has no .zip file"; exit 1; }
+            title="$tag"; [ -f title.txt ] && title=$(head -n 1 title.txt)
+            pre=(); [ -f prerelease ] && pre=(--prerelease)
+            [ -f to-delete ] && title="[待删] $title"
+            gh release create "$tag" "${zips[@]}" --repo "$REPO" --target "$main" --title "$title" --notes-file release-notes.md "${pre[@]}"
+            for z in "${zips[@]}"; do
+              want=$(stat -c %s "$z")
+              got=$(gh release view "$tag" --repo "$REPO" --json assets --jq ".assets[] | select(.name == \"$z\") | .size")
+              [ "$want" = "$got" ] || { echo "::error::$z: $got bytes in the release, $want in the branch; branch $b kept."; exit 1; }
+              echo "$z: $got bytes, sha256 $(sha256sum "$z" | cut -d' ' -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
+            done
+            cd ..
+            gh api -X DELETE "repos/$REPO/git/refs/heads/$b" >/dev/null
+            echo "Release $tag made on main ${main:0:7}; branch $b deleted." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::endgroup::"
+          done

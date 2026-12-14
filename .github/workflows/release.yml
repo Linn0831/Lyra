@@ -1,0 +1,19 @@
+# Makes a GitHub Release from a release/<tag> branch of this repository when started by hand: Actions > Release from a branch >
+# Run workflow (leave the field empty for every release/ branch). The work is done by the reusable workflow
+# Linn0831/linn-logo/.github/workflows/release-from-branch.yml (what goes in the branch, what it checks, what it deletes: see there).
+# To add releases to another repository, copy this file into its .github/workflows/ unchanged.
+name: Release from a branch
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'release/<tag> branch (empty: every release/ branch)'
+        required: false
+        default: ''
+permissions:
+  contents: write
+jobs:
+  release:
+    uses: Linn0831/linn-logo/.github/workflows/release-from-branch.yml@main
+    with:
+      branch: ${{ inputs.branch }}

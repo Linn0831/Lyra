@@ -1,0 +1,18 @@
+{
+  "about": "Settings for an OBS Browser source that shows the Linn visualizer with a transparent background. Give these to an OBS MCP server's create-input tool (obs-websocket request CreateInput), or type the same values into Sources > + > Browser. The page has to come from a local web server (see bridge/README.md), because OBS drops the ?options of a local file.",
+  "request": "CreateInput",
+  "sceneName": "<your scene>",
+  "inputName": "Linn visualizer",
+  "inputKind": "browser_source",
+  "inputSettings": {
+    "url": "http://localhost:8000/logo-v6-live.html?bg=clear&hud=0&src=<your song file next to the page>&play=1",
+    "width": 1920,
+    "height": 1080,
+    "fps_custom": true,
+    "fps": 60,
+    "reroute_audio": true,
+    "shutdown": false,
+    "restart_when_active": false
+  },
+  "sceneItemEnabled": true
+}

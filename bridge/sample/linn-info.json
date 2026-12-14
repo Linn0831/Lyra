@@ -1,0 +1,118 @@
+{
+ "about": "the small companion of linn-data.json: its meta and the bar / beat grid (frames count from 0 at the first frame, linn_000001.png)",
+ "meta": {
+  "format": "linn-data",
+  "version": 1,
+  "fps": 30,
+  "frames": 120,
+  "duration": 4,
+  "song_in": 10,
+  "song_out": 14,
+  "title": "sample (a synthetic 175 bpm test loop, seconds 10 to 14)",
+  "artist": "",
+  "bpm": 174.9695,
+  "meter": "4/4",
+  "quarters_per_bar": 4,
+  "sensitivity": 1,
+  "bands": {
+   "count": 16,
+   "edges_hz": [
+    40,
+    58.2,
+    84.6,
+    123,
+    178.9,
+    260.1,
+    378.3,
+    550.1,
+    800,
+    1163.4,
+    1691.8,
+    2460.2,
+    3577.7,
+    5202.8,
+    7565.9,
+    11002.5,
+    16000
+   ]
+  },
+  "events": {
+   "beats": "seconds: quarter-note beats",
+   "bars": "seconds: downbeats",
+   "kicks": "[seconds, strength 0 to 1]: low-band onsets",
+   "hats": "[seconds, strength 0 to 1]: snare / hat onsets"
+  },
+  "channels": {
+   "song_time": "seconds from the start of the song",
+   "beat": "quarter-note beats since the first downbeat (fractional; negative before it)",
+   "bar": "bar number, 1 = the bar of the first downbeat",
+   "beat_phase": "0 to 1 across each quarter-note beat (0 on the beat)",
+   "bar_phase": "0 to 1 across each bar (0 on the downbeat)",
+   "kick": "0 to about 1: jumps on a kick and decays in about 0.13 s; smaller in quiet sections",
+   "hat": "0 to about 1: jumps on a snare or hat and decays in about 0.16 s; smaller in quiet sections",
+   "energy": "0 to 1: how full the section is (overall level, smoothed)",
+   "low": "0 to 1: bass level (under 110 Hz), smoothed",
+   "mid": "0 to 1: mid level (300 Hz to 2.5 kHz), smoothed",
+   "break": "0 to 1, eased: 1 while the section is full or a kick / snare / hat lands hard, 0 when calm",
+   "level_l": "0 to 1: left channel RMS as linear amplitude (a full-scale sine reads 1)",
+   "level_r": "0 to 1: right channel RMS as linear amplitude",
+   "lufs": "momentary loudness in LUFS (400 ms, ITU-R BS.1770), floored at -70",
+   "band_01": "spectrum, 40 to 58.2 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_02": "spectrum, 58.2 to 84.6 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_03": "spectrum, 84.6 to 123 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_04": "spectrum, 123 to 178.9 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_05": "spectrum, 178.9 to 260.1 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_06": "spectrum, 260.1 to 378.3 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_07": "spectrum, 378.3 to 550.1 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_08": "spectrum, 550.1 to 800 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_09": "spectrum, 800 to 1163.4 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_10": "spectrum, 1163.4 to 1691.8 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_11": "spectrum, 1691.8 to 2460.2 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_12": "spectrum, 2460.2 to 3577.7 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_13": "spectrum, 3577.7 to 5202.8 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_14": "spectrum, 5202.8 to 7565.9 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_15": "spectrum, 7565.9 to 11002.5 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones",
+   "band_16": "spectrum, 11002.5 to 16000 Hz, left and right averaged; one scale for all bands (1 = the song's 99th percentile), so high bands read lower than low ones"
+  }
+ },
+ "bars": {
+  "seconds": [
+   0.9693,
+   2.341,
+   3.7127
+  ],
+  "frames": [
+   29,
+   70,
+   111
+  ]
+ },
+ "beats": {
+  "seconds": [
+   0.2835,
+   0.6264,
+   0.9693,
+   1.3122,
+   1.6552,
+   1.9981,
+   2.341,
+   2.6839,
+   3.0268,
+   3.3697,
+   3.7127
+  ],
+  "frames": [
+   9,
+   19,
+   29,
+   39,
+   50,
+   60,
+   70,
+   81,
+   91,
+   101,
+   111
+  ]
+ }
+}

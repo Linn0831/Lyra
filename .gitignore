@@ -1,0 +1,25 @@
+# Local artwork, exports and recordings
+*.png
+*.svg
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.psd
+*.ai
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.ogg
+*.opus
+*.mp4
+*.mov
+*.zip
+/share/
+/art/
+/psd/
+/wallpaper/test/
+/cue/test/shots/
+node_modules/
+__pycache__/
