@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Spectrum — music visualizer</title>
+<title>Lyra — music visualizer</title>
 <style>
   /* the interface face: Consolas has Latin (Vietnamese too) and Cyrillic but no CJK or Thai glyphs, so in those languages each one falls
      back to the platform's UI face for the script (Japanese and Korean fonts named, so the Han characters take their own forms) */
@@ -1159,7 +1159,7 @@ const WEPROPS = [
   { key: 'waterfall', type: 'bool', value: false }, { key: 'ring', type: 'bool', value: false },
 ];
 // @@SHARED-END
-const WE = !!window.LINN_WE || q.get('we') === '1'; // the Wallpaper Engine build
+const WE = !!window.LYRA_WE || q.get('we') === '1'; // the Wallpaper Engine build
 const LANGS = LANGN.map(l => l[0]);
 function langOf(tag) { // a language tag -> one of LANGS (else en): Chinese by script (Hans / Hant), else by region (TW, HK, MO: Traditional);
   // the others by their first part (pt-BR, pt-PT: pt; in: the old code for Indonesian)
@@ -1251,7 +1251,7 @@ const PDEF = { meter: '4/4', group: '', sub: '16', bpm: 'auto', offset: 0, sens:
 const PNUM = { offset: [-250, 250], sens: [0.25, 4], shatter: [0, 2], travel: [0, 1.2], frame: [0.3, 1], width: [0, 3], rpm: [1, 78], xfade: [0, 60] };
 const PDISC = { disc: ['corner', 'dial', 'behind', 'off'], dstyle: ['picture', 'label'], spin: ['auto', '33', '45', 'man', '0'], dsrc: ['cover', 'image'] };
 const PCHO = { lpos: ['low', 'top'], lsize: ['s', 'm', 'l'] }; // (round 8: lyrics)
-const PSHOW = ['meters', 'waves', 'bar', 'loud', 'particles', 'marks', 'dcap', 'lyr', 'dhole', 'hist'], PEXTRA = ['waterfall', 'ring', 'scope'], IDLES = [0, 0.5, 1, 2, 4], PKEY = 'linn-logo-v6';
+const PSHOW = ['meters', 'waves', 'bar', 'loud', 'particles', 'marks', 'dcap', 'lyr', 'dhole', 'hist'], PEXTRA = ['waterfall', 'ring', 'scope'], IDLES = [0, 0.5, 1, 2, 4], PKEY = 'lyra';
 function pFix(k, v) { // a stored, typed or URL value -> a valid one (else the default)
   const d = PDEF[k];
   if (v === undefined || v === null || String(v).trim() === '') return d;
@@ -2858,9 +2858,9 @@ if (!WE) {
 // picture. A browser page cannot reopen a file by its path, so a list keeps each song's name, size, title, length and, in Chrome / Edge, the
 // file handle the browser gave when the song was added (it reopens after one Allow). The songs themselves are never copied anywhere ----------
 const DB = (() => {
-  let p = null; const LS = 'linn-logo-v6-db-';
+  let p = null; const LS = 'lyra-db-';
   const open = () => p || (p = new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error('no IndexedDB'));
-    const r = indexedDB.open('linn-logo', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+    const r = indexedDB.open('lyra', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
   const tx = (mode, fn) => open().then(d => new Promise((res, rej) => { const t = d.transaction('kv', mode), rq = fn(t.objectStore('kv'));
     t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }));
   const plain = v => JSON.parse(JSON.stringify(v, (k, x) => k === 'handle' || x instanceof Blob ? undefined : x));
@@ -2941,10 +2941,10 @@ function plEnded() { if (PL.items.length && !xp) setTimeout(() => plStep(1, true
 function plChanged() { // the list changed: redraw it, keep it (debounced)
   plSync(); clearTimeout(plSaveT); plSaveT = setTimeout(() => { if (!shot && !q.has('preview')) DB.set('queue', plSnap()).catch(() => {}); }, 400);
 }
-const plSnap = (name = '') => ({ format: 'linn-logo-playlist', version: 1, name, order: PL.order, repeat: PL.repeat, cur: plIdx(),
+const plSnap = (name = '') => ({ format: 'lyra-playlist', version: 1, name, order: PL.order, repeat: PL.repeat, cur: plIdx(),
   items: PL.items.map(it => ({ name: it.name, size: it.size, mod: it.mod, title: it.title, artist: it.artist, dur: Math.round(it.dur * 10) / 10, ...(it.handle ? { handle: it.handle } : {}) })) });
 function plRestore(s) { // a kept or imported list -> the list (the songs not open until reopened or found again)
-  if (!s || s.format !== 'linn-logo-playlist' || !Array.isArray(s.items)) return false;
+  if (!s || s.format !== 'lyra-playlist' || !Array.isArray(s.items)) return false;
   const str = (v, n = 400) => String(v == null ? '' : v).slice(0, n), num = v => isFinite(+v) && +v > 0 ? +v : 0;
   PL.items = s.items.slice(0, 5000).filter(x => x && x.name).map(x => ({ id: PL.nid++, name: str(x.name), size: num(x.size), mod: num(x.mod), title: str(x.title), artist: str(x.artist),
     dur: num(x.dur), file: null, handle: x.handle && typeof x.handle.getFile === 'function' ? x.handle : null }));
@@ -3005,7 +3005,7 @@ async function plImport(file) { // a .json list exported before -> the list (and
 function plExport(snap) { // a list as a .json file to keep or share (names, sizes, titles, order; no songs, no paths, no file handles)
   const o = { ...snap, items: snap.items.map(({ handle, ...x }) => x) }; delete o.cur;
   const u = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })), l = document.createElement('a');
-  l.href = u; l.download = `${(snap.name || 'linn-playlist').replace(/[\\/:*?"<>|]+/g, '_')}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  l.href = u; l.download = `${(snap.name || 'lyra-playlist').replace(/[\\/:*?"<>|]+/g, '_')}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
 }
 
 // ---------- the play history (round 9, L > HISTORY): the songs played, newest first, each with where it stopped, kept in this browser by
@@ -3019,11 +3019,11 @@ const HI = { items: [], cur: null, resume: null, saveT: 0, msg: '' }; // items: 
 const HIMAX = 300, hiKey = e => `${e.name}|${e.size}`;
 const hiCan = e => e.pos > 5 && e.dur > 0 && e.pos < e.dur - 10; // worth going on from: not the first seconds, not the last
 function hiSave(now) { // (debounced; at once as the page goes away)
-  clearTimeout(HI.saveT); const go = () => { if (!shot && !WE && !q.has('preview')) DB.set('history', { format: 'linn-logo-history', version: 1, items: HI.items }).catch(() => {}); };
+  clearTimeout(HI.saveT); const go = () => { if (!shot && !WE && !q.has('preview')) DB.set('history', { format: 'lyra-history', version: 1, items: HI.items }).catch(() => {}); };
   if (now) go(); else HI.saveT = setTimeout(go, 800);
 }
 async function hiLoad() { // what was kept; the song last heard goes on the first time it is played
-  const s = await DB.get('history').catch(() => null); if (!s || s.format !== 'linn-logo-history' || !Array.isArray(s.items)) return;
+  const s = await DB.get('history').catch(() => null); if (!s || s.format !== 'lyra-history' || !Array.isArray(s.items)) return;
   const str = (v, n = 400) => String(v == null ? '' : v).slice(0, n), num = v => isFinite(+v) && +v > 0 ? +v : 0;
   const kept = s.items.slice(0, HIMAX).filter(x => x && x.name).map(x => ({ name: str(x.name), size: num(x.size), title: str(x.title), artist: str(x.artist), dur: num(x.dur), pos: num(x.pos), at: num(x.at), n: num(x.n) || 1,
     handle: x.handle && typeof x.handle.getFile === 'function' ? x.handle : null }));
@@ -3117,7 +3117,7 @@ function plBuild() {
   list.addEventListener('click', e => { const id = rowId(e); if (!id) return;
     if (e.target.classList.contains('x')) { const i = plIdx(id); PL.items.splice(i, 1); if (PL.curId === id) PL.curId = 0; PL.shuf = null; plChanged(); return; }
     plPlay(id); });
-  list.addEventListener('dragstart', e => { plDragId = rowId(e); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'linn-row'); });
+  list.addEventListener('dragstart', e => { plDragId = rowId(e); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'lyra-row'); });
   list.addEventListener('dragover', e => { if (plDragId) { e.preventDefault(); e.stopPropagation(); } });
   list.addEventListener('drop', e => { if (!plDragId) return; e.preventDefault(); e.stopPropagation(); const to = rowId(e), a = plIdx(plDragId); plDragId = 0;
     if (!to || a < 0) return; const [it] = PL.items.splice(a, 1); PL.items.splice(plIdx(to) + (plIdx(to) >= a ? 1 : 0), 0, it); plChanged(); });
@@ -3322,7 +3322,7 @@ const mp4 = (() => {
       ...edts,
       box('mdia',
         full('mdhd', 0, 0, U32(0), U32(0), U32(tr.ts), U32(durMedia), U16(0x55c4), U16(0)),
-        full('hdlr', 0, 0, U32(0), str(vid ? 'vide' : 'soun'), u32s([0, 0, 0]), str(vid ? 'Linn video\0' : 'Linn sound\0')),
+        full('hdlr', 0, 0, U32(0), str(vid ? 'vide' : 'soun'), u32s([0, 0, 0]), str(vid ? 'Lyra video\0' : 'Lyra sound\0')),
         box('minf', vid ? full('vmhd', 0, 1, U16(0), U16(0), U16(0), U16(0)) : full('smhd', 0, 0, U16(0), U16(0)),
           box('dinf', full('dref', 0, 0, U32(1), full('url ', 0, 1))), stbl)));
   }
@@ -3449,7 +3449,7 @@ async function fileSink(name) {
   return { write: async b => { await w.write({ type: 'write', position: pos, data: b }); pos += b.length; }, patch: (p, b) => w.write({ type: 'write', position: p, data: b }),
     close: () => w.close(), abort: () => w.abort().catch(() => {}) };
 }
-const xName = () => `${(song.name || 'song').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_')}_linn_${xo.res}p${xo.fps}.mp4`;
+const xName = () => `${(song.name || 'song').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_')}_lyra_${xo.res}p${xo.fps}.mp4`;
 function xMsg(text, cls = 'msg') { const el = document.getElementById('x_msg'); if (el) { el.className = cls; el.textContent = text; } }
 function xProg(u) { const el = document.getElementById('x_prog'); if (el) el.style.width = `${(100 * Math.min(1, Math.max(0, u))).toFixed(1)}%`; }
 const xTime = s => s >= 3600 ? `${Math.floor(s / 3600)}:${fmt(s % 3600).padStart(5, '0')}` : fmt(s);
@@ -3569,75 +3569,75 @@ function panelXSync() {
 
 // ---------- the bridge (round 9): the view and what the song does, for After Effects, Blender or any other tool. The page stays as it
 // is; what leaves it is plain files: numbered PNG frames (transparent background if wanted, the logo alone or everything but the
-// logo), linn-data.json (the same amounts the layers move by, per frame, plus the beat grid and the onsets) and the range's sound as a
+// logo), lyra-data.json (the same amounts the layers move by, per frame, plus the beat grid and the onsets) and the range's sound as a
 // .wav. bridge/ in the repository holds the format (DATA-FORMAT.md), a script for each program and the instructions.
-// window.linnBridge is the same for scripts: linnBridge.data({ fps, from, to, bands }) returns the data object ----------
+// window.lyraBridge is the same for scripts: lyraBridge.data({ fps, from, to, bands }) returns the data object ----------
 const BRV = 1; // the data format's version (bridge/DATA-FORMAT.md)
 const BRI18N = { // the bridge's own interface text (16 languages, merged into the table above; kept here with its code)
   en: { br_layers: 'layers', o_br_all: 'everything', o_br_logo: 'logo only', o_br_around: 'all but the logo', br_bg: 'background', o_br_clear: 'transparent', br_bands: 'spectrum', o_br_bands: '{n} bands',
     br_go: 'PNG SEQUENCE + DATA', br_data: 'DATA ONLY (.json)', br_zip: 'this browser cannot write into a folder: the frames are collected into one .zip',
     br_big: 'about {mb} MB would not fit in memory: use Chrome or Edge, or a shorter range or a smaller size', br_done: '{n} frames + data · {time}', br_saved: 'saved {name}',
-    br_note: 'for After Effects, Blender and other tools: numbered PNG frames, linn-data.json (what the song does on every frame) and linn-audio.wav go into a folder you choose · the size, frame rate and range above apply · scripts and instructions: the bridge folder of the repository' },
+    br_note: 'for After Effects, Blender and other tools: numbered PNG frames, lyra-data.json (what the song does on every frame) and lyra-audio.wav go into a folder you choose · the size, frame rate and range above apply · scripts and instructions: the bridge folder of the repository' },
   de: { br_layers: 'Ebenen', o_br_all: 'alles', o_br_logo: 'nur das Logo', o_br_around: 'alles außer dem Logo', br_bg: 'Hintergrund', o_br_clear: 'transparent', br_bands: 'Spektrum', o_br_bands: '{n} Bänder',
     br_go: 'PNG-SEQUENZ + DATEN', br_data: 'NUR DATEN (.json)', br_zip: 'dieser Browser kann nicht in einen Ordner schreiben: die Bilder werden in einer .zip gesammelt',
     br_big: 'etwa {mb} MB passen nicht in den Speicher: Chrome oder Edge verwenden, oder einen kürzeren Bereich oder eine kleinere Größe', br_done: '{n} Bilder + Daten · {time}', br_saved: '{name} gespeichert',
-    br_note: 'für After Effects, Blender und andere Programme: nummerierte PNG-Bilder, linn-data.json (was der Song in jedem Bild tut) und linn-audio.wav kommen in einen Ordner deiner Wahl · Größe, Bildrate und Bereich von oben gelten · Skripte und Anleitung: Ordner bridge im Repository' },
+    br_note: 'für After Effects, Blender und andere Programme: nummerierte PNG-Bilder, lyra-data.json (was der Song in jedem Bild tut) und lyra-audio.wav kommen in einen Ordner deiner Wahl · Größe, Bildrate und Bereich von oben gelten · Skripte und Anleitung: Ordner bridge im Repository' },
   es: { br_layers: 'capas', o_br_all: 'todo', o_br_logo: 'solo el logo', o_br_around: 'todo menos el logo', br_bg: 'fondo', o_br_clear: 'transparente', br_bands: 'espectro', o_br_bands: '{n} bandas',
     br_go: 'SECUENCIA PNG + DATOS', br_data: 'SOLO DATOS (.json)', br_zip: 'este navegador no puede escribir en una carpeta: los fotogramas se reúnen en un .zip',
     br_big: 'unos {mb} MB no caben en memoria: usa Chrome o Edge, o un intervalo más corto o un tamaño menor', br_done: '{n} fotogramas + datos · {time}', br_saved: '{name} guardado',
-    br_note: 'para After Effects, Blender y otras herramientas: fotogramas PNG numerados, linn-data.json (lo que hace la canción en cada fotograma) y linn-audio.wav van a una carpeta que elijas · se usan el tamaño, la velocidad y el intervalo de arriba · scripts e instrucciones: carpeta bridge del repositorio' },
+    br_note: 'para After Effects, Blender y otras herramientas: fotogramas PNG numerados, lyra-data.json (lo que hace la canción en cada fotograma) y lyra-audio.wav van a una carpeta que elijas · se usan el tamaño, la velocidad y el intervalo de arriba · scripts e instrucciones: carpeta bridge del repositorio' },
   fr: { br_layers: 'calques', o_br_all: 'tout', o_br_logo: 'logo seul', o_br_around: 'tout sauf le logo', br_bg: 'arrière-plan', o_br_clear: 'transparent', br_bands: 'spectre', o_br_bands: '{n} bandes',
     br_go: 'SÉQUENCE PNG + DONNÉES', br_data: 'DONNÉES SEULES (.json)', br_zip: 'ce navigateur ne peut pas écrire dans un dossier : les images sont réunies dans un .zip',
     br_big: 'environ {mb} Mo ne tiendraient pas en mémoire : utilisez Chrome ou Edge, ou une plage plus courte ou une taille plus petite', br_done: '{n} images + données · {time}', br_saved: '{name} enregistré',
-    br_note: 'pour After Effects, Blender et d’autres outils : images PNG numérotées, linn-data.json (ce que fait le morceau à chaque image) et linn-audio.wav vont dans un dossier de votre choix · la taille, la cadence et la plage ci-dessus s’appliquent · scripts et mode d’emploi : dossier bridge du dépôt' },
+    br_note: 'pour After Effects, Blender et d’autres outils : images PNG numérotées, lyra-data.json (ce que fait le morceau à chaque image) et lyra-audio.wav vont dans un dossier de votre choix · la taille, la cadence et la plage ci-dessus s’appliquent · scripts et mode d’emploi : dossier bridge du dépôt' },
   id: { br_layers: 'lapisan', o_br_all: 'semuanya', o_br_logo: 'hanya logo', o_br_around: 'semua kecuali logo', br_bg: 'latar', o_br_clear: 'transparan', br_bands: 'spektrum', o_br_bands: '{n} pita',
     br_go: 'URUTAN PNG + DATA', br_data: 'HANYA DATA (.json)', br_zip: 'peramban ini tidak bisa menulis ke folder: bingkai dikumpulkan dalam satu .zip',
     br_big: 'sekitar {mb} MB tidak muat di memori: gunakan Chrome atau Edge, atau rentang lebih pendek atau ukuran lebih kecil', br_done: '{n} bingkai + data · {time}', br_saved: '{name} disimpan',
-    br_note: 'untuk After Effects, Blender, dan alat lain: bingkai PNG bernomor, linn-data.json (apa yang dilakukan lagu di setiap bingkai) dan linn-audio.wav masuk ke folder pilihan Anda · ukuran, laju bingkai, dan rentang di atas berlaku · skrip dan petunjuk: folder bridge di repositori' },
+    br_note: 'untuk After Effects, Blender, dan alat lain: bingkai PNG bernomor, lyra-data.json (apa yang dilakukan lagu di setiap bingkai) dan lyra-audio.wav masuk ke folder pilihan Anda · ukuran, laju bingkai, dan rentang di atas berlaku · skrip dan petunjuk: folder bridge di repositori' },
   it: { br_layers: 'livelli', o_br_all: 'tutto', o_br_logo: 'solo il logo', o_br_around: 'tutto tranne il logo', br_bg: 'sfondo', o_br_clear: 'trasparente', br_bands: 'spettro', o_br_bands: '{n} bande',
     br_go: 'SEQUENZA PNG + DATI', br_data: 'SOLO DATI (.json)', br_zip: 'questo browser non può scrivere in una cartella: i fotogrammi vengono raccolti in un .zip',
     br_big: 'circa {mb} MB non entrano in memoria: usa Chrome o Edge, oppure un intervallo più breve o una dimensione minore', br_done: '{n} fotogrammi + dati · {time}', br_saved: '{name} salvato',
-    br_note: 'per After Effects, Blender e altri strumenti: fotogrammi PNG numerati, linn-data.json (cosa fa il brano in ogni fotogramma) e linn-audio.wav vanno in una cartella a tua scelta · valgono dimensione, frequenza e intervallo qui sopra · script e istruzioni: cartella bridge del repository' },
+    br_note: 'per After Effects, Blender e altri strumenti: fotogrammi PNG numerati, lyra-data.json (cosa fa il brano in ogni fotogramma) e lyra-audio.wav vanno in una cartella a tua scelta · valgono dimensione, frequenza e intervallo qui sopra · script e istruzioni: cartella bridge del repository' },
   ja: { br_layers: 'レイヤー', o_br_all: 'すべて', o_br_logo: 'ロゴのみ', o_br_around: 'ロゴ以外', br_bg: '背景', o_br_clear: '透明', br_bands: 'スペクトル', o_br_bands: '{n} バンド',
     br_go: 'PNG 連番 + データ', br_data: 'データのみ (.json)', br_zip: 'このブラウザーはフォルダーに書き込めません：フレームは 1 つの .zip にまとめます',
     br_big: '約 {mb} MB はメモリに収まりません：Chrome か Edge を使うか、範囲を短く、またはサイズを小さくしてください', br_done: '{n} フレーム + データ · {time}', br_saved: '{name} を保存しました',
-    br_note: 'After Effects、Blender などのツール用：連番 PNG、linn-data.json（各フレームで曲が何をしているか）、linn-audio.wav を選んだフォルダーに書き出します · 上のサイズ、フレームレート、範囲を使います · スクリプトと手順：リポジトリの bridge フォルダー' },
+    br_note: 'After Effects、Blender などのツール用：連番 PNG、lyra-data.json（各フレームで曲が何をしているか）、lyra-audio.wav を選んだフォルダーに書き出します · 上のサイズ、フレームレート、範囲を使います · スクリプトと手順：リポジトリの bridge フォルダー' },
   ko: { br_layers: '레이어', o_br_all: '전체', o_br_logo: '로고만', o_br_around: '로고 제외 전체', br_bg: '배경', o_br_clear: '투명', br_bands: '스펙트럼', o_br_bands: '{n}개 대역',
     br_go: 'PNG 시퀀스 + 데이터', br_data: '데이터만 (.json)', br_zip: '이 브라우저는 폴더에 쓸 수 없습니다: 프레임을 .zip 하나로 모읍니다',
     br_big: '약 {mb} MB는 메모리에 들어가지 않습니다: Chrome이나 Edge를 쓰거나, 범위를 줄이거나 크기를 작게 하세요', br_done: '프레임 {n}개 + 데이터 · {time}', br_saved: '{name} 저장됨',
-    br_note: 'After Effects, Blender 등 다른 도구용: 번호가 붙은 PNG 프레임, linn-data.json(프레임마다 곡이 하는 일), linn-audio.wav를 선택한 폴더에 씁니다 · 위의 크기, 프레임 속도, 범위를 사용합니다 · 스크립트와 사용법: 저장소의 bridge 폴더' },
+    br_note: 'After Effects, Blender 등 다른 도구용: 번호가 붙은 PNG 프레임, lyra-data.json(프레임마다 곡이 하는 일), lyra-audio.wav를 선택한 폴더에 씁니다 · 위의 크기, 프레임 속도, 범위를 사용합니다 · 스크립트와 사용법: 저장소의 bridge 폴더' },
   pl: { br_layers: 'warstwy', o_br_all: 'wszystko', o_br_logo: 'samo logo', o_br_around: 'wszystko oprócz logo', br_bg: 'tło', o_br_clear: 'przezroczyste', br_bands: 'widmo', o_br_bands: 'pasma: {n}',
     br_go: 'SEKWENCJA PNG + DANE', br_data: 'TYLKO DANE (.json)', br_zip: 'ta przeglądarka nie może zapisywać do folderu: klatki trafią do jednego pliku .zip',
     br_big: 'około {mb} MB nie zmieści się w pamięci: użyj Chrome lub Edge albo krótszego zakresu lub mniejszego rozmiaru', br_done: 'klatki: {n} + dane · {time}', br_saved: 'zapisano {name}',
-    br_note: 'dla After Effects, Blendera i innych narzędzi: numerowane klatki PNG, linn-data.json (co utwór robi w każdej klatce) i linn-audio.wav trafiają do wybranego folderu · obowiązują rozmiar, liczba klatek i zakres powyżej · skrypty i instrukcja: folder bridge w repozytorium' },
+    br_note: 'dla After Effects, Blendera i innych narzędzi: numerowane klatki PNG, lyra-data.json (co utwór robi w każdej klatce) i lyra-audio.wav trafiają do wybranego folderu · obowiązują rozmiar, liczba klatek i zakres powyżej · skrypty i instrukcja: folder bridge w repozytorium' },
   pt: { br_layers: 'camadas', o_br_all: 'tudo', o_br_logo: 'só o logo', o_br_around: 'tudo menos o logo', br_bg: 'fundo', o_br_clear: 'transparente', br_bands: 'espectro', o_br_bands: '{n} bandas',
     br_go: 'SEQUÊNCIA PNG + DADOS', br_data: 'SÓ DADOS (.json)', br_zip: 'este navegador não consegue gravar em uma pasta: os quadros são reunidos em um .zip',
     br_big: 'cerca de {mb} MB não cabem na memória: use o Chrome ou o Edge, ou um intervalo mais curto ou um tamanho menor', br_done: '{n} quadros + dados · {time}', br_saved: '{name} salvo',
-    br_note: 'para After Effects, Blender e outras ferramentas: quadros PNG numerados, linn-data.json (o que a música faz em cada quadro) e linn-audio.wav vão para uma pasta à sua escolha · valem o tamanho, a taxa de quadros e o intervalo acima · scripts e instruções: pasta bridge do repositório' },
+    br_note: 'para After Effects, Blender e outras ferramentas: quadros PNG numerados, lyra-data.json (o que a música faz em cada quadro) e lyra-audio.wav vão para uma pasta à sua escolha · valem o tamanho, a taxa de quadros e o intervalo acima · scripts e instruções: pasta bridge do repositório' },
   ru: { br_layers: 'слои', o_br_all: 'всё', o_br_logo: 'только логотип', o_br_around: 'всё, кроме логотипа', br_bg: 'фон', o_br_clear: 'прозрачный', br_bands: 'спектр', o_br_bands: 'полос: {n}',
     br_go: 'PNG-СЕКВЕНЦИЯ + ДАННЫЕ', br_data: 'ТОЛЬКО ДАННЫЕ (.json)', br_zip: 'этот браузер не может писать в папку: кадры собираются в один .zip',
     br_big: 'около {mb} МБ не поместится в память: используйте Chrome или Edge, либо более короткий диапазон или меньший размер', br_done: 'кадров: {n} + данные · {time}', br_saved: 'сохранено: {name}',
-    br_note: 'для After Effects, Blender и других программ: нумерованные кадры PNG, linn-data.json (что делает трек в каждом кадре) и linn-audio.wav записываются в выбранную папку · действуют размер, частота кадров и диапазон выше · скрипты и инструкция: папка bridge в репозитории' },
+    br_note: 'для After Effects, Blender и других программ: нумерованные кадры PNG, lyra-data.json (что делает трек в каждом кадре) и lyra-audio.wav записываются в выбранную папку · действуют размер, частота кадров и диапазон выше · скрипты и инструкция: папка bridge в репозитории' },
   th: { br_layers: 'เลเยอร์', o_br_all: 'ทั้งหมด', o_br_logo: 'เฉพาะโลโก้', o_br_around: 'ทุกอย่างยกเว้นโลโก้', br_bg: 'พื้นหลัง', o_br_clear: 'โปร่งใส', br_bands: 'สเปกตรัม', o_br_bands: '{n} แบนด์',
     br_go: 'ลำดับภาพ PNG + ข้อมูล', br_data: 'เฉพาะข้อมูล (.json)', br_zip: 'เบราว์เซอร์นี้เขียนลงโฟลเดอร์ไม่ได้: เฟรมจะถูกรวมเป็นไฟล์ .zip เดียว',
     br_big: 'ประมาณ {mb} MB ไม่พอดีกับหน่วยความจำ: ใช้ Chrome หรือ Edge หรือเลือกช่วงที่สั้นลงหรือขนาดที่เล็กลง', br_done: '{n} เฟรม + ข้อมูล · {time}', br_saved: 'บันทึก {name} แล้ว',
-    br_note: 'สำหรับ After Effects, Blender และเครื่องมืออื่น: เฟรม PNG เรียงเลข, linn-data.json (เพลงทำอะไรในแต่ละเฟรม) และ linn-audio.wav จะถูกบันทึกลงในโฟลเดอร์ที่คุณเลือก · ใช้ขนาด อัตราเฟรม และช่วงด้านบน · สคริปต์และวิธีใช้: โฟลเดอร์ bridge ในที่เก็บโค้ด' },
+    br_note: 'สำหรับ After Effects, Blender และเครื่องมืออื่น: เฟรม PNG เรียงเลข, lyra-data.json (เพลงทำอะไรในแต่ละเฟรม) และ lyra-audio.wav จะถูกบันทึกลงในโฟลเดอร์ที่คุณเลือก · ใช้ขนาด อัตราเฟรม และช่วงด้านบน · สคริปต์และวิธีใช้: โฟลเดอร์ bridge ในที่เก็บโค้ด' },
   tr: { br_layers: 'katmanlar', o_br_all: 'her şey', o_br_logo: 'yalnızca logo', o_br_around: 'logo dışında her şey', br_bg: 'arka plan', o_br_clear: 'saydam', br_bands: 'spektrum', o_br_bands: '{n} bant',
     br_go: 'PNG DİZİSİ + VERİ', br_data: 'YALNIZCA VERİ (.json)', br_zip: 'bu tarayıcı bir klasöre yazamıyor: kareler tek bir .zip içinde toplanır',
     br_big: 'yaklaşık {mb} MB belleğe sığmaz: Chrome veya Edge kullanın ya da daha kısa bir aralık veya daha küçük bir boyut seçin', br_done: '{n} kare + veri · {time}', br_saved: '{name} kaydedildi',
-    br_note: 'After Effects, Blender ve diğer araçlar için: numaralı PNG kareleri, linn-data.json (şarkının her karede ne yaptığı) ve linn-audio.wav seçtiğiniz klasöre yazılır · yukarıdaki boyut, kare hızı ve aralık geçerlidir · betikler ve yönergeler: depodaki bridge klasörü' },
+    br_note: 'After Effects, Blender ve diğer araçlar için: numaralı PNG kareleri, lyra-data.json (şarkının her karede ne yaptığı) ve lyra-audio.wav seçtiğiniz klasöre yazılır · yukarıdaki boyut, kare hızı ve aralık geçerlidir · betikler ve yönergeler: depodaki bridge klasörü' },
   vi: { br_layers: 'lớp', o_br_all: 'tất cả', o_br_logo: 'chỉ logo', o_br_around: 'tất cả trừ logo', br_bg: 'nền', o_br_clear: 'trong suốt', br_bands: 'phổ', o_br_bands: '{n} dải',
     br_go: 'CHUỖI PNG + DỮ LIỆU', br_data: 'CHỈ DỮ LIỆU (.json)', br_zip: 'trình duyệt này không ghi được vào thư mục: các khung được gom vào một tệp .zip',
     br_big: 'khoảng {mb} MB không vừa bộ nhớ: hãy dùng Chrome hoặc Edge, hoặc khoảng ngắn hơn hay kích thước nhỏ hơn', br_done: '{n} khung + dữ liệu · {time}', br_saved: 'đã lưu {name}',
-    br_note: 'cho After Effects, Blender và các công cụ khác: các khung PNG đánh số, linn-data.json (bài hát làm gì ở mỗi khung) và linn-audio.wav được ghi vào thư mục bạn chọn · dùng kích thước, tốc độ khung và khoảng ở trên · script và hướng dẫn: thư mục bridge trong kho mã' },
+    br_note: 'cho After Effects, Blender và các công cụ khác: các khung PNG đánh số, lyra-data.json (bài hát làm gì ở mỗi khung) và lyra-audio.wav được ghi vào thư mục bạn chọn · dùng kích thước, tốc độ khung và khoảng ở trên · script và hướng dẫn: thư mục bridge trong kho mã' },
   'zh-Hans': { br_layers: '图层', o_br_all: '全部', o_br_logo: '只要 logo', o_br_around: '除 logo 以外', br_bg: '背景', o_br_clear: '透明', br_bands: '频谱', o_br_bands: '{n} 段',
     br_go: 'PNG 序列 + 数据', br_data: '只导数据 (.json)', br_zip: '这个浏览器不能直接写入文件夹：帧会打包成一个 .zip',
     br_big: '约 {mb} MB，内存放不下：请用 Chrome 或 Edge，或缩短范围、降低分辨率', br_done: '{n} 帧 + 数据 · {time}', br_saved: '已保存 {name}',
-    br_note: '给 After Effects、Blender 和其他软件用：带编号的 PNG 帧、linn-data.json（每一帧歌曲在做什么）和 linn-audio.wav 会写进你选的文件夹 · 沿用上面的分辨率、帧率和范围 · 脚本和用法见仓库的 bridge 文件夹' },
+    br_note: '给 After Effects、Blender 和其他软件用：带编号的 PNG 帧、lyra-data.json（每一帧歌曲在做什么）和 lyra-audio.wav 会写进你选的文件夹 · 沿用上面的分辨率、帧率和范围 · 脚本和用法见仓库的 bridge 文件夹' },
   'zh-Hant': { br_layers: '圖層', o_br_all: '全部', o_br_logo: '只要 logo', o_br_around: '除 logo 以外', br_bg: '背景', o_br_clear: '透明', br_bands: '頻譜', o_br_bands: '{n} 段',
     br_go: 'PNG 序列 + 資料', br_data: '只匯出資料 (.json)', br_zip: '這個瀏覽器不能直接寫入資料夾：影格會打包成一個 .zip',
     br_big: '約 {mb} MB，記憶體放不下：請用 Chrome 或 Edge，或縮短範圍、降低解析度', br_done: '{n} 格 + 資料 · {time}', br_saved: '已儲存 {name}',
-    br_note: '給 After Effects、Blender 和其他軟體用：帶編號的 PNG 影格、linn-data.json（每一格歌曲在做什麼）和 linn-audio.wav 會寫進你選的資料夾 · 沿用上面的解析度、影格率和範圍 · 腳本和用法見儲存庫的 bridge 資料夾' },
+    br_note: '給 After Effects、Blender 和其他軟體用：帶編號的 PNG 影格、lyra-data.json（每一格歌曲在做什麼）和 lyra-audio.wav 會寫進你選的資料夾 · 沿用上面的解析度、影格率和範圍 · 腳本和用法見儲存庫的 bridge 資料夾' },
 };
 for (const l in BRI18N) if (I18N[l]) Object.assign(I18N[l], BRI18N[l]);
 const brO = { only: 'all', bg: 'clear', bands: '16' }; // the panel's choices (kept in this browser)
@@ -3678,7 +3678,7 @@ function brData(o = {}) {
   for (const [list, out] of [[song.kicks, ev.kicks], [song.hits, ev.hats]]) for (const e of list) if (e.t >= a && e.t < b) out.push([r4(e.t - a), r4(e.s)]);
   const edges = Array.from({ length: nb + 1 }, (_, j) => Math.round(40 * 400 ** (j / nb) * 10) / 10), info = {};
   for (const k in ch) info[k] = BRINFO[k] || BRINFO.band.replace('{lo}', edges[+k.slice(5) - 1]).replace('{hi}', edges[+k.slice(5)]);
-  return { meta: { format: 'linn-data', version: BRV, fps, frames: n, duration: r4(n / fps), song_in: r4(a), song_out: r4(b), title: NOW ? NOW.title : stripExt(song.name), artist: NOW ? NOW.artist : '',
+  return { meta: { format: 'lyra-data', version: BRV, fps, frames: n, duration: r4(n / fps), song_in: r4(a), song_out: r4(b), title: NOW ? NOW.title : stripExt(song.name), artist: NOW ? NOW.artist : '',
       bpm: r4(map.bpm), meter: m.label, quarters_per_bar: m.qBar, sensitivity: opt.sens,
       bands: { count: nb, edges_hz: edges },
       events: { beats: 'seconds: quarter-note beats', bars: 'seconds: downbeats', kicks: '[seconds, strength 0 to 1]: low-band onsets', hats: '[seconds, strength 0 to 1]: snare / hat onsets' },
@@ -3712,18 +3712,18 @@ function brZip() { // a .zip written here (stored, no compression: PNG is compre
       return new Blob([...parts, ...cd, e], { type: 'application/zip' }); } };
 }
 function brDownload(blob, name) { const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
-function brSaveData() { // DATA ONLY: linn-data.json for the range and frame rate above, as a download
+function brSaveData() { // DATA ONLY: lyra-data.json for the range and frame rate above, as a download
   if (!song || xRun) return;
-  const name = `${brStem()}_linn-data_${xo.fps}fps.json`; brDownload(new Blob([brJson(brData())], { type: 'application/json' }), name); brMsg(tr('br_saved').replace('{name}', name));
+  const name = `${brStem()}_lyra-data_${xo.fps}fps.json`; brDownload(new Blob([brJson(brData())], { type: 'application/json' }), name); brMsg(tr('br_saved').replace('{name}', name));
 }
 // the frames: rendered as a video export's (from the song's time, into a canvas of the chosen size), each kept as a PNG. Chrome / Edge
 // write them into a folder of their own inside the one chosen; elsewhere they are collected into a .zip (in memory: short ranges only)
 async function brFrames(o = {}) { // o.zip: collect into a .zip even where a folder could be written (no dialog: for scripts)
   if (!song || xRun) return;
   const [w, h] = XRES[xo.res], fps = +xo.fps, [a, b] = xRange(), nF = Math.max(1, Math.round((b - a) * fps)), only = brO.only, clear = brO.bg === 'clear';
-  const folder = `${brStem()}_linn_${xo.res}p${xo.fps}${only === 'all' ? '' : '_' + only}`, te = new TextEncoder();
+  const folder = `${brStem()}_lyra_${xo.res}p${xo.fps}${only === 'all' ? '' : '_' + only}`, te = new TextEncoder();
   let root = null, dir = null, zip = null;
-  if (window.showDirectoryPicker && !o.zip) { try { root = await window.showDirectoryPicker({ id: 'linn-bridge', mode: 'readwrite' }); } catch (e) { if (e && e.name === 'AbortError') return; root = null; } }
+  if (window.showDirectoryPicker && !o.zip) { try { root = await window.showDirectoryPicker({ id: 'lyra-bridge', mode: 'readwrite' }); } catch (e) { if (e && e.name === 'AbortError') return; root = null; } }
   if (xRun) return;
   const run = xRun = { stop: false, t0: performance.now(), br: true }; panelXSync(); xProg(0);
   try {
@@ -3735,12 +3735,12 @@ async function brFrames(o = {}) { // o.zip: collect into a .zip even where a fol
     };
     if (playing) pause();
     const d = brData({ fps, from: a, to: b });
-    d.meta.files = { frames: 'linn_######.png', first: 1, count: nF, width: w, height: h, background: clear ? 'transparent' : 'solid', layers: only, theme: light ? 'light' : 'dark', audio: 'linn-audio.wav' };
-    await put('linn-data.json', brJson(d));
+    d.meta.files = { frames: 'lyra_######.png', first: 1, count: nF, width: w, height: h, background: clear ? 'transparent' : 'solid', layers: only, theme: light ? 'light' : 'dark', audio: 'lyra-audio.wav' };
+    await put('lyra-data.json', brJson(d));
     const fr = l => l.map(t0 => Math.round(t0 * fps)); // (the small companion: the description and the grid without the per-frame channels, for tools and assistants that should not load those)
-    await put('linn-info.json', JSON.stringify({ about: 'the small companion of linn-data.json: its meta and the bar / beat grid (frames count from 0 at the first frame, linn_000001.png)', meta: d.meta,
+    await put('lyra-info.json', JSON.stringify({ about: 'the small companion of lyra-data.json: its meta and the bar / beat grid (frames count from 0 at the first frame, lyra_000001.png)', meta: d.meta,
       bars: { seconds: d.events.bars, frames: fr(d.events.bars) }, beats: { seconds: d.events.beats, frames: fr(d.events.beats) } }, null, 1) + '\n');
-    await put('linn-audio.wav', brWav(a, b));
+    await put('lyra-audio.wav', brWav(a, b));
     const xc = document.createElement('canvas'); xc.width = w; xc.height = h;
     const keep = { cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 }, mainCtx = ctx, xctx = xc.getContext('2d');
     xp = { t: a, clear, only: only === 'all' ? '' : only }; field.reset();
@@ -3752,7 +3752,7 @@ async function brFrames(o = {}) { // o.zip: collect into a .zip even where a fol
         try { render(); } finally { ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep); }
         const png = await new Promise(r => xc.toBlob(r, 'image/png')); if (!png) throw new Error('PNG');
         if (zip && k === 0 && zip.size + png.size * nF > 1.5e9) throw new Error(tr('br_big').replace('{mb}', Math.round((zip.size + png.size * nF) / 1048576)));
-        await put(`linn_${String(k + 1).padStart(6, '0')}.png`, png);
+        await put(`lyra_${String(k + 1).padStart(6, '0')}.png`, png);
         if (k % 10 === 0) { mainCtx.setTransform(1, 0, 0, 1, 0, 0); if (clear) { mainCtx.fillStyle = T.bg; mainCtx.fillRect(0, 0, cv.width, cv.height); } mainCtx.drawImage(xc, 0, 0, cv.width, cv.height); }
         if (k % 4 === 0) { const el = (performance.now() - run.t0) / 1000, rate = (k + 1) / el;
           xProg((k + 1) / nF); brMsg(`${tr('x_frames').replace('{i}', k + 1).replace('{n}', nF)} · ${tr('x_speed').replace('{fps}', rate.toFixed(1)).replace('{left}', xTime((nF - k - 1) / rate))}`, zip ? 'warn' : 'msg');
@@ -3784,7 +3784,7 @@ function brSync() { // the bridge's controls show their choices (and CANCEL whil
   for (const k of ['only', 'bg', 'bands']) { $(k).value = brO[k]; $(k).disabled = !!xRun; }
   const mine = !!xRun && !!xRun.br; $('go').textContent = mine ? tr('x_cancel') : tr('br_go'); $('go').disabled = !song || (!!xRun && !mine); $('data').disabled = !song || !!xRun;
 }
-if (!WE) window.linnBridge = { version: BRV, data: brData, json: brJson, saveData: brSaveData, exportFrames: brFrames, options: brO, fxDescribe };
+if (!WE) window.lyraBridge = { version: BRV, data: brData, json: brJson, saveData: brSaveData, exportFrames: brFrames, options: brO, fxDescribe };
 
 // ---------- effects in canvas pixels, after the background, on the logo alone, then before guides and HUD ----------
 const fxBuffers = {}, fxGrain = [];

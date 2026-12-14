@@ -1,31 +1,31 @@
-# linn_blender.py - bring an export of the Linn visualizer into Blender.
+# lyra_blender.py - bring an export of the Lyra visualizer into Blender.
 #
-# The player (logo-v6-live.html, key E, "PNG SEQUENCE + DATA") writes a folder with
-#   linn-data.json   what the song does on every frame (kick, hat, energy, spectrum bands, beat, bar ...)
-#   linn_000001.png  the picture, one PNG per frame, with or without a transparent background
-#   linn-audio.wav   the same stretch of the song
+# The player (lyra.html, key E, "PNG SEQUENCE + DATA") writes a folder with
+#   lyra-data.json   what the song does on every frame (kick, hat, energy, spectrum bands, beat, bar ...)
+#   lyra_000001.png  the picture, one PNG per frame, with or without a transparent background
+#   lyra-audio.wav   the same stretch of the song
 # This file reads that folder and makes, in the open scene:
-#   an Empty "LINN_DATA"       one animated custom property per channel: drive anything from it
-#   a plane  "LINN_FRAMES"     the PNG sequence as an emission material with alpha
-#   a sound strip "LINN_AUDIO" in the sequencer, and a timeline marker on every bar
+#   an Empty "LYRA_DATA"       one animated custom property per channel: drive anything from it
+#   a plane  "LYRA_FRAMES"     the PNG sequence as an emission material with alpha
+#   a sound strip "LYRA_AUDIO" in the sequencer, and a timeline marker on every bar
 #
 # Four ways to run it (bridge/README.md has the steps):
 #   1. through an MCP server for Blender, by your AI assistant (its "run Python code" tool):
-#        import runpy; linn = runpy.run_path(r"<repo>/bridge/blender/linn_blender.py")
-#        print(linn["linn_import"](r"<export folder>"))
-#        linn["linn_drive"]("Cube", "scale", "kick", "1 + var * 0.5")
-#   2. as an add-on: Preferences > Add-ons > Install from Disk > this file, then File > Import > Linn visualizer export
-#   3. in the Scripting tab: open this file, Run Script, then File > Import > Linn visualizer export
-#   4. without the window: blender -b --python linn_blender.py -- <export folder> --save out.blend
+#        import runpy; lyra = runpy.run_path(r"<repo>/bridge/blender/lyra_blender.py")
+#        print(lyra["lyra_import"](r"<export folder>"))
+#        lyra["lyra_drive"]("Cube", "scale", "kick", "1 + var * 0.5")
+#   2. as an add-on: Preferences > Add-ons > Install from Disk > this file, then File > Import > Lyra visualizer export
+#   3. in the Scripting tab: open this file, Run Script, then File > Import > Lyra visualizer export
+#   4. without the window: blender -b --python lyra_blender.py -- <export folder> --save out.blend
 #
 # Tested on Blender 4.0 and on the bpy 5.x module. MIT licence, like the rest of the code in this repository.
 
 bl_info = {
-    "name": "Linn visualizer import",
-    "author": "linn-logo contributors",
+    "name": "Lyra visualizer import",
+    "author": "Lyra contributors",
     "version": (1, 0, 0),
     "blender": (3, 0, 0),
-    "location": "File > Import > Linn visualizer export (linn-data.json)",
+    "location": "File > Import > Lyra visualizer export (lyra-data.json)",
     "description": "Audio data of a song as animated properties, the rendered frames on a plane, the audio and bar markers",
     "category": "Import-Export",
 }
@@ -37,23 +37,23 @@ import sys
 
 import bpy
 
-DATA_FILE = "linn-data.json"
+DATA_FILE = "lyra-data.json"
 STEP = ("bar",)                 # channels that jump: held, not blended, between frames
-MARK = "LINN "                  # prefix of the markers this file makes (and removes on a new import)
+MARK = "LYRA "                  # prefix of the markers this file makes (and removes on a new import)
 
 
-def linn_read(path):
-    """Read an export. `path` is the folder or its linn-data.json. Returns (data, folder)."""
+def lyra_read(path):
+    """Read an export. `path` is the folder or its lyra-data.json. Returns (data, folder)."""
     path = bpy.path.abspath(path) if path.startswith("//") else os.path.abspath(os.path.expanduser(path))
     if os.path.isdir(path):
         path = os.path.join(path, DATA_FILE)
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     meta = data.get("meta") or {}
-    if meta.get("format") != "linn-data" or "channels" not in data:
-        raise ValueError("not a linn-data file: " + path)
+    if meta.get("format") != "lyra-data" or "channels" not in data:
+        raise ValueError("not a lyra-data file: " + path)
     if int(meta.get("version", 0)) > 1:
-        print("linn: this file is version %s, newer than this script (1); reading what it knows" % meta["version"])
+        print("lyra: this file is version %s, newer than this script (1); reading what it knows" % meta["version"])
     return data, os.path.dirname(path)
 
 
@@ -107,15 +107,15 @@ def _data_empty(scene, name, data, frame_start, channels):
     ad = obj.animation_data
     if hasattr(ad, "action_slot") and ad.action_slot is None and len(getattr(action, "slots", [])):
         ad.action_slot = action.slots[0]
-    obj["linn_folder"] = data.get("_folder", "")
-    obj["linn_fps"] = float(meta["fps"])
-    obj["linn_song_in"] = float(meta.get("song_in", 0))
+    obj["lyra_folder"] = data.get("_folder", "")
+    obj["lyra_fps"] = float(meta["fps"])
+    obj["lyra_song_in"] = float(meta.get("song_in", 0))
     return obj, names
 
 
 def _frames_plane(scene, name, folder, files, frame_start):
     """The PNG sequence on a plane 2 units high, facing +Z, as emission with alpha."""
-    pattern = files["frames"]                                  # linn_######.png
+    pattern = files["frames"]                                  # lyra_######.png
     digits = pattern.count("#")
     first = int(files.get("first", 1))
     first_path = os.path.join(folder, pattern.replace("#" * digits, str(first).zfill(digits)))
@@ -189,7 +189,7 @@ def _strips(se):
 
 def _audio(scene, name, folder, files, frame_start):
     """The audio as a sound strip in the sequencer, on a free channel."""
-    wav = os.path.join(folder, files.get("audio") or "linn-audio.wav")
+    wav = os.path.join(folder, files.get("audio") or "lyra-audio.wav")
     if not os.path.isfile(wav):
         return None, "no audio file in the folder"
     se = scene.sequence_editor or scene.sequence_editor_create()
@@ -213,22 +213,22 @@ def _markers(scene, data, frame_start):
     return len(bars)
 
 
-def linn_import(path, name="LINN_DATA", frame_start=1, set_scene=True, plane=True, audio=True, markers=True,
+def lyra_import(path, name="LYRA_DATA", frame_start=1, set_scene=True, plane=True, audio=True, markers=True,
                 channels=None, scene=None):
     """Bring an export into the scene. Safe to run again: it replaces what it made before.
 
-    path         the export folder, or its linn-data.json (a data-only file works too: then no plane and no audio)
+    path         the export folder, or its lyra-data.json (a data-only file works too: then no plane and no audio)
     name         the name of the Empty that carries the data
     frame_start  the scene frame that shows the first frame of the export
     set_scene    set the scene's frame rate and frame range to the export's (the render size is left alone)
-    plane        make the plane LINN_FRAMES with the PNG sequence
-    audio        add linn-audio.wav to the sequencer as LINN_AUDIO
+    plane        make the plane LYRA_FRAMES with the PNG sequence
+    audio        add lyra-audio.wav to the sequencer as LYRA_AUDIO
     markers      put a timeline marker on every bar
     channels     None for all, or a list of names / patterns to keep, such as ["kick", "energy", "band_*"]
     Returns a dict that says what was made.
     """
     scene = scene or bpy.context.scene
-    data, folder = linn_read(path)
+    data, folder = lyra_read(path)
     data["_folder"] = folder
     meta, files, notes = data["meta"], data["meta"].get("files"), []
     fps, n = float(meta["fps"]), int(meta["frames"])
@@ -246,7 +246,7 @@ def linn_import(path, name="LINN_DATA", frame_start=1, set_scene=True, plane=Tru
             scene.sync_mode = "AUDIO_SYNC"                     # playback follows the sound
     if plane:
         if files and files.get("frames"):
-            p, why = _frames_plane(scene, "LINN_FRAMES", folder, files, frame_start)
+            p, why = _frames_plane(scene, "LYRA_FRAMES", folder, files, frame_start)
             if p:
                 out["plane"] = p.name
                 out["frame_size"] = [files.get("width"), files.get("height")]
@@ -257,7 +257,7 @@ def linn_import(path, name="LINN_DATA", frame_start=1, set_scene=True, plane=Tru
             notes.append("no plane: this file was saved without frames (data only)")
     if audio:
         if files:
-            s, why = _audio(scene, "LINN_AUDIO", folder, files, frame_start)
+            s, why = _audio(scene, "LYRA_AUDIO", folder, files, frame_start)
             if s:
                 out["audio_strip"] = s.name
             else:
@@ -270,12 +270,12 @@ def linn_import(path, name="LINN_DATA", frame_start=1, set_scene=True, plane=Tru
     return out
 
 
-def linn_drive(target, data_path, channel, expression="var", index=-1, source="LINN_DATA"):
+def lyra_drive(target, data_path, channel, expression="var", index=-1, source="LYRA_DATA"):
     """Make a property follow a channel through a driver. `var` is the channel's value.
 
-    linn_drive("Cube", "scale", "kick", "1 + var * 0.5")                the cube swells on every kick
-    linn_drive("Cube", "rotation_euler", "beat", "var * 1.5708", 2)     a quarter turn about Z per beat
-    linn_drive(bpy.data.materials["Glow"].node_tree.nodes["Emission"].inputs["Strength"],
+    lyra_drive("Cube", "scale", "kick", "1 + var * 0.5")                the cube swells on every kick
+    lyra_drive("Cube", "rotation_euler", "beat", "var * 1.5708", 2)     a quarter turn about Z per beat
+    lyra_drive(bpy.data.materials["Glow"].node_tree.nodes["Emission"].inputs["Strength"],
                "default_value", "energy", "2 + var * 30")               a light that follows the section
     target  an object name, or any Blender data (object, node socket, modifier, light ...)
     index   which component of a vector (0, 1, 2); -1 for all of them, or for a single value
@@ -283,7 +283,7 @@ def linn_drive(target, data_path, channel, expression="var", index=-1, source="L
     """
     src = bpy.data.objects[source] if isinstance(source, str) else source
     if channel not in src.keys():
-        raise KeyError("no channel %r on %s; it has: %s" % (channel, src.name, ", ".join(k for k in src.keys() if not k.startswith("linn_"))))
+        raise KeyError("no channel %r on %s; it has: %s" % (channel, src.name, ", ".join(k for k in src.keys() if not k.startswith("lyra_"))))
     if isinstance(target, str):
         target = bpy.data.objects[target]
     try:
@@ -305,16 +305,16 @@ def linn_drive(target, data_path, channel, expression="var", index=-1, source="L
     return len(made)
 
 
-# ---- the add-on: File > Import > Linn visualizer export ---------------------------------------------------------
+# ---- the add-on: File > Import > Lyra visualizer export ---------------------------------------------------------
 
 from bpy.props import BoolProperty, IntProperty, StringProperty   # noqa: E402
 from bpy_extras.io_utils import ImportHelper                      # noqa: E402
 
 
-class IMPORT_OT_linn(bpy.types.Operator, ImportHelper):
-    """Bring an export of the Linn visualizer into the scene"""
-    bl_idname = "import_anim.linn"
-    bl_label = "Import Linn export"
+class IMPORT_OT_lyra(bpy.types.Operator, ImportHelper):
+    """Bring an export of the Lyra visualizer into the scene"""
+    bl_idname = "import_anim.lyra"
+    bl_label = "Import Lyra export"
     bl_options = {"REGISTER", "UNDO"}
     filename_ext = ".json"
     filter_glob: StringProperty(default="*.json", options={"HIDDEN"})
@@ -326,44 +326,44 @@ class IMPORT_OT_linn(bpy.types.Operator, ImportHelper):
 
     def execute(self, context):
         try:
-            out = linn_import(self.filepath, frame_start=self.frame_start, set_scene=self.set_scene, plane=self.plane,
+            out = lyra_import(self.filepath, frame_start=self.frame_start, set_scene=self.set_scene, plane=self.plane,
                               audio=self.audio, markers=self.markers, scene=context.scene)
         except Exception as e:
             self.report({"ERROR"}, str(e))
             return {"CANCELLED"}
-        self.report({"INFO"}, "Linn: %d frames, %d channels on %s%s" % (
+        self.report({"INFO"}, "Lyra: %d frames, %d channels on %s%s" % (
             out["frames"], len(out["channels"]), out["data_object"], "; " + "; ".join(out["notes"]) if out["notes"] else ""))
         return {"FINISHED"}
 
 
 def _menu(self, context):
-    self.layout.operator(IMPORT_OT_linn.bl_idname, text="Linn visualizer export (linn-data.json)")
+    self.layout.operator(IMPORT_OT_lyra.bl_idname, text="Lyra visualizer export (lyra-data.json)")
 
 
 def register():
-    bpy.utils.register_class(IMPORT_OT_linn)
+    bpy.utils.register_class(IMPORT_OT_lyra)
     bpy.types.TOPBAR_MT_file_import.append(_menu)
 
 
 def unregister():
     bpy.types.TOPBAR_MT_file_import.remove(_menu)
-    bpy.utils.unregister_class(IMPORT_OT_linn)
+    bpy.utils.unregister_class(IMPORT_OT_lyra)
 
 
 def _cli(argv):
     import argparse
-    ap = argparse.ArgumentParser(prog="blender -b --python linn_blender.py --")
+    ap = argparse.ArgumentParser(prog="blender -b --python lyra_blender.py --")
     ap.add_argument("folder")
     ap.add_argument("--save", help="write the scene to this .blend file")
-    ap.add_argument("--name", default="LINN_DATA")
+    ap.add_argument("--name", default="LYRA_DATA")
     ap.add_argument("--frame-start", type=int, default=1)
     ap.add_argument("--channels", nargs="*", help='names or patterns to keep, such as kick energy "band_*"')
     for flag in ("plane", "audio", "markers", "set-scene"):
         ap.add_argument("--no-" + flag, action="store_true")
     a = ap.parse_args(argv)
-    out = linn_import(a.folder, name=a.name, frame_start=a.frame_start, set_scene=not a.no_set_scene,
+    out = lyra_import(a.folder, name=a.name, frame_start=a.frame_start, set_scene=not a.no_set_scene,
                       plane=not a.no_plane, audio=not a.no_audio, markers=not a.no_markers, channels=a.channels or None)
-    print("LINN " + json.dumps(out))
+    print("LYRA " + json.dumps(out))
     if a.save:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save))
 
@@ -377,4 +377,4 @@ if __name__ == "__main__":
         except Exception:
             pass
         register()
-        print("Linn: File > Import > Linn visualizer export (linn-data.json)")
+        print("Lyra: File > Import > Lyra visualizer export (lyra-data.json)")

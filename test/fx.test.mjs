@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const html = readFileSync(new URL('../logo-v6-live.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../lyra.html', import.meta.url), 'utf8');
 const script = html.split('<script>')[1].split('</script>')[0];
 function block(from, to) {
   const start = script.indexOf(from), end = script.indexOf(to, start + 1);

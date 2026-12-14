@@ -1,12 +1,12 @@
 // Builds the Wallpaper Engine wallpaper from the HTML player, which stays the one source: node build.js (run it after every change
-// to ../logo-v6-live.html). Writes, next to this file:
-// - index.html: the player with window.LINN_WE = 1 set before its script (the page then runs on WE's audio and properties)
+// to ../lyra.html). Writes, next to this file:
+// - index.html: the player with window.LYRA_WE = 1 set before its script (the page then runs on WE's audio and properties)
 // - project.json: the web wallpaper's description, its user properties and their labels in WE's locales (en-us, de-de, zh-chs ...: LOC), all taken from the
 //   page's own property list and string table (WEPROPS, I18N, between @@SHARED-BEGIN and @@SHARED-END)
 
 'use strict';
 const fs = require('fs'), path = require('path');
-const here = __dirname, src = path.join(here, '..', 'logo-v6-live.html');
+const here = __dirname, src = path.join(here, '..', 'lyra.html');
 let html = fs.readFileSync(src, 'utf8');
 const m = html.match(/\/\/ @@SHARED-BEGIN[\s\S]*?\/\/ @@SHARED-END/);
 if (!m) throw new Error('no @@SHARED block in ' + src);
@@ -15,8 +15,8 @@ const { I18N, WEPROPS } = new Function(m[0] + '\nreturn { I18N, WEPROPS };')();
 // index.html
 const nl = html.includes('\r\n') ? '\r\n' : '\n';
 if (html.split('<script>').length !== 2) throw new Error('expected one <script> in ' + src);
-html = html.replace('<script>', `<script>window.LINN_WE = 1; // the Wallpaper Engine build, written by wallpaper/build.js from logo-v6-live.html: edit that, then rebuild</script>${nl}<script>`)
-  .replace(/<title>[^<]*<\/title>/, '<title>Spectrum — Wallpaper Engine</title>');
+html = html.replace('<script>', `<script>window.LYRA_WE = 1; // the Wallpaper Engine build, written by wallpaper/build.js from lyra.html: edit that, then rebuild</script>${nl}<script>`)
+  .replace(/<title>[^<]*<\/title>/, '<title>Lyra — Wallpaper Engine</title>');
 fs.writeFileSync(path.join(here, 'index.html'), html);
 
 // project.json: property labels are ui_ tokens, translated in general.localization (WE: Property Translation)
@@ -37,10 +37,10 @@ for (const lang in LOC) {
   for (const k of used) { const v = I18N[lang][k] !== undefined ? I18N[lang][k] : I18N.en[k]; if (v === undefined) throw new Error('no text for ' + k); t[k] = v; }
 }
 const project = {
-  description: 'Stereo spectrum. Reacts to whatever plays on the system (Wallpaper Engine audio). Built from logo-v6-live.html.',
+  description: 'Lyra, a stereo spectrum. Reacts to whatever plays on the system (Wallpaper Engine audio). Built from lyra.html.',
   file: 'index.html',
   general: { localization, properties, supportsaudioprocessing: true },
-  title: 'Spectrum',
+  title: 'Lyra',
   type: 'web',
 };
 fs.writeFileSync(path.join(here, 'project.json'), JSON.stringify(project, null, 2).replace(/\n/g, '\r\n') + '\r\n');

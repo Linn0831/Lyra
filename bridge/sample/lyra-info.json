@@ -1,7 +1,7 @@
 {
- "about": "the small companion of linn-data.json: its meta and the bar / beat grid (frames count from 0 at the first frame, linn_000001.png)",
+ "about": "the small companion of lyra-data.json: its meta and the bar / beat grid (frames count from 0 at the first frame, lyra_000001.png)",
  "meta": {
-  "format": "linn-data",
+  "format": "lyra-data",
   "version": 1,
   "fps": 30,
   "frames": 120,

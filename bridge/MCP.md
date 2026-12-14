@@ -11,7 +11,7 @@ program that knows how to talk to one piece of software (Blender, After Effects 
 server, reads the tool list, and calls the tools when your request needs them.
 
 ```
-you ──"import my Linn export and make the cube follow the kick"──> AI app (MCP client)
+you ──"import my Lyra export and make the cube follow the kick"──> AI app (MCP client)
                                                                     │ calls a tool
                                                                     ▼
                                                              MCP server for Blender ──> Blender does it
@@ -58,8 +58,8 @@ MCP for Blender, as its page describes it:
 
 | Server | Notes |
 | --- | --- |
-| **`@kumoproductions/mcp-aftereffects`**, MIT | AE 2024 to 2026, Node.js 24+. Runs a script file only when started with `AE_MCP_ENABLE_EVAL=1`: needed for `linn_ae.jsx` |
-| **`Dakkshin/after-effects-mcp`**, MIT | Its `run-script` tool only runs its own built-in scripts, so it cannot run `linn_ae.jsx`. Useful afterwards: it can set keyframes and expressions on layers |
+| **`@kumoproductions/mcp-aftereffects`**, MIT | AE 2024 to 2026, Node.js 24+. Runs a script file only when started with `AE_MCP_ENABLE_EVAL=1`: needed for `lyra_ae.jsx` |
+| **`Dakkshin/after-effects-mcp`**, MIT | Its `run-script` tool only runs its own built-in scripts, so it cannot run `lyra_ae.jsx`. Useful afterwards: it can set keyframes and expressions on layers |
 | Adobe's own MCP server for After Effects | Shown at Adobe MAX 2026, private beta announced for early 2027: not available yet |
 
 `@kumoproductions/mcp-aftereffects`, as its page describes it:
@@ -79,14 +79,14 @@ MCP for Blender, as its page describes it:
 Its tools are `ae_context`, `ae_do` and `ae_save_project`; running a script is the `eval.run` operation of `ae_do`.
 The assistant can ask `ae_context` for the exact shape of that call.
 
-No MCP at all also works: File > Scripts > Run Script File... > `linn_ae.jsx`.
+No MCP at all also works: File > Scripts > Run Script File... > `lyra_ae.jsx`.
 
 ### DaVinci Resolve
 
 | Server | Notes |
 | --- | --- |
-| **`barckley75/resolve-claude-mcp`**, MIT | Tool `execute_resolve_code` runs Python with `resolve`, `project`, `mediaPool`, `timeline` ready: runs `linn_resolve.py` directly. Its page says Resolve Studio is required for full scripting access |
-| **`samuelgursky/davinci-resolve-mcp`**, MIT | The most used one. No code tool; the assistant uses its `media_pool`, `timeline_markers` and timeline tools with the numbers from `linn-info.json` (recipe in [FOR-AI.md](FOR-AI.md)). Setup: `npx davinci-resolve-mcp setup` |
+| **`barckley75/resolve-claude-mcp`**, MIT | Tool `execute_resolve_code` runs Python with `resolve`, `project`, `mediaPool`, `timeline` ready: runs `lyra_resolve.py` directly. Its page says Resolve Studio is required for full scripting access |
+| **`samuelgursky/davinci-resolve-mcp`**, MIT | The most used one. No code tool; the assistant uses its `media_pool`, `timeline_markers` and timeline tools with the numbers from `lyra-info.json` (recipe in [FOR-AI.md](FOR-AI.md)). Setup: `npx davinci-resolve-mcp setup` |
 | Resolve's own assistant integration | Reported for Resolve 21.1 Studio; not looked at for this guide |
 
 Both community servers reach Resolve through its scripting interface: Resolve must be open, with Preferences > System >
@@ -123,11 +123,11 @@ from its own page, since it needs paths that differ per machine.
 
 Start the program first (and, in Blender, press "Start MCP Server"). Then, in your AI app:
 
-- "Read `D:\linn-logo\bridge\FOR-AI.md`, then import my export at `D:\exports\song_linn_1080p30` into Blender."
+- "Read `D:\Lyra\bridge\FOR-AI.md`, then import my export at `D:\exports\song_lyra_1080p30` into Blender."
 - "Make the cube's scale follow the kick, and the light's strength follow the energy."
 - "In After Effects, import the export and make the title layer pulse with the kick, 30% at most."
 - "In Resolve, put the export on a new timeline with a marker on every bar."
-- "Add the Linn visualizer to my OBS scene as a transparent browser source."
+- "Add the Lyra visualizer to my OBS scene as a transparent browser source."
 
 Pointing the assistant at `FOR-AI.md` first is the short way: it tells the assistant which tool to call for each
 program and what the data means.

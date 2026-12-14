@@ -1,5 +1,5 @@
 {
-  "description": "Stereo spectrum. Reacts to whatever plays on the system (Wallpaper Engine audio). Built from logo-v6-live.html.",
+  "description": "Lyra, a stereo spectrum. Reacts to whatever plays on the system (Wallpaper Engine audio). Built from lyra.html.",
   "file": "index.html",
   "general": {
     "localization": {
@@ -1038,6 +1038,6 @@
     },
     "supportsaudioprocessing": true
   },
-  "title": "Spectrum",
+  "title": "Lyra",
   "type": "web"
 }

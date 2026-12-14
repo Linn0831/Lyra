@@ -1,13 +1,13 @@
-# Stereo spectrum — Wallpaper Engine build
+# Lyra — Wallpaper Engine build
 
-The wallpaper is the HTML player (`../logo-v6-live.html`) run in its Wallpaper Engine mode. One source: edit the player, then run
+The wallpaper is the HTML player (`../lyra.html`) run in its Wallpaper Engine mode. One source: edit the player, then run
 `node build.js` in this folder; it rewrites `index.html`, `project.json` using the built-in spectrum renderer.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `index.html` | built: the player with `window.LINN_WE = 1` set before its script |
+| `index.html` | built: the player with `window.LYRA_WE = 1` set before its script |
 | `project.json` | built: web wallpaper description, 24 user properties, labels for 18 locales |
 | `build.js` | the build step |
 

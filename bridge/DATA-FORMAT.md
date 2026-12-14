@@ -1,27 +1,27 @@
-# linn-data: what the export folder holds
+# lyra-data: what the export folder holds
 
-The player writes one folder per export (key E, "PNG SEQUENCE + DATA"), named `<song>_linn_<height>p<fps>` with `_logo`
+The player writes one folder per export (key E, "PNG SEQUENCE + DATA"), named `<song>_lyra_<height>p<fps>` with `_logo`
 or `_around` added when only one layer was exported.
 
 | File | What it is |
 | --- | --- |
-| `linn_000001.png` ... | the picture, one PNG per frame, numbered from 1, RGBA, straight alpha |
-| `linn-data.json` | every channel's value on every frame, plus the beats, bars, kicks and hats as times |
-| `linn-info.json` | the small companion: the same `meta`, and the bar and beat grid. A few KB, safe for an AI assistant to read whole |
-| `linn-audio.wav` | the same stretch of the song, 24-bit stereo PCM at the song's own sample rate |
+| `lyra_000001.png` ... | the picture, one PNG per frame, numbered from 1, RGBA, straight alpha |
+| `lyra-data.json` | every channel's value on every frame, plus the beats, bars, kicks and hats as times |
+| `lyra-info.json` | the small companion: the same `meta`, and the bar and beat grid. A few KB, safe for an AI assistant to read whole |
+| `lyra-audio.wav` | the same stretch of the song, 24-bit stereo PCM at the song's own sample rate |
 
-"DATA ONLY (.json)" downloads just `<song>_linn-data_<fps>fps.json`: the same file without `meta.files`.
+"DATA ONLY (.json)" downloads just `<song>_lyra-data_<fps>fps.json`: the same file without `meta.files`.
 
-Frame `k` (counting from 0) is the picture `linn_<k+1>.png`, the value `channels.<name>[k]`, and the moment `k / fps`
+Frame `k` (counting from 0) is the picture `lyra_<k+1>.png`, the value `channels.<name>[k]`, and the moment `k / fps`
 seconds into the audio file. Everything is computed from the song's time alone, so two exports of the same song with the
 same settings are identical.
 
-## linn-data.json
+## lyra-data.json
 
 ```json
 {
  "meta": {
-  "format": "linn-data", "version": 1,
+  "format": "lyra-data", "version": 1,
   "fps": 30, "frames": 120, "duration": 4,
   "song_in": 10, "song_out": 14,
   "title": "...", "artist": "...",
@@ -30,8 +30,8 @@ same settings are identical.
   "bands": { "count": 16, "edges_hz": [40, 58.2, "...", 16000] },
   "events": { "beats": "seconds: quarter-note beats", "...": "..." },
   "channels": { "kick": "0 to about 1: jumps on a kick ...", "...": "..." },
-  "files": { "frames": "linn_######.png", "first": 1, "count": 120, "width": 1920, "height": 1080,
-             "background": "transparent", "layers": "all", "theme": "dark", "audio": "linn-audio.wav" }
+  "files": { "frames": "lyra_######.png", "first": 1, "count": 120, "width": 1920, "height": 1080,
+             "background": "transparent", "layers": "all", "theme": "dark", "audio": "lyra-audio.wav" }
  },
  "channels": { "kick": [0.02, 0.01, "one number per frame"], "...": [] },
  "events":   { "beats": [0.2835, 0.6264], "bars": [0.9693], "kicks": [[0.46, 1]], "hats": [[0.28, 1]] }
@@ -71,7 +71,7 @@ setting (`meta.sensitivity`).
 `beats` and `bars` are lists of seconds. `kicks` and `hats` are lists of `[seconds, strength 0 to 1]`. They come from
 the same analysis as the channels and are handy for markers, cuts and one-shot triggers.
 
-## linn-info.json
+## lyra-info.json
 
 `{ "about", "meta", "bars": { "seconds", "frames" }, "beats": { "seconds", "frames" } }`. `frames` count from 0 at the
 first picture. It is small on purpose: an assistant can read it to learn the frame rate, length, picture size and where
@@ -88,14 +88,14 @@ the bars fall, without loading the big file.
   (limited to about 1.5 GB).
 - A 1080p frame is roughly 250 KB: a three-minute song at 30 fps is about 5400 files and 1.4 GB.
 
-For scripts, the page exposes the same things as `window.linnBridge`:
+For scripts, the page exposes the same things as `window.lyraBridge`:
 
 ```js
-linnBridge.data({ fps: 30, from: 10, to: 14, bands: 16 })   // the object above, without meta.files
-linnBridge.json(obj)                                         // that object as the text the player saves
-linnBridge.saveData()                                        // download the data file
-await linnBridge.exportFrames({ zip: true })                 // run the export; zip: true skips the folder dialog
-linnBridge.options                                           // { only, bg, bands }: the panel's choices
+lyraBridge.data({ fps: 30, from: 10, to: 14, bands: 16 })   // the object above, without meta.files
+lyraBridge.json(obj)                                         // that object as the text the player saves
+lyraBridge.saveData()                                        // download the data file
+await lyraBridge.exportFrames({ zip: true })                 // run the export; zip: true skips the folder dialog
+lyraBridge.options                                           // { only, bg, bands }: the panel's choices
 ```
 
 and three URL options for showing the page inside another program (an OBS browser source, a web view):

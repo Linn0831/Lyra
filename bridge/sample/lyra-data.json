@@ -1,6 +1,6 @@
 {
 "meta": {
- "format": "linn-data",
+ "format": "lyra-data",
  "version": 1,
  "fps": 30,
  "frames": 120,

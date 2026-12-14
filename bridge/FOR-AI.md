@@ -1,12 +1,12 @@
-# For AI assistants: bringing a Linn visualizer export into a program
+# For AI assistants: bringing a Lyra visualizer export into a program
 
-You are helping someone use an export of the Linn visualizer (this repository's `logo-v6-live.html`) in Blender,
+You are helping someone use an export of the Lyra visualizer (this repository's `lyra.html`) in Blender,
 After Effects, DaVinci Resolve or OBS. This page is the whole procedure. `<repo>` is the folder this file's parent
 folder is in; `<export>` is the export folder the person names.
 
 ## Rules
 
-1. **Read `<export>/linn-info.json`, never `linn-data.json`.** The info file is a few KB: frame rate, frame count,
+1. **Read `<export>/lyra-info.json`, never `lyra-data.json`.** The info file is a few KB: frame rate, frame count,
    picture size, channel names with their meaning, and where the bars and beats fall. The data file holds a number per
    channel per frame and can be many megabytes; the scripts read it, you do not need to.
 2. **Use the scripts in `<repo>/bridge/`** rather than writing the import yourself. They are tested (see
@@ -14,7 +14,7 @@ folder is in; `<export>` is the export folder the person names.
 3. **Show the one-line result** each script returns. It says what was made and, under `notes`, what was skipped.
 4. **Ask before anything that cannot be undone** in the person's project (deleting, overwriting a saved file), and do
    not install software or MCP servers on their machine without their yes.
-5. If no export exists yet, the person makes one: open `logo-v6-live.html` in Chrome or Edge, drop the song, press E,
+5. If no export exists yet, the person makes one: open `lyra.html` in Chrome or Edge, drop the song, press E,
    then "PNG SEQUENCE + DATA". You cannot do this step for them unless you control their browser.
    `<repo>/bridge/sample/` has a small data-only file for trying things out.
 
@@ -36,24 +36,24 @@ own Lab server).
 
 ```python
 import runpy
-linn = runpy.run_path(r"<repo>/bridge/blender/linn_blender.py")
-print(linn["linn_import"](r"<export>"))
+lyra = runpy.run_path(r"<repo>/bridge/blender/lyra_blender.py")
+print(lyra["lyra_import"](r"<export>"))
 ```
 
-`linn_import(path, name="LINN_DATA", frame_start=1, set_scene=True, plane=True, audio=True, markers=True, channels=None)`
-makes the Empty `LINN_DATA` (one animated custom property per channel), the plane `LINN_FRAMES` (the PNG sequence,
-emission with alpha, 2 units high, facing +Z), the sound strip `LINN_AUDIO` and a marker per bar, and sets the scene's
+`lyra_import(path, name="LYRA_DATA", frame_start=1, set_scene=True, plane=True, audio=True, markers=True, channels=None)`
+makes the Empty `LYRA_DATA` (one animated custom property per channel), the plane `LYRA_FRAMES` (the PNG sequence,
+emission with alpha, 2 units high, facing +Z), the sound strip `LYRA_AUDIO` and a marker per bar, and sets the scene's
 frame rate and range. `channels=["kick", "energy", "band_*"]` keeps only some.
 
 To make something follow a channel (`var` is the channel's value):
 
 ```python
-linn["linn_drive"]("Cube", "scale", "kick", "1 + var * 0.5")
-linn["linn_drive"]("Cube", "rotation_euler", "beat", "var * 1.5708", 2)          # index 2 = Z
-linn["linn_drive"](bpy.data.lights["Light"], "energy", "energy", "200 + var * 3000")
+lyra["lyra_drive"]("Cube", "scale", "kick", "1 + var * 0.5")
+lyra["lyra_drive"]("Cube", "rotation_euler", "beat", "var * 1.5708", 2)          # index 2 = Z
+lyra["lyra_drive"](bpy.data.lights["Light"], "energy", "energy", "200 + var * 3000")
 ```
 
-Or read a value yourself: `bpy.data.objects["LINN_DATA"]["kick"]` at the current frame.
+Or read a value yourself: `bpy.data.objects["LYRA_DATA"]["kick"]` at the current frame.
 
 ## After Effects
 
@@ -63,21 +63,21 @@ exact shape. `Dakkshin/after-effects-mcp` cannot run this file (its `run-script`
 the person to run it once by hand (File > Scripts > Run Script File...), then continue with that server's tools.
 
 ```js
-$.global.LINN = { data: "<export, with forward slashes>", quiet: true };
-$.evalFile("<repo>/bridge/ae/linn_ae.jsx");
-$.global.LINN_RESULT
+$.global.LYRA = { data: "<export, with forward slashes>", quiet: true };
+$.evalFile("<repo>/bridge/ae/lyra_ae.jsx");
+$.global.LYRA_RESULT
 ```
 
 Always pass `quiet: true`, or a message box will block After Effects until the person closes it. Other options:
 `scale` (default 100), `channels: ["kick", "band_*"]`, `frames: false`, `audio: false`, `markers: false`, `name`.
 
-The result starts with `LINN OK` or `LINN ERROR`. It makes the composition `LINN <title>` with the layers
-`LINN DATA` (a null: one Slider Control per channel, named after the channel), `LINN FRAMES` and `LINN AUDIO`.
+The result starts with `LYRA OK` or `LYRA ERROR`. It makes the composition `LYRA <title>` with the layers
+`LYRA DATA` (a null: one Slider Control per channel, named after the channel), `LYRA FRAMES` and `LYRA AUDIO`.
 Channels that run 0 to 1 are multiplied by 100 on the sliders. Expressions to put on other layers:
 
 ```js
-s = thisComp.layer("LINN DATA").effect("kick")("Slider"); [100 + s * 0.3, 100 + s * 0.3]   // Scale
-thisComp.layer("LINN DATA").effect("energy")("Slider")                                      // Opacity
+s = thisComp.layer("LYRA DATA").effect("kick")("Slider"); [100 + s * 0.3, 100 + s * 0.3]   // Scale
+thisComp.layer("LYRA DATA").effect("energy")("Slider")                                      // Opacity
 ```
 
 ## DaVinci Resolve
@@ -86,20 +86,20 @@ With a tool that runs Python (`execute_resolve_code` on `resolve-claude-mcp`, wh
 
 ```python
 import runpy
-linn = runpy.run_path(r"<repo>/bridge/resolve/linn_resolve.py")
-print(linn["linn_resolve"](r"<export>", resolve=resolve))
+lyra = runpy.run_path(r"<repo>/bridge/resolve/lyra_resolve.py")
+print(lyra["lyra_resolve"](r"<export>", resolve=resolve))
 ```
 
-`linn_resolve(path, resolve=None, timeline_name=None, markers=True, audio=True, set_project=True, marker_color="Blue",
+`lyra_resolve(path, resolve=None, timeline_name=None, markers=True, audio=True, set_project=True, marker_color="Blue",
 markers_only=False)` makes a bin, a timeline with the sequence and the audio, and a marker per bar.
 `markers_only=True` only marks the open timeline.
 
 Without a code tool (`samuelgursky/davinci-resolve-mcp`), do the same with its tools, taking the numbers from
-`linn-info.json` (`meta.files.count`, `meta.fps`, `bars.frames`):
+`lyra-info.json` (`meta.files.count`, `meta.fps`, `bars.frames`):
 
 1. `media_pool`, action `import_media`, with
-   `clip_infos: [{ "FilePath": "<export>/linn_%06d.png", "StartIndex": 1, "EndIndex": <count> }]`; then
-   `import_media` with `paths: ["<export>/linn-audio.wav"]`.
+   `clip_infos: [{ "FilePath": "<export>/lyra_%06d.png", "StartIndex": 1, "EndIndex": <count> }]`; then
+   `import_media` with `paths: ["<export>/lyra-audio.wav"]`.
 2. Make a timeline from the two clips (`media_pool`, action `create_timeline_from_clips`), in a project whose timeline frame rate equals
    `meta.fps`. If the project has no timeline yet you can set it first: `project_settings`, `set_setting`,
    `timelineFrameRate`.

@@ -14,8 +14,8 @@ const warning = (m, code) => m.warnings.find(w => w.code === code);
 function song({ ppq = 480, conductor = [], cue = [], cueName = 'CUE', rs = false, more = [] } = {}) {
   return B.smf({ format: 1, division: ppq, tracks: [B.track([[0, B.trackName('song')], ...conductor]), B.track([[0, B.trackName(cueName)], ...cue], { runningStatus: rs }), ...more] });
 }
-const LOGO = { // the manifest of the spectrum visualizer (SPEC.md section 9)
-  name: 'linn-logo',
+const LOGO = { // the manifest of the Lyra visualizer (SPEC.md section 9)
+  name: 'lyra',
   targets: [{ note: 48, id: 'pulse' }, { note: 49, id: 'ring' }, { note: 50, id: 'spark' }],
   params: [{ cc: 24, id: 'shatter', min: 0, max: 2 }, { cc: 25, id: 'travel', min: 0, max: 1.2 }, { cc: 26, id: 'frame', min: 0.3, max: 1 }, { cc: 27, id: 'width', min: 0, max: 3 }],
 };
@@ -132,7 +132,7 @@ test('trigger track names: CUE, cues, "CUE 2", "Cue-Drums" match, "Cuenca" does 
   const m = CM.parse(B.smf({ format: 1, division: 480, tracks: [t('song'), t('CUE'), t('cues'), t('CUE 2'), t('Cue-Drums'), t('Cuenca')] }));
   assert.deepEqual(m.source.tracks.map(x => x.cue), [false, true, true, true, true, false]);
   assert.equal(m.events.length, 4);
-  const a = CM.parse(B.smf({ format: 1, division: 480, tracks: [t('song'), t('LINN')] }), { manifest: Object.assign({ triggerNames: ['LINN'] }, LOGO) });
+  const a = CM.parse(B.smf({ format: 1, division: 480, tracks: [t('song'), t('LYRA')] }), { manifest: Object.assign({ triggerNames: ['LYRA'] }, LOGO) });
   assert.deepEqual(a.source.tracks.map(x => x.cue), [false, true]);
   const none = CM.parse(B.smf({ format: 1, division: 480, tracks: [t('Bass'), t('Drums')] }));
   assert.equal(warning(none, 'NO_CUE_TRACK').data.names, '"Bass", "Drums"');

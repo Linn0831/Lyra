@@ -1,22 +1,22 @@
-# linn_resolve.py - bring an export of the Linn visualizer into DaVinci Resolve.
+# lyra_resolve.py - bring an export of the Lyra visualizer into DaVinci Resolve.
 #
-# The player (logo-v6-live.html, key E, "PNG SEQUENCE + DATA") writes a folder with
-#   linn-data.json   what the song does on every frame (and where its bars and beats are)
-#   linn_000001.png  the picture, one PNG per frame, with or without a transparent background
-#   linn-audio.wav   the same stretch of the song
+# The player (lyra.html, key E, "PNG SEQUENCE + DATA") writes a folder with
+#   lyra-data.json   what the song does on every frame (and where its bars and beats are)
+#   lyra_000001.png  the picture, one PNG per frame, with or without a transparent background
+#   lyra-audio.wav   the same stretch of the song
 # This file reads that folder and makes, in the open project:
-#   a bin "LINN <song>" with the PNG sequence (as one clip) and the audio
-#   a timeline "LINN <song>" with the two on it
+#   a bin "LYRA <song>" with the PNG sequence (as one clip) and the audio
+#   a timeline "LYRA <song>" with the two on it
 #   a timeline marker on every bar
 # With markers_only=True it only puts the bar markers on the timeline that is open.
 #
 # Three ways to run it (bridge/README.md has the steps):
 #   1. through an MCP server for Resolve that can run Python, by your AI assistant:
-#        import runpy; linn = runpy.run_path(r"<repo>/bridge/resolve/linn_resolve.py")
-#        print(linn["linn_resolve"](r"<export folder>", resolve=resolve))
-#   2. inside Resolve: copy this file to the Scripts/Utility folder, then Workspace > Scripts > linn_resolve
-#      (it asks for the export folder; or set the environment variable LINN_EXPORT before Resolve starts)
-#   3. from a terminal, Resolve open:  python linn_resolve.py <export folder>
+#        import runpy; lyra = runpy.run_path(r"<repo>/bridge/resolve/lyra_resolve.py")
+#        print(lyra["lyra_resolve"](r"<export folder>", resolve=resolve))
+#   2. inside Resolve: copy this file to the Scripts/Utility folder, then Workspace > Scripts > lyra_resolve
+#      (it asks for the export folder; or set the environment variable LYRA_EXPORT before Resolve starts)
+#   3. from a terminal, Resolve open:  python lyra_resolve.py <export folder>
 #      (needs Resolve's scripting module on the Python path, see Resolve's Help > Documentation > Developer)
 #
 # Scripting from outside the application needs DaVinci Resolve Studio; see bridge/README.md for what the free
@@ -27,19 +27,19 @@ import json
 import os
 import sys
 
-DATA_FILE = "linn-data.json"
+DATA_FILE = "lyra-data.json"
 
 
-def linn_read(path):
-    """Read an export. `path` is the folder or its linn-data.json. Returns (data, folder)."""
+def lyra_read(path):
+    """Read an export. `path` is the folder or its lyra-data.json. Returns (data, folder)."""
     path = os.path.abspath(os.path.expanduser(path))
     if os.path.isdir(path):
         path = os.path.join(path, DATA_FILE)
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     meta = data.get("meta") or {}
-    if meta.get("format") != "linn-data" or "channels" not in data:
-        raise ValueError("not a linn-data file: " + path)
+    if meta.get("format") != "lyra-data" or "channels" not in data:
+        raise ValueError("not a lyra-data file: " + path)
     return data, os.path.dirname(path)
 
 
@@ -96,20 +96,20 @@ def _bar_marks(data):
     return out
 
 
-def linn_resolve(path, resolve=None, timeline_name=None, markers=True, audio=True, set_project=True,
+def lyra_resolve(path, resolve=None, timeline_name=None, markers=True, audio=True, set_project=True,
                  marker_color="Blue", markers_only=False):
     """Bring an export into the open Resolve project. Returns a dict that says what was made.
 
-    path           the export folder, or its linn-data.json
+    path           the export folder, or its lyra-data.json
     resolve        the Resolve object, when the caller already has it (an MCP server's code tool does)
-    timeline_name  default "LINN <song title>"; a number is added if the name is taken
+    timeline_name  default "LYRA <song title>"; a number is added if the name is taken
     markers        a timeline marker on every bar
-    audio          put linn-audio.wav on the timeline
+    audio          put lyra-audio.wav on the timeline
     set_project    in a project with no timeline yet, set the timeline frame rate and size to the export's
     marker_color   Blue, Cyan, Green, Yellow, Red, Pink, Purple, Fuchsia, Rose, Lavender, Sky, Mint, Lemon, Sand, Cocoa, Cream
     markers_only   import nothing; put the bar markers on the timeline that is open (they start at its first frame)
     """
-    data, folder = linn_read(path)
+    data, folder = lyra_read(path)
     meta, files, notes = data["meta"], data["meta"].get("files"), []
     fps, n = float(meta["fps"]), int(meta["frames"])
     title = str(meta.get("title") or "song")
@@ -144,10 +144,10 @@ def linn_resolve(path, resolve=None, timeline_name=None, markers=True, audio=Tru
             except (TypeError, ValueError):
                 pass
         pool = project.GetMediaPool()
-        bin_ = pool.AddSubFolder(pool.GetRootFolder(), "LINN " + title)
+        bin_ = pool.AddSubFolder(pool.GetRootFolder(), "LYRA " + title)
         if bin_ is not None:
             pool.SetCurrentFolder(bin_)
-        pattern = files["frames"]                                  # linn_######.png
+        pattern = files["frames"]                                  # lyra_######.png
         digits = pattern.count("#")
         first, count = int(files.get("first", 1)), int(files.get("count", n))
         seq_path = os.path.join(folder, pattern.replace("#" * digits, "%%0%dd" % digits))
@@ -163,13 +163,13 @@ def linn_resolve(path, resolve=None, timeline_name=None, markers=True, audio=Tru
                 notes.append("alpha mode left as Resolve chose it (Clip Attributes > Alpha Mode to change it)")
         wav = None
         if audio:
-            wav_path = os.path.join(folder, files.get("audio") or "linn-audio.wav")
+            wav_path = os.path.join(folder, files.get("audio") or "lyra-audio.wav")
             if os.path.isfile(wav_path):
                 got = pool.ImportMedia([wav_path]) or []
                 wav = got[0] if got else None
             if wav is None:
                 notes.append("no audio: the file is missing or Resolve did not import it")
-        tl = pool.CreateEmptyTimeline(_free_name(project, timeline_name or "LINN " + title))
+        tl = pool.CreateEmptyTimeline(_free_name(project, timeline_name or "LYRA " + title))
         if tl is None:
             raise RuntimeError("Resolve did not make the timeline")
         project.SetCurrentTimeline(tl)
@@ -185,14 +185,14 @@ def linn_resolve(path, resolve=None, timeline_name=None, markers=True, audio=Tru
                                              "mediaType": 2, "trackIndex": 1, "recordFrame": start}])
             if not placed:
                 notes.append("the audio is in the bin but Resolve did not put it on the timeline: drag it to the start")
-        out["bin"] = "LINN " + title
+        out["bin"] = "LYRA " + title
         out["frame_size"] = [files.get("width"), files.get("height")]
 
     out["timeline"] = tl.GetName()
     if markers:
         made = 0
         for k, bar in _bar_marks(data):
-            if tl.AddMarker(k, marker_color, "bar %d" % bar if bar is not None else "bar", "", 1, "linn"):
+            if tl.AddMarker(k, marker_color, "bar %d" % bar if bar is not None else "bar", "", 1, "lyra"):
                 made += 1
         out["bar_markers"] = made
     out["notes"] = notes
@@ -200,9 +200,9 @@ def linn_resolve(path, resolve=None, timeline_name=None, markers=True, audio=Tru
 
 
 def _ask_folder():
-    """The export folder when nobody passed one: LINN_EXPORT, then Resolve's own folder dialog."""
-    if os.environ.get("LINN_EXPORT"):
-        return os.environ["LINN_EXPORT"]
+    """The export folder when nobody passed one: LYRA_EXPORT, then Resolve's own folder dialog."""
+    if os.environ.get("LYRA_EXPORT"):
+        return os.environ["LYRA_EXPORT"]
     main = sys.modules.get("__main__")
     fusion = globals().get("fusion") or getattr(main, "fusion", None)
     if fusion is not None:
@@ -217,9 +217,9 @@ if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     target = args[0] if args else _ask_folder()
     if not target:
-        print("LINN: no export folder given (pass it as the first argument, or set LINN_EXPORT)")
+        print("LYRA: no export folder given (pass it as the first argument, or set LYRA_EXPORT)")
     else:
         try:
-            print("LINN " + json.dumps(linn_resolve(target, markers_only="--markers-only" in sys.argv)))
+            print("LYRA " + json.dumps(lyra_resolve(target, markers_only="--markers-only" in sys.argv)))
         except Exception as e:                                     # shown in Resolve's console
-            print("LINN ERROR: %s" % e)
+            print("LYRA ERROR: %s" % e)

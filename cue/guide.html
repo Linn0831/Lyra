@@ -235,7 +235,7 @@
       <div class="wide">
         <div class="keys-tools"><span data-i18n="map.h"></span>
           <span class="seg" id="nameSeg"><button data-mc="3" data-i18n="map.c3"></button><button data-mc="4" data-i18n="map.c4"></button></span>
-          <span class="seg" id="visSeg"><button data-vis="core" data-i18n="vis.core"></button><button data-vis="linn" data-i18n="vis.linn"></button></span>
+          <span class="seg" id="visSeg"><button data-vis="core" data-i18n="vis.core"></button><button data-vis="lyra" data-i18n="vis.lyra"></button></span>
         </div>
         <div class="piano" id="piano"></div>
         <div class="legend" id="pianoLegend"></div>
@@ -330,7 +330,7 @@
     <input type="file" id="pick" accept=".mid,.midi,.smf,.json,audio/midi,application/json" hidden>
   </div>
   <div class="opts">
-    <label><span data-i18n="ck.vis"></span> <select id="vis"><option value="core" data-i18n="vis.core"></option><option value="linn" data-i18n="vis.linn"></option></select></label>
+    <label><span data-i18n="ck.vis"></span> <select id="vis"><option value="core" data-i18n="vis.core"></option><option value="lyra" data-i18n="vis.lyra"></option></select></label>
     <label><span data-i18n="ck.offset"></span> <input id="offset" type="number" step="0.01" data-i18n-ph="ck.auto"></label>
     <label><span data-i18n="ck.dur"></span> <input id="dur" type="number" step="0.1" min="0" data-i18n-ph="ck.unknown"></label>
   </div>
@@ -1054,9 +1054,9 @@ const EXAMPLES = {
 'use strict';
 const CM = window.CueMidi;
 const q = new URLSearchParams(location.search);
-// the spectrum visualizer's manifest (SPEC.md section 9)
-const LINN = {
-  name: 'linn-logo', triggerNames: ['LINN'],
+// Lyra's manifest (SPEC.md section 9)
+const LYRA = {
+  name: 'lyra', triggerNames: ['LYRA'],
   targets: [{ note: 48, id: 'pulse', label: 'pulse the spectrum' }, { note: 49, id: 'ring', label: 'expand the ring' }, { note: 50, id: 'spark', label: 'emit sparks' }],
   params: [{ cc: 24, id: 'shatter', min: 0, max: 2 }, { cc: 25, id: 'travel', min: 0, max: 1.2 }, { cc: 26, id: 'frame', min: 0.3, max: 1 }, { cc: 27, id: 'width', min: 0, max: 3 }],
 };
@@ -1087,7 +1087,7 @@ en: {
   's3.h': 'Draw the triggers',
   's3.p': 'Draw a part on the CUE track and double-click it: the <b>Key Editor</b> opens. A click with the <b>Draw</b> tool makes a note as long as the <b>Length Quantize</b> value; drag for a longer one. Short notes fire. Long notes on the held keys (freeze, clean, blackout) last as long as the note. <b>Velocity</b> is the strength: 127 = full.',
   'map.h': 'NOTE MAP · hover or tap a key', 'map.c3': '60 = C3 (Cubase)', 'map.c4': '60 = C4 (scientific)',
-  'vis.core': 'any visualizer (core)', 'vis.linn': 'Spectrum',
+  'vis.core': 'any visualizer (core)', 'vis.lyra': 'Lyra',
   'lg.moment': 'core · momentary', 'lg.hold': 'core · held', 'lg.res': 'reserved', 'lg.tgt': 'target (visualizer)', 'lg.tgtfree': 'target · not used',
   'ki.pick': 'Hover or tap a key to see what it does.', 'ki.note': 'note', 'ki.none': 'No meaning: notes outside 36 – 71 are ignored.',
   'ki.res': 'Reserved for a later version. Ignored for now.', 'ki.tgt': 'Target slot {slot}: the visualizer decides what it is.', 'ki.tgtfree': 'Target slot {slot}: not used by this visualizer.',
@@ -1097,7 +1097,7 @@ en: {
   'act.blackout': 'BLACKOUT · fade to black; velocity = how dark', 'act.pulse': 'PULSE · pulse the spectrum', 'act.ring': 'RING · expand the ring', 'act.spark': 'SPARK · emit sparks',
   's4.h': 'Draw controller curves',
   's4.p': 'In the Key Editor\'s controller display, <b>Create Controller Lane</b> and pick the controller. CC 20 and up may not be in the list: choose <b>Set up Available Controllers</b> and add them. Draw with the <b>Draw</b> or the <b>Line</b> tool; a line is written as steps (finer with a smaller Length Quantize). Every value holds until the next one.',
-  'cc.cc': 'CC', 'cc.param': 'parameter', 'cc.map': '0 … 64 … 127', 'cc.core': 'core', 'cc.res': 'reserved', 'cc.linn': 'Spectrum',
+  'cc.cc': 'CC', 'cc.param': 'parameter', 'cc.map': '0 … 64 … 127', 'cc.core': 'core', 'cc.res': 'reserved', 'cc.lyra': 'Lyra',
   'cc.20': 'reactivity · how strongly it reacts to the sound', 'cc.21': 'brightness · master fade', 'cc.24': 'shatter · how far the pieces fly', 'cc.25': 'travel · how far the spectrum moves radially',
   'cc.26': 'frame kick · threshold for the block frames', 'cc.27': 'particle width', 'cc.tgt': 'the visualizer\'s own parameters',
   's5.h': 'Export the MIDI file',
@@ -1112,7 +1112,7 @@ en: {
   'sx.c4': 'the same as DROP: a leading # is an optional tag', 'sx.c5': 'a comment: ignored, does not end a section', 'sx.c6': 'the show ends here',
   'sx.c7': 'optional version line; may carry the offset', 'sx.c8': 'unknown names still start a section, played with defaults',
   'sx.keys': 'Settings (keys)', 'sx.k1': 'how strongly the visuals react · 0.25 – 4 · 1 = as analysed', 'sx.k2': 'master brightness · 0 – 1',
-  'sx.k3': 'Spectrum: shatter 0 – 2 · travel 0 – 1.2 · frame 0.3 – 1 · width 0 – 3', 'sx.key': 'key', 'sx.means': 'means', 'sx.write': 'write', 'sx.result': 'result',
+  'sx.k3': 'Lyra: shatter 0 – 2 · travel 0 – 1.2 · frame 0.3 – 1 · width 0 – 3', 'sx.key': 'key', 'sx.means': 'means', 'sx.write': 'write', 'sx.result': 'result',
   'dw.h': 'Other DAWs',
   'dw.reaper': '<b>File › Export Project MIDI</b>. Tick “Embed project tempo/time signature changes” and “Export project markers as MIDI markers or cues” (both are read). “Only export project markers that begin with #” works too: tag cue markers #DROP.',
   'dw.live': '<b>File › Export MIDI Clip</b> exports one clip. The manual says nothing about tempo changes or locators in it: export the CUE clip, and write sections and tempo in the JSON form.',
@@ -1149,7 +1149,7 @@ en: {
   's3.h': '画触发音符',
   's3.p': '在 CUE 轨上画一个片段（part），双击打开 <b>Key Editor</b>。用 <b>Draw</b> 工具单击，音符长度等于 <b>Length Quantize</b> 的值；拖动可以画更长的。短音符负责触发；按住类的键（冻结、干净、黑场）上的长音符，效果持续到音符结束。<b>力度（Velocity）</b>就是强度：127 为最强。',
   'map.h': '音符表 · 鼠标悬停或点按琴键', 'map.c3': '60 = C3（Cubase）', 'map.c4': '60 = C4（科学音高）',
-  'vis.core': '任意可视化器（核心）', 'vis.linn': '频谱',
+  'vis.core': '任意可视化器（核心）', 'vis.lyra': 'Lyra',
   'lg.moment': '核心 · 瞬时', 'lg.hold': '核心 · 按住', 'lg.res': '保留', 'lg.tgt': '目标（可视化器自定）', 'lg.tgtfree': '目标 · 未使用',
   'ki.pick': '悬停或点按一个琴键，看它做什么。', 'ki.note': '音符', 'ki.none': '没有含义：36 – 71 以外的音符会被忽略。',
   'ki.res': '为以后的版本保留，目前忽略。', 'ki.tgt': '目标槽 {slot}：含义由可视化器决定。', 'ki.tgtfree': '目标槽 {slot}：这个可视化器没有用到。',
@@ -1159,7 +1159,7 @@ en: {
   'act.blackout': 'BLACKOUT 黑场 · 渐暗到黑；力度 = 暗的程度', 'act.pulse': 'PULSE · 频谱跳动', 'act.ring': 'RING · 圆环扩张', 'act.spark': 'SPARK · 迸出火花',
   's4.h': '画控制器曲线',
   's4.p': '在 Key Editor 的控制器区，点 <b>Create Controller Lane</b> 并选择控制器。列表里可能没有 CC 20 及以上：选 <b>Set up Available Controllers</b> 把它们加进来。用 <b>Draw</b> 或 <b>Line</b> 工具画；直线会写成一级级台阶（Length Quantize 越小越细）。每个值都保持到下一个值。',
-  'cc.cc': 'CC', 'cc.param': '参数', 'cc.map': '0 … 64 … 127', 'cc.core': '核心', 'cc.res': '保留', 'cc.linn': '频谱',
+  'cc.cc': 'CC', 'cc.param': '参数', 'cc.map': '0 … 64 … 127', 'cc.core': '核心', 'cc.res': '保留', 'cc.lyra': 'Lyra',
   'cc.20': '反应强度 · 对声音反应有多强', 'cc.21': '亮度 · 总淡入淡出', 'cc.24': '碎裂 · 碎片飞多远', 'cc.25': '位移 · 频谱沿半径移动的距离',
   'cc.26': '框线阈值 · 块的框线何时出现', 'cc.27': '粒子宽度', 'cc.tgt': '可视化器自己的参数',
   's5.h': '导出 MIDI 文件',
@@ -1174,7 +1174,7 @@ en: {
   'sx.c4': '等同 DROP：开头的 # 是可选标签', 'sx.c5': '注释：忽略，也不会结束段落', 'sx.c6': '演出在这里结束',
   'sx.c7': '可选的版本行，可以带上 offset', 'sx.c8': '不认识的名字仍会开始一个段落，按默认值播放',
   'sx.keys': '设置（键）', 'sx.k1': '画面反应有多强 · 0.25 – 4 · 1 = 按分析结果', 'sx.k2': '总亮度 · 0 – 1',
-  'sx.k3': '频谱：shatter 0 – 2 · travel 0 – 1.2 · frame 0.3 – 1 · width 0 – 3', 'sx.key': '键', 'sx.means': '含义', 'sx.write': '写法', 'sx.result': '结果',
+  'sx.k3': 'Lyra：shatter 0 – 2 · travel 0 – 1.2 · frame 0.3 – 1 · width 0 – 3', 'sx.key': '键', 'sx.means': '含义', 'sx.write': '写法', 'sx.result': '结果',
   'dw.h': '其他 DAW',
   'dw.reaper': '<b>File › Export Project MIDI</b>。勾选 “Embed project tempo/time signature changes” 和 “Export project markers as MIDI markers or cues”（两种都能读）。“Only export project markers that begin with #” 也可以用：把提示标记写成 #DROP。',
   'dw.live': '<b>File › Export MIDI Clip</b> 只导出一个片段。手册没有提到其中包含速度变化或定位标记：导出 CUE 片段，段落和速度用 JSON 格式来写。',
@@ -1211,7 +1211,7 @@ en: {
   's3.h': '畫觸發音符',
   's3.p': '在 CUE 軌上畫一個片段（part），雙擊開啟 <b>Key Editor</b>。用 <b>Draw</b> 工具點一下，音符長度等於 <b>Length Quantize</b> 的值；拖曳可畫更長的。短音符負責觸發；按住類的鍵（凍結、乾淨、黑場）上的長音符，效果持續到音符結束。<b>力度（Velocity）</b>就是強度：127 為最強。',
   'map.h': '音符表 · 滑鼠停留或點按琴鍵', 'map.c3': '60 = C3（Cubase）', 'map.c4': '60 = C4（科學音高）',
-  'vis.core': '任何視覺化程式（核心）', 'vis.linn': '頻譜',
+  'vis.core': '任何視覺化程式（核心）', 'vis.lyra': 'Lyra',
   'lg.moment': '核心 · 瞬時', 'lg.hold': '核心 · 按住', 'lg.res': '保留', 'lg.tgt': '目標（視覺化程式自訂）', 'lg.tgtfree': '目標 · 未使用',
   'ki.pick': '停在或點按一個琴鍵，看看它做什麼。', 'ki.note': '音符', 'ki.none': '沒有意義：36 – 71 以外的音符會被忽略。',
   'ki.res': '保留給之後的版本，目前忽略。', 'ki.tgt': '目標槽 {slot}：意義由視覺化程式決定。', 'ki.tgtfree': '目標槽 {slot}：這個視覺化程式沒有使用。',
@@ -1221,7 +1221,7 @@ en: {
   'act.blackout': 'BLACKOUT 黑場 · 漸暗到黑；力度 = 暗的程度', 'act.pulse': 'PULSE · 頻譜跳動', 'act.ring': 'RING · 圓環擴張', 'act.spark': 'SPARK · 迸出火花',
   's4.h': '畫控制器曲線',
   's4.p': '在 Key Editor 的控制器區，按 <b>Create Controller Lane</b> 並選擇控制器。清單裡可能沒有 CC 20 以上：選 <b>Set up Available Controllers</b> 把它們加進來。用 <b>Draw</b> 或 <b>Line</b> 工具畫；直線會寫成一階一階（Length Quantize 越小越細）。每個值都保持到下一個值。',
-  'cc.cc': 'CC', 'cc.param': '參數', 'cc.map': '0 … 64 … 127', 'cc.core': '核心', 'cc.res': '保留', 'cc.linn': '頻譜',
+  'cc.cc': 'CC', 'cc.param': '參數', 'cc.map': '0 … 64 … 127', 'cc.core': '核心', 'cc.res': '保留', 'cc.lyra': 'Lyra',
   'cc.20': '反應強度 · 對聲音的反應有多強', 'cc.21': '亮度 · 整體淡入淡出', 'cc.24': '碎裂 · 碎片飛多遠', 'cc.25': '位移 · 頻譜沿半徑移動的距離',
   'cc.26': '框線門檻 · 區塊框線何時出現', 'cc.27': '粒子寬度', 'cc.tgt': '視覺化程式自己的參數',
   's5.h': '匯出 MIDI 檔案',
@@ -1236,7 +1236,7 @@ en: {
   'sx.c4': '等同 DROP：開頭的 # 是可選標籤', 'sx.c5': '註解：忽略，也不會結束段落', 'sx.c6': '演出在這裡結束',
   'sx.c7': '可選的版本行，可以帶上 offset', 'sx.c8': '不認得的名稱仍會開始一個段落，以預設值播放',
   'sx.keys': '設定（鍵）', 'sx.k1': '畫面反應有多強 · 0.25 – 4 · 1 = 依分析結果', 'sx.k2': '整體亮度 · 0 – 1',
-  'sx.k3': '頻譜：shatter 0 – 2 · travel 0 – 1.2 · frame 0.3 – 1 · width 0 – 3', 'sx.key': '鍵', 'sx.means': '意義', 'sx.write': '寫法', 'sx.result': '結果',
+  'sx.k3': 'Lyra：shatter 0 – 2 · travel 0 – 1.2 · frame 0.3 – 1 · width 0 – 3', 'sx.key': '鍵', 'sx.means': '意義', 'sx.write': '寫法', 'sx.result': '結果',
   'dw.h': '其他 DAW',
   'dw.reaper': '<b>File › Export Project MIDI</b>。勾選「Embed project tempo/time signature changes」和「Export project markers as MIDI markers or cues」（兩種都讀得到）。「Only export project markers that begin with #」也能用：把提示標記寫成 #DROP。',
   'dw.live': '<b>File › Export MIDI Clip</b> 只匯出一個片段。手冊沒有提到其中包含速度變化或定位標記：匯出 CUE 片段，段落和速度改用 JSON 格式撰寫。',
@@ -1548,13 +1548,13 @@ function timeline(host, model, manifest) {
 }
 
 // ---------- static parts: note map, CC table, cheat sheet ----------
-let middleC = 3, keyVis = 'linn', selKey = 40;
+let middleC = 3, keyVis = 'lyra', selKey = 40;
 const TYPES = { moment: '#F2479F', hold: '#12B6F0', res: '#3A3C5C', tgt: '#9A8CFF', tgtfree: '#2B2A55' };
 function keyType(n) {
   const c = CM.CORE_NOTES[n];
   if (c) return c.hold ? 'hold' : 'moment';
   if (n >= 43 && n <= 47) return 'res';
-  if (n >= 48 && n <= 71) return keyVis === 'linn' && LINN.targets.some(t => t.note === n) ? 'tgt' : (keyVis === 'linn' ? 'tgtfree' : 'tgt');
+  if (n >= 48 && n <= 71) return keyVis === 'lyra' && LYRA.targets.some(t => t.note === n) ? 'tgt' : (keyVis === 'lyra' ? 'tgtfree' : 'tgt');
   return null;
 }
 function renderPiano() {
@@ -1562,12 +1562,12 @@ function renderPiano() {
   const W0 = host.clientWidth || 800, whites = [];
   for (let n = 36; n <= 71; n++) if (![1, 3, 6, 8, 10].includes(n % 12)) whites.push(n);
   const ww = W0 / whites.length, o = [];
-  const lbl = n => { const c = CM.CORE_NOTES[n]; if (c) return c.id; const t = keyVis === 'linn' && LINN.targets.find(x => x.note === n); return t ? t.id : ''; };
+  const lbl = n => { const c = CM.CORE_NOTES[n]; if (c) return c.id; const t = keyVis === 'lyra' && LYRA.targets.find(x => x.note === n); return t ? t.id : ''; };
   whites.forEach((n, i) => { const ty = keyType(n); o.push(`<div class="w${ty ? ' act' : ''}${n === selKey ? ' sel' : ''}" data-n="${n}" style="left:${i * ww}px;width:${ww + 1}px;--c:${TYPES[ty] || 'transparent'}"><span class="lbl">${esc(lbl(n))}</span>${CM.noteName(n, middleC)}<br>${n}</div>`); });
   whites.forEach((n, i) => { const b = n + 1; if (b <= 71 && [1, 3, 6, 8, 10].includes(b % 12)) { const ty = keyType(b); o.push(`<div class="b${ty ? ' act' : ''}${b === selKey ? ' sel' : ''}" data-n="${b}" style="left:${(i + 1) * ww - ww * 0.32}px;width:${ww * 0.64}px;--c:${TYPES[ty] || 'transparent'}"><span class="lbl">${esc(lbl(b))}</span>${b}</div>`); } });
   host.innerHTML = o.join('');
   host.querySelectorAll('[data-n]').forEach(el => { const f = () => { selKey = +el.dataset.n; keyInfo(); host.querySelectorAll('.sel').forEach(s => s.classList.remove('sel')); el.classList.add('sel'); }; el.addEventListener('mouseenter', f); el.addEventListener('click', f); });
-  document.getElementById('pianoLegend').innerHTML = ['moment', 'hold', 'res', 'tgt'].concat(keyVis === 'linn' ? ['tgtfree'] : []).map(k => `<span style="--c:${TYPES[k]}">${tr('lg.' + k)}</span>`).join('');
+  document.getElementById('pianoLegend').innerHTML = ['moment', 'hold', 'res', 'tgt'].concat(keyVis === 'lyra' ? ['tgtfree'] : []).map(k => `<span style="--c:${TYPES[k]}">${tr('lg.' + k)}</span>`).join('');
   keyInfo();
 }
 function keyInfo() {
@@ -1579,8 +1579,8 @@ function keyInfo() {
   if (c) body = `<b>${tr('act.' + c.id)}</b><br><span style="color:#8D8FA8">${tr(c.hold ? 'ki.held' : 'ki.moment')}</span>`;
   else if (n >= 43 && n <= 47) body = tr('ki.res');
   else if (n >= 48 && n <= 71) {
-    const t = keyVis === 'linn' && LINN.targets.find(x => x.note === n);
-    body = t ? `<b>${tr('act.' + t.id)}</b><br><span style="color:#8D8FA8">${tr('ki.moment')} · ${tr('ki.tgt', { slot: n - 48 })}</span>` : tr(keyVis === 'linn' ? 'ki.tgtfree' : 'ki.tgt', { slot: n - 48 });
+    const t = keyVis === 'lyra' && LYRA.targets.find(x => x.note === n);
+    body = t ? `<b>${tr('act.' + t.id)}</b><br><span style="color:#8D8FA8">${tr('ki.moment')} · ${tr('ki.tgt', { slot: n - 48 })}</span>` : tr(keyVis === 'lyra' ? 'ki.tgtfree' : 'ki.tgt', { slot: n - 48 });
   } else body = tr('ki.none');
   el.innerHTML = head + body;
 }
@@ -1589,7 +1589,7 @@ function renderStatic() {
   document.querySelectorAll('#visSeg button').forEach(b => b.classList.toggle('on', b.dataset.vis === keyVis));
   renderPiano();
   const ccRows = [[20, 'cc.core', 'cc.20', '×0.25 … ×1 … ×3.9'], [21, 'cc.core', 'cc.21', '0 … 0.5 … 1'], ['22 – 23', 'cc.res', '', ''],
-    [24, 'cc.linn', 'cc.24', '0 … 1 … 2'], [25, 'cc.linn', 'cc.25', '0 … 0.6 … 1.2'], [26, 'cc.linn', 'cc.26', '0.3 … 0.65 … 1'], [27, 'cc.linn', 'cc.27', '0 … 1.5 … 3'], ['28 – 31 · 102 – 119', '', 'cc.tgt', '']];
+    [24, 'cc.lyra', 'cc.24', '0 … 1 … 2'], [25, 'cc.lyra', 'cc.25', '0 … 0.6 … 1.2'], [26, 'cc.lyra', 'cc.26', '0.3 … 0.65 … 1'], [27, 'cc.lyra', 'cc.27', '0 … 1.5 … 3'], ['28 – 31 · 102 – 119', '', 'cc.tgt', '']];
   document.getElementById('ccTable').innerHTML = `<tr><th>${tr('cc.cc')}</th><th>${tr('cc.param')}</th><th>${tr('cc.map')}</th></tr>`
     + ccRows.map(([c, kind, k, m]) => `<tr><td class="mono" style="color:#12B6F0">${c}</td><td>${kind ? `<span class="mono" style="color:#8D8FA8;font-size:11px">${tr(kind)}</span> ` : ''}${k ? tr(k) : ''}</td><td class="mono">${m}</td></tr>`).join('');
   const cheat = [['INTRO', 'sx.c1'], ['Drop 2', 'sx.c2'], ['DROP sens=0.8 shatter=1.5', 'sx.c3'], ['#DROP', 'sx.c4'], ['// idea for the drop', 'sx.c5'], ['END', 'sx.c6'], ['#cue-midi=0.1 offset=-8', 'sx.c7'], ['Chorus', 'sx.c8']];
@@ -1603,13 +1603,13 @@ const b64bytes = s => { const bin = atob(s), u = new Uint8Array(bin.length); for
 let demoModel = null;
 function renderDemo() {
   if (typeof EXAMPLES === 'undefined') return;
-  if (!demoModel) demoModel = CM.parse(b64bytes(EXAMPLES.mid), { manifest: LINN });
-  timeline(document.getElementById('demoTl'), demoModel, LINN);
+  if (!demoModel) demoModel = CM.parse(b64bytes(EXAMPLES.mid), { manifest: LYRA });
+  timeline(document.getElementById('demoTl'), demoModel, LYRA);
 }
 
 // ---------- the checker ----------
 let ck = null; // { name, bytes, json }
-function manifestNow() { return document.getElementById('vis').value === 'linn' ? LINN : null; }
+function manifestNow() { return document.getElementById('vis').value === 'lyra' ? LYRA : null; }
 function loadBytes(name, bytes) {
   let i = 0; while (i < bytes.length && i < 64 && [0x20, 0x09, 0x0A, 0x0D, 0xEF, 0xBB, 0xBF].includes(bytes[i])) i++;
   ck = { name, bytes, json: /\.json$/i.test(name) || bytes[i] === 0x7B };
@@ -1684,7 +1684,7 @@ function wire() {
 
 // ---------- start; ?lang= en | zh-Hans | zh-Hant, ?demo=example | broken, ?view=checker, ?selftest=1 ----------
 wire();
-document.getElementById('vis').value = 'linn';
+document.getElementById('vis').value = 'lyra';
 setLang(pickLang());
 if (q.get('view') === 'checker') document.body.classList.add('only-checker');
 if (q.get('demo') === 'example') loadBytes('cue-example.mid', b64bytes(EXAMPLES.mid));

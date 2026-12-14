@@ -6,7 +6,7 @@ English: [README.md](README.md) · MCP 入门（英文，更细）：[MCP.md](MC
 播放器仍然是一个 HTML 文件，不用改成别的形式。它通过两条路接到其他软件：
 
 1. **导出文件夹。** 播放器把歌逐帧渲染成带编号的 PNG（背景可以透明），同时写出每一帧歌曲在做什么
-   （`linn-data.json`：kick、hat、能量、频谱、拍、小节……）和对应的音频。每个软件配一个小脚本把这个文件夹导进去：
+   （`lyra-data.json`：kick、hat、能量、频谱、拍、小节……）和对应的音频。每个软件配一个小脚本把这个文件夹导进去：
    画面成为一个图层，数据成为可以驱动任何属性的动画值，每个小节打一个标记。
 2. **页面本身。** 在 OBS 里把页面当作透明背景的浏览器源，实时显示。
 
@@ -15,7 +15,7 @@ English: [README.md](README.md) · MCP 入门（英文，更细）：[MCP.md](MC
 
 ## 一、导出
 
-1. 用电脑上的 Chrome 或 Edge 打开 `logo-v6-live.html`，把歌拖进去。
+1. 用电脑上的 Chrome 或 Edge 打开 `lyra.html`，把歌拖进去。
 2. 按 **E**，选分辨率、帧率和范围（整首歌，或入点到出点）。
 3. 在 **AE · BLENDER · RESOLVE** 这一块里选图层（全部 / 只要 logo / 除 logo 以外）、背景（透明 / 和画面一致）、
    频谱段数（8 到 64）。
@@ -26,8 +26,8 @@ English: [README.md](README.md) · MCP 入门（英文，更细）：[MCP.md](MC
 
 帧率请选成目标工程的帧率。`bridge/sample/` 里有一份 4 秒的示例数据，不导出也能先试脚本。
 
-导出的文件夹里有：`linn_000001.png…`（画面）、`linn-data.json`（全部数据）、`linn-info.json`（给 AI 读的小摘要）、
-`linn-audio.wav`（同一段音频）。1080p 一帧约 250 KB，三分钟的歌 30 帧约 5400 个文件、1.4 GB。
+导出的文件夹里有：`lyra_000001.png…`（画面）、`lyra-data.json`（全部数据）、`lyra-info.json`（给 AI 读的小摘要）、
+`lyra-audio.wav`（同一段音频）。1080p 一帧约 250 KB，三分钟的歌 30 帧约 5400 个文件、1.4 GB。
 
 ## 二、MCP 是什么，怎么装
 
@@ -53,19 +53,19 @@ Cursor 等）启动服务器，在你的要求需要时调用这些工具。
 | Blender | **MCP for Blender**（社区版，`ahujasid/mcp-for-blender`） | Blender 3.0+。`uvx mcp-for-blender install-addon` 装插件，启用后在 3D 视图按 N，在 “MCP for Blender” 里点 “Start MCP Server”。工具 `execute_blender_code` |
 | Blender | **Blender Lab MCP server**（Blender 官方） | Blender 5.1+。在 Claude 里可以直接加 “Blender” 连接器 |
 | After Effects | **`@kumoproductions/mcp-aftereffects`** | AE 2024 到 2026，Node.js 24+。AE 首选项 > 脚本和表达式 > 打开“允许脚本写入文件和访问网络”。启动时要带 `AE_MCP_ENABLE_EVAL=1` 才能运行脚本文件 |
-| After Effects | `Dakkshin/after-effects-mcp` | 只能跑它自带的脚本，跑不了 `linn_ae.jsx`；导入之后可以用它加关键帧和表达式 |
+| After Effects | `Dakkshin/after-effects-mcp` | 只能跑它自带的脚本，跑不了 `lyra_ae.jsx`；导入之后可以用它加关键帧和表达式 |
 | After Effects | Adobe 官方 MCP | 2026 年 MAX 上展示过，内测预告在 2027 年初，现在还用不了 |
-| DaVinci Resolve | **`barckley75/resolve-claude-mcp`** | 工具 `execute_resolve_code` 能直接跑 `linn_resolve.py`。需要 Resolve Studio |
+| DaVinci Resolve | **`barckley75/resolve-claude-mcp`** | 工具 `execute_resolve_code` 能直接跑 `lyra_resolve.py`。需要 Resolve Studio |
 | DaVinci Resolve | **`samuelgursky/davinci-resolve-mcp`** | 用的人最多，没有运行代码的工具；AI 按 [FOR-AI.md](FOR-AI.md) 里的步骤用它自带的工具完成 |
 | OBS | **`royshil/obs-mcp`**、`xDarkzx/OBS_MCP`、`ironystock/agentic-obs` | 都走 OBS 自带的 WebSocket：工具 > WebSocket 服务器设置 > 开启，记下端口 4455 和密码 |
 
 装好之后，先打开软件，再对 AI 说：
 
-- “先读 `D:\linn-logo\bridge\FOR-AI.md`，然后把 `D:\exports\song_linn_1080p30` 这个导出导入 Blender。”
+- “先读 `D:\Lyra\bridge\FOR-AI.md`，然后把 `D:\exports\song_lyra_1080p30` 这个导出导入 Blender。”
 - “让方块的缩放跟着 kick，让灯的强度跟着能量。”
 - “在 AE 里导入这个导出，让标题图层跟着 kick 跳，最多放大 30%。”
 - “在 Resolve 里把这个导出放到新时间线上，每个小节打一个标记。”
-- “把 Linn 可视化作为透明的浏览器源加进我的 OBS 场景。”
+- “把 Lyra 可视化作为透明的浏览器源加进我的 OBS 场景。”
 
 先让 AI 读 `FOR-AI.md` 是最省事的做法：里面写了每个软件该调哪个工具、数据是什么意思。
 
@@ -77,38 +77,38 @@ AI 通过 MCP 运行：
 
 ```python
 import runpy
-linn = runpy.run_path(r"D:\linn-logo\bridge\blender\linn_blender.py")
-print(linn["linn_import"](r"D:\exports\song_linn_1080p30"))
-linn["linn_drive"]("Cube", "scale", "kick", "1 + var * 0.5")
+lyra = runpy.run_path(r"D:\Lyra\bridge\blender\lyra_blender.py")
+print(lyra["lyra_import"](r"D:\exports\song_lyra_1080p30"))
+lyra["lyra_drive"]("Cube", "scale", "kick", "1 + var * 0.5")
 ```
 
-手动：编辑 > 偏好设置 > 插件 > 从磁盘安装，选 `linn_blender.py` 并启用，然后 文件 > 导入 >
-**Linn visualizer export (linn-data.json)**。
+手动：编辑 > 偏好设置 > 插件 > 从磁盘安装，选 `lyra_blender.py` 并启用，然后 文件 > 导入 >
+**Lyra visualizer export (lyra-data.json)**。
 
-得到：空物体 `LINN_DATA`（每个通道一个逐帧打好关键帧的自定义属性）、平面 `LINN_FRAMES`（PNG 序列，自发光带透明）、
-序列编辑器里的音频 `LINN_AUDIO`、每个小节一个时间线标记，场景的帧率和帧范围按导出设好。再运行一次会替换上次的结果。
-`linn_drive(目标, 属性, 通道, 表达式)` 加一个驱动器，表达式里的 `var` 就是通道的值。
+得到：空物体 `LYRA_DATA`（每个通道一个逐帧打好关键帧的自定义属性）、平面 `LYRA_FRAMES`（PNG 序列，自发光带透明）、
+序列编辑器里的音频 `LYRA_AUDIO`、每个小节一个时间线标记，场景的帧率和帧范围按导出设好。再运行一次会替换上次的结果。
+`lyra_drive(目标, 属性, 通道, 表达式)` 加一个驱动器，表达式里的 `var` 就是通道的值。
 
 ### After Effects
 
 AI 通过 MCP 运行（ExtendScript）：
 
 ```js
-$.global.LINN = { data: "D:/exports/song_linn_1080p30", quiet: true };
-$.evalFile("D:/linn-logo/bridge/ae/linn_ae.jsx");
-$.global.LINN_RESULT
+$.global.LYRA = { data: "D:/exports/song_lyra_1080p30", quiet: true };
+$.evalFile("D:/Lyra/bridge/ae/lyra_ae.jsx");
+$.global.LYRA_RESULT
 ```
 
-手动：文件 > 脚本 > 运行脚本文件…，选 `linn_ae.jsx`，再选导出文件夹里的 `linn-data.json`。
+手动：文件 > 脚本 > 运行脚本文件…，选 `lyra_ae.jsx`，再选导出文件夹里的 `lyra-data.json`。
 
-得到：合成 `LINN <歌名>`（尺寸、帧率、长度同导出）、PNG 序列图层和音频图层、空对象 `LINN DATA`（每个通道一个滑块
+得到：合成 `LYRA <歌名>`（尺寸、帧率、长度同导出）、PNG 序列图层和音频图层、空对象 `LYRA DATA`（每个通道一个滑块
 控制，逐帧关键帧）、每个小节一个合成标记。0 到 1 的通道在滑块上乘了 100，可以直接用在百分比属性上：
 
 ```js
 // 缩放：每个 kick 放大一下
-s = thisComp.layer("LINN DATA").effect("kick")("Slider"); [100 + s * 0.3, 100 + s * 0.3]
+s = thisComp.layer("LYRA DATA").effect("kick")("Slider"); [100 + s * 0.3, 100 + s * 0.3]
 // 不透明度：跟着段落的能量
-thisComp.layer("LINN DATA").effect("energy")("Slider")
+thisComp.layer("LYRA DATA").effect("energy")("Slider")
 ```
 
 ### DaVinci Resolve
@@ -117,14 +117,14 @@ AI 通过能运行 Python 的 MCP：
 
 ```python
 import runpy
-linn = runpy.run_path(r"D:\linn-logo\bridge\resolve\linn_resolve.py")
-print(linn["linn_resolve"](r"D:\exports\song_linn_1080p30", resolve=resolve))
+lyra = runpy.run_path(r"D:\Lyra\bridge\resolve\lyra_resolve.py")
+print(lyra["lyra_resolve"](r"D:\exports\song_lyra_1080p30", resolve=resolve))
 ```
 
-手动：把 `linn_resolve.py` 放进 Resolve 的 `Fusion/Scripts/Utility` 文件夹，从 工作区 > 脚本 运行；或者完全不用脚本，
+手动：把 `lyra_resolve.py` 放进 Resolve 的 `Fusion/Scripts/Utility` 文件夹，从 工作区 > 脚本 运行；或者完全不用脚本，
 把导出文件夹拖进媒体池（Resolve 会把编号序列当成一个片段），再把片段和 WAV 拖到帧率一致的时间线上。
 
-得到：媒体夹 `LINN <歌名>`、一条放好序列和音频的时间线、每个小节一个标记。Resolve 没有通用的办法让属性跟着外部数值
+得到：媒体夹 `LYRA <歌名>`、一条放好序列和音频的时间线、每个小节一个标记。Resolve 没有通用的办法让属性跟着外部数值
 走，所以逐帧数据不导入这里；标记用来按小节剪辑，数据驱动的动效放在 Fusion、AE 或 Blender 里做。
 从外部用脚本控制 Resolve 需要 **Studio 版**；免费版仍然可以用拖放的方式拿到序列和音频。
 
@@ -132,10 +132,10 @@ print(linn["linn_resolve"](r"D:\exports\song_linn_1080p30", resolve=resolve))
 
 不用导出，OBS 直接显示页面。页面要从本地网页服务器打开，因为 OBS 打开本地文件时会丢掉 `?` 后面的选项。
 
-1. 在仓库文件夹里运行 `python -m http.server 8000`，把歌放在 `logo-v6-live.html` 旁边（这里的音频文件不会进 git）。
+1. 在仓库文件夹里运行 `python -m http.server 8000`，把歌放在 `lyra.html` 旁边（这里的音频文件不会进 git）。
 2. OBS：工具 > WebSocket 服务器设置 > 开启（只有用 MCP 时需要）。
 3. 让 AI 按 `bridge/obs/browser-source.json` 建浏览器源；或者手动：来源 > + > 浏览器，URL 填
-   `http://localhost:8000/logo-v6-live.html?bg=clear&hud=0&src=night.mp3&play=1`，宽 1920 高 1080，勾选“通过 OBS 控制音频”。
+   `http://localhost:8000/lyra.html?bg=clear&hud=0&src=night.mp3&play=1`，宽 1920 高 1080，勾选“通过 OBS 控制音频”。
 
 `?bg=clear` 去掉背景，`?hud=0` 隐藏按键提示，`?only=logo` 或 `?only=around` 只显示一层。画面跟的是页面自己播放的
 这首歌，不会去听 OBS 里的其他声音或麦克风。

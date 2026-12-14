@@ -62,10 +62,10 @@ test('three scopes, a stable A/B still and a clean player link', () => {
   assert.equal(ui.after.disabled,true);
 });
 test('the bundled scene and wallpaper have no embedded or linked art', () => {
-  for (const file of ['logo-v6-live.html','wallpaper/index.html','preview.html']) {
+  for (const file of ['lyra.html','wallpaper/index.html','preview.html']) {
     const source=read(file);
     assert.doesNotMatch(source, /data:image|<image?\s|<img\s|\.src\s*=\s*['"][^'"]*\.(png|jpe?g|webp|svg)|url\(['"]?[^)]*\.(png|jpe?g|svg|webp)/i);
   }
-  assert.doesNotMatch(read('logo-v6-live.html'), /DB\.(?:get|set|del)\('image'/);
+  assert.doesNotMatch(read('lyra.html'), /DB\.(?:get|set|del)\('image'/);
   assert.ok(!JSON.parse(read('wallpaper/project.json')).preview);
 });

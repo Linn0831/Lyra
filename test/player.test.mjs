@@ -10,7 +10,7 @@ function compile(file) {
   const source = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), m => m[1]).join('\n');
   return new vm.Script(source,{filename:file});
 }
-const currentPlayer = compile('logo-v6-live.html'), wallpaper = compile('wallpaper/index.html');
+const currentPlayer = compile('lyra.html'), wallpaper = compile('wallpaper/index.html');
 const combo = 'static@all:0.24;invert@logo:1;blur@back:0.4';
 const pulse = new Float32Array(48000 * 5);
 for(let i=0;i<pulse.length;i++){

@@ -173,7 +173,7 @@ Example: `DROP sens=0.8 travel=0.5` - a drop, reactivity x0.8, the visualizer's 
 6.1 **Finding the trigger track.** A track is a trigger track when its name (the first Sequence/Track Name event
 `FF 03` in it [R1 p.8]) matches, case-insensitively, `CUE` or `CUES` followed by nothing or by a non-letter:
 `CUE`, `cue`, `Cues`, `CUE 2`, `Cue-Drums` match, `Cuenca` does not. A visualizer MAY declare aliases
-(`triggerNames` in its manifest, e.g. `LINN`), matched the same way. All trigger tracks are merged.
+(`triggerNames` in its manifest, e.g. `LYRA`), matched the same way. All trigger tracks are merged.
 
 If no track matches and exactly one track holds notes or controllers (typical for a format 0 file), readers use
 that track and say so. Otherwise there are no triggers (warning).
@@ -263,8 +263,8 @@ do not contain it.
 
 ```json
 {
-  "name": "linn-logo",
-  "triggerNames": ["LINN"],
+  "name": "lyra",
+  "triggerNames": ["LYRA"],
   "targets": [
     { "note": 48, "id": "pulse", "label": "pulse the spectrum" },
     { "note": 49, "id": "ring", "label": "expand the ring" },
@@ -290,7 +290,7 @@ do not contain it.
 | `sections[]` | extra section names the visualizer has presets for |
 | `keys[]` | extra marker keys that are not controller parameters (e.g. `preset`) |
 
-The manifest above is the one for the spectrum visualizer (`logo-v6-live.html`); its parameter ranges are the
+The manifest above is the one for the Lyra visualizer (`lyra.html`); its parameter ranges are the
 ranges of its settings panel. Its `sens` setting is the core `reactivity` (CC 20, key `sens`).
 
 ## 10. Precedence
