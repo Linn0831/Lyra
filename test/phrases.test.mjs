@@ -66,3 +66,14 @@ test('times as seconds, minutes:seconds or bar.beat.sixteenth, and where a momen
   const at = p.run(`window.lyraBridge.at({ t: '18.3.1' })`);
   assert.equal(at.pos, '18.3.1'); assert.equal(at.section, 'Drop 1'); assert.equal(at.role, 'drop'); assert.equal(at.bar_in_phrase, 1);
 });
+
+test('the crossfade can be set in bars of the ending song, and its dip limited', async () => {
+  const p = await page();
+  assert.equal(p.run(`opt.xfunit`), 's'); assert.equal(p.run('xfLen(song)'), 8); assert.equal(p.run('xfFloor()'), 0); // (the defaults: 8 s, a full fade)
+  const F = p.run(`opt.xfunit = 'bar'; opt.xfbars = 4; xfLen(song)`), k = p.run(`barOfT(song.dur - xfLen(song), song.map)`);
+  assert.ok(F >= 3.5 * S.bar && F < 4.6 * S.bar, `fade ${F}`);
+  assert.ok(Math.abs(k - Math.round(k)) < 0.01, `starts on a downbeat (bar ${k})`);
+  assert.ok(Math.abs(p.run(`opt.xfdip = 6; xfFloor()`) - 0.501) < 0.01);
+  assert.deepEqual(['xfunit', 'xfbars', 'xfdip'].map(k => p.run(`pFix('${k}', '${{ xfunit: 'bars?', xfbars: '40', xfdip: '-3' }[k]}')`)), ['s', 32, 0]);
+  p.run(`opt.xfunit = 's'; opt.xfdip = 60`);
+});

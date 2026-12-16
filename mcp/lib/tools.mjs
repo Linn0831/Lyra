@@ -21,7 +21,8 @@ export const HELP = {
   dstyle: 'the record\'s look: picture (picture disc) or label (black vinyl with the cover as its label)', spin: 'the record\'s speed: auto, 33, 45, man (uses rpm) or 0',
   rpm: 'the record\'s speed when spin is man', dhole: 'show the record\'s spindle hole', dcap: 'show the song title beside the record', dsrc: 'the record\'s picture: cover (from the song) or image',
   lyr: 'show the lyrics (when the song has an .lrc file)', lpos: 'lyrics position: low (under the spectrum) or top', lsize: 'lyrics size: s, m or l',
-  xfade: 'playlist crossfade in seconds (no effect here)', hist: 'play history (no effect here)', fx: 'picture effects (static, invert, blur, scan, glitch), such as blur@back:0.4;glitch:0.5; scope back is the background, logo the spectrum, all both (see pattern)',
+  xfade: 'playlist crossfade in seconds (no effect here)', xfunit: 'playlist crossfade length in s (seconds, xfade) or bar (bars, xfbars) (no effect here)',
+  xfbars: 'playlist crossfade length in bars of the ending song, 1 to 32, when xfunit is bar (no effect here)', xfdip: 'how many dB each song may dip at most during the crossfade, 0 to 60 (60: a full fade) (no effect here)', hist: 'play history (no effect here)', fx: 'picture effects (static, invert, blur, scan, glitch), such as blur@back:0.4;glitch:0.5; scope back is the background, logo the spectrum, all both (see pattern)',
   theme: 'dark (default) or light',
 };
 

@@ -1257,14 +1257,16 @@ function fxStack() { // read opt.fx after a URL override, setOpt or the panel's 
 // disc = corner | dial | behind | off, dstyle = picture | label, spin = auto | 33 | 45 | man | 0, dcap = 0 | 1, dsrc = cover | image: the disc (round 7);
 // rpm = 1-78: the disc's speed when spin = man, dhole = 0 | 1: its spindle hole, crop = x,y,s: the circle cut from its picture (renders) (round 9);
 // lyr = 0 | 1, lpos = low | top, lsize = s | m | l: the lyrics; xfade = 0-60: the playlist's crossfade in seconds (round 8; round 9: any length
-// up to a minute, 8 unless set); hist = 0 | 1: the play history (round 9).
+// up to a minute, 8 unless set); hist = 0 | 1: the play history (round 9); xfunit = s | bar: the crossfade's length in seconds (xfade) or in
+// bars (xfbars = 1-32 bars of the ending song, from its downbeat to its end), xfdip = 0-60: how many dB either song may dip at most during it
+// (60: a full fade, as before; 6: both stay within 6 dB of full level) (the groundwork, 2026-12-16).
 // The Wallpaper Engine build keeps nothing in the browser: its settings are WE's user properties (WEPROPS, weProp)
 const PDEF = { meter: '4/4', group: '', sub: '16', bpm: 'auto', offset: 0, sens: 1, shatter: 1, travel: 0.5, frame: 0.68, width: 1, idle: 1,
   meters: 1, waves: 1, bar: 1, loud: 1, particles: 1, marks: 1, lang: 'auto', waterfall: 0, ring: 0, scope: 0,
-  disc: 'corner', dstyle: 'picture', spin: 'auto', rpm: 16, dhole: 1, dcap: 1, dsrc: 'cover', lyr: 1, lpos: 'low', lsize: 'm', xfade: 8, hist: 1, fx: '' };
-const PNUM = { offset: [-250, 250], sens: [0.25, 4], shatter: [0, 2], travel: [0, 1.2], frame: [0.3, 1], width: [0, 3], rpm: [1, 78], xfade: [0, 60] };
+  disc: 'corner', dstyle: 'picture', spin: 'auto', rpm: 16, dhole: 1, dcap: 1, dsrc: 'cover', lyr: 1, lpos: 'low', lsize: 'm', xfade: 8, xfunit: 's', xfbars: 4, xfdip: 60, hist: 1, fx: '' };
+const PNUM = { offset: [-250, 250], sens: [0.25, 4], shatter: [0, 2], travel: [0, 1.2], frame: [0.3, 1], width: [0, 3], rpm: [1, 78], xfade: [0, 60], xfbars: [1, 32], xfdip: [0, 60] };
 const PDISC = { disc: ['corner', 'dial', 'behind', 'off'], dstyle: ['picture', 'label'], spin: ['auto', '33', '45', 'man', '0'], dsrc: ['cover', 'image'] };
-const PCHO = { lpos: ['low', 'top'], lsize: ['s', 'm', 'l'] }; // (round 8: lyrics)
+const PCHO = { lpos: ['low', 'top'], lsize: ['s', 'm', 'l'], xfunit: ['s', 'bar'] }; // (round 8: lyrics)
 const PSHOW = ['meters', 'waves', 'bar', 'loud', 'particles', 'marks', 'dcap', 'lyr', 'dhole', 'hist'], PEXTRA = ['waterfall', 'ring', 'scope'], IDLES = [0, 0.5, 1, 2, 4], PKEY = 'lyra';
 function pFix(k, v) { // a stored, typed or URL value -> a valid one (else the default)
   const d = PDEF[k];
@@ -1282,7 +1284,7 @@ function pFix(k, v) { // a stored, typed or URL value -> a valid one (else the d
   if (PSHOW.includes(k)) return v === '0' || v === 'false' ? 0 : 1;
   if (PEXTRA.includes(k)) return v === '1' || v === 'true' || v === 1 || v === true ? 1 : 0;
   const x = parseFloat(v); if (isNaN(x)) return d;
-  const y = Math.min(PNUM[k][1], Math.max(PNUM[k][0], x)); return k === 'xfade' ? Math.round(y) : k === 'rpm' ? Math.round(y * 10) / 10 : y;
+  const y = Math.min(PNUM[k][1], Math.max(PNUM[k][0], x)); return ['xfade', 'xfbars', 'xfdip'].includes(k) ? Math.round(y) : k === 'rpm' ? Math.round(y * 10) / 10 : y;
 }
 let savedFx = '';
 const opt = (() => { let s = {}; if (!WE) try { s = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { /* none yet, or storage off */ }
@@ -2369,6 +2371,14 @@ function setSong(p) { // the song, its title and cover, its row in the list, its
 // a pause, a seek, N or a click on a song switches at once. A video export is one song and never fades.
 // Round 9: any length from 0 to 60 s (L's slider; never more than a third of either song), 8 s unless set; the next song is prepared
 // 40 s before the fade is due, or earlier where the last one took long to prepare (three times as long as that took) ----------
+// The groundwork (2026-12-16): the length can be set in bars (xfunit = bar: the last xfbars bars of the ending song, from the downbeat
+// nearest to that many bars before its end), and the dip limited (xfdip dB: each song's gain stays within that of full level)
+function xfLen(s) {
+  if (opt.xfunit !== 'bar' || !s.map) return +opt.xfade;
+  const ke = Math.floor(barOfT(s.dur, s.map)), bs = Math.max(0.1, barStart(ke, s.map) - barStart(ke - 1, s.map)), k = Math.round(barOfT(s.dur - opt.xfbars * bs, s.map));
+  return Math.max(0, s.dur - barStart(k, s.map));
+}
+const xfFloor = () => +opt.xfdip >= 60 ? 0 : 10 ** (-opt.xfdip / 20);
 const XF = { pre: null, arm: null, tail: null, took: 0 }; // pre: { id, sig, p (when ready) }; arm: { s, g, st, F, p, id }; tail: the outgoing source fading out; took: the last preparation, in seconds
 const plSig = () => PL.order + PL.repeat + PL.items.map(it => it.id).join(','); // (the list's order and repeat: the next song stays the one prepared)
 function xfDisarm() { // the next song's scheduled start, undone (kept prepared)
@@ -2394,7 +2404,7 @@ function xfPrep() { // start preparing the song after this one
 }
 function xfPump() { // (each frame and four times a second): prepare, schedule and switch to the next song
   if (WE || xp || shot || !song || !playing || !ac || !PL.items.length) return;
-  const F0 = +opt.xfade, pos = audioPos(), left = song.dur - pos;
+  const F0 = xfLen(song), pos = audioPos(), left = song.dur - pos;
   let pre = XF.pre;
   const sig = plSig();
   if (XF.arm && XF.arm.sig !== sig && ac.currentTime < XF.arm.st) { xfDrop(); pre = null; } // the list changed before the fade began: planned again
@@ -2411,8 +2421,8 @@ function xfArm(pre, F, endAt) {
   const s = newSrc(pre.p.s.buf), g = s.g;
   if (F > 0.05) { // equal power: cos out, sin in
     const n = 64, cin = new Float32Array(n), cout = new Float32Array(n);
-    for (let i = 0; i < n; i++) { const x = i / (n - 1) * Math.PI / 2; cin[i] = Math.sin(x); cout[i] = Math.cos(x); }
-    g.gain.setValueAtTime(0, now); g.gain.setValueCurveAtTime(cin, st, F);
+    const fl = xfFloor(); for (let i = 0; i < n; i++) { const x = i / (n - 1) * Math.PI / 2; cin[i] = fl + (1 - fl) * Math.sin(x); cout[i] = fl + (1 - fl) * Math.cos(x); }
+    g.gain.setValueAtTime(cin[0], now); g.gain.setValueCurveAtTime(cin, st, F);
     try { src.g.gain.setValueCurveAtTime(cout, st, F); } catch (e) { /* (a curve already there: the old song ends at full level) */ }
   }
   s.start(st, 0);
@@ -3092,7 +3102,10 @@ function plBuild() {
     + `<div class="pctl"><button id="l_prev" title="${tr('pl_prev')}">⏮</button><button id="l_play" title="${tr('pl_play')}">▶</button><button id="l_next" title="${tr('pl_next')}">⏭</button></div>`
     + `<label><span>${tr('l_order')}</span>${sel('order', [['seq', tr('o_seq')], ['shuffle', tr('o_shuffle')]])}<output></output></label>`
     + `<label><span>${tr('l_repeat')}</span>${sel('repeat', [['off', tr('o_rep_off')], ['all', tr('o_rep_all')], ['one', tr('o_rep_one')]])}<output></output></label>`
-    + `<label><span>${tr('l_xfade')}</span><input type="range" id="l_xfade" min="0" max="60" step="1"><output></output></label><div class="val" id="l_xfv"></div>`
+    + `<label><span>${tr('l_xfunit')}</span>${sel('xfunit', [['s', tr('o_xfu_s')], ['bar', tr('o_xfu_bar')]])}<output></output></label>`
+    + `<label id="l_xfsec"><span>${tr('l_xfade')}</span><input type="range" id="l_xfade" min="0" max="60" step="1"><output></output></label>`
+    + `<label id="l_xfbar"><span>${tr('l_xfade')}</span><input type="range" id="l_xfbars" min="1" max="32" step="1"><output></output></label><div class="val" id="l_xfv"></div>`
+    + `<label><span>${tr('l_xfdip')}</span><input type="range" id="l_xfdip" min="0" max="60" step="1"><output></output></label><div class="val" id="l_xfdv"></div>`
     + '<small id="l_sum"></small><ol id="l_list"></ol>'
     + `<div class="row2"><button id="l_add">${tr('b_add')}</button><button id="l_clear">${tr('b_clear')}</button></div>`
     + `<div class="row2" id="l_missrow"><button id="l_reconnect">${tr('b_reconnect')}</button><button id="l_find">${tr('b_find')}</button></div>`
@@ -3114,6 +3127,8 @@ function plBuild() {
   on('order', 'change', e => { PL.order = e.target.value; PL.shuf = null; plChanged(); });
   on('repeat', 'change', e => { PL.repeat = e.target.value; plChanged(); });
   $('xfade').addEventListener('input', e => { setOpt('xfade', e.target.value); plSync(); }); // (a slider: it keeps the focus while it is dragged)
+  $('xfbars').addEventListener('input', e => { setOpt('xfbars', e.target.value); plSync(); }); $('xfdip').addEventListener('input', e => { setOpt('xfdip', e.target.value); plSync(); });
+  on('xfunit', 'change', e => { setOpt('xfunit', e.target.value); plSync(); });
   on('add', 'click', async () => takeFiles(await pickFiles('audio'), !song));
   on('clear', 'click', () => { if (PL.items.length && confirm(tr('pl_confirm_clear'))) { PL.items = []; PL.curId = 0; PL.shuf = null; PL.msg = ''; plChanged(); } });
   on('reconnect', 'click', () => plReconnect());
@@ -3154,7 +3169,10 @@ function plSync() { // the panel shows the list
   if (!lpanelEl.firstChild) plBuild();
   const $ = id => document.getElementById('l_' + id);
   $('order').value = PL.order; $('repeat').value = PL.repeat; $('xfade').value = opt.xfade; $('play').textContent = playing ? '❚❚' : '▶';
-  $('xfv').textContent = opt.xfade ? tr('o_xf_s').replace('{n}', opt.xfade) : tr('o_xf_off');
+  $('xfunit').value = opt.xfunit; $('xfbars').value = opt.xfbars; $('xfdip').value = opt.xfdip; $('xfsec').hidden = opt.xfunit === 'bar'; $('xfbar').hidden = opt.xfunit !== 'bar';
+  const xl = song ? xfLen(song) : 0; // (bars: the seconds for the song playing now, on its own tempo)
+  $('xfv').textContent = opt.xfunit === 'bar' ? tr('o_xf_bars').replace('{n}', opt.xfbars) + (song ? ` · ${tr('o_xf_s').replace('{n}', xl.toFixed(1))}` : '') : opt.xfade ? tr('o_xf_s').replace('{n}', opt.xfade) : tr('o_xf_off');
+  $('xfdv').textContent = opt.xfdip >= 60 ? tr('o_xfd_full') : tr('o_xfd_db').replace('{n}', opt.xfdip);
   const lk = it => `lrc:${it.name}|${it.size}`; // (which songs have lyrics: looked up once each)
   for (const it of PL.items) if (!it.lq && !LYM.has(lk(it))) { it.lq = 1; DB.get(lk(it)).then(v => { if (!LYM.has(lk(it))) LYM.set(lk(it), v || null); if (v) plSync(); }).catch(() => {}); }
   const miss = PL.items.filter(it => !plHas(it)).length, tot = PL.items.reduce((a, it) => a + (it.dur || 0), 0);
@@ -4117,7 +4135,7 @@ function panelBuild() {
     + `<div class="chk"><button id="o_lrcpick">${tr('b_lrc_pick')}</button><button id="o_lrcclear">${tr('b_lrc_clear')}</button></div><small id="o_linfo"></small><small>${tr('x_lyr')}</small>`
     + `<h4>${tr('s_extra')}</h4><div class="chk">` + PEXTRA.map(k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`).join('') + `</div><small>${tr('x_extra')}</small>`
     + `<button id="o_reset">${tr('reset')}</button>`
-    + `<small>${tr('foot')} meter=6/8 group=3+3 sub=8|16|t bpm=auto|175 offset sens shatter travel frame width idle=0|0.5|1|2|4 meters waves bar loud particles marks=0|1 waterfall ring scope=0|1 disc=corner|dial|behind|off dstyle=picture|label spin=auto|33|45|man|0 rpm=1..78 dhole=0|1 dcap=0|1 dsrc=cover|image crop=x,y,s lyr=0|1 lpos=low|top lsize=s|m|l xfade=0..60 hist=0|1 lrc=URL loff=s fx=blur@back:0.4;invert@logo:1;static@all:0.2 lang=auto|en|de|es|fr|id|it|ja|ko|pl|pt|ru|th|tr|vi|zh-Hans|zh-Hant</small>`;
+    + `<small>${tr('foot')} meter=6/8 group=3+3 sub=8|16|t bpm=auto|175 offset sens shatter travel frame width idle=0|0.5|1|2|4 meters waves bar loud particles marks=0|1 waterfall ring scope=0|1 disc=corner|dial|behind|off dstyle=picture|label spin=auto|33|45|man|0 rpm=1..78 dhole=0|1 dcap=0|1 dsrc=cover|image crop=x,y,s lyr=0|1 lpos=low|top lsize=s|m|l xfade=0..60 xfunit=s|bar xfbars=1..32 xfdip=0..60 hist=0|1 lrc=URL loff=s fx=blur@back:0.4;invert@logo:1;static@all:0.2 lang=auto|en|de|es|fr|id|it|ja|ko|pl|pt|ru|th|tr|vi|zh-Hans|zh-Hant</small>`;
   const $ = id => document.getElementById('o_' + id), done = el => { if (el.type !== 'range' && el.type !== 'text' && el.type !== 'number') el.blur(); };
   const on = (id, ev, fn) => $(id).addEventListener(ev, e => { fn(e.target); done(e.target); });
   on('lang', 'change', el => setOpt('lang', el.value));
@@ -5114,22 +5132,26 @@ function phrCue(s, cm) { // cue-midi sections (INTRO / BUILD / DROP / BREAK / OU
 // phrase length, the downbeat at the playhead, a new detection, the phrase file out and in (a lyra-phrases .json, or a cue-midi
 // .mid / .json from a DAW) ----------
 const PHT = {
-  en: { h_phrases: 'phrases', ph_title: 'PHRASES', ph_len: 'phrase', ph_auto: 'auto', ph_bars: '{n} bars', ph_down: 'downbeat at playhead', ph_redo: 'detect again',
+  en: { l_xfunit: 'fade length in', o_xfu_s: 'seconds', o_xfu_bar: 'bars', o_xf_bars: '{n} bars', l_xfdip: 'max dip', o_xfd_full: 'full fade', o_xfd_db: 'at most -{n} dB',
+    h_phrases: 'phrases', ph_title: 'PHRASES', ph_len: 'phrase', ph_auto: 'auto', ph_bars: '{n} bars', ph_down: 'downbeat at playhead', ph_redo: 'detect again',
     ph_out: 'export', ph_in: 'import', ph_del: 'delete', ph_name: 'name', ph_section: 'section', ph_phrase: 'phrase', ph_reset: 'undo all edits',
     ph_none: 'load a song first', ph_sel: 'click a line to edit it', ph_conf: 'confidence {c}', ph_src_auto: 'detected', ph_src_manual: 'by hand', ph_src_mcp: 'by AI (MCP)', ph_src_cue: 'from DAW markers',
     ph_hint: 'drag a line to move it (Alt: to the beat · Shift: free) · double-click adds a phrase line (Shift: a section) · Delete removes · M closes',
     ph_bad: 'not a phrase file or a cue-midi script', ph_r_intro: 'intro', ph_r_build: 'build', ph_r_drop: 'drop', ph_r_break: 'break', ph_r_main: 'main', ph_r_outro: 'outro' },
-  'zh-Hans': { h_phrases: '乐句', ph_title: '乐句', ph_len: '乐句长度', ph_auto: '自动', ph_bars: '{n} 小节', ph_down: '播放头处是强拍', ph_redo: '重新识别',
+  'zh-Hans': { l_xfunit: '长度单位', o_xfu_s: '秒', o_xfu_bar: '小节', o_xf_bars: '{n} 小节', l_xfdip: '最多降低', o_xfd_full: '完全淡出', o_xfd_db: '最多降 {n} dB',
+    h_phrases: '乐句', ph_title: '乐句', ph_len: '乐句长度', ph_auto: '自动', ph_bars: '{n} 小节', ph_down: '播放头处是强拍', ph_redo: '重新识别',
     ph_out: '导出', ph_in: '导入', ph_del: '删除', ph_name: '名字', ph_section: '段落', ph_phrase: '乐句', ph_reset: '撤销全部修改',
     ph_none: '先载入一首歌', ph_sel: '点一条线来改它', ph_conf: '把握 {c}', ph_src_auto: '自动识别', ph_src_manual: '手动', ph_src_mcp: 'AI（MCP）', ph_src_cue: 'DAW 标记',
     ph_hint: '拖动线可移动（Alt：对齐到拍 · Shift：不对齐）· 双击加一条乐句线（Shift：段落线）· Delete 删除 · M 关闭',
     ph_bad: '不是乐句文件，也不是 cue-midi 脚本', ph_r_intro: '前奏', ph_r_build: '铺垫', ph_r_drop: '高潮', ph_r_break: '间奏', ph_r_main: '主体', ph_r_outro: '尾奏' },
-  'zh-Hant': { h_phrases: '樂句', ph_title: '樂句', ph_len: '樂句長度', ph_auto: '自動', ph_bars: '{n} 小節', ph_down: '播放頭處是強拍', ph_redo: '重新辨識',
+  'zh-Hant': { l_xfunit: '長度單位', o_xfu_s: '秒', o_xfu_bar: '小節', o_xf_bars: '{n} 小節', l_xfdip: '最多降低', o_xfd_full: '完全淡出', o_xfd_db: '最多降 {n} dB',
+    h_phrases: '樂句', ph_title: '樂句', ph_len: '樂句長度', ph_auto: '自動', ph_bars: '{n} 小節', ph_down: '播放頭處是強拍', ph_redo: '重新辨識',
     ph_out: '匯出', ph_in: '匯入', ph_del: '刪除', ph_name: '名字', ph_section: '段落', ph_phrase: '樂句', ph_reset: '復原全部修改',
     ph_none: '先載入一首歌', ph_sel: '點一條線來改它', ph_conf: '把握 {c}', ph_src_auto: '自動辨識', ph_src_manual: '手動', ph_src_mcp: 'AI（MCP）', ph_src_cue: 'DAW 標記',
     ph_hint: '拖動線可移動（Alt：對齊到拍 · Shift：不對齊）· 雙擊加一條樂句線（Shift：段落線）· Delete 刪除 · M 關閉',
     ph_bad: '不是樂句檔，也不是 cue-midi 腳本', ph_r_intro: '前奏', ph_r_build: '鋪陳', ph_r_drop: '高潮', ph_r_break: '間奏', ph_r_main: '主體', ph_r_outro: '尾奏' },
-  ja: { h_phrases: 'フレーズ', ph_title: 'フレーズ', ph_len: 'フレーズ長', ph_auto: '自動', ph_bars: '{n} 小節', ph_down: '再生位置を強拍に', ph_redo: '再検出',
+  ja: { l_xfunit: '長さの単位', o_xfu_s: '秒', o_xfu_bar: '小節', o_xf_bars: '{n} 小節', l_xfdip: '最大の下げ幅', o_xfd_full: '完全にフェード', o_xfd_db: '最大 -{n} dB',
+    h_phrases: 'フレーズ', ph_title: 'フレーズ', ph_len: 'フレーズ長', ph_auto: '自動', ph_bars: '{n} 小節', ph_down: '再生位置を強拍に', ph_redo: '再検出',
     ph_out: '書き出し', ph_in: '読み込み', ph_del: '削除', ph_name: '名前', ph_section: 'セクション', ph_phrase: 'フレーズ', ph_reset: '編集をすべて取り消す',
     ph_none: '先に曲を読み込んでください', ph_sel: '線をクリックして編集', ph_conf: '確度 {c}', ph_src_auto: '自動検出', ph_src_manual: '手動', ph_src_mcp: 'AI（MCP）', ph_src_cue: 'DAW マーカー',
     ph_hint: '線をドラッグで移動（Alt：拍に合わせる · Shift：自由）· ダブルクリックでフレーズ線を追加（Shift：セクション）· Delete で削除 · M で閉じる',

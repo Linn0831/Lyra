@@ -5,6 +5,14 @@
 // a pause, a seek, N or a click on a song switches at once. A video export is one song and never fades.
 // Round 9: any length from 0 to 60 s (L's slider; never more than a third of either song), 8 s unless set; the next song is prepared
 // 40 s before the fade is due, or earlier where the last one took long to prepare (three times as long as that took) ----------
+// The groundwork (2026-12-16): the length can be set in bars (xfunit = bar: the last xfbars bars of the ending song, from the downbeat
+// nearest to that many bars before its end), and the dip limited (xfdip dB: each song's gain stays within that of full level)
+function xfLen(s) {
+  if (opt.xfunit !== 'bar' || !s.map) return +opt.xfade;
+  const ke = Math.floor(barOfT(s.dur, s.map)), bs = Math.max(0.1, barStart(ke, s.map) - barStart(ke - 1, s.map)), k = Math.round(barOfT(s.dur - opt.xfbars * bs, s.map));
+  return Math.max(0, s.dur - barStart(k, s.map));
+}
+const xfFloor = () => +opt.xfdip >= 60 ? 0 : 10 ** (-opt.xfdip / 20);
 const XF = { pre: null, arm: null, tail: null, took: 0 }; // pre: { id, sig, p (when ready) }; arm: { s, g, st, F, p, id }; tail: the outgoing source fading out; took: the last preparation, in seconds
 const plSig = () => PL.order + PL.repeat + PL.items.map(it => it.id).join(','); // (the list's order and repeat: the next song stays the one prepared)
 function xfDisarm() { // the next song's scheduled start, undone (kept prepared)
@@ -30,7 +38,7 @@ function xfPrep() { // start preparing the song after this one
 }
 function xfPump() { // (each frame and four times a second): prepare, schedule and switch to the next song
   if (WE || xp || shot || !song || !playing || !ac || !PL.items.length) return;
-  const F0 = +opt.xfade, pos = audioPos(), left = song.dur - pos;
+  const F0 = xfLen(song), pos = audioPos(), left = song.dur - pos;
   let pre = XF.pre;
   const sig = plSig();
   if (XF.arm && XF.arm.sig !== sig && ac.currentTime < XF.arm.st) { xfDrop(); pre = null; } // the list changed before the fade began: planned again
@@ -47,8 +55,8 @@ function xfArm(pre, F, endAt) {
   const s = newSrc(pre.p.s.buf), g = s.g;
   if (F > 0.05) { // equal power: cos out, sin in
     const n = 64, cin = new Float32Array(n), cout = new Float32Array(n);
-    for (let i = 0; i < n; i++) { const x = i / (n - 1) * Math.PI / 2; cin[i] = Math.sin(x); cout[i] = Math.cos(x); }
-    g.gain.setValueAtTime(0, now); g.gain.setValueCurveAtTime(cin, st, F);
+    const fl = xfFloor(); for (let i = 0; i < n; i++) { const x = i / (n - 1) * Math.PI / 2; cin[i] = fl + (1 - fl) * Math.sin(x); cout[i] = fl + (1 - fl) * Math.cos(x); }
+    g.gain.setValueAtTime(cin[0], now); g.gain.setValueCurveAtTime(cin, st, F);
     try { src.g.gain.setValueCurveAtTime(cout, st, F); } catch (e) { /* (a curve already there: the old song ends at full level) */ }
   }
   s.start(st, 0);

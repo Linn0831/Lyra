@@ -68,7 +68,10 @@ function plBuild() {
     + `<div class="pctl"><button id="l_prev" title="${tr('pl_prev')}">⏮</button><button id="l_play" title="${tr('pl_play')}">▶</button><button id="l_next" title="${tr('pl_next')}">⏭</button></div>`
     + `<label><span>${tr('l_order')}</span>${sel('order', [['seq', tr('o_seq')], ['shuffle', tr('o_shuffle')]])}<output></output></label>`
     + `<label><span>${tr('l_repeat')}</span>${sel('repeat', [['off', tr('o_rep_off')], ['all', tr('o_rep_all')], ['one', tr('o_rep_one')]])}<output></output></label>`
-    + `<label><span>${tr('l_xfade')}</span><input type="range" id="l_xfade" min="0" max="60" step="1"><output></output></label><div class="val" id="l_xfv"></div>`
+    + `<label><span>${tr('l_xfunit')}</span>${sel('xfunit', [['s', tr('o_xfu_s')], ['bar', tr('o_xfu_bar')]])}<output></output></label>`
+    + `<label id="l_xfsec"><span>${tr('l_xfade')}</span><input type="range" id="l_xfade" min="0" max="60" step="1"><output></output></label>`
+    + `<label id="l_xfbar"><span>${tr('l_xfade')}</span><input type="range" id="l_xfbars" min="1" max="32" step="1"><output></output></label><div class="val" id="l_xfv"></div>`
+    + `<label><span>${tr('l_xfdip')}</span><input type="range" id="l_xfdip" min="0" max="60" step="1"><output></output></label><div class="val" id="l_xfdv"></div>`
     + '<small id="l_sum"></small><ol id="l_list"></ol>'
     + `<div class="row2"><button id="l_add">${tr('b_add')}</button><button id="l_clear">${tr('b_clear')}</button></div>`
     + `<div class="row2" id="l_missrow"><button id="l_reconnect">${tr('b_reconnect')}</button><button id="l_find">${tr('b_find')}</button></div>`
@@ -90,6 +93,8 @@ function plBuild() {
   on('order', 'change', e => { PL.order = e.target.value; PL.shuf = null; plChanged(); });
   on('repeat', 'change', e => { PL.repeat = e.target.value; plChanged(); });
   $('xfade').addEventListener('input', e => { setOpt('xfade', e.target.value); plSync(); }); // (a slider: it keeps the focus while it is dragged)
+  $('xfbars').addEventListener('input', e => { setOpt('xfbars', e.target.value); plSync(); }); $('xfdip').addEventListener('input', e => { setOpt('xfdip', e.target.value); plSync(); });
+  on('xfunit', 'change', e => { setOpt('xfunit', e.target.value); plSync(); });
   on('add', 'click', async () => takeFiles(await pickFiles('audio'), !song));
   on('clear', 'click', () => { if (PL.items.length && confirm(tr('pl_confirm_clear'))) { PL.items = []; PL.curId = 0; PL.shuf = null; PL.msg = ''; plChanged(); } });
   on('reconnect', 'click', () => plReconnect());
@@ -130,7 +135,10 @@ function plSync() { // the panel shows the list
   if (!lpanelEl.firstChild) plBuild();
   const $ = id => document.getElementById('l_' + id);
   $('order').value = PL.order; $('repeat').value = PL.repeat; $('xfade').value = opt.xfade; $('play').textContent = playing ? '❚❚' : '▶';
-  $('xfv').textContent = opt.xfade ? tr('o_xf_s').replace('{n}', opt.xfade) : tr('o_xf_off');
+  $('xfunit').value = opt.xfunit; $('xfbars').value = opt.xfbars; $('xfdip').value = opt.xfdip; $('xfsec').hidden = opt.xfunit === 'bar'; $('xfbar').hidden = opt.xfunit !== 'bar';
+  const xl = song ? xfLen(song) : 0; // (bars: the seconds for the song playing now, on its own tempo)
+  $('xfv').textContent = opt.xfunit === 'bar' ? tr('o_xf_bars').replace('{n}', opt.xfbars) + (song ? ` · ${tr('o_xf_s').replace('{n}', xl.toFixed(1))}` : '') : opt.xfade ? tr('o_xf_s').replace('{n}', opt.xfade) : tr('o_xf_off');
+  $('xfdv').textContent = opt.xfdip >= 60 ? tr('o_xfd_full') : tr('o_xfd_db').replace('{n}', opt.xfdip);
   const lk = it => `lrc:${it.name}|${it.size}`; // (which songs have lyrics: looked up once each)
   for (const it of PL.items) if (!it.lq && !LYM.has(lk(it))) { it.lq = 1; DB.get(lk(it)).then(v => { if (!LYM.has(lk(it))) LYM.set(lk(it), v || null); if (v) plSync(); }).catch(() => {}); }
   const miss = PL.items.filter(it => !plHas(it)).length, tot = PL.items.reduce((a, it) => a + (it.dur || 0), 0);
