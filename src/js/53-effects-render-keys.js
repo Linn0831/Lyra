@@ -129,7 +129,7 @@ function frame(ts) {
   }
   const dt = last === null ? 0 : Math.min(0.1, (ts - last) / 1000); last = ts;
   if (anim && !(WE ? live.st.on : songOn())) { t = (t + dt / LOOP) % 1; idleSec += dt; }
-  if (!xp) { xfPump(); render(); }
+  if (!xp) { xfPump(); tlRender(); }
   phStripDraw(); // (a video export renders on its own clock; the view shows its frames meanwhile)
   requestAnimationFrame(frame);
 }

@@ -11,6 +11,12 @@ import { LYR_EXT, SOURCES, isTag, langTag, lyricFiles, besideName, readStatus, w
 export const SIZES = { 720: [1280, 720], 1080: [1920, 1080], 1440: [2560, 1440], 2160: [3840, 2160] };
 // the frame of a size (its short side) in a shape: wide 16:9, tall 9:16 (phone videos), square 1:1
 export const dims = (size, shape) => { const [w, h] = SIZES[size]; return shape === 'tall' ? [h, w] : shape === 'square' ? [h, h] : [w, h]; };
+// a timeline cue (lyra_timeline)
+const TLCUE = { type: 'object', properties: {
+  at: { type: ['number', 'string', 'object'], description: 'Seconds (75.5), minutes:seconds ("1:15.5"), bar.beat.sixteenth ("17.1.1") or { bar: 17, beat: 1 }.' },
+  set: { type: 'object', description: 'The settings this cue changes, e.g. { "particles": 0, "waterfall": 1, "shatter": 1.6 }.' },
+  ramp_bars: { type: 'number', minimum: 0, maximum: 64, description: 'Glide the numbers in set over this many bars (0: change at the cue).' },
+  label: { type: 'string', maxLength: 60 } }, required: ['at', 'set'], additionalProperties: false };
 const SHAPE = { type: 'string', enum: ['wide', 'tall', 'square'], description: 'wide (16:9, default), tall (9:16, for phone videos) or square (1:1). Tall and square show the middle of the picture, without the meters and readouts at the edges; in tall the cover disc (when it is in the corner) moves under it.' };
 const SHAPE_TAG = { wide: '', tall: '_9x16', square: '_1x1' };
 
@@ -242,8 +248,20 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       },
     },
     {
+      name: 'lyra_timeline', title: 'Read or set the timeline cues',
+      description: 'The open song\'s timeline: cues that change the look at a place in the song, laid over the settings for every frame drawn (playing, lyra_still, lyra_video, lyra_export, lyra_xfd); the settings themselves stay as they are, and the last cue before a time holds until the next. A cue is { at, set, ramp_bars, label }: at is a place on the beat clock ("17.1.1" or { bar: 17 }, bar 1 = the bar of the first downbeat, so the cue follows the tempo and offset when they are set again), minutes:seconds or seconds; set is the settings it changes (only the look: the show switches such as particles, waterfall, ring, scope, lyr; the numbers shatter, travel, frame, subjsize, subjy, subjpulse, lshow, lscale; the choices lpos, lsize, disc, dstyle, subj, subjtint; fx); ramp_bars glides the numbers from the value before over that many bars. With no arguments it reads them; cues replaces them all, add appends, remove takes them out by index, clear removes them all. Answers each cue with its time in seconds and as bar.beat.sixteenth. Kept per song in the browser and in the project file (lyra_project_save).',
+      inputSchema: { type: 'object', properties: {
+        cues: { type: 'array', maxItems: 200, items: TLCUE, description: 'Replace all cues with these.' },
+        add: { type: 'array', maxItems: 200, items: TLCUE, description: 'Append these cues.' },
+        remove: { type: 'array', items: { type: 'integer', minimum: 0 }, description: 'Indexes (as answered) of cues to take out.' },
+        clear: { type: 'boolean', description: 'true: remove every cue.' } },
+        additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      async run(a) { await player.needSong(); return player.bridge('return B.timeline(a);', a); },
+    },
+    {
       name: 'lyra_project_save', title: 'Save the project',
-      description: 'Saves the open song\'s project as one JSON file (format lyra-project, versioned): which song it is for (name, size, length, tempo; the audio is not in it), every setting, the phrases and sections set by hand, by MCP or from markers, the lyrics with all language tracks and their notes, and the subject picture set with lyra_subject (subject: false leaves it out). The player saves the same file with Ctrl+S and opens it when it is dropped onto it. Default: next to the song as "My Song.lyra.json".',
+      description: 'Saves the open song\'s project as one JSON file (format lyra-project, versioned): which song it is for (name, size, length, tempo; the audio is not in it), every setting, the phrases and sections set by hand, by MCP or from markers, the lyrics with all language tracks and their notes, the subject picture set with lyra_subject (subject: false leaves it out), and the timeline cues (lyra_timeline). The player saves the same file with Ctrl+S and opens it when it is dropped onto it. Default: next to the song as "My Song.lyra.json".',
       inputSchema: { type: 'object', properties: { to: { type: 'string', description: 'Where to save it (a path ending in .json, inside an allowed folder). Default: next to the song.' },
         subject: { type: 'boolean', description: 'false: leave the subject picture out.' }, overwrite: { type: 'boolean' } }, additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -253,12 +271,12 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         const f = folders.out(to, '.json', !!a.overwrite, 'project file');
         const p = await player.bridge('return B.project(a);', { subject: a.subject !== false });
         fs.writeFileSync(f, JSON.stringify(p, null, 1) + '\n');
-        return { saved: f, song: p.song, settings: Object.keys(p.settings).length, boundaries: (p.phrases.boundaries || []).length, lyrics: { main: !!p.lyrics.main, tracks: Object.keys(p.lyrics.tracks) }, subject: p.subject ? p.subject.name : null };
+        return { saved: f, song: p.song, settings: Object.keys(p.settings).length, boundaries: (p.phrases.boundaries || []).length, lyrics: { main: !!p.lyrics.main, tracks: Object.keys(p.lyrics.tracks) }, subject: p.subject ? p.subject.name : null, cues: p.timeline && Array.isArray(p.timeline.cues) ? p.timeline.cues.length : 0 };
       },
     },
     {
       name: 'lyra_project_open', title: 'Open a project',
-      description: 'Opens a project file saved by lyra_project_save or the player (format lyra-project) and applies it to the song: settings, phrases, lyrics and their languages, subject. If its song is not the open one and a file of that name is next to the project, that song is opened first. Says what it applied, what it left (parts from a newer Lyra) and whether the song looks like the one it was saved with.',
+      description: 'Opens a project file saved by lyra_project_save or the player (format lyra-project) and applies it to the song: settings, phrases, lyrics and their languages, subject, timeline cues. If its song is not the open one and a file of that name is next to the project, that song is opened first. Says what it applied, what it left (parts from a newer Lyra) and whether the song looks like the one it was saved with.',
       inputSchema: { type: 'object', properties: { file: { type: 'string', description: 'Path of the .json project file, inside an allowed folder.' } }, required: ['file'], additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       async run(a, ctx) {

@@ -99,3 +99,32 @@ test('XFD: the parts, their fades, the mixed sound, the switch halfway through a
   await assert.rejects(b.xfd({ parts: [{ name: 'test-song.wav', bars: 1 }, { name: 'test-song.wav', from: 1, to: 3 }], size: 1080, shape: 'tall' }), /H\.264/); // (no VideoEncoder in this stand-in)
   assert.equal(p.run('song'), keep); assert.equal(b.status().exporting, false); assert.equal(p.run('xo.shape'), 'wide');
 });
+
+test('timeline: cues by bar or by time, a ramp, the frame drawn with the cues over the settings, kept per song, errors in words', async () => {
+  const p = (await loadPage()).withSong(), b = B(p);
+  assert.deepEqual(plain(b.timeline().cues), []);
+  const r = plain(b.timeline({ add: [{ at: { bar: 2 }, set: { shatter: 2 }, ramp_bars: 1, label: 'Up' }, { at: 0.5, set: { particles: 0, waterfall: 'true' } }] }));
+  assert.equal(r.cues.length, 2); assert.equal(r.cues[0].index, 1); assert.equal(r.cues[0].t, 0.5); // (in time order, each with its index as kept)
+  assert.deepEqual(r.cues[0].set, { particles: 0, waterfall: 1 });
+  const c = r.cues[1]; assert.equal(c.bar_beat, '2.1.1'); assert.equal(c.label, 'Up'); assert.ok(Math.abs(c.t - p.run('barStart(1)')) < 1e-3, `${c.t}`);
+  assert.ok(c.ramp_end > c.t + 1, `${c.ramp_end}`);
+  const at = tt => plain(p.run(`tlAt(song, ${tt})`));
+  assert.equal(at(0.2), null);
+  assert.deepEqual(at(1), { particles: 0, waterfall: 1 });
+  const mid = at((c.t + c.ramp_end) / 2).shatter; assert.ok(mid > 1.4 && mid < 1.6, `${mid}`); // (from 1 to 2, half way)
+  assert.equal(at(c.ramp_end + 0.01).shatter, 2);
+  const draws = () => +/#(\d+)/.exec(Buffer.from(b.still({ t: 1, width: 540 }).split(',')[1], 'base64').toString())[1];
+  const cued = draws();
+  assert.equal(p.run('opt.particles'), 1); assert.equal(p.run('opt.waterfall'), 0); // (the settings stay as they were set)
+  assert.equal(p.run('delete song.tl; tlCues(song).length'), 2); // (kept in the browser for this song)
+  assert.throws(() => b.timeline({ add: [{ at: 1, set: { meter: '3/4' } }] }), /can't change on the timeline/);
+  assert.throws(() => b.timeline({ add: [{ at: 99, set: { ring: 1 } }] }), /outside the song/);
+  assert.throws(() => b.timeline({ add: [{ at: 'soon', set: { ring: 1 } }] }), /a time is/);
+  assert.throws(() => b.timeline({ add: [{ at: 1, set: {} }] }), /needs set/);
+  assert.throws(() => b.timeline({ remove: [5] }), /no cue 5/);
+  assert.equal(b.timeline().cues.length, 2); // (a refused change changes nothing)
+  assert.equal(plain(b.timeline({ remove: [0] })).cues[0].t, 0.5);
+  assert.deepEqual(plain(b.timeline({ clear: true }).cues), []);
+  assert.notEqual(draws(), cued, 'the frame at 1 s is drawn otherwise without the cues');
+  assert.equal(p.run('localStorage.getItem(tlStoreKey(song))'), null);
+});

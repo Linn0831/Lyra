@@ -28,7 +28,9 @@ Videos and exports run on by themselves: check them with `lyra_export_status` ra
 For phone videos pass `shape: "tall"` (9:16) or `"square"` (1:1) to `lyra_still`, `lyra_video` and `lyra_export`: they show
 the middle of the picture, without the meters and readouts at the edges. For an album or set preview, `lyra_xfd` makes an
 XFD: a part of each song, each fading into the next over `fade_bars` bars; a part without times is the song's loudest bars.
-Save the person's work for one song with `lyra_project_save` (settings, phrases, lyrics, subject); `lyra_project_open` brings it back.
+To change the look during the song, set cues with `lyra_timeline`: each says at which bar (`"33.1.1"`, from `lyra_phrases`'
+sections) or time some settings change, and the numbers can glide over `ramp_bars`; the settings themselves stay as they are.
+Save the person's work for one song with `lyra_project_save` (settings, phrases, lyrics, subject, timeline cues); `lyra_project_open` brings it back.
 Paths must be inside the folders the server was given; `lyra_files` lists them. For OBS, `lyra_obs_source` gives the
 `CreateInput` settings for the OBS server. The person may not see a still in their app, so say in words what it shows.
 

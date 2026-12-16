@@ -78,13 +78,14 @@ claude mcp add lyra -- node /path/to/Lyra/mcp/server.mjs /path/to/your/music
 | `lyra_lyrics` | 歌词：主歌词、各语言轨、想要和缺少的语言、每一行 |
 | `lyra_lyrics_import` | 加歌词或一种语言（文件，或助手写的文字：听写或翻译，不从网上抓） |
 | `lyra_lyrics_edit` | 按秒、拍、小节对准时间，改某一行，记来源和核对，导出 `.lrc` / `.srt` / `.ass` |
-| `lyra_project_save` | 保存这首歌的项目文件（`My Song.lyra.json`：设置、乐句、各语言歌词、主体图） |
+| `lyra_project_save` | 保存这首歌的项目文件（`My Song.lyra.json`：设置、乐句、各语言歌词、主体图、时间线提示点） |
 | `lyra_project_open` | 打开项目文件；歌曲在它旁边时一起打开 |
 | `lyra_describe` | 列出每个设置的当前值、能填什么、管什么 |
 | `lyra_set` | 按名字改设置：主题、反应强度、唱盘、歌词、特效…… |
 | `lyra_still` | 画出某一刻给助手看；也能存成 PNG；横屏 16:9、竖屏 9:16 或方形 1:1 |
 | `lyra_data` | 画面背后的数字，每帧一组（kick、能量、频谱……），格式见 `bridge/DATA-FORMAT.md` |
 | `lyra_video` | 把整首或一段做成 MP4（H.264，带声音，30 或 60 帧，16:9、9:16 或 1:1），和播放器自己的视频导出一样 |
+| `lyra_timeline` | 读取或设置时间线：在某个小节（`"17.1.1"`）或时间点改画面，比如到副歌关粒子、开瀑布流；数值可以在几小节里渐变过去。原来的设置不动，提示点在播放和每种导出时叠在上面 |
 | `lyra_xfd` | 做 XFD（串烧试听）MP4：每首取一段（没给时间就取最响的几小节），一段按小节淡入下一段 |
 | `lyra_export` | 给 After Effects、Blender、Resolve 导出 PNG 帧（16:9、9:16 或 1:1）、数据和声音 |
 | `lyra_export_status` | 看正在做的视频或导出进行到哪了，或者取消 |

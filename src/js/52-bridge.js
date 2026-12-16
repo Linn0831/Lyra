@@ -207,7 +207,7 @@ const brFrameName = (pattern, k) => pattern.replace(/#+/, m => String(k).padStar
 function brDraw(xc, xctx, w, h) { // one picture at the song time xp.t, drawn into the canvas xc (w x h) instead of the page's
   const keep = { cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 };
   cv = xc; ctx = xctx; frameView(w, h, xp && xp.shape);
-  try { render(); } finally { ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep); }
+  try { tlRender(); } finally { ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep); }
 }
 // what an export folder holds besides the frames and the sound: the data, its small companion, and the files' names
 function brPack({ fps, from: a, to: b, w, h, only = 'all', clear = true, bands }) {

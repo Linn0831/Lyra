@@ -37,7 +37,7 @@ function commitSong(p, start) { // a prepared song becomes the song (the one bef
   if (from !== null) HI.msg = tr('hi_from').replace('{t}', fmt(from));
   const s = song;
   if (q.has('trace')) { const Lf = s.loud, nI = Lf.I.length - 1; console.log(`analysed ${s.name}: ${s.dur.toFixed(1)} s in ${s.ms.toFixed(0)} ms, ${s.auto.bpm.toFixed(2)} BPM (scan ${s.bpm0.toFixed(2)}, ${s.grid ? 'steady grid' : 'tracked'}), ${s.auto.beats.length} beats, clock ${s.map.bpm.toFixed(2)} BPM ${meter().label} first downbeat on quarter ${s.map.first}, ${s.kicks.length} kicks, ${s.hits.length} hits, first clip L ${s.clip0[0]} R ${s.clip0[1]}, I ${Lf.I[nI].toFixed(2)} LUFS, LRA ${Lf.LRA[nI].toFixed(2)} LU, TP ${Lf.tp[Lf.tp.length - 1].toFixed(2)} dBTP`); }
-  if (shot) { render(); document.documentElement.dataset.ready = '1'; } else if (start) play(); else msSync(true);
+  if (shot) { tlRender(); document.documentElement.dataset.ready = '1'; } else if (start) play(); else msSync(true);
 }
 function setSong(p) { // the song, its title and cover, its row in the list, its lyrics, the system's media info
   const s = p.s, tg = s.tg, item = p.item;

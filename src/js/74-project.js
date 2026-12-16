@@ -2,9 +2,10 @@
 // song is made of: which song it is for (name, size, length, tempo: a reference; the audio itself is never in it), the settings, the
 // phrases and sections set by hand / MCP / DAW markers, the lyrics with every language track and their notes, and the subject picture
 // set by the user. Ctrl+S (Cmd+S) in the player saves it as "<song>.lyra.json"; dropping it onto the player (with its song, or after
-// it) brings it all back; over MCP: lyra_project_save, lyra_project_open. Later versions add the scene, timeline and assets: a reader
+// it) brings it all back; over MCP: lyra_project_save, lyra_project_open. Version 2 adds the timeline's cues (76-timeline.js); later
+// versions add the scene and assets: a reader
 // takes the parts it knows and says which it left, and a file from a newer Lyra is read as far as it goes ----------
-const PRJV = 1, PRJSKIP = new Set(['lang', 'hist']); // (the page's own language and the play history are the person's, not the project's)
+const PRJV = 2, PRJSKIP = new Set(['lang', 'hist']); // (the page's own language and the play history are the person's, not the project's)
 let PRJQ = null; // a project dropped with its song: applied once that song has loaded
 const b64of = async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
 async function prjMake(o = {}) {
@@ -17,9 +18,9 @@ async function prjMake(o = {}) {
   let subject = null;
   if (o.subject !== false && SUBJ.from === 'own' && SUBJ.blob && SUBJ.blob.size <= 8e6) subject = { name: SUBJ.name, type: SUBJ.blob.type || 'image/png', base64: await b64of(SUBJ.blob) };
   return { format: 'lyra-project', version: PRJV, saved: new Date().toISOString(),
-    about: 'A Lyra project: the settings, phrases, lyrics and subject for one song. The song itself is not in it: open the song, then this file.',
+    about: 'A Lyra project: the settings, phrases, lyrics, subject and timeline cues for one song. The song itself is not in it: open the song, then this file.',
     song: { name: song.name, size: song.size || 0, duration: Math.round(song.dur * 1000) / 1000, bpm: Math.round(song.map.bpm * 1000) / 1000, meter: meter().label, first_downbeat: Math.round(barStart(0) * 1000) / 1000 },
-    settings, phrases: B.phrases(), lyrics, subject };
+    settings, phrases: B.phrases(), lyrics, subject, timeline: { cues: tlCues(song) } };
 }
 async function prjApply(p) { // a project onto the open song: what it took, what it left, and whether the song looks like the one it was saved with
   if (!song) throw new Error('No song is open: open the song first, then the project.');
@@ -42,8 +43,9 @@ async function prjApply(p) { // a project onto the open song: what it took, what
     if (ops.length) await B.lyricsEdit({ ops });
     if (L.main || Object.keys(L.tracks || {}).length) took.push('lyrics');
   }
+  if (p.timeline && Array.isArray(p.timeline.cues)) { try { B.timeline({ cues: p.timeline.cues }); took.push('timeline'); } catch (e) { notes.push('timeline: ' + e.message); } }
   if (p.subject && p.subject.base64) { await B.subject({ base64: p.subject.base64, name: p.subject.name || 'subject', type: p.subject.type }); took.push('subject'); }
-  for (const k of Object.keys(p)) if (!['format', 'version', 'saved', 'about', 'song', 'settings', 'phrases', 'lyrics', 'subject'].includes(k)) left.push(k);
+  for (const k of Object.keys(p)) if (!['format', 'version', 'saved', 'about', 'song', 'settings', 'phrases', 'lyrics', 'subject', 'timeline'].includes(k)) left.push(k);
   if (!panelEl.hidden) panelSync(); if (!phStripEl.hidden) phStripBuild();
   return { applied: took, left, same_song: same, notes };
 }

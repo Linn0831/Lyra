@@ -139,7 +139,7 @@ async function exportVideo(plan = null) { // plan: an XFD's timeline (75-xfd.js)
         if (run.stop || vFail || W4.error) break;
         xp.t = plan ? plan.at(a + k / fps) : a + k / fps;
         cv = xc; ctx = xctx; frameView(w, h, xo.shape);
-        render();
+        tlRender();
         ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep);
         const vf = new VideoFrame(xc, { timestamp: Math.round(k * 1e6 / fps), duration: Math.round(1e6 / fps) });
         venc.encode(vf, { keyFrame: k % (2 * fps) === 0 }); vf.close();
