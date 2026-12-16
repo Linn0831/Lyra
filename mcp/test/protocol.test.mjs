@@ -55,7 +55,7 @@ test('initialize, list, call, resources, errors; stdout carries nothing but prot
     assert.equal(unknown.error.code, -32602);
     assert.equal((await s.req('no/such/method')).error.code, -32601);
     const res = (await s.req('resources/list')).result.resources;
-    assert.deepEqual(res.map(r => r.uri), ['lyra://docs/for-ai', 'lyra://docs/data-format']);
+    assert.deepEqual(res.map(r => r.uri), ['lyra://docs/for-ai', 'lyra://docs/data-format', 'lyra://docs/lyrics']);
     const doc = (await s.req('resources/read', { uri: 'lyra://docs/data-format' })).result.contents[0];
     assert.equal(doc.mimeType, 'text/markdown'); assert.ok(doc.text.length > 500);
     assert.equal((await s.req('resources/read', { uri: 'lyra://docs/nope' })).error.code, -32002);
