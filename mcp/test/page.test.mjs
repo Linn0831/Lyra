@@ -74,3 +74,25 @@ test('sound, data and the video export without an encoder', async () => {
   await assert.rejects(b.video({ size: 2160, fps: 60, quality: 3, from: 0, to: 5 * 60 }), /./); // (5 s song: clamped, then no encoder)
   b.stop(); b.pause();
 });
+
+test('XFD: the parts, their fades, the mixed sound, the switch halfway through a fade, and the export without an encoder', async () => {
+  const p = (await loadPage()).withSong(), b = B(p);
+  const pl = plain(b.xfdPlan({ parts: [{ from: 0, to: 2 }, { from: 1, to: 3 }, { from: 2, to: 4 }], fade_bars: 1 })); // (120 BPM: a bar is 2 s; a fade at most a third of a part)
+  assert.ok(Math.abs(pl.parts[0].fade - 2 / 3) < 1e-3 && Math.abs(pl.parts[1].at - 4 / 3) < 1e-3 && Math.abs(pl.parts[2].at - 8 / 3) < 1e-3, JSON.stringify(pl));
+  assert.equal(pl.parts[2].fade, 0); assert.ok(Math.abs(pl.dur - 14 / 3) < 1e-3, JSON.stringify(pl));
+  const hook = plain(b.xfdPlan({ parts: [{ bars: 1 }, { bars: 1 }] }));
+  assert.ok(hook.parts[0].to - hook.parts[0].from > 1.9 && hook.parts[0].to - hook.parts[0].from < 2.1, JSON.stringify(hook)); // (the loudest bar)
+  const m = plain(p.run(`(() => { const one = { ...song, chL: new Float32Array(song.chL.length).fill(1), chR: new Float32Array(song.chR.length).fill(1) };
+    const plan = xfdPlan([{ s: one, from: 0, to: 2 }, { s: one, from: 1, to: 3 }], 1), [L] = xfdMix(plan, song.sr), sr = song.sr, f = plan.parts[0].fade;
+    const at = x => L[Math.round(x * sr)]; return { n: L.length, dur: plan.dur, start: at(0), one: at(1), mid: at(2 - f / 2), end: at(plan.dur - 0.001) }; })()`));
+  assert.equal(m.n, Math.round(m.dur * SR)); assert.ok(m.start < 0.01 && Math.abs(m.one - 1) < 1e-6 && Math.abs(m.mid - Math.SQRT2) < 0.01 && m.end < 0.05, JSON.stringify(m)); // (equal power: √2 for the same sound twice)
+  const sw = plain(p.run(`(() => { const a = song, z = { ...song, name: 'other.wav', tg: null }, plan = xfdPlan([{ s: a, from: 0, to: 2 }, { s: z, from: 1, to: 3 }], 1), tl = xfdTimeline(plan, 'x.mp4'), f = plan.parts[0].fade;
+    const r = [tl.at(0.5), song === a, tl.at(2 - f / 2 - 0.01), song === a, tl.at(2 - f / 2 + 0.01), song === z, NOW.title]; tl.done(); r.push(song === a); return r; })()`));
+  assert.deepEqual([sw[1], sw[3], sw[5], sw[6], sw[7]], [true, true, true, 'other', true], JSON.stringify(sw)); // (the next song from the middle of the fade, at its own time)
+  assert.ok(Math.abs(sw[0] - 0.5) < 1e-9 && Math.abs(sw[4] - (1 + 0.01 + 2 / 3 / 2)) < 1e-6, JSON.stringify(sw));
+  await assert.rejects(b.xfd({ parts: [{ name: 'test-song.wav' }] }), /two parts/);
+  await assert.rejects(b.xfd({ parts: [{ name: 'test-song.wav' }, { name: 'nope.wav' }] }), /part 2: no song "nope\.wav"/);
+  const keep = p.run('song');
+  await assert.rejects(b.xfd({ parts: [{ name: 'test-song.wav', bars: 1 }, { name: 'test-song.wav', from: 1, to: 3 }], size: 1080, shape: 'tall' }), /H\.264/); // (no VideoEncoder in this stand-in)
+  assert.equal(p.run('song'), keep); assert.equal(b.status().exporting, false); assert.equal(p.run('xo.shape'), 'wide');
+});

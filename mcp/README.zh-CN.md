@@ -85,6 +85,7 @@ claude mcp add lyra -- node /path/to/Lyra/mcp/server.mjs /path/to/your/music
 | `lyra_still` | 画出某一刻给助手看；也能存成 PNG；横屏 16:9、竖屏 9:16 或方形 1:1 |
 | `lyra_data` | 画面背后的数字，每帧一组（kick、能量、频谱……），格式见 `bridge/DATA-FORMAT.md` |
 | `lyra_video` | 把整首或一段做成 MP4（H.264，带声音，30 或 60 帧，16:9、9:16 或 1:1），和播放器自己的视频导出一样 |
+| `lyra_xfd` | 做 XFD（串烧试听）MP4：每首取一段（没给时间就取最响的几小节），一段按小节淡入下一段 |
 | `lyra_export` | 给 After Effects、Blender、Resolve 导出 PNG 帧（16:9、9:16 或 1:1）、数据和声音 |
 | `lyra_export_status` | 看正在做的视频或导出进行到哪了，或者取消 |
 | `lyra_import_code` | 给出把导出导进 Blender、After Effects 或 Resolve 的代码，交给那个软件的 MCP 服务器运行 |

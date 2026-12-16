@@ -37,14 +37,14 @@ async function audioConfig(want, sr, ch, q) {
   return null;
 }
 // encode [a, b) seconds of the song's channels from sample i0 (a + delay) -> { chunks: [{ data, ts (samples), dur }], description }
-async function encodeAudio(cfg, i0, i1, cancel) {
+async function encodeAudio(cfg, i0, i1, cancel, src = song) { // (src: the samples, chL and chR: the song's, or an XFD's mix)
   const chunks = []; let meta = null, fail = null;
   const enc = new AudioEncoder({ output: (c, m) => { const d = new Uint8Array(c.byteLength); c.copyTo(d); chunks.push({ data: d, ts: c.timestamp, dur: c.duration }); if (m && m.decoderConfig) meta = m.decoderConfig; }, error: e => { fail = e; } });
   enc.configure(cfg);
   const sr = cfg.sampleRate, B = 4800;
   for (let i = i0, k = 0; i < i1; i += B, k++) {
     const n = Math.min(B, i1 - i), d = new Float32Array(2 * n);
-    for (let j = 0; j < n; j++) { const x = i + j; d[j] = x >= 0 && x < song.chL.length ? song.chL[x] : 0; d[n + j] = x >= 0 && x < song.chR.length ? song.chR[x] : 0; }
+    for (let j = 0; j < n; j++) { const x = i + j; d[j] = x >= 0 && x < src.chL.length ? src.chL[x] : 0; d[n + j] = x >= 0 && x < src.chR.length ? src.chR[x] : 0; }
     const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((i - i0) / sr * 1e6), data: d });
     enc.encode(ad); ad.close();
     if (k % 20 === 0) { while (enc.encodeQueueSize > 20) await new Promise(r => setTimeout(r, 1)); if (cancel && cancel()) break; }
@@ -94,9 +94,9 @@ const xName = () => `${(song.name || 'song').replace(/\.[^.]+$/, '').replace(/[\
 function xMsg(text, cls = 'msg') { const el = document.getElementById('x_msg'); if (el) { el.className = cls; el.textContent = text; } }
 function xProg(u) { const el = document.getElementById('x_prog'); if (el) el.style.width = `${(100 * Math.min(1, Math.max(0, u))).toFixed(1)}%`; }
 const xTime = s => s >= 3600 ? `${Math.floor(s / 3600)}:${fmt(s % 3600).padStart(5, '0')}` : fmt(s);
-async function exportVideo() {
+async function exportVideo(plan = null) { // plan: an XFD's timeline (75-xfd.js): its own length, sound and song at each moment
   if (!song || xRun) return;
-  const [w, h] = xDims(xo), fps = +xo.fps, [a, b] = xRange(), nF = Math.max(1, Math.round((b - a) * fps)), sr = song.sr;
+  const [w, h] = xDims(xo), fps = +xo.fps, [a, b] = plan ? [0, plan.dur] : xRange(), nF = Math.max(1, Math.round((b - a) * fps)), sr = song.sr;
   const vcfg = await videoConfig(w, h, fps, xBitrate(xo));
   if (!vcfg) { xMsg(tr('x_nocodec'), 'warn'); return; }
   const acfg = await audioConfig(xo.audio, sr, 2, xo.q);
@@ -104,16 +104,16 @@ async function exportVideo() {
   const warn = !acfg ? tr('x_noaudio') : acfg.codec === 'opus' && xo.audio !== 'opus' ? tr('x_opus') : '';
   let sink = null, file = false;
   try {
-    if (window.showSaveFilePicker) { try { sink = await fileSink(xName()); file = true; } catch (e) { if (e && e.name === 'AbortError') throw e; sink = null; } }
+    if (window.showSaveFilePicker) { try { sink = await fileSink(plan ? plan.name : xName()); file = true; } catch (e) { if (e && e.name === 'AbortError') throw e; sink = null; } }
     if (!sink) sink = memorySink();
     if (playing) pause();
     // the sound first (it is small): its delay, then the range from in + delay
     let audio = null;
     if (acfg) {
       xMsg(tr('x_audio_enc'));
-      let d = await audioDelay(acfg); run.delay = d; if (d < 0) d = acfg.codec === 'opus' ? 312 : 1024; // no clear match (a silent song): the usual delays
+      let d = plan ? -1 : await audioDelay(acfg); run.delay = d; if (d < 0) d = acfg.codec === 'opus' ? 312 : 1024; // no clear match (a silent song; an XFD): the usual delays
       const i0 = Math.round(a * sr) + d, i1 = Math.round(b * sr) + d;
-      audio = await encodeAudio(acfg, i0, i1, () => run.stop);
+      audio = await encodeAudio(acfg, i0, i1, () => run.stop, plan ? { chL: plan.L, chR: plan.R } : song);
       if (run.stop) throw new DOMException('cancelled', 'AbortError');
     }
     const W4 = mp4.writer(sink), vt = W4.track({ kind: 'video', ts: fps * 1000, w, h }), at = audio && W4.track({ kind: 'audio', ts: sr, sr, ch: 2, codec: acfg.codec === 'opus' ? 'opus' : 'aac', bitrate: acfg.bitrate });
@@ -133,11 +133,11 @@ async function exportVideo() {
     // render: the export canvas stands in for the page's (the composition scaled to the chosen size), the field warmed up at in
     const xc = document.createElement('canvas'); xc.width = w; xc.height = h;
     const keep = { cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 }, mainCtx = ctx, xctx = xc.getContext('2d');
-    xp = { t: a, shape: xo.shape }; field.reset();
+    xp = { t: plan ? plan.at(0) : a, shape: xo.shape }; field.reset();
     try {
       for (let k = 0; k < nF; k++) {
         if (run.stop || vFail || W4.error) break;
-        xp.t = a + k / fps;
+        xp.t = plan ? plan.at(a + k / fps) : a + k / fps;
         cv = xc; ctx = xctx; frameView(w, h, xo.shape);
         render();
         ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep);
@@ -150,11 +150,11 @@ async function exportVideo() {
           await new Promise(r => setTimeout(r, 0)); }
       }
       if (!run.stop && !vFail) await venc.flush();
-    } finally { ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep); xp = null; field.reset(); try { venc.close(); } catch (e) { /* closed */ } }
+    } finally { ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep); xp = null; if (plan) plan.done(); field.reset(); try { venc.close(); } catch (e) { /* closed */ } }
     if (vFail) throw vFail; if (run.stop) throw new DOMException('cancelled', 'AbortError');
     putAudio(Infinity);
     xMsg(tr('x_finish')); const size = await W4.finish();
-    if (file) await sink.close(); else xLast = { blob: new Blob(sink.parts, { type: 'video/mp4' }), name: xName() };
+    if (file) await sink.close(); else xLast = { blob: new Blob(sink.parts, { type: 'video/mp4' }), name: plan ? plan.name : xName() };
     if (!file) xSave();
     const el = (performance.now() - run.t0) / 1000;
     xProg(1); xMsg(`${tr('x_done').replace('{size}', `${(size / 1048576).toFixed(1)} MB`).replace('{time}', xTime(el))}${file ? ' · ' + tr('x_saved') : ''}${warn ? ' · ' + warn : ''}`, warn ? 'warn' : 'msg');

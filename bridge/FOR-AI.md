@@ -25,6 +25,10 @@ The `lyra_*` tools (setup: `mcp/README.md`) run the player for you. A good order
 `lyra_open`, `lyra_song` for its structure (bars, energy, where it rises), `lyra_describe` and `lyra_set` for the
 look, `lyra_still` to see it before anything long, then `lyra_video` for an MP4 or `lyra_export` for a folder.
 Videos and exports run on by themselves: check them with `lyra_export_status` rather than starting them again.
+For phone videos pass `shape: "tall"` (9:16) or `"square"` (1:1) to `lyra_still`, `lyra_video` and `lyra_export`: they show
+the middle of the picture, without the meters and readouts at the edges. For an album or set preview, `lyra_xfd` makes an
+XFD: a part of each song, each fading into the next over `fade_bars` bars; a part without times is the song's loudest bars.
+Save the person's work for one song with `lyra_project_save` (settings, phrases, lyrics, subject); `lyra_project_open` brings it back.
 Paths must be inside the folders the server was given; `lyra_files` lists them. For OBS, `lyra_obs_source` gives the
 `CreateInput` settings for the OBS server. The person may not see a still in their app, so say in words what it shows.
 

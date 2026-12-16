@@ -393,6 +393,48 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       },
     },
     {
+      name: 'lyra_xfd', title: 'Make an XFD (cross-fade medley)',
+      description: 'Makes an XFD, the cross-fade demo that previews an album or a set, as one MP4: a part of each song in turn, each fading into the next over a few bars, the picture following each song (its tempo, cover, title and lyrics) and switching halfway through each fade. Each song is opened first, as lyra_open does (it joins the player\'s playlist; its lyrics come with it). A part without from and to is the song\'s loudest stretch of `bars` bars, usually its hook; with only from it runs `bars` bars from there. It runs on by itself like lyra_video: this waits up to `wait` seconds and then reports progress; check later with lyra_export_status.',
+      inputSchema: { type: 'object', properties: {
+        songs: { type: 'array', minItems: 2, maxItems: 16, description: 'The parts in order (a song may come more than once).', items: { type: 'object', properties: {
+          song: { type: 'string', description: 'Path of the song file, inside an allowed folder.' },
+          from: { type: ['number', 'string'], description: 'Start of the part in the song (seconds or m:ss). Default: the loudest stretch.' },
+          to: { type: ['number', 'string'], description: 'End of the part in the song.' },
+          bars: { type: 'integer', minimum: 1, maximum: 64, description: 'Length in bars when from or to is not given (default 8).' } }, required: ['song'], additionalProperties: false } },
+        fade_bars: { type: 'number', minimum: 0, maximum: 16, description: 'Bars each part fades into the next over (default 2; never more than a third of a part). 0: a cut.' },
+        file: { type: 'string', description: 'The .mp4 file to write (inside an allowed folder). Default: <first song>_XFD_<size>p<fps>.mp4 in the lyra-exports folder of the first allowed folder.' },
+        size: { type: 'integer', enum: [1080, 1440, 2160], description: 'The picture\'s short side: 1080 (default), 1440 or 2160 (4K).' },
+        shape: SHAPE,
+        fps: { type: 'integer', enum: [30, 60], description: 'Frames per second (default 60).' },
+        quality: { type: 'integer', minimum: 0, maximum: 3, description: '0 (smallest file) to 3 (best); default 1.' },
+        lyrics: { type: 'boolean', description: 'Draw the lyrics of the songs that have them (default true).' },
+        overwrite: { type: 'boolean', description: 'Replace the file if it exists (default false).' },
+        wait: { type: 'number', minimum: 0, maximum: 55, description: 'Seconds to wait before answering (default 20).' } }, required: ['songs'], additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      async run(a, ctx) {
+        busy('an XFD');
+        const list = Array.isArray(a.songs) ? a.songs : [];
+        if (list.length < 2) throw new ToolError('An XFD needs two parts or more.');
+        if (list.length > 16) throw new ToolError('An XFD takes 16 parts at most.');
+        const files = list.map(x => folders.song(x.song));
+        const size = a.size || 1080, fps = a.fps || 60, shape = a.shape || 'wide';
+        const out = folders.out(a.file || path.join(exportsDir(), `${stem(path.basename(files[0]))}_XFD_${size}p${fps}${SHAPE_TAG[shape]}.mp4`), '.mp4', a.overwrite, 'video file');
+        const open = tools.find(t => t.name === 'lyra_open');
+        for (const f of [...new Set(files)].reverse()) await open.run({ song: f }, ctx); // (each joins the playlist; the first part's song is the one open at the end)
+        const parts = list.map((x, k) => ({ name: path.basename(files[k]), ...(x.from !== undefined ? { from: seconds(x.from) } : {}), ...(x.to !== undefined ? { to: seconds(x.to) } : {}), ...(x.bars ? { bars: x.bars } : {}) }));
+        return startJob('video', out, async j => {
+          const watch = setInterval(() => player.status().then(st => { if (st.video_message) j.message = st.video_message; const m = /(\d+)\s*\/\s*(\d+)/.exec(st.video_message || ''); if (m) { j.done = +m[1]; j.total = +m[2]; } }).catch(() => {}), 1000);
+          let r; try { r = await player.bridge('return await B.xfd(a);', { parts, fade_bars: a.fade_bars ?? 2, size, shape, fps, quality: a.quality ?? 1, lyrics: a.lyrics === false ? 'off' : 'on' }); } finally { clearInterval(watch); }
+          j.message = 'writing the file'; j.done = j.total = r.frames;
+          const fd = fs.openSync(out, 'w');
+          try { for (let p = 0; p < r.bytes; p += 8 << 20) fs.writeSync(fd, Buffer.from(await player.bridge('return await B.videoPart(a.p, a.n);', { p, n: 8 << 20 }), 'base64')); }
+          finally { fs.closeSync(fd); }
+          j.message = '';
+          return { file: out, size: dims(size, shape).join('x'), seconds_long: r.duration, parts: r.parts, mb: r2(r.bytes / 1048576), frames: r.frames, video: r.codec, audio: r.audio || 'none', seconds_taken: Math.round(r.seconds) };
+        }, a.wait ?? 20, ctx.progress);
+      },
+    },
+    {
       name: 'lyra_export', title: 'Export frames and data',
       description: 'Exports a folder for After Effects, Blender, DaVinci Resolve or any video editor: numbered PNG frames (transparent background by default), the per-frame data (.json), a small info file and the sound (.wav). Bring it into a program with lyra_import_code. It runs on by itself: this waits up to `wait` seconds and then reports progress; check later with lyra_export_status.',
       inputSchema: { type: 'object', properties: {

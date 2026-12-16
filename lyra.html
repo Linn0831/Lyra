@@ -158,7 +158,7 @@ const I18N = {
     ui_particles: 'Show the particles', ui_marks: 'Show the corner marks', ui_waterfall: 'Show the spectrum waterfall', ui_ring: 'Show the spectrum ring',
     s_extra: 'EXTRAS', c_waterfall: 'waterfall', c_ring: 'spectrum ring', c_scope: 'vectorscope', x_extra: 'off by default · a video export draws the ones that are on',
     h_export: 'export video', h_inout: 'in / out', h_project: 'save project', pb_bar: 'bar', pb_in: 'IN', pb_out: 'OUT', // (the seek bar's own labels: English in every language, as Linn asked)
-    x_title: 'EXPORT VIDEO', x_res: 'resolution', x_shape: 'shape', x_fps: 'frame rate', x_range: 'range', o_whole: 'whole song', o_inout: 'in → out',
+    x_title: 'EXPORT VIDEO', x_res: 'resolution', x_shape: 'shape', xfd_prep: 'XFD: preparing part {i} of {n} · {name}', x_fps: 'frame rate', x_range: 'range', o_whole: 'whole song', o_inout: 'in → out',
     x_in: 'in', x_out: 'out', x_here: 'set to the playhead', x_quality: 'quality', o_q1: 'standard', o_q2: 'high', o_q3: 'very high', o_q4: 'maximum',
     x_audio: 'audio', o_a_auto: 'auto (AAC, else Opus)', o_a_aac: 'AAC', o_a_opus: 'Opus',
     x_go: 'RENDER MP4', x_cancel: 'CANCEL', x_save: 'SAVE AGAIN', x_info: '{dur} · {n} frames · about {mb} MB',
@@ -221,7 +221,7 @@ const I18N = {
     ui_particles: '显示粒子', ui_marks: '显示角标', ui_waterfall: '显示频谱瀑布', ui_ring: '显示频谱环',
     s_extra: '扩展效果', c_waterfall: '频谱瀑布', c_ring: '频谱环', c_scope: '矢量示波器', x_extra: '默认关闭 · 导出视频时会画出已打开的效果',
     h_export: '导出视频', h_inout: '入点 / 出点', h_project: '保存项目', pb_bar: 'bar', pb_in: 'IN', pb_out: 'OUT',
-    x_title: '导出视频', x_res: '分辨率', x_shape: '画幅', x_fps: '帧率', x_range: '范围', o_whole: '整首歌', o_inout: '入点 → 出点',
+    x_title: '导出视频', x_res: '分辨率', x_shape: '画幅', xfd_prep: 'XFD：准备第 {i}/{n} 段 · {name}', x_fps: '帧率', x_range: '范围', o_whole: '整首歌', o_inout: '入点 → 出点',
     x_in: '入点', x_out: '出点', x_here: '设为当前播放位置', x_quality: '画质', o_q1: '标准', o_q2: '高', o_q3: '很高', o_q4: '最高',
     x_audio: '音频', o_a_auto: '自动（AAC，不支持则 Opus）', o_a_aac: 'AAC', o_a_opus: 'Opus',
     x_go: '渲染 MP4', x_cancel: '取消', x_save: '再次保存', x_info: '{dur} · {n} 帧 · 约 {mb} MB',
@@ -278,7 +278,7 @@ const I18N = {
     ui_particles: '顯示粒子', ui_marks: '顯示角落標記', ui_waterfall: '顯示頻譜瀑布', ui_ring: '顯示頻譜環',
     s_extra: '擴充效果', c_waterfall: '頻譜瀑布', c_ring: '頻譜環', c_scope: '向量示波器', x_extra: '預設關閉 · 匯出影片時會畫出已開啟的效果',
     h_export: '匯出影片', h_inout: '入點 / 出點', h_project: '儲存專案', pb_bar: 'bar', pb_in: 'IN', pb_out: 'OUT',
-    x_title: '匯出影片', x_res: '解析度', x_shape: '畫面比例', x_fps: '影格率', x_range: '範圍', o_whole: '整首歌', o_inout: '入點 → 出點',
+    x_title: '匯出影片', x_res: '解析度', x_shape: '畫面比例', xfd_prep: 'XFD：準備第 {i}/{n} 段 · {name}', x_fps: '影格率', x_range: '範圍', o_whole: '整首歌', o_inout: '入點 → 出點',
     x_in: '入點', x_out: '出點', x_here: '設為目前播放位置', x_quality: '畫質', o_q1: '標準', o_q2: '高', o_q3: '很高', o_q4: '最高',
     x_audio: '音訊', o_a_auto: '自動（AAC，不支援則 Opus）', o_a_aac: 'AAC', o_a_opus: 'Opus',
     x_go: '輸出 MP4', x_cancel: '取消', x_save: '再次儲存', x_info: '{dur} · {n} 格 · 約 {mb} MB',
@@ -663,7 +663,7 @@ const I18N = {
     ui_particles: 'パーティクルを表示', ui_marks: 'コーナーマークを表示', ui_waterfall: 'スペクトラムウォーターフォールを表示', ui_ring: 'スペクトラムリングを表示',
     s_extra: 'エクストラ', c_waterfall: 'ウォーターフォール', c_ring: 'スペクトラムリング', c_scope: 'ベクトルスコープ', x_extra: '初期状態はオフ · オンにしたものは動画の書き出しにも描画されます',
     h_export: '動画を書き出し', h_inout: 'イン / アウト', h_project: 'プロジェクトを保存', pb_bar: 'bar', pb_in: 'IN', pb_out: 'OUT',
-    x_title: '動画の書き出し', x_res: '解像度', x_shape: '画面比率', x_fps: 'フレームレート', x_range: '範囲', o_whole: '曲全体', o_inout: 'イン → アウト',
+    x_title: '動画の書き出し', x_res: '解像度', x_shape: '画面比率', xfd_prep: 'XFD：パート {i}/{n} を準備中 · {name}', x_fps: 'フレームレート', x_range: '範囲', o_whole: '曲全体', o_inout: 'イン → アウト',
     x_in: 'イン点', x_out: 'アウト点', x_here: '再生位置に設定', x_quality: '画質', o_q1: '標準', o_q2: '高', o_q3: 'とても高い', o_q4: '最高',
     x_audio: '音声', o_a_auto: '自動（AAC、なければOpus）', o_a_aac: 'AAC', o_a_opus: 'Opus',
     x_go: 'MP4をレンダリング', x_cancel: 'キャンセル', x_save: 'もう一度保存', x_info: '{dur} · {n}フレーム · 約{mb} MB',
@@ -3466,14 +3466,14 @@ async function audioConfig(want, sr, ch, q) {
   return null;
 }
 // encode [a, b) seconds of the song's channels from sample i0 (a + delay) -> { chunks: [{ data, ts (samples), dur }], description }
-async function encodeAudio(cfg, i0, i1, cancel) {
+async function encodeAudio(cfg, i0, i1, cancel, src = song) { // (src: the samples, chL and chR: the song's, or an XFD's mix)
   const chunks = []; let meta = null, fail = null;
   const enc = new AudioEncoder({ output: (c, m) => { const d = new Uint8Array(c.byteLength); c.copyTo(d); chunks.push({ data: d, ts: c.timestamp, dur: c.duration }); if (m && m.decoderConfig) meta = m.decoderConfig; }, error: e => { fail = e; } });
   enc.configure(cfg);
   const sr = cfg.sampleRate, B = 4800;
   for (let i = i0, k = 0; i < i1; i += B, k++) {
     const n = Math.min(B, i1 - i), d = new Float32Array(2 * n);
-    for (let j = 0; j < n; j++) { const x = i + j; d[j] = x >= 0 && x < song.chL.length ? song.chL[x] : 0; d[n + j] = x >= 0 && x < song.chR.length ? song.chR[x] : 0; }
+    for (let j = 0; j < n; j++) { const x = i + j; d[j] = x >= 0 && x < src.chL.length ? src.chL[x] : 0; d[n + j] = x >= 0 && x < src.chR.length ? src.chR[x] : 0; }
     const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((i - i0) / sr * 1e6), data: d });
     enc.encode(ad); ad.close();
     if (k % 20 === 0) { while (enc.encodeQueueSize > 20) await new Promise(r => setTimeout(r, 1)); if (cancel && cancel()) break; }
@@ -3523,9 +3523,9 @@ const xName = () => `${(song.name || 'song').replace(/\.[^.]+$/, '').replace(/[\
 function xMsg(text, cls = 'msg') { const el = document.getElementById('x_msg'); if (el) { el.className = cls; el.textContent = text; } }
 function xProg(u) { const el = document.getElementById('x_prog'); if (el) el.style.width = `${(100 * Math.min(1, Math.max(0, u))).toFixed(1)}%`; }
 const xTime = s => s >= 3600 ? `${Math.floor(s / 3600)}:${fmt(s % 3600).padStart(5, '0')}` : fmt(s);
-async function exportVideo() {
+async function exportVideo(plan = null) { // plan: an XFD's timeline (75-xfd.js): its own length, sound and song at each moment
   if (!song || xRun) return;
-  const [w, h] = xDims(xo), fps = +xo.fps, [a, b] = xRange(), nF = Math.max(1, Math.round((b - a) * fps)), sr = song.sr;
+  const [w, h] = xDims(xo), fps = +xo.fps, [a, b] = plan ? [0, plan.dur] : xRange(), nF = Math.max(1, Math.round((b - a) * fps)), sr = song.sr;
   const vcfg = await videoConfig(w, h, fps, xBitrate(xo));
   if (!vcfg) { xMsg(tr('x_nocodec'), 'warn'); return; }
   const acfg = await audioConfig(xo.audio, sr, 2, xo.q);
@@ -3533,16 +3533,16 @@ async function exportVideo() {
   const warn = !acfg ? tr('x_noaudio') : acfg.codec === 'opus' && xo.audio !== 'opus' ? tr('x_opus') : '';
   let sink = null, file = false;
   try {
-    if (window.showSaveFilePicker) { try { sink = await fileSink(xName()); file = true; } catch (e) { if (e && e.name === 'AbortError') throw e; sink = null; } }
+    if (window.showSaveFilePicker) { try { sink = await fileSink(plan ? plan.name : xName()); file = true; } catch (e) { if (e && e.name === 'AbortError') throw e; sink = null; } }
     if (!sink) sink = memorySink();
     if (playing) pause();
     // the sound first (it is small): its delay, then the range from in + delay
     let audio = null;
     if (acfg) {
       xMsg(tr('x_audio_enc'));
-      let d = await audioDelay(acfg); run.delay = d; if (d < 0) d = acfg.codec === 'opus' ? 312 : 1024; // no clear match (a silent song): the usual delays
+      let d = plan ? -1 : await audioDelay(acfg); run.delay = d; if (d < 0) d = acfg.codec === 'opus' ? 312 : 1024; // no clear match (a silent song; an XFD): the usual delays
       const i0 = Math.round(a * sr) + d, i1 = Math.round(b * sr) + d;
-      audio = await encodeAudio(acfg, i0, i1, () => run.stop);
+      audio = await encodeAudio(acfg, i0, i1, () => run.stop, plan ? { chL: plan.L, chR: plan.R } : song);
       if (run.stop) throw new DOMException('cancelled', 'AbortError');
     }
     const W4 = mp4.writer(sink), vt = W4.track({ kind: 'video', ts: fps * 1000, w, h }), at = audio && W4.track({ kind: 'audio', ts: sr, sr, ch: 2, codec: acfg.codec === 'opus' ? 'opus' : 'aac', bitrate: acfg.bitrate });
@@ -3562,11 +3562,11 @@ async function exportVideo() {
     // render: the export canvas stands in for the page's (the composition scaled to the chosen size), the field warmed up at in
     const xc = document.createElement('canvas'); xc.width = w; xc.height = h;
     const keep = { cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 }, mainCtx = ctx, xctx = xc.getContext('2d');
-    xp = { t: a, shape: xo.shape }; field.reset();
+    xp = { t: plan ? plan.at(0) : a, shape: xo.shape }; field.reset();
     try {
       for (let k = 0; k < nF; k++) {
         if (run.stop || vFail || W4.error) break;
-        xp.t = a + k / fps;
+        xp.t = plan ? plan.at(a + k / fps) : a + k / fps;
         cv = xc; ctx = xctx; frameView(w, h, xo.shape);
         render();
         ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep);
@@ -3579,11 +3579,11 @@ async function exportVideo() {
           await new Promise(r => setTimeout(r, 0)); }
       }
       if (!run.stop && !vFail) await venc.flush();
-    } finally { ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep); xp = null; field.reset(); try { venc.close(); } catch (e) { /* closed */ } }
+    } finally { ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep); xp = null; if (plan) plan.done(); field.reset(); try { venc.close(); } catch (e) { /* closed */ } }
     if (vFail) throw vFail; if (run.stop) throw new DOMException('cancelled', 'AbortError');
     putAudio(Infinity);
     xMsg(tr('x_finish')); const size = await W4.finish();
-    if (file) await sink.close(); else xLast = { blob: new Blob(sink.parts, { type: 'video/mp4' }), name: xName() };
+    if (file) await sink.close(); else xLast = { blob: new Blob(sink.parts, { type: 'video/mp4' }), name: plan ? plan.name : xName() };
     if (!file) xSave();
     const el = (performance.now() - run.t0) / 1000;
     xProg(1); xMsg(`${tr('x_done').replace('{size}', `${(size / 1048576).toFixed(1)} MB`).replace('{time}', xTime(el))}${file ? ' · ' + tr('x_saved') : ''}${warn ? ' · ' + warn : ''}`, warn ? 'warn' : 'msg');
@@ -5668,6 +5668,119 @@ if (!WE) Object.assign(window.lyraBridge, {
   // the project of the open song (subject: false leaves the picture out), and one applied to it
   project: o => prjMake(o || {}),
   projectLoad: o => prjApply(typeof o.text === 'string' ? JSON.parse(o.text.replace(/^﻿/, '')) : o.project) });
+// ---------- XFD (a cross-fade demo: the preview of an album or a set, as the doujin scene makes them): parts of several of the
+// playlist's songs, each fading into the next over a few bars with the playlist crossfade's equal-power curves, made into one MP4 by
+// the video export (its size, shape, frame rate and quality). The picture follows each song (its analysis, cover, title, lyrics) and
+// switches halfway through each fade, as the player's own crossfade does. A part without its times is the song's loudest stretch of
+// `bars` bars (its hook, most often), from a downbeat. For now through the bridge (B.xfd; MCP lyra_xfd); the panel may follow ----------
+const XFD_MAX = 16; // parts at most (each song is decoded and analysed in memory for the export)
+function xfdHook(s, bars = 8) { // the song's loudest `bars` bars, from a downbeat -> [from, to] in seconds
+  const m = s.map, en = s.f.en, nb = Math.floor(barOfT(s.dur, m)), n = Math.max(1, Math.min(bars, nb));
+  let best = -1, bk = 0;
+  for (let k = 0; k + n <= nb; k++) {
+    const a = Math.max(0, Math.floor(barStart(k, m) / HOP)), b = Math.min(en.length, Math.floor(barStart(k + n, m) / HOP));
+    let acc = 0; for (let i = a; i < b; i++) acc += en[i];
+    const v = acc / Math.max(1, b - a); if (v > best) { best = v; bk = k; }
+  }
+  return nb < 1 ? [0, s.dur] : [Math.max(0, barStart(bk, m)), Math.min(s.dur, barStart(bk + n, m))];
+}
+const xfdBar = (s, tt) => { const m = s.map, k = Math.round(barOfT(tt, m)); return Math.max(0.1, barStart(k, m) - barStart(k - 1, m)); }; // a bar's length near tt
+// parts [{ s, from, to }] -> the medley: each part's place in it (at), its fade into the next (fade, seconds: fadeBars of its song's bars
+// at its end, never more than a third of either part), the fade-in at the start and the fade-out at the end, and the length (dur)
+function xfdPlan(parts, fadeBars = 2) {
+  const P = parts.map(p => ({ ...p, len: Math.max(0.5, p.to - p.from) }));
+  P.forEach((p, i) => { p.fade = i < P.length - 1 ? Math.min(fadeBars * xfdBar(p.s, p.to), p.len / 3, P[i + 1].len / 3) : 0; });
+  let T = 0; for (const p of P) { p.at = T; T += p.len - p.fade; }
+  const last = P[P.length - 1], dur = last.at + last.len;
+  return { parts: P, dur, fadeIn: Math.min(0.3, P[0].len / 3), fadeOut: Math.min(fadeBars * xfdBar(last.s, last.to), last.len / 3) };
+}
+function xfdMix(plan, sr) { // the medley's sound: each part's samples under its gains, summed -> [left, right]
+  const N = Math.round(plan.dur * sr), L = new Float32Array(N), R = new Float32Array(N), Q = Math.PI / 2, P = plan.parts;
+  P.forEach((p, i) => {
+    const fin = i ? P[i - 1].fade : plan.fadeIn, fout = i < P.length - 1 ? p.fade : plan.fadeOut, i0 = Math.round(p.at * sr), s0 = Math.round(p.from * sr), n = Math.round(p.len * sr);
+    const cL = p.s.chL, cR = p.s.chR;
+    for (let j = 0; j < n && i0 + j < N; j++) {
+      const u = j / sr; let g = 1;
+      if (fin > 0 && u < fin) g *= Math.sin(Q * u / fin);
+      if (fout > 0 && u > p.len - fout) g *= Math.cos(Q * Math.min(1, (u - p.len + fout) / fout));
+      L[i0 + j] += g * (cL[s0 + j] || 0); R[i0 + j] += g * (cR[s0 + j] || 0);
+    }
+  });
+  return [L, R];
+}
+function xfdUse(s) { // the song the picture shows (without the playlist, the history or the panels knowing)
+  if (song === s) return;
+  song = s; const tg = s.tg;
+  NOW = { title: tg && tg.title || stripExt(s.name), artist: tg && tg.artist || '', album: tg && tg.album || '', cover: s.cover };
+  lyrFor(s); if (LY.key === lyrKey(s)) lyrMerge(s); // (warmed before: so the lyrics and their languages are there at once)
+}
+// the plan as the video export takes it: at(T) shows the part playing at medley time T (the next one from the middle of their fade) and
+// gives its song time; done() puts the player's own song back
+function xfdTimeline(plan, name) {
+  const keep = { s: song, NOW }, P = plan.parts;
+  return { ...plan, name, L: null, R: null,
+    at(T) { let i = 0; while (i < P.length - 1 && T >= P[i + 1].at + P[i].fade / 2) i++;
+      const p = P[i]; xfdUse(p.s); return Math.min(p.s.dur, Math.max(0, p.from + T - p.at)); },
+    done() { song = keep.s; NOW = keep.NOW; lyrFor(song); } };
+}
+// the bridge: o.parts [{ index (the playlist's, from 1) | name, from, to (seconds; or none: the loudest `bars` bars, default 8) }],
+// o.fade_bars (default 2); the video's o.size, o.shape, o.fps, o.quality, o.audio and o.lyrics as B.video takes them
+async function brXfd(o = {}) {
+  if (!song) throw new Error('no song is open');
+  if (xRun) throw new Error('the page is busy with an export');
+  const want = Array.isArray(o.parts) ? o.parts : [];
+  if (want.length < 2) throw new Error('an XFD needs two parts or more');
+  if (want.length > XFD_MAX) throw new Error(`an XFD takes ${XFD_MAX} parts at most`);
+  const find = w => Number.isInteger(w.index) ? PL.items[w.index - 1] : PL.items.find(x => x.name === w.name) || PL.items.find(x => stripExt(x.name).toLowerCase() === stripExt(String(w.name || '')).toLowerCase());
+  const items = want.map((w, k) => { // (null: the song open now, when it is not in the playlist)
+    const it = find(w); if (it) return it;
+    if (w.name && stripExt(w.name).toLowerCase() === stripExt(song.name).toLowerCase()) return null;
+    throw new Error(`part ${k + 1}: no song ${w.name ? `"${w.name}"` : `#${w.index}`} in the playlist`);
+  });
+  if (playing) pause();
+  const got = new Map(), parts = [];
+  for (let k = 0; k < want.length; k++) { // each song once, decoded and analysed (the one open already is)
+    const it = items[k], key = it ? it.id : '';
+    let s = got.get(key);
+    if (!s) {
+      if (!it || song.it === it) s = song;
+      else {
+        xMsg(tr('xfd_prep').replace('{i}', k + 1).replace('{n}', want.length).replace('{name}', it.name));
+        if (!plHas(it) && !(await plReopen(it, false))) throw new Error(`part ${k + 1}: the file of ${it.name} is not open in this page`);
+        const p = await prepSong(() => it.file.arrayBuffer(), it.name, it, null); if (!p) throw new Error(`part ${k + 1}: ${it.name} could not be read`); s = p.s;
+      }
+      got.set(key, s);
+      const lk = lyrKey(s); if (!LYM.has(lk)) LYM.set(lk, await DB.get(lk).catch(() => null) || null); await lyrxLoad(s); // (its lyrics, ready for the switch)
+    }
+    const w = want[k], bars = Math.max(1, Math.min(64, Math.round(+w.bars || 8)));
+    let from = Number.isFinite(+w.from) && w.from !== null && w.from !== undefined ? +w.from : null, to = Number.isFinite(+w.to) && w.to !== null && w.to !== undefined ? +w.to : null;
+    if (from === null && to === null) [from, to] = xfdHook(s, bars);
+    else if (to === null) to = Math.min(s.dur, barStart(Math.round(barOfT(from, s.map)) + bars, s.map));
+    else if (from === null) from = Math.max(0, barStart(Math.round(barOfT(to, s.map)) - bars, s.map));
+    from = Math.min(s.dur, Math.max(0, from)); to = Math.min(s.dur, Math.max(from + 0.5, to));
+    parts.push({ s, from, to });
+  }
+  const plan = xfdPlan(parts, Math.max(0, Math.min(16, +o.fade_bars >= 0 && o.fade_bars !== null && o.fade_bars !== undefined ? +o.fade_bars : 2)));
+  const sr = song.sr; [plan.L, plan.R] = xfdMix(plan, sr);
+  const keep = { ...xo }, pick = Object.getOwnPropertyDescriptor(window, 'showSaveFilePicker');
+  if (XRES[o.size]) xo.res = String(o.size); xo.shape = XSHAPES.includes(o.shape) ? o.shape : 'wide'; if (['30', '60'].includes(String(o.fps))) xo.fps = String(o.fps);
+  if (['0', '1', '2', '3'].includes(String(o.quality))) xo.q = String(o.quality); if (['auto', 'aac', 'opus'].includes(o.audio)) xo.audio = o.audio; if (['on', 'off'].includes(o.lyrics)) xo.lyr = o.lyrics;
+  const mb = xBitrate(xo) * plan.dur / 8 / 1048576, tl = xfdTimeline(plan, `${stripExt(parts[0].s.name).replace(/[\\/:*?"<>|]+/g, '_')}_XFD_${xo.res}p${xo.fps}${XSHAPE_TAG[xo.shape] || ''}.mp4`);
+  const summary = plan.parts.map(p => ({ song: p.s.name, from: r4b(p.from), to: r4b(p.to), at: r4b(p.at), fade: r4b(p.fade) }));
+  try {
+    if (mb > 1500) throw new Error(`about ${Math.round(mb)} MB would not fit in memory: choose fewer or shorter parts, a smaller size or a lower quality`);
+    xLast = null; window.__export = null;
+    if (pick) Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true, writable: true }); // (in memory, never a dialog)
+    await exportVideo(tl);
+  } finally { if (pick) Object.defineProperty(window, 'showSaveFilePicker', pick); Object.assign(xo, keep); }
+  if (!xLast || !window.__export) { const m = document.getElementById('x_msg'); throw new Error(m && m.textContent || 'the XFD was not made'); }
+  return { ...window.__export, name: xLast.name, bytes: xLast.blob.size, duration: r4b(plan.dur), parts: summary };
+}
+if (!WE) Object.assign(window.lyraBridge, { xfd: brXfd, xfdPlan: (o = {}) => { // (the parts' times for the open song alone: tests and a first look)
+  const s = song; if (!s) throw new Error('no song is open');
+  const parts = (o.parts || []).map(w => { const [a, b] = w.from === undefined ? xfdHook(s, w.bars || 8) : [+w.from, +w.to]; return { s, from: a, to: b }; });
+  const pl = xfdPlan(parts, o.fade_bars ?? 2); return { dur: r4b(pl.dur), fadeIn: r4b(pl.fadeIn), fadeOut: r4b(pl.fadeOut), parts: pl.parts.map(p => ({ from: r4b(p.from), to: r4b(p.to), at: r4b(p.at), fade: r4b(p.fade) })) };
+} });
 field.width = opt.width;
 if (WE) { // the wallpaper: WE's listeners, set at the end of the body as WE asks (not in an onload handler)
   for (const p of WEPROPS) weProp(p.key, p.value); // the defaults until WE sends the user's (all of them at load, then each change)

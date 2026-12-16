@@ -28,7 +28,7 @@ async function setup(opts) {
 test('every tool has a name, a description and an input schema', async () => {
   const s = await setup();
   try {
-    assert.equal(s.tools.length, 21);
+    assert.equal(s.tools.length, 22);
     for (const t of s.tools) {
       assert.match(t.name, /^lyra_[a-z_]+$/); assert.ok(t.description.length > 40, t.name);
       assert.equal(t.inputSchema.type, 'object'); assert.equal(typeof t.annotations.readOnlyHint, 'boolean', t.name);
@@ -134,6 +134,18 @@ test('the video export reports the page\'s own reason when it cannot run', async
     const v = await s.call('lyra_video', { from: 0, to: 1, wait: 10 });
     assert.equal(v.state, 'failed'); assert.match(v.error, /H\.264/); // (no encoder in the stand-in)
     assert.ok(!fs.existsSync(v.output) || fs.statSync(v.output).size === 0);
+  } finally { await s.done(); }
+});
+
+test('an XFD opens each song into the playlist and reports the page\'s own reason when it cannot encode', async () => {
+  const s = await setup();
+  try {
+    fs.writeFileSync(path.join(s.music, 'album', 'Second.wav'), 'not really audio either');
+    await assert.rejects(s.call('lyra_xfd', { songs: [{ song: 'album/My Song.wav' }] }), /two parts/);
+    const v = await s.call('lyra_xfd', { songs: [{ song: 'album/My Song.wav', bars: 1 }, { song: 'album/Second.wav', from: 1, to: 3 }, { song: 'album/My Song.wav', from: '0:02' }], fade_bars: 1, shape: 'square', wait: 10 });
+    assert.equal(v.state, 'failed', JSON.stringify(v)); assert.match(v.error, /H\.264/); // (no encoder in the stand-in)
+    assert.match(v.output, /My Song_XFD_1080p60_1x1\.mp4$/);
+    assert.deepEqual(JSON.parse(s.fake.page().run('JSON.stringify(PL.items.map(x => x.name))')), ['Second.wav', 'My Song.wav']); assert.equal(s.fake.page().run('song.name'), 'My Song.wav');
   } finally { await s.done(); }
 });
 
