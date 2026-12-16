@@ -2559,6 +2559,14 @@ function lyrLayer() { // the lyrics, from the song's time (so a video export dra
   const age = i >= 0 ? tt - ls[i].t : 0, e = Math.min(1, age / RISE), ease = 1 - (1 - e) * (1 - e);
   const kick = F ? Math.min(1, F.kick) : 0;
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+  const shade = i >= 0 ? 1 : ls.length ? Math.min(1, Math.max(0, 1 - (ls[0].t - tt) / 2)) : 0;
+  if (!top && shade > 0.01) { // a soft shade of the background behind the block, so the lines read over the ring's lowest bars
+    const B = lyrBlock(), ps0 = Math.round(px * opt.lscale / 100), yT = y0 - px * 0.9;
+    const yB = (B.n > 1 ? yS + 6 + (B.n - 2) * ps0 * 1.25 : y0) + (B.preview ? ps0 * 1.25 : 0) + ps0 * 0.4, ry = (yB - yT) / 2 + 36;
+    ctx.save(); ctx.translate(cx, (yT + yB) / 2); ctx.scale(760 / ry, 1); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, ry);
+    g.addColorStop(0, T.bg + 'B8'); g.addColorStop(0.6, T.bg + '80'); g.addColorStop(1, T.bg + '00');
+    ctx.globalAlpha = shade; ctx.fillStyle = g; ctx.fillRect(-ry, -ry, 2 * ry, 2 * ry); ctx.restore();
+  }
   const line = (str, size, y, alpha, col, split) => { // a line: the background's colour round it (it reads over the particles), the RGB split on kicks
     if (!str || alpha <= 0.01) return 0;
     const [p, s, w] = lyrFit(str, size, maxW); ctx.font = lyrFont(p, s); ctx.globalAlpha = alpha;
