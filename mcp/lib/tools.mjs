@@ -22,7 +22,7 @@ export const HELP = {
   rpm: 'the record\'s speed when spin is man', dhole: 'show the record\'s spindle hole', dcap: 'show the song title beside the record', dsrc: 'the record\'s picture: cover (from the song) or image',
   lyr: 'show the lyrics (when the song has an .lrc file)', lpos: 'lyrics position: low (under the spectrum) or top', lsize: 'lyrics size: s, m or l',
   xfade: 'playlist crossfade in seconds (no effect here)', xfunit: 'playlist crossfade length in s (seconds, xfade) or bar (bars, xfbars) (no effect here)',
-  xfbars: 'playlist crossfade length in bars of the ending song, 1 to 32, when xfunit is bar (no effect here)', xfdip: 'how many dB each song may dip at most during the crossfade, 0 to 60 (60: a full fade) (no effect here)', hist: 'play history (no effect here)', fx: 'picture effects (static, invert, blur, scan, glitch), such as blur@back:0.4;glitch:0.5; scope back is the background, logo the spectrum, all both (see pattern)',
+  xfbars: 'playlist crossfade length in bars of the ending song, 1 to 32, when xfunit is bar (no effect here)', xfdip: 'how many dB each song may dip at most during the crossfade, 0 to 60 (60: a full fade) (no effect here)', subj: 'the subject (the picture set with lyra_subject): on or off', subjsize: 'the subject\'s width on the 2560 px view, 200 to 2400', subjy: 'the subject\'s centre above (-) or below (+) the middle, -400 to 400 px', subjtint: 'the subject\'s colour: fg (one colour, the theme\'s ink) or own (its own colours)', subjpulse: 'how far the kick and the phrases push the subject, 0 to 1 (a drop pushes most)', hist: 'play history (no effect here)', fx: 'picture effects (static, invert, blur, scan, glitch), such as blur@back:0.4;glitch:0.5; scope back is the background, logo the spectrum, all both (see pattern)',
   theme: 'dark (default) or light',
 };
 
@@ -153,6 +153,19 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         await player.needSong();
         const f = folders.file(a.file, ['.json', '.mid', '.midi'], 'phrase or cue file'), buf = fs.readFileSync(f);
         return player.bridge('return B.phraseImport(a);', /\.json$/i.test(f) ? { text: buf.toString('utf8'), name: path.basename(f) } : { base64: buf.toString('base64'), name: path.basename(f) });
+      },
+    },
+    {
+      name: 'lyra_subject', title: 'Set the subject (logo)',
+      description: 'Puts a picture in the middle of the view as the subject (a logo: PNG, WebP, JPEG or SVG; a transparent background works best), drawn with the logo layer: it follows the theme\'s colour or keeps its own (setting subjtint), and the kick and the phrases push it (subjpulse; a drop pushes most). Its size and height are the settings subjsize and subjy (lyra_set). Give file to set it, clear to go back to the page\'s own subject, or nothing to read what is shown.',
+      inputSchema: { type: 'object', properties: { file: { type: 'string', description: 'Path of the picture, inside an allowed folder.' }, clear: { type: 'boolean', description: 'true: remove the picture set here.' } }, additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      async run(a) {
+        if (a.file && a.clear) throw new ToolError('Give file or clear, not both.');
+        if (!a.file) return player.bridge('return B.subject(a);', { clear: !!a.clear });
+        const f = folders.file(a.file, ['.png', '.webp', '.jpg', '.jpeg', '.svg'], 'picture'), ext = path.extname(f).toLowerCase().slice(1);
+        const type = { png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml' }[ext];
+        return player.bridge('return B.subject(a);', { base64: fs.readFileSync(f).toString('base64'), name: path.basename(f), type });
       },
     },
     {

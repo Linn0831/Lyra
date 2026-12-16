@@ -86,11 +86,11 @@ function fxApply(list) {
   }
 }
 function logoGroup(fx) {
-  if (!fx || !fx.logo.length) { logo(); bursts(); return; }
+  if (!fx || !fx.logo.length) { logo(); subject(); bursts(); return; }
   const main = ctx, g = fxBuffer('logo', cv.width, cv.height);
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
   g.setTransform(VS, 0, 0, VS, VOX, VOY);
-  try { ctx = g; logo(); bursts(); fxApply(fx.logo); }
+  try { ctx = g; logo(); subject(); bursts(); fxApply(fx.logo); }
   finally { ctx = main; }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(g.canvas, 0, 0); ctx.restore();
 }

@@ -19,7 +19,7 @@ const load = new Function('q', 'WE', 'localStorage', 'mk', 'log', 'RMQ', `
   const noop = () => {}, field = { advance: noop, draw: noop }, idleBands = noop, songBands = noop;
   const songOn = () => !!xp, songT = () => xp.t, features = tt => ({ tt, P: 0, kickN: Math.floor(2 * tt) }), idleBRK = noop;
   const paper = () => log.push('paper'), backdrop = () => log.push('back'), disc = noop, dial = noop, hardware = noop;
-  const logo = () => log.push(ctx.canvas === cv ? 'direct' : 'isolated'), bursts = noop;
+  const logo = () => log.push(ctx.canvas === cv ? 'direct' : 'isolated'), bursts = noop, subject = noop;
   const typeLayer = () => log.push('type'), lyrLayer = () => log.push('lyric'), scopeView = () => log.push('scope');
   const drawGuides = () => log.push('guides'), hud = () => log.push('hud');
   ${block('const FXDEF =', '// the meter: n beats')}

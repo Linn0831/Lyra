@@ -77,3 +77,20 @@ test('the crossfade can be set in bars of the ending song, and its dip limited',
   assert.deepEqual(['xfunit', 'xfbars', 'xfdip'].map(k => p.run(`pFix('${k}', '${{ xfunit: 'bars?', xfbars: '40', xfdip: '-3' }[k]}')`)), ['s', 32, 0]);
   p.run(`opt.xfunit = 's'; opt.xfdip = 60`);
 });
+
+test('the subject sits in the middle with the logo layer, pushed by the kick and at each section start (a drop the most)', async () => {
+  const p = await page(), bar = 240 / S.bpm, at = role => p.run(`phrView(song).sections.find(c => c.role === '${role}').t`);
+  const dropT = at('drop'), breakT = at('break');
+  assert.ok(p.run(`subjPush(${dropT + 0.01})`) > 0.08, 'a drop pushes it in');
+  assert.ok(p.run(`subjPush(${breakT + 0.01})`) < 0, 'a break draws it back');
+  assert.equal(p.run(`subjPush(${dropT + 1.2 * bar})`), 0, 'settled after a bar');
+  assert.equal(p.run(`subjPush(0.01)`), 0, 'nothing at the song\'s start');
+  p.run(`subjUse(mk(400, 200), 'logo.png', 'own'); opt.subjpulse = 1; opt.subjsize = 1000; T = themes.dark; F = features(${dropT + 0.01});
+    globalThis.__s = []; globalThis.__d = []; ctx.scale = (a, b) => __s.push(a); ctx.drawImage = (im, ...a) => __d.push(a); subject();`);
+  assert.deepEqual(Array.from(p.run('__d[0]')), [-500, -250, 1000, 500]);
+  assert.ok(p.run('__s[0]') > 1.08, `scale ${p.run('__s[0]')}`);
+  p.run(`opt.subj = 'off'; __d = []; subject()`); assert.equal(p.run('__d.length'), 0);
+  const B = 'window.lyraBridge', info = await p.run(`${B}.subject({})`);
+  assert.equal(info.name, 'logo.png'); assert.equal(info.shown, false); assert.equal(info.from, 'own');
+  const gone = await p.run(`opt.subj = 'on'; ${B}.subject({ clear: true })`); assert.equal(gone.name, null); assert.equal(gone.shown, false);
+});

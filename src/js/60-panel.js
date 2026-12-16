@@ -38,7 +38,7 @@ function panelBuild() {
     + `<div class="chk"><button id="o_lrcpick">${tr('b_lrc_pick')}</button><button id="o_lrcclear">${tr('b_lrc_clear')}</button></div><small id="o_linfo"></small><small>${tr('x_lyr')}</small>`
     + `<h4>${tr('s_extra')}</h4><div class="chk">` + PEXTRA.map(k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`).join('') + `</div><small>${tr('x_extra')}</small>`
     + `<button id="o_reset">${tr('reset')}</button>`
-    + `<small>${tr('foot')} meter=6/8 group=3+3 sub=8|16|t bpm=auto|175 offset sens shatter travel frame width idle=0|0.5|1|2|4 meters waves bar loud particles marks=0|1 waterfall ring scope=0|1 disc=corner|dial|behind|off dstyle=picture|label spin=auto|33|45|man|0 rpm=1..78 dhole=0|1 dcap=0|1 dsrc=cover|image crop=x,y,s lyr=0|1 lpos=low|top lsize=s|m|l xfade=0..60 xfunit=s|bar xfbars=1..32 xfdip=0..60 hist=0|1 lrc=URL loff=s fx=blur@back:0.4;invert@logo:1;static@all:0.2 lang=auto|en|de|es|fr|id|it|ja|ko|pl|pt|ru|th|tr|vi|zh-Hans|zh-Hant</small>`;
+    + `<small>${tr('foot')} meter=6/8 group=3+3 sub=8|16|t bpm=auto|175 offset sens shatter travel frame width idle=0|0.5|1|2|4 meters waves bar loud particles marks=0|1 waterfall ring scope=0|1 disc=corner|dial|behind|off dstyle=picture|label spin=auto|33|45|man|0 rpm=1..78 dhole=0|1 dcap=0|1 dsrc=cover|image crop=x,y,s lyr=0|1 lpos=low|top lsize=s|m|l xfade=0..60 xfunit=s|bar xfbars=1..32 xfdip=0..60 subj=on|off subjsize=200..2400 subjy=-400..400 subjtint=fg|own subjpulse=0..1 subject=URL hist=0|1 lrc=URL loff=s fx=blur@back:0.4;invert@logo:1;static@all:0.2 lang=auto|en|de|es|fr|id|it|ja|ko|pl|pt|ru|th|tr|vi|zh-Hans|zh-Hant</small>`;
   const $ = id => document.getElementById('o_' + id), done = el => { if (el.type !== 'range' && el.type !== 'text' && el.type !== 'number') el.blur(); };
   const on = (id, ev, fn) => $(id).addEventListener(ev, e => { fn(e.target); done(e.target); });
   on('lang', 'change', el => setOpt('lang', el.value));
@@ -64,6 +64,7 @@ function panelBuild() {
   on('imgpick', 'click', () => pickFiles('image').then(async es => { if (!es.length) return; await setUserPic(es[0].file, es[0].file.name); if (cropOf() === 'image') cropOpen(); })); // (then its circle, as an avatar is chosen)
   on('crop', 'click', () => cropOpen());
   on('imgclear', 'click', () => clearUserPic());
+  subjPanel(); // (the subject's own section, before the reset button: 72-subject.js)
   on('reset', 'click', () => { for (const k in PDEF) opt[k] = PDEF[k]; savedFx = ''; setOpt('meter', PDEF.meter); if (song) react(song); applyLang(); });
 }
 function panelSync() { // the controls show the settings (and what auto picked)
@@ -89,6 +90,7 @@ function panelSync() { // the controls show the settings (and what auto picked)
   $('linfo').textContent = (Lc ? tr('ly_on').replace('{name}', Lc.name).replace('{n}', Lc.lines.filter(l => l.text).length) : song ? tr('ly_none') : tr('ly_nosong')) + (LY.msg ? ' · ' + LY.msg : '');
   const pic = discPic(); $('imgclear').disabled = !userPic; $('crop').disabled = !cropOf();
   $('dinfo').textContent = !pic ? tr('di_none') : pic === (NOW && NOW.cover) ? tr('di_cover') : tr('di_image').replace('{name}', userPic.name);
+  subjSync();
 }
 function applyLang() { // the interface in opt.lang (auto: the browser's first language): the key line, the readout, the message, the panel
   LANG = opt.lang === 'auto' ? langOf(navigator.language) : opt.lang;

@@ -51,10 +51,11 @@ function fxStack() { // read opt.fx after a URL override, setOpt or the panel's 
 // The Wallpaper Engine build keeps nothing in the browser: its settings are WE's user properties (WEPROPS, weProp)
 const PDEF = { meter: '4/4', group: '', sub: '16', bpm: 'auto', offset: 0, sens: 1, shatter: 1, travel: 0.5, frame: 0.68, width: 1, idle: 1,
   meters: 1, waves: 1, bar: 1, loud: 1, particles: 1, marks: 1, lang: 'auto', waterfall: 0, ring: 0, scope: 0,
-  disc: 'corner', dstyle: 'picture', spin: 'auto', rpm: 16, dhole: 1, dcap: 1, dsrc: 'cover', lyr: 1, lpos: 'low', lsize: 'm', xfade: 8, xfunit: 's', xfbars: 4, xfdip: 60, hist: 1, fx: '' };
-const PNUM = { offset: [-250, 250], sens: [0.25, 4], shatter: [0, 2], travel: [0, 1.2], frame: [0.3, 1], width: [0, 3], rpm: [1, 78], xfade: [0, 60], xfbars: [1, 32], xfdip: [0, 60] };
+  disc: 'corner', dstyle: 'picture', spin: 'auto', rpm: 16, dhole: 1, dcap: 1, dsrc: 'cover', lyr: 1, lpos: 'low', lsize: 'm', xfade: 8, xfunit: 's', xfbars: 4, xfdip: 60, hist: 1, fx: '',
+  subj: 'on', subjsize: 1100, subjy: 0, subjtint: 'fg', subjpulse: 0.4 }; // (the groundwork: the subject, 72-subject.js)
+const PNUM = { offset: [-250, 250], sens: [0.25, 4], shatter: [0, 2], travel: [0, 1.2], frame: [0.3, 1], width: [0, 3], rpm: [1, 78], xfade: [0, 60], xfbars: [1, 32], xfdip: [0, 60], subjsize: [200, 2400], subjy: [-400, 400], subjpulse: [0, 1] };
 const PDISC = { disc: ['corner', 'dial', 'behind', 'off'], dstyle: ['picture', 'label'], spin: ['auto', '33', '45', 'man', '0'], dsrc: ['cover', 'image'] };
-const PCHO = { lpos: ['low', 'top'], lsize: ['s', 'm', 'l'], xfunit: ['s', 'bar'] }; // (round 8: lyrics)
+const PCHO = { lpos: ['low', 'top'], lsize: ['s', 'm', 'l'], xfunit: ['s', 'bar'], subj: ['on', 'off'], subjtint: ['fg', 'own'] }; // (round 8: lyrics)
 const PSHOW = ['meters', 'waves', 'bar', 'loud', 'particles', 'marks', 'dcap', 'lyr', 'dhole', 'hist'], PEXTRA = ['waterfall', 'ring', 'scope'], IDLES = [0, 0.5, 1, 2, 4], PKEY = 'lyra';
 function pFix(k, v) { // a stored, typed or URL value -> a valid one (else the default)
   const d = PDEF[k];
@@ -72,7 +73,7 @@ function pFix(k, v) { // a stored, typed or URL value -> a valid one (else the d
   if (PSHOW.includes(k)) return v === '0' || v === 'false' ? 0 : 1;
   if (PEXTRA.includes(k)) return v === '1' || v === 'true' || v === 1 || v === true ? 1 : 0;
   const x = parseFloat(v); if (isNaN(x)) return d;
-  const y = Math.min(PNUM[k][1], Math.max(PNUM[k][0], x)); return ['xfade', 'xfbars', 'xfdip'].includes(k) ? Math.round(y) : k === 'rpm' ? Math.round(y * 10) / 10 : y;
+  const y = Math.min(PNUM[k][1], Math.max(PNUM[k][0], x)); return ['xfade', 'xfbars', 'xfdip', 'subjsize', 'subjy'].includes(k) ? Math.round(y) : k === 'rpm' ? Math.round(y * 10) / 10 : y;
 }
 let savedFx = '';
 const opt = (() => { let s = {}; if (!WE) try { s = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { /* none yet, or storage off */ }
