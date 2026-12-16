@@ -58,6 +58,9 @@ test('pictures: a sequence in order, a still, and the page is free again after',
   assert.equal(b.status().exporting, false); assert.equal(p.run('xp'), null);
   const s = Buffer.from(b.still({ t: 2, width: 960, type: 'jpeg' }).split(',')[1], 'base64').toString();
   assert.match(s, /^image\/jpeg 960x540/);
+  const draws = () => +/#(\d+)/.exec(Buffer.from(b.still({ t: 2, width: 540, shape: 'tall' }).split(',')[1], 'base64').toString())[1];
+  p.run('NOW = null'); const bare = draws(); p.run("NOW = { title: 'A title', artist: 'Someone', album: '', cover: null }");
+  assert.ok(draws() > bare + 8, 'a tall picture has the title and artist above'); // (tallHead)
   assert.equal(b.status().exporting, false);
   assert.throws(() => { p.run('song = null'); b.begin({}); }, /no song/);
 });

@@ -454,6 +454,21 @@ function typeLayer() {
   const ax = W / 2, ay = 314;
   star4(ax - 360, ay, 26, A.cyan, t * TAU); star4(ax + 360, ay, 26, A.magenta, -t * TAU);
   star4(ax - 450, ay + 80, 12, T.fg); star4(ax + 450, ay + 80, 12, T.fg);
+  if (narrow() && xp.shape === 'tall') tallHead();
+}
+// a tall (9:16) export: the song's title and artist in the band above the composition (VY0 < 0), as the corner disc's caption is
+// in the wide picture (it moves under the composition there, without its caption)
+function tallHead() {
+  if (!song || !NOW || VY0 > -240) return;
+  const cx = W / 2, y = VY0 / 2 + 20, n = PL.items.length, i = song.it ? PL.items.indexOf(song.it) : -1; // (the song shown: in an XFD, each part's)
+  ctx.save(); ctx.textAlign = 'center';
+  ctx.font = `20px ${MONO}`; ctx.fillStyle = A.cyan;
+  ctx.fillText(`NOW // ${n > 1 && i >= 0 ? `${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}` : '01'}`, cx, y - 96);
+  let [p, str] = lyrFit(NOW.title || stripExt(song.name), 76, 2 * XHALF - 160); ctx.font = lyrFont(p, str); ctx.fillStyle = T.fg; ctx.fillText(str, cx, y);
+  if (NOW.artist) { [p, str] = lyrFit(NOW.artist, 36, 2 * XHALF - 240); ctx.font = lyrFont(p, str); ctx.fillStyle = T.faint + '0.7)'; ctx.fillText(str, cx, y + 62); }
+  ctx.fillStyle = T.faint + '0.35)'; ctx.fillRect(cx - 180, y + 104, 360, 2);
+  star4(cx - 200, y + 105, 8, A.cyan); star4(cx + 200, y + 105, 8, A.magenta);
+  ctx.restore();
 }
 
 function drawGuides() {

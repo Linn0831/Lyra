@@ -50,9 +50,9 @@ function disc(where) {
   if (k > 0.05) { ctx.globalAlpha = a * k; for (const [c, dx] of [[A.cyan, -6 * k], [A.magenta, 6 * k]]) { ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(dx, 0, r + 10, 0, TAU); ctx.stroke(); } ctx.globalAlpha = a; }
   ctx.strokeStyle = A.cyan; for (let i = 0; i < 4; i++) { const q2 = D45 + i * Math.PI / 2; ctx.beginPath(); ctx.moveTo(Math.cos(q2) * (r + 18), Math.sin(q2) * (r + 18)); ctx.lineTo(Math.cos(q2) * (r + 34), Math.sin(q2) * (r + 34)); ctx.stroke(); }
   ctx.restore();
-  if (where === 'corner' && opt.dcap && song && NOW) { // the title above it (the mark NOW // in English, as the artwork's marks)
-    const mid = narrow(), xr = mid ? x : x + r + 34, n = PL.items.length, i = PL.items.findIndex(it => it.id === PL.curId);
-    ctx.save(); ctx.textAlign = mid ? 'center' : 'right'; ctx.font = `18px ${MONO}`; ctx.fillStyle = A.cyan;
+  if (where === 'corner' && opt.dcap && song && NOW && !narrow()) { // (a tall export has the title above the picture: tallHead, 10-layers.js) // the title above it (the mark NOW // in English, as the artwork's marks)
+    const xr = x + r + 34, n = PL.items.length, i = PL.items.findIndex(it => it.id === PL.curId);
+    ctx.save(); ctx.textAlign = 'right'; ctx.font = `18px ${MONO}`; ctx.fillStyle = A.cyan;
     ctx.fillText(`NOW // ${n > 1 && i >= 0 ? `${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}` : '01'}`, xr, y - r - 64);
     ctx.font = `20px ${MONO}`; ctx.fillStyle = T.fg; let s = NOW.artist ? `${NOW.title} · ${NOW.artist}` : NOW.title; const maxW = 2 * r + 120;
     if (ctx.measureText(s).width > maxW) { while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1); s += '…'; }
