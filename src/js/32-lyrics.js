@@ -94,7 +94,7 @@ const LYSZ = { s: 36, m: 46, l: 58 };
 function lyrFont(px, str) { // the face for the line's script (as the interface's, by what the line holds)
   const sc = /[가-힣ᄀ-ᇿ]/.test(str) ? 'ko' : /[぀-ヿ]/.test(str) ? 'ja' : /[฀-๿]/.test(str) ? 'th'
     : /[㐀-鿿]/.test(str) ? (LANG === 'zh-Hant' || LANG === 'ja' || LANG === 'ko' ? LANG : 'zh-Hans') : '';
-  return `${px}px ${UIFONT[sc] || UIFONT[LANG] || MONO}`;
+  return lookFont(px, sc) || `${px}px ${UIFONT[sc] || UIFONT[LANG] || MONO}`; // (a look's own face: 74-look.js)
 }
 function lyrFit(str, px, maxW) { // the line's font size and text so it fits maxW (shrunk to 0.7, then cut with …)
   ctx.font = lyrFont(px, str); let w = ctx.measureText(str).width;

@@ -72,6 +72,7 @@ claude mcp add lyra -- node /path/to/Lyra/mcp/server.mjs /path/to/your/music
 | `lyra_song` | 讲歌曲的结构：速度、拍号、每个小节的能量和 kick 数、段落、能量猛升的地方 |
 | `lyra_describe` | 列出每个设置的当前值、能填什么、管什么 |
 | `lyra_set` | 按名字改设置：主题、反应强度、唱盘、歌词、特效…… |
+| `lyra_look` | 切换外观（默认，或可爱：粉彩天空），并用一个图片文件设置可爱外观的主视觉（`docs/LOOKS.zh-CN.md`） |
 | `lyra_still` | 画出某一刻给助手看；也能存成 PNG |
 | `lyra_data` | 画面背后的数字，每帧一组（kick、能量、频谱……），格式见 `bridge/DATA-FORMAT.md` |
 | `lyra_video` | 把整首或一段做成 MP4（H.264，带声音），和播放器自己的视频导出一样 |

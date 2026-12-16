@@ -75,6 +75,7 @@ Look for "MCP" in the app's settings. Nearly all of them take the same three thi
 | `lyra_song` | Describes the song's structure: tempo, meter, every bar's energy and kicks, sections, where it rises sharply |
 | `lyra_describe` | Lists every setting with its current value, what it takes and what it does |
 | `lyra_set` | Changes settings by name: theme, reactions, record disc, lyrics, effects ... |
+| `lyra_look` | Switches the look (default, or cute: a pastel sky) and sets the cute look's key visual from a picture file (`docs/LOOKS.md`) |
 | `lyra_still` | Draws one moment and shows it to the assistant; can save it as a PNG |
 | `lyra_data` | The numbers behind the picture, per frame (kick, energy, spectrum ...), as in `bridge/DATA-FORMAT.md` |
 | `lyra_video` | Makes an MP4 (H.264 with sound) of the song or a part of it, like the player's own export |

@@ -24,6 +24,9 @@ export const HELP = {
   xfade: 'playlist crossfade in seconds (no effect here)', xfunit: 'playlist crossfade length in s (seconds, xfade) or bar (bars, xfbars) (no effect here)',
   xfbars: 'playlist crossfade length in bars of the ending song, 1 to 32, when xfunit is bar (no effect here)', xfdip: 'how many dB each song may dip at most during the crossfade, 0 to 60 (60: a full fade) (no effect here)', subj: 'the subject (the picture set with lyra_subject): on or off', subjsize: 'the subject\'s width on the 2560 px view, 200 to 2400', subjy: 'the subject\'s centre above (-) or below (+) the middle, -400 to 400 px', subjtint: 'the subject\'s colour: fg (one colour, the theme\'s ink) or own (its own colours)', subjpulse: 'how far the kick and the phrases push the subject, 0 to 1 (a drop pushes most)', hist: 'play history (no effect here)', fx: 'picture effects (static, invert, blur, scan, glitch), such as blur@back:0.4;glitch:0.5; scope back is the background, logo the spectrum, all both (see pattern)',
   theme: 'dark (default) or light',
+  look: 'the whole look: default, or cute (a pastel sky: day with the light theme, night with the dark one; its key visual is set with lyra_look)',
+  kvfit: 'cute look: the key visual fills the view (full) or sits in a rounded card (card)', cspec: 'cute look: the spectrum: auto (a ring with no picture set, bars with one), ring, bars or off',
+  csparkle: 'cute look: how many stars twinkle and burst on the hits (0 to 1)', cbubble: 'cute look: how many bubbles rise (0 to 1; 0: none)', kvmove: 'cute look: how far the key visual moves with the beat and the sections (0 to 1)',
 };
 
 const r2 = v => Math.round(v * 100) / 100;
@@ -166,6 +169,22 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         const f = folders.file(a.file, ['.png', '.webp', '.jpg', '.jpeg', '.svg'], 'picture'), ext = path.extname(f).toLowerCase().slice(1);
         const type = { png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml' }[ext];
         return player.bridge('return B.subject(a);', { base64: fs.readFileSync(f).toString('base64'), name: path.basename(f), type });
+      },
+    },
+    {
+      name: 'lyra_look', title: 'Set the look and its key visual',
+      description: 'Switches the whole look of the visualizer (look: default, or cute: a soft pastel sky with clouds, bubbles, stars, a candy-coloured spectrum and rounded lyrics; light theme = day sky, dark theme = night sky) and sets the cute look\'s key visual: an illustration of the user\'s own (PNG, JPEG or WebP) that fills the view or sits in a card (setting kvfit) and moves gently with the beat and the sections. With no picture the look draws its own sky. The picture is kept in the page\'s browser profile. The look\'s other settings (kvfit, cspec, csparkle, cbubble, kvmove) are changed with lyra_set. Returns the look, the key visual and those settings.',
+      inputSchema: { type: 'object', properties: { look: { type: 'string', enum: ['default', 'cute'], description: 'The look to switch to (default: unchanged).' },
+        file: { type: 'string', description: 'Path of the key visual (PNG, JPEG or WebP), inside an allowed folder.' }, clear: { type: 'boolean', description: 'true: remove the key visual set here.' } }, additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      async run(a) {
+        if (a.file && a.clear) throw new ToolError('Give file or clear, not both.');
+        const o = { clear: !!a.clear }; if (a.look !== undefined) o.look = a.look;
+        if (a.file) {
+          const f = folders.file(a.file, ['.png', '.webp', '.jpg', '.jpeg'], 'picture'), ext = path.extname(f).toLowerCase().slice(1);
+          Object.assign(o, { base64: fs.readFileSync(f).toString('base64'), name: path.basename(f), type: { png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg' }[ext] });
+        }
+        return player.bridge('return B.look(a);', o);
       },
     },
     {

@@ -1,0 +1,70 @@
+# Looks
+
+A look restyles the whole view of the player. There are two:
+
+- `default`: the player as it has always been (the studio around the stereo spectrum). Choosing it changes nothing.
+- `cute`: a soft, pastel look for gentle songs. A sky fills the view (a day sky with the light theme, a night sky with the dark
+  one; press T to switch), with drifting clouds, rising bubbles and twinkling stars. The spectrum becomes candy-coloured capsules
+  round a moon badge, or a row of rounded bars. A title card sits at the top left, one dot per beat at the top right, and the
+  lyrics use a rounded face.
+
+Switch in the settings panel (P > look, at the top), with `?look=cute` in the address, or through the MCP server (`lyra_look`,
+or `lyra_set` with `{"look": "cute"}`). The choice is kept in this browser like any other setting.
+
+## The key visual
+
+The cute look has a place for one illustration of your own: the key visual. Choose it in P > look > choose a key visual
+(PNG, JPEG or WebP), give it to the MCP server (`lyra_look` with `file`), or put `?kv=` and its address in the page's address (a picture from another site stops video and frame exports: the browser keeps such a canvas from being read).
+It is kept in this browser until you remove it.
+
+- It moves gently with the music: it breathes slowly over each section, pushes in a little at a section start (a drop the most),
+  bounces slightly on the kick and sways. `kvmove` sets how far (0: it holds still).
+- `kvfit` `full`: the picture covers the view, with a light wash at the foot so the lyrics stay readable. `card`: the picture
+  sits in a rounded white card in the drawn sky.
+- With no picture of your own, the look draws its own sky (a pale moon, a faint rainbow and a sea of clouds by day; a moon,
+  stars and lavender clouds by night). It holds no figure or character.
+
+Only use pictures you may use. Nothing is uploaded: the picture stays in the browser.
+
+## Settings
+
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `look` | `default`, `cute` | `default` | the whole look |
+| `kvfit` | `full`, `card` | `full` | the key visual covers the view, or sits in a card |
+| `cspec` | `auto`, `ring`, `bars`, `off` | `auto` | the spectrum; `auto`: the ring with no picture of your own, the bars with one (so they keep clear of a face in the middle) |
+| `csparkle` | 0 to 1 | 0.6 | how many stars twinkle, and burst on the song's hits |
+| `cbubble` | 0 to 1 | 0.6 | how many bubbles rise (0: none) |
+| `kvmove` | 0 to 1 | 0.5 | how far the key visual moves with the beat and the sections |
+
+The record disc still works in the cute look (`disc` corner or behind; `dial` puts it in the middle in place of the moon badge).
+The subject (P > subject, or a page's own logo) shows inside the moon badge in the cute look, in place of the crescent, in the
+theme's ink or its own colours (`subjtint`); `subjsize` and `subjy` are for the default look.
+The studio parts of the default look (meters, waveforms, beat clock, loudness, corner marks, particles, extras such as the
+waterfall) are not drawn in the cute look; the vectorscope still is, if you turn it on.
+
+Everything moves from the song's own time, so a video or frame export draws exactly what the player shows. With reduced motion
+set in the system, the cute look holds still. The Wallpaper Engine build always uses the default look.
+
+## Fonts
+
+The rounded face is taken from the fonts on the computer, the first one found: M PLUS Rounded 1c, Zen Maru Gothic,
+Varela Round, Nunito, Arial Rounded MT Bold, Hiragino Maru Gothic (macOS), HG丸ｺﾞｼｯｸM-PRO (Windows with Microsoft Office),
+YouYuan (Chinese Windows). M PLUS Rounded 1c and Zen Maru Gothic are free (SIL Open Font License) and cover Japanese; install
+one of them for the intended look. Without any of them the usual sans-serif face is used.
+
+## For developers
+
+The look is one part, `src/js/74-look.js`. The rest of the player calls it from a few places only: `render()` (the look sets
+the theme and draws the background in place of the studio), `logo()`, `bursts()` and `typeLayer()` (each hands over to the
+look when it is on), `lyrFont()` (the face), the settings list in `03-settings.js` and the panel (`lookPanel()`, `lookSync()`).
+A new look adds its palettes and its drawing there and its name to `LOOKS`.
+
+## What has been tested
+
+- `test/look.test.mjs`: the default look draws exactly the same frames as before; the cute look draws the same frame twice from
+  the song's time, follows the theme and gives the colours back when switched off; its settings are checked and described.
+- `mcp/test/look.test.mjs`: `lyra_look` switches the look and checks its input; `lyra_describe` and `lyra_set` know the settings.
+- In headless Chrome 160 with the made-up test song from `tools/synth.mjs`: day and night, ring and bars, a key visual (a
+  made-up abstract picture) full and in a card, and back to the default look.
+- Not yet tested: a real song, Windows and macOS fonts, a long video export in the cute look.
