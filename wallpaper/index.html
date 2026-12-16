@@ -1420,7 +1420,7 @@ function hardware() {
 function beatBar() {
   const map = clockMap(), ck = clockAt(F ? F.ct : idleSec, map), m = ck.m, ns = m.steps; // F.ct: the clock's time (the wallpaper's runs on its own)
   const pitch = Math.min(46, 1104 / ns), cw = Math.round(pitch * 34 / 46), sg = pitch - cw, tot = ns * pitch - sg;
-  const x0 = W / 2 - tot / 2, y = 1206, cur = ck.step;
+  const x0 = W / 2 - tot / 2, y = lyrBlock().barY, cur = ck.step; // (1206, or lower to clear the lyrics' rows: 32-lyrics.js)
   ctx.fillStyle = T.bg; ctx.fillRect(x0 - 24, y - 34, tot + 48, 34 + 74);
   ctx.font = `14px ${MONO}`; ctx.textAlign = 'center';
   for (let i = 0, beatNo = 0; i < ns; i++) {
@@ -2542,6 +2542,15 @@ function lyrFit(str, px, maxW) { // the line's font size and text so it fits max
   let s = str; while (w > maxW && s.length > 1) { s = s.slice(0, -1).replace(/[\s,.;:!?，。、；：！？]+$/, ''); w = ctx.measureText(s + '…').width; }
   return [p2, s === str ? s : s + '…', w];
 }
+function lyrBlock() { // where the lyrics end at the bottom (lpos low), and whether the next line's preview fits: the beat bar moves down to clear them (one row: it stays at 1206, as before)
+  const L = LY.cur, px = LYSZ[opt.lsize] || 46, ps = Math.round(px * opt.lscale / 100), on = !!(L && L.lines && L.lines.length && opt.lyr && opt.lpos !== 'top' && !WE);
+  const k = on ? `${opt.lshow}|${opt.lorder}|${opt.lsize}|${opt.lscale}|${L.lines.length}|${(L.langs || []).join()}` : '';
+  if (on && L.blk && L.blk.k === k) return L.blk;
+  let n = 0; if (on) for (const l of L.lines) { n = Math.max(n, lyrRows(l).length); if (n >= +opt.lshow) break; }
+  const y0 = 1120 + px * 0.5, yS = y0 + px * 0.72, last = n > 1 ? yS + 6 + (n - 2) * ps * 1.25 : y0, prev = n > 1 ? last + ps * 1.25 : yS + 6;
+  let preview = true, bottom = prev + ps * 0.3; if (bottom + 40 > 1340) { preview = n < 2; bottom = (preview ? prev : last) + (n > 1 || preview ? ps : px) * 0.3; }
+  const b = { k, n, preview, barY: on && n > 1 ? Math.min(1340, Math.max(1206, Math.round(bottom + 40))) : 1206 }; if (on) L.blk = b; return b;
+}
 function lyrLayer() { // the lyrics, from the song's time (so a video export draws them frame-exact)
   const L = LY.cur, tt = songT() - L.off / 1000, ls = L.lines;
   let i = -1, lo = 0, hi = ls.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (ls[m].t <= tt) { i = m; lo = m + 1; } else hi = m - 1; }
@@ -2572,7 +2581,7 @@ function lyrLayer() { // the lyrics, from the song's time (so a video export dra
   }
   const nx = ls.slice(i + 1).find(l => lyrRows(l).length); // what comes next: its first row, dimmed, under the current line's rows
   const yN = rows.length > 1 ? yS + rise + 6 + (rows.length - 1) * ps * 1.25 : yS + 6;
-  if (nx && nx.t - tt < 12) line(lyrRows(nx)[0], ps, yN, (rows.length > 1 ? 0.32 : 0.45) * Math.min(1, (12 - (nx.t - tt)) / 2), T.faint + '1)', 0);
+  if (nx && nx.t - tt < 12 && (top || lyrBlock().preview)) line(lyrRows(nx)[0], ps, yN, (rows.length > 1 ? 0.32 : 0.45) * Math.min(1, (12 - (nx.t - tt)) / 2), T.faint + '1)', 0);
   ctx.restore();
 }
 

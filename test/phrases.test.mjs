@@ -124,5 +124,15 @@ test('lyrics in several languages: the original, then its reading, then the tran
   assert.match(v.files['main.srt'], /00:00:01,000 --> 00:00:05,000\r?\n星を見た/);
   const d = p.run(`brData({ fps: 10, from: 0, to: 8, bands: 8 })`);
   assert.deepEqual(Array.from(d.events.lyrics[0]).slice(2), ['星を見た', 'hoshi wo mita']); // (the English line now starts a beat later, on a line of its own)
+  // the rows and the dimmed next line stay clear of the beat bar, which moves down for them (a 1920x1080 check found them on top of it)
+  for (const [size, show] of [['m', 3], ['l', 4], ['s', 2]]) {
+    p.run(`opt.lyr = 1; opt.lpos = 'low'; opt.lsize = '${size}'; opt.lshow = ${show}; LY.cur.blk = null; T = themes.dark; F = features(1.4); globalThis.__y = [];
+      globalThis.__songT = songT; songT = () => 1.4; ctx.fillText = (s, x, y) => __y.push(y); lyrLayer(); songT = __songT;`);
+    const bot = Math.max(...p.run('__y')) + 0.3 * p.run(`LYSZ[opt.lsize]`), barTop = p.run('lyrBlock().barY') - 34;
+    assert.ok(bot < barTop, `${size}/${show}: lyrics end at ${bot.toFixed(0)}, the bar starts at ${barTop}`);
+    assert.ok(p.run('lyrBlock().barY') + 74 <= 1440, 'the bar stays on screen');
+  }
+  p.run(`opt.lsize = 'm'; opt.lshow = 3; LY.cur.blk = null`);
   await p.run(`${B}.lyricsEdit({ ops: [{ op: 'remove', lang: 'en' }, { op: 'remove', lang: 'ja-Latn' }] })`);
+  assert.equal(p.run(`LY.cur.blk = null; lyrBlock().barY`), 1206, 'one row: the bar where it always was');
 });

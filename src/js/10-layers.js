@@ -109,7 +109,7 @@ function hardware() {
 function beatBar() {
   const map = clockMap(), ck = clockAt(F ? F.ct : idleSec, map), m = ck.m, ns = m.steps; // F.ct: the clock's time (the wallpaper's runs on its own)
   const pitch = Math.min(46, 1104 / ns), cw = Math.round(pitch * 34 / 46), sg = pitch - cw, tot = ns * pitch - sg;
-  const x0 = W / 2 - tot / 2, y = 1206, cur = ck.step;
+  const x0 = W / 2 - tot / 2, y = lyrBlock().barY, cur = ck.step; // (1206, or lower to clear the lyrics' rows: 32-lyrics.js)
   ctx.fillStyle = T.bg; ctx.fillRect(x0 - 24, y - 34, tot + 48, 34 + 74);
   ctx.font = `14px ${MONO}`; ctx.textAlign = 'center';
   for (let i = 0, beatNo = 0; i < ns; i++) {
