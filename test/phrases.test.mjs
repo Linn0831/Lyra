@@ -104,3 +104,25 @@ test('the per-frame data carries the sections, phrases and lyric lines', async (
   assert.equal(d.channels.bar_in_phrase[at(drop) + 2], 1); assert.ok(d.channels.phrase_phase[at(drop) + 2] < 0.05);
   assert.ok(d.events.phrases.length >= 6); assert.deepEqual(Array.from(d.events.lyrics), []);
 });
+
+test('lyrics in several languages: the original, then its reading, then the translation; .srt in, .ass and .srt out', async () => {
+  const p = await page(), B = 'window.lyraBridge';
+  await p.run(`${B}.lyricsImport({ name: 'made-up.lrc', text: '[00:01.00]星を見た\\n[00:05.00]夜の歌\\n' })`);
+  await p.run(`${B}.lyricsImport({ name: 'made-up.en.srt', lang: 'en', source: 'translated', text: '1\\n00:00:01,050 --> 00:00:03,000\\nThe star I saw\\n\\n2\\n00:00:05,000 --> 00:00:07,000\\nA song of night\\n' })`);
+  await p.run(`${B}.lyricsImport({ name: 'made-up.ja-Latn.lrc', lang: 'ja-latn', source: 'transcribed', text: '[00:01.00]hoshi wo mita\\n[00:05.00]yoru no uta\\n' })`);
+  let v = await p.run(`${B}.lyrics({ lines: true })`);
+  assert.deepEqual(Array.from(v.lines[0].shown), ['星を見た', 'hoshi wo mita', 'The star I saw']); // (the reading in the middle though it came in last)
+  assert.deepEqual(Array.from(v.tracks, t => [t.lang, t.source, t.lines]).sort(), [['en', 'translated', 2], ['ja-Latn', 'transcribed', 2]]);
+  assert.equal(p.run('opt.lshow + " " + opt.lscale'), '3 65');
+  p.run(`opt.lorder = 'main,en'; opt.lshow = 2`); v = await p.run(`${B}.lyrics({ lines: true })`);
+  assert.deepEqual(Array.from(v.lines[1].shown), ['夜の歌', 'A song of night']);
+  p.run(`opt.lorder = ''; opt.lshow = 3`);
+  v = await p.run(`${B}.lyricsEdit({ ops: [{ op: 'wanted', langs: ['ja-Latn', 'en', 'zh-hans'] }, { op: 'shift', lang: 'en', beats: 1 }, { op: 'export', lang: 'en', format: 'ass' }, { op: 'export', format: 'srt' }] })`);
+  assert.deepEqual(Array.from(v.missing), ['zh-Hans']);
+  assert.equal(v.tracks.find(t => t.lang === 'en').shift_ms, Math.round(60000 / p.run('song.map.bpm')));
+  assert.match(v.files['en.ass'], /Dialogue: 0,0:00:01\.05,[^\n]*The star I saw/);
+  assert.match(v.files['main.srt'], /00:00:01,000 --> 00:00:05,000\r?\n星を見た/);
+  const d = p.run(`brData({ fps: 10, from: 0, to: 8, bands: 8 })`);
+  assert.deepEqual(Array.from(d.events.lyrics[0]).slice(2), ['星を見た', 'hoshi wo mita']); // (the English line now starts a beat later, on a line of its own)
+  await p.run(`${B}.lyricsEdit({ ops: [{ op: 'remove', lang: 'en' }, { op: 'remove', lang: 'ja-Latn' }] })`);
+});

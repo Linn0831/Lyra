@@ -2,8 +2,9 @@
 // and any number of language tracks beside it: name.ja.lrc, name.zh-Hans.srt, name.en.ass ... (the language tag before the extension;
 // .srt and .ass/.ssa are read as their cues' start times). Each track's lines go under the main file's line nearest in time (within
 // 0.35 s; a line with none becomes a line of its own). P > LYRICS: how many rows show (lshow, 1 to 4), in what order (lorder: language
-// tags, "main" for the main file and "sub" for its own lines that share a time), and the size of the rows under the first (lscale, % of
-// it). Per track: where it came from (user, transcribed, translated: AI-translated), checked or not, and its own shift in ms. Which
+// tags, "main" for the main file, "sub" for its own lines that share a time, "reading" for every reading track; whatever it leaves out
+// follows in the default order: the original, its reading (ja-Latn, ja-Hrkt, zh-Latn...), the file's own extra lines, the translations,
+// as Linn chose on 2026-12-16), and the size of the rows under the first (lscale, % of it; 65 by default). Per track: where it came from (user, transcribed, translated: AI-translated), checked or not, and its own shift in ms. Which
 // languages the song should have (wanted) is kept too, so an assistant can see what is missing. Kept in this browser (IndexedDB,
 // "lrcx:" + the song's name and size). Lyra never fetches lyrics from the web: they come from files or from the bridge / MCP ----------
 const LYX = new Map(); // song key -> { tracks: { tag: { text, name, source, checked, off } }, wanted: [tags] } (null: none)
@@ -65,12 +66,19 @@ function lyrMerge(s) { // the song's language tracks put onto LY.cur's lines (LY
       const tl = lines[best].tr, k = tag.toLowerCase(); tl[k] = tl[k] ? tl[k] + ' / ' + l.text : l.text; } }
   L.lines = lines; L.langs = tags.filter(t => t !== L.base).map(t => t.toLowerCase());
 }
-function lyrRows(l) { // a line's rows to show, in P's order, at most opt.lshow
+function lyrPhon(tag) { // a reading track (romaji, kana, pinyin, bopomofo...): a script the language isn't usually written in
+  return /^(ja|zh|yue|ko|th|ru|uk|el|ar|he)-latn\b/i.test(tag) || /-(hrkt|hira|kana|bopo)\b/i.test(tag);
+}
+function lyrRows(l) { // a line's rows to show, at most opt.lshow. By default (Linn 2026-12-16): the original, then its reading, then the translations
   if (!l || !LY.cur) return [];
-  const base = LY.cur.base ? LY.cur.base.toLowerCase() : 'main', order = (opt.lorder ? opt.lorder.toLowerCase().split(',') : []).concat(['main', 'sub'], LY.cur.langs || []);
+  const langs = LY.cur.langs || [], base = LY.cur.base ? LY.cur.base.toLowerCase() : 'main';
+  const order = (opt.lorder ? opt.lorder.toLowerCase().split(',') : []).concat(['main'], langs.filter(lyrPhon), ['sub'], langs);
   const seen = new Set(), rows = [];
   for (let c of order) { c = c.trim(); if (c === base) c = 'main'; if (!c || seen.has(c)) continue; seen.add(c);
-    const s = c === 'main' ? l.text : c === 'sub' ? l.sub : l.tr && l.tr[c]; if (s) rows.push(s); if (rows.length >= +opt.lshow) break; }
+    const ss = c === 'main' ? [l.text] : c === 'sub' ? (l.sub ? l.sub.split(' / ') : []) : c === 'reading' ? langs.filter(lyrPhon).map(g => l.tr && l.tr[g]) : [l.tr && l.tr[c]]; // (sub: the file's own lines at the same time, each a row)
+    if (c === 'reading') langs.filter(lyrPhon).forEach(g => seen.add(g));
+    for (const x of ss) { if (x && rows.length < +opt.lshow) rows.push(x); }
+    if (rows.length >= +opt.lshow) break; }
   return rows;
 }
 async function lyrxLoad(s) { // the song's tracks from this browser (once per song and session)
@@ -154,7 +162,7 @@ if (!WE) Object.assign(window.lyraBridge, {
       if (!lang && !LY.cur && ['shift', 'set', 'export', 'checked'].includes(o.op)) throw new Error('This song has no main lyrics file.');
       if (o.op === 'shift') { const by = o.beats !== undefined ? +o.beats * 60 / song.map.bpm : +o.by; if (!Number.isFinite(by)) throw new Error('shift takes by (seconds) or beats.');
         if (t) t.off = Math.round((+t.off || 0) + by * 1000); else lyrOffset(Math.round(LY.cur.off + by * 1000)); } // (+: later, for both)
-      else if (o.op === 'set') { const P = lrcParse(t ? t.text : lyrExport(LY.cur.lines.filter(l => !l.tr || l.text || l.sub), 'lrc'));
+      else if (o.op === 'set') { const P = lrcParse(t ? t.text : (LRCQ && !song.it ? LRCQ : (LYM.get(lyrKey(song)) || {}).text || '')); // (the main file's own lines, not the merged ones)
         const ls = P ? P.lines : []; if (!(o.i >= 0 && o.i < ls.length)) throw new Error(`No line ${o.i} (0 to ${ls.length - 1}).`);
         if (o.text !== undefined) ls[o.i].text = String(o.text); if (o.t !== undefined) { const tt = songTime(o.t); ls[o.i].t = tt; ls.sort((p, q2) => p.t - q2.t); }
         const txt = lyrExport(ls, 'lrc'); if (t) { t.text = txt; } else { const k = lyrKey(song), v = { ...(LYM.get(k) || { name: 'lyrics.lrc', off: LY.cur.off }), text: txt }; LYM.set(k, v); DB.set(k, v).catch(() => {}); } }

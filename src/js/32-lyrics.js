@@ -131,8 +131,9 @@ function lyrLayer() { // the lyrics, from the song's time (so a video export dra
     ctx.fillStyle = A.cyan; ctx.translate(xl + w * pr, yl + 1); ctx.rotate(D45); ctx.fillRect(-3.5, -3.5, 7, 7); ctx.setTransform(VS, 0, 0, VS, VOX, VOY);
     for (let j = 1; j < rows.length; j++) line(rows[j], ps, yS + rise + 6 + (j - 1) * ps * 1.25, ease * 0.85, top || light ? T.fg : '#C9C9DA', 0); // (the other rows: the file's own lines at the same time, the language tracks)
   }
-  const nx = ls.slice(i + 1).find(l => lyrRows(l).length); // what comes next, faint (when the line has no other row under it)
-  if (nx && rows.length < 2 && nx.t - tt < 12) line(lyrRows(nx)[0], Math.round(px * 0.6), yS + 6 + (cur && cur.text ? 0 : 0), 0.45 * Math.min(1, (12 - (nx.t - tt)) / 2), T.faint + '1)', 0);
+  const nx = ls.slice(i + 1).find(l => lyrRows(l).length); // what comes next: its first row, dimmed, under the current line's rows
+  const yN = rows.length > 1 ? yS + rise + 6 + (rows.length - 1) * ps * 1.25 : yS + 6;
+  if (nx && nx.t - tt < 12) line(lyrRows(nx)[0], ps, yN, (rows.length > 1 ? 0.32 : 0.45) * Math.min(1, (12 - (nx.t - tt)) / 2), T.faint + '1)', 0);
   ctx.restore();
 }
 
