@@ -59,6 +59,9 @@ One array per channel, `meta.frames` numbers long, rounded to four decimals.
 | `break` | 0 to 1 | 1 while the section is full or a hit lands hard, 0 when calm |
 | `level_l`, `level_r` | 0 to 1 | left / right RMS as linear amplitude (a full-scale sine reads 1) |
 | `lufs` | LUFS | momentary loudness (400 ms, ITU-R BS.1770), floored at -70 |
+| `section`, `phrase` | whole number | section and phrase number in the song, 1 = the first (since 2026-12-16) |
+| `section_phase`, `phrase_phase` | 0 to 1 | position inside the section / the phrase |
+| `bar_in_phrase` | whole number | bar inside the phrase, 1 = its first bar |
 | `band_01` ... `band_NN` | 0 to about 1 | the spectrum from 40 Hz to 16 kHz in 8, 16, 32 or 64 logarithmic bands, left and right averaged |
 
 All bands share one scale (1 = the song's 99th percentile over every band), so the high bands read much lower than the
@@ -70,6 +73,13 @@ setting (`meta.sensitivity`).
 
 `beats` and `bars` are lists of seconds. `kicks` and `hats` are lists of `[seconds, strength 0 to 1]`. They come from
 the same analysis as the channels and are handy for markers, cuts and one-shot triggers.
+
+Since 2026-12-16 there are also `sections` (`[seconds, label, role]`, role one of intro, build, drop, break, main, outro),
+`phrases` (seconds) and `lyrics` (`[seconds, end seconds, text]`, the lines as the player shows them, with the song's
+lyric timing). Sections and phrases are the player's phrase strip (key M): detected, then set by hand, by MCP
+(`lyra_phrase_edit`) or from DAW markers (`lyra_phrase_import`). `meta.sections` lists every section of the song with its
+start, end, bars, label, role, source (auto, manual, mcp, cue) and confidence, and `meta.phrase_bars` the phrase length.
+Cut on `phrases`, change scenes on `sections`.
 
 ## lyra-info.json
 

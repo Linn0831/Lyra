@@ -94,3 +94,13 @@ test('the subject sits in the middle with the logo layer, pushed by the kick and
   assert.equal(info.name, 'logo.png'); assert.equal(info.shown, false); assert.equal(info.from, 'own');
   const gone = await p.run(`opt.subj = 'on'; ${B}.subject({ clear: true })`); assert.equal(gone.name, null); assert.equal(gone.shown, false);
 });
+
+test('the per-frame data carries the sections, phrases and lyric lines', async () => {
+  const p = await page(), d = p.run(`brData({ fps: 10, from: 0, to: song.dur, bands: 8 })`);
+  assert.deepEqual(Array.from(d.events.sections, e => e[2]), ['intro', 'build', 'drop', 'break', 'drop', 'outro']);
+  assert.equal(d.meta.sections.length, 6); assert.equal(d.meta.phrase_bars, 8);
+  const at = sec => Math.round(sec * 10), drop = d.events.sections[2][0];
+  assert.equal(d.channels.section[at(drop) + 2], 3); assert.equal(d.channels.section[2], 1);
+  assert.equal(d.channels.bar_in_phrase[at(drop) + 2], 1); assert.ok(d.channels.phrase_phase[at(drop) + 2] < 0.05);
+  assert.ok(d.events.phrases.length >= 6); assert.deepEqual(Array.from(d.events.lyrics), []);
+});

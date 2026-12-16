@@ -84,6 +84,9 @@ const BRINFO = { // one line per channel, written into the file so it explains i
   break: '0 to 1, eased: 1 while the section is full or a kick / snare / hat lands hard, 0 when calm',
   level_l: '0 to 1: left channel RMS as linear amplitude (a full-scale sine reads 1)', level_r: '0 to 1: right channel RMS as linear amplitude',
   lufs: 'momentary loudness in LUFS (400 ms, ITU-R BS.1770), floored at -70',
+  section: 'section number, 1 = the first (P > the phrase strip, key M: detected, set by hand, by MCP or from DAW markers)', section_phase: '0 to 1 across the section',
+  phrase: 'phrase number in the song, 1 = the first (a phrase is meta.phrase_bars bars, counted from each section start)', phrase_phase: '0 to 1 across the phrase',
+  bar_in_phrase: 'bar inside the phrase, 1 = its first bar',
   band: 'spectrum, {lo} to {hi} Hz, left and right averaged; one scale for all bands (1 = the song\'s 99th percentile), so high bands read lower than low ones' };
 // the data: one value per frame for each channel, the frame k at song time from + k / fps. Pure: the same call gives the same object
 function brData(o = {}) {
@@ -91,7 +94,7 @@ function brData(o = {}) {
   const fps = +o.fps > 0 && +o.fps <= 240 ? +o.fps : +xo.fps, [ra, rb] = xRange(), a = o.from === undefined ? ra : Math.min(song.dur, Math.max(0, +o.from || 0)), b = o.to === undefined ? rb : Math.min(song.dur, Math.max(a, +o.to || 0));
   const nb = [8, 16, 32, 64].includes(+o.bands) ? +o.bands : +brO.bands, n = Math.max(1, Math.round((b - a) * fps));
   const m = meter(), map = song.map, f = song.f, off = opt.offset / 1000, r4 = v => Number.isFinite(v) ? Math.round(v * 1e4) / 1e4 : 0, amp = db => Math.min(1, 10 ** (db / 20));
-  const ch = {}; for (const k of ['song_time', 'beat', 'bar', 'beat_phase', 'bar_phase', 'kick', 'hat', 'energy', 'low', 'mid', 'break', 'level_l', 'level_r', 'lufs']) ch[k] = new Array(n);
+  const ch = {}; for (const k of ['song_time', 'beat', 'bar', 'beat_phase', 'bar_phase', 'kick', 'hat', 'energy', 'low', 'mid', 'break', 'level_l', 'level_r', 'lufs', 'section', 'section_phase', 'phrase', 'phrase_phase', 'bar_in_phrase']) ch[k] = new Array(n);
   const bn = Array.from({ length: nb }, (_, j) => 'band_' + String(j + 1).padStart(2, '0')); for (const k of bn) ch[k] = new Array(n);
   const B = song.bands, nf = B.length / (2 * NBAND), per = NBAND / nb;
   for (let k = 0; k < n; k++) {
@@ -99,6 +102,7 @@ function brData(o = {}) {
     ch.song_time[k] = r4(tt); ch.beat[k] = r4(qp); ch.bar[k] = bar + 1; ch.beat_phase[k] = r4(qp - Math.floor(qp)); ch.bar_phase[k] = r4(qp / m.qBar - bar);
     ch.kick[k] = r4(Fx.kick); ch.hat[k] = r4(Fx.hi); ch.energy[k] = r4(dr(at(f.en, tt))); ch.low[k] = r4(dr(at(f.low, tt))); ch.mid[k] = r4(dr(at(f.mid, tt))); ch.break[k] = r4(Fx.brk);
     ch.level_l[k] = r4(amp(at(f.mL, tt))); ch.level_r[k] = r4(amp(at(f.mR, tt))); ch.lufs[k] = Math.round(Math.max(-70, loudAt(tt).m || -70) * 100) / 100;
+    const P = phrNow(tt); ch.section[k] = P.section + 1; ch.section_phase[k] = r4(P.sectionPhase); ch.phrase[k] = P.phrase + 1; ch.phrase_phase[k] = r4(P.phrasePhase); ch.bar_in_phrase[k] = P.barInPhrase + 1;
     const x = Math.min(nf - 1, Math.max(0, tt * BRATE)), i = Math.max(0, Math.min(nf - 2, Math.floor(x))), u = x - i, p0 = i * 2 * NBAND, p1 = p0 + 2 * NBAND; // (the bands between their 30 Hz frames, as songBands)
     for (let j = 0; j < nb; j++) { let s = 0; for (let c = j * per; c < (j + 1) * per; c++) s += (B[p0 + c] + B[p0 + NBAND + c]) * (1 - u) + (B[p1 + c] + B[p1 + NBAND + c]) * u; ch[bn[j]][k] = r4(s / (2 * per)); }
   }
@@ -106,13 +110,19 @@ function brData(o = {}) {
   const ev = { beats: [], bars: [], kicks: [], hats: [] }, qA = beatPos(a - off, map) - map.first, qB = beatPos(b - off, map) - map.first;
   for (let q2 = Math.ceil(qA - 1e-9); q2 < qB; q2++) { const t0 = qTime(q2 + map.first, map) + off - a; if (t0 >= 0 && t0 < b - a) ev.beats.push(r4(t0)); }
   for (let i = Math.ceil(qA / m.qBar - 1e-9); i * m.qBar < qB; i++) { const t0 = qTime(i * m.qBar + map.first, map) + off - a; if (t0 >= 0 && t0 < b - a) ev.bars.push(r4(t0)); }
+  const PV = phrView(song); ev.sections = []; ev.phrases = []; ev.lyrics = []; // (the groundwork: the sections, phrases and lyric lines inside the range)
+  for (const c of PV.sections) if (c.t >= a - 1e-6 && c.t < b) ev.sections.push([r4(c.t - a), c.label, c.role]);
+  for (const p2 of PV.phrases) if (p2.t >= a - 1e-6 && p2.t < b) ev.phrases.push(r4(p2.t - a));
+  if (LY.cur && LY.cur.lines) { const sh = LY.cur.off / 1000, ls = LY.cur.lines;
+    ls.forEach((l, i) => { const t0 = l.t + sh; if (l.text && t0 >= a && t0 < b) ev.lyrics.push([r4(t0 - a), r4(Math.min(b, i + 1 < ls.length ? ls[i + 1].t + sh : b) - a), l.text]); }); }
   for (const [list, out] of [[song.kicks, ev.kicks], [song.hits, ev.hats]]) for (const e of list) if (e.t >= a && e.t < b) out.push([r4(e.t - a), r4(e.s)]);
   const edges = Array.from({ length: nb + 1 }, (_, j) => Math.round(40 * 400 ** (j / nb) * 10) / 10), info = {};
   for (const k in ch) info[k] = BRINFO[k] || BRINFO.band.replace('{lo}', edges[+k.slice(5) - 1]).replace('{hi}', edges[+k.slice(5)]);
   return { meta: { format: 'lyra-data', version: BRV, fps, frames: n, duration: r4(n / fps), song_in: r4(a), song_out: r4(b), title: NOW ? NOW.title : stripExt(song.name), artist: NOW ? NOW.artist : '',
       bpm: r4(map.bpm), meter: m.label, quarters_per_bar: m.qBar, sensitivity: opt.sens,
       bands: { count: nb, edges_hz: edges },
-      events: { beats: 'seconds: quarter-note beats', bars: 'seconds: downbeats', kicks: '[seconds, strength 0 to 1]: low-band onsets', hats: '[seconds, strength 0 to 1]: snare / hat onsets' },
+      phrase_bars: PV.phrase_bars, sections: PV.sections.map(c => ({ start: r4(c.t), end: r4(c.end), bars: c.bars, label: c.label, role: c.role, source: c.source, confidence: c.confidence })),
+      events: { beats: 'seconds: quarter-note beats', bars: 'seconds: downbeats', kicks: '[seconds, strength 0 to 1]: low-band onsets', hats: '[seconds, strength 0 to 1]: snare / hat onsets', sections: '[seconds, label, role]: section starts (role: intro, build, drop, break, main, outro)', phrases: 'seconds: phrase starts', lyrics: '[seconds, end seconds, text]: the lyric lines shown (with the song\'s lyric timing)' },
       channels: info },
     channels: ch, events: ev };
 }
