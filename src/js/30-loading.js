@@ -44,6 +44,6 @@ function setSong(p) { // the song, its title and cover, its row in the list, its
   song = s; dropEl.hidden = true; if (!panelEl.hidden) panelSync(); // the panel shows the song's tempo
   NOW = { title: tg && tg.title || stripExt(s.name), artist: tg && tg.artist || '', album: tg && tg.album || '', cover: s.cover };
   if (item) { PL.curId = item.id; item.dur = s.dur; if (tg && tg.title) { item.title = tg.title; item.artist = tg.artist; } PL.msg = ''; hiTouch(item, s); plChanged(); }
-  lyrFor(s);
+  lyrFor(s); phrLoad(s); // (the song's phrase edits: 70-phrases.js)
 }
 

@@ -1,0 +1,68 @@
+// Phrases and sections (src/js/70-phrases.js, 71-phrase-strip.js): the detection on a made-up song whose sections are known,
+// calibration by hand / by MCP that survives a new detection, the downbeat, cue-midi markers, the phrase file in and out
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadPage } from '../mcp/test/page-harness.mjs';
+import { structuredSong } from '../tools/synth.mjs';
+
+const S = structuredSong(), near = (a, b, tol) => Math.abs(a - b) <= tol;
+let P = null;
+async function page() { // one analysed page for the file (the analysis takes about a second)
+  if (!P) { P = await loadPage(); P.world.sound = { getChannelData: () => S.samples, sampleRate: S.sr, numberOfChannels: 1, duration: S.duration }; P.withSong('made-up.wav'); }
+  P.run(`phrApply(song, { op: 'reset' }, 'manual')`); return P;
+}
+
+test('the detection finds the made-up song\'s sections, their roles, the tempo and the phrase length', async () => {
+  const p = await page(), v = p.run('B = window.lyraBridge; B.phrases()');
+  assert.ok(near(v.bpm, S.bpm, 1), `tempo ${v.bpm}`); assert.equal(v.phrase_bars, 8); assert.equal(v.meter, '4/4');
+  assert.equal(v.sections.length, S.truth.length, JSON.stringify(v.sections.map(c => c.t)));
+  v.sections.forEach((c, i) => { assert.ok(near(c.t, S.truth[i].t, 0.5 * 60 / S.bpm), `section ${i} at ${c.t}, truth ${S.truth[i].t}`); assert.equal(c.role, S.truth[i].role); });
+  assert.deepEqual(Array.from(v.sections, c => c.label), ['Intro', 'Build', 'Drop 1', 'Break', 'Drop 2', 'Outro']);
+  assert.equal(v.sections[2].pos, '17.1.1');
+  for (const b of v.boundaries) { assert.ok(b.confidence > 0 && b.confidence <= 1); assert.equal(b.source, 'auto'); }
+  assert.ok(v.phrases.length >= 7 && v.phrases.every(ph => ph.end > ph.t));
+});
+
+test('edits by hand and by MCP survive a new detection; a deleted line stays deleted', async () => {
+  const p = await page(), B = 'window.lyraBridge';
+  const v0 = p.run(`${B}.phrases()`), drop1 = v0.sections[2];
+  let v = p.run(`${B}.phraseEdit({ ops: [{ op: 'add', t: '13.1.1', kind: 'section', role: 'main', label: 'Hook' }, { op: 'set', at: ${drop1.t}, label: 'Big drop' }] })`);
+  const hook = v.boundaries.find(b => b.label === 'Hook'); assert.equal(hook.source, 'mcp'); assert.equal(hook.pos, '13.1.1'); assert.equal(hook.kind, 'section');
+  assert.equal(v.sections.find(c => c.t === drop1.t).label, 'Big drop');
+  v = p.run(`phrApply(song, [{ op: 'move', at: '33.1.1', t: '35.1.1' }, { op: 'delete', at: '41.1.1' }], 'manual')`);
+  assert.ok(v.boundaries.some(b => b.pos === '35.1.1' && b.source === 'manual' && b.kind === 'section'));
+  assert.ok(!v.boundaries.some(b => b.pos === '41.1.1'), 'deleted');
+  v = p.run(`${B}.phraseEdit({ ops: [{ op: 'redetect' }] })`);
+  assert.ok(v.boundaries.some(b => b.label === 'Hook') && v.boundaries.some(b => b.pos === '35.1.1' && b.source === 'manual'));
+  assert.ok(!v.boundaries.some(b => b.pos === '41.1.1') && !v.boundaries.some(b => b.pos === '33.1.1'), 'stays deleted, stays moved');
+  assert.throws(() => p.run(`phrApply(song, { op: 'delete', id: 'start' })`), /stays/);
+  assert.throws(() => p.run(`phrApply(song, { op: 'add', t: 'soon' })`), /a time is/);
+});
+
+test('the downbeat can be set, and the bar lines follow it', async () => {
+  const p = await page(), beat = 60 / S.bpm;
+  let v = p.run(`phrApply(song, { op: 'downbeat', t: ${beat} })`);
+  assert.ok(near(v.downbeat.t % (4 * beat), beat, 0.02), `downbeat ${v.downbeat.t}`); assert.equal(v.downbeat.source, 'mcp');
+  v = p.run(`phrApply(song, { op: 'downbeat', t: 'auto' })`); assert.ok(v.downbeat.t < 0.05); assert.equal(v.downbeat.source, 'auto');
+  v = p.run(`phrApply(song, { op: 'phrase_bars', bars: 4 })`); assert.equal(v.phrase_bars, 4); assert.equal(v.phrase_bars_source, 'set');
+});
+
+test('cue-midi markers come in as sections, and the phrase file goes out and back in', async () => {
+  const p = await page();
+  let v = p.run(`phrImport(song, JSON.stringify({ protocol: 'cue-midi', version: '0.1', bpm: ${S.bpm}, sections: [{ t: 0, name: 'INTRO' }, { t: ${S.truth[2].t}, name: 'DROP' }, { t: ${S.truth[3].t + 4 * S.bar}, name: 'VERSE' }] })).view`);
+  const cue = v.boundaries.filter(b => b.source === 'cue'); assert.ok(cue.length >= 2, JSON.stringify(cue));
+  assert.ok(v.sections.some(c => c.label.startsWith('Verse') && c.role === 'main'));
+  const file = p.run('JSON.stringify(phrView(song))');
+  p.run(`phrApply(song, { op: 'reset' })`); assert.ok(!p.run('phrView(song)').boundaries.some(b => b.source === 'cue'));
+  v = p.run(`phrImport(song, ${JSON.stringify(file)}).view`);
+  assert.deepEqual(Array.from(v.boundaries.filter(b => b.source === 'cue'), b => b.t), Array.from(cue, b => b.t));
+  assert.throws(() => p.run(`phrImport(song, '{"hello":1}')`), /not a phrase file/);
+});
+
+test('times as seconds, minutes:seconds or bar.beat.sixteenth, and where a moment sits', async () => {
+  const p = await page(), bar = 240 / S.bpm;
+  const [a, b, c] = p.run(`[songTime('3.1.1'), songTime({ bar: 3, beat: 3 }), songTime('1:05')]`);
+  assert.ok(near(a, 2 * bar, 0.02)); assert.ok(near(b - a, bar / 2, 0.01)); assert.equal(c, 65);
+  const at = p.run(`window.lyraBridge.at({ t: '18.3.1' })`);
+  assert.equal(at.pos, '18.3.1'); assert.equal(at.section, 'Drop 1'); assert.equal(at.role, 'drop'); assert.equal(at.bar_in_phrase, 1);
+});

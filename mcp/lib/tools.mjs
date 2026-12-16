@@ -122,6 +122,39 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       },
     },
     {
+      name: 'lyra_phrases', title: 'Read the phrases and sections',
+      description: 'The open song\'s phrase file (format lyra-phrases): its sections (intro, build, drop, break, main, outro, with names such as "Drop 2"), its phrases (usually 8 bars), and every boundary with its time in seconds and as bar.beat.sixteenth, its kind (section or phrase), its confidence (0 to 1, for detected ones) and where it came from (auto = detected, manual = set by hand in the player, mcp = set by an AI with lyra_phrase_edit, cue = from DAW markers). Also the tempo, meter, bar length and downbeat. Check the low-confidence boundaries first when calibrating. With at: where that moment sits (section, phrase, bar in the phrase).',
+      inputSchema: { type: 'object', properties: { at: { type: ['number', 'string'], description: 'A time: seconds (75.5), minutes:seconds ("1:15.5") or a place on the beat clock as bar.beat.sixteenth ("17.1.1" = the downbeat of bar 17; bar 1 is the bar of the first downbeat).' } }, additionalProperties: false },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      async run(a) {
+        await player.needSong();
+        if (a.at !== undefined) return player.bridge('return B.at(a);', { t: a.at });
+        return player.bridge('return B.phrases();');
+      },
+    },
+    {
+      name: 'lyra_phrase_edit', title: 'Calibrate the phrases',
+      description: 'Corrects the open song\'s phrases and sections, like the phrase strip in the player (key M). Give a list of operations, applied in order; boundaries you set or change are kept when the song is detected again, and deleted ones stay deleted. Name a boundary by id (from lyra_phrases) or by at (a time; the nearest boundary within a bar). Times snap to the nearest bar line unless snap is "beat" or "none". Operations: {op:"add", t, kind:"section"|"phrase", role?, label?, snap?}; {op:"move", id|at, t, snap?}; {op:"delete", id|at}; {op:"set", id|at, kind?, role?, label?}; {op:"downbeat", t} (a bar starts on the beat nearest t; t:"auto" undoes); {op:"phrase_bars", bars: 2|4|8|16|"auto"}; {op:"redetect"}; {op:"reset"} (drops every edit). Roles: intro, build, drop, break, main, outro. Returns the phrase file after the edits.',
+      inputSchema: { type: 'object', properties: { ops: { type: 'array', minItems: 1, maxItems: 200, items: { type: 'object', properties: {
+        op: { type: 'string', enum: ['add', 'move', 'delete', 'set', 'downbeat', 'phrase_bars', 'redetect', 'reset'] },
+        id: { type: 'string' }, at: { type: ['number', 'string'] }, t: { type: ['number', 'string'], description: 'A time: seconds (75.5), minutes:seconds ("1:15.5") or a place on the beat clock as bar.beat.sixteenth ("17.1.1" = the downbeat of bar 17; bar 1 is the bar of the first downbeat).' },
+        kind: { type: 'string', enum: ['section', 'phrase'] }, role: { type: 'string', enum: ['intro', 'build', 'drop', 'break', 'main', 'outro'] }, label: { type: 'string', maxLength: 60 },
+        snap: { type: 'string', enum: ['bar', 'beat', 'none'] }, bars: { type: ['integer', 'string'] } }, required: ['op'], additionalProperties: false } } }, required: ['ops'], additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      async run(a) { await player.needSong(); return player.bridge('return B.phraseEdit(a);', { ops: a.ops }); },
+    },
+    {
+      name: 'lyra_phrase_import', title: 'Import phrases or DAW markers',
+      description: 'Brings boundaries into the open song from a file: a phrase file exported from Lyra (.phrases.json, format lyra-phrases: its boundaries set by hand, by MCP or from markers are kept) or a cue-midi script from a DAW (.mid with markers named INTRO, BUILD, DROP, BREAK, OUTRO or any other name, or its .json form; each marker becomes a section from "cue"). Returns the phrase file.',
+      inputSchema: { type: 'object', properties: { file: { type: 'string', description: 'Path of the .json, .mid or .midi file, inside an allowed folder.' } }, required: ['file'], additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      async run(a) {
+        await player.needSong();
+        const f = folders.file(a.file, ['.json', '.mid', '.midi'], 'phrase or cue file'), buf = fs.readFileSync(f);
+        return player.bridge('return B.phraseImport(a);', /\.json$/i.test(f) ? { text: buf.toString('utf8'), name: path.basename(f) } : { base64: buf.toString('base64'), name: path.basename(f) });
+      },
+    },
+    {
       name: 'lyra_describe', title: 'List the settings',
       description: 'Lists every setting of the visualizer (look, tempo and meter, reactions, record disc, lyrics, effects) with its current value, default, what it takes and what it does, plus the layers, backgrounds, video sizes and data channels. Change settings with lyra_set.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },

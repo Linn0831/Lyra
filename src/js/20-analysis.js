@@ -296,7 +296,7 @@ function remap(s) { // the song's map for the tempo setting and the meter: the d
     let sum = 0; for (let qp = c, i; (i = Math.round(qTime(qp, map) / HOP)) < o.length; qp += m.qBar) sum += Math.max(o[i - 1] || 0, o[i] || 0, o[i + 1] || 0);
     if (sum > best) { best = sum; map.first = c; }
   }
-  s.map = map;
+  s.map = map; if (s.phrEd) phrDownbeat(s); // (a downbeat set by hand or by MCP: 70-phrases.js)
 }
 function qTime(qp, s) { // beatPos backwards: the time of quarter position qp
   const b = s.beats, nb = b ? b.length : 0;

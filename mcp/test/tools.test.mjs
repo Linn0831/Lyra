@@ -28,7 +28,7 @@ async function setup(opts) {
 test('every tool has a name, a description and an input schema', async () => {
   const s = await setup();
   try {
-    assert.equal(s.tools.length, 12);
+    assert.equal(s.tools.length, 15);
     for (const t of s.tools) {
       assert.match(t.name, /^lyra_[a-z_]+$/); assert.ok(t.description.length > 40, t.name);
       assert.equal(t.inputSchema.type, 'object'); assert.equal(typeof t.annotations.readOnlyHint, 'boolean', t.name);
@@ -150,5 +150,23 @@ test('the OBS source and the local web server', async () => {
     assert.equal(await status('/lyra.html', 'evil.example'), 403); // (a web page elsewhere that points its own name at this computer)
     assert.equal(await status('/lyra.html', `localhost:${u.port}`), 200);
     assert.equal((await fetch(new URL('/lyra.html', u), { method: 'POST' })).status, 405);
+  } finally { await s.done(); }
+});
+
+test('phrases: read, calibrate by MCP, import a phrase file, errors in words', async () => {
+  const s = await setup();
+  try {
+    await s.call('lyra_open', { song: 'album/My Song.wav' });
+    let v = await s.call('lyra_phrases');
+    assert.equal(v.format, 'lyra-phrases'); assert.equal(v.boundaries[0].id, 'start'); assert.ok(v.bar_seconds > 0);
+    v = await s.call('lyra_phrase_edit', { ops: [{ op: 'add', t: '2.1.1', kind: 'section', role: 'drop', label: 'Drop' }] });
+    const b = v.boundaries.find(x => x.label === 'Drop'); assert.equal(b.source, 'mcp'); assert.equal(b.pos, '2.1.1');
+    const at = await s.call('lyra_phrases', { at: '2.2.1' }); assert.equal(at.section, 'Drop'); assert.equal(at.pos, '2.2.1');
+    fs.writeFileSync(path.join(s.music, 'album', 'My Song.phrases.json'), JSON.stringify(v));
+    await s.call('lyra_phrase_edit', { ops: [{ op: 'reset' }] });
+    v = await s.call('lyra_phrase_import', { file: 'album/My Song.phrases.json' });
+    assert.ok(v.boundaries.some(x => x.label === 'Drop' && x.source === 'mcp'));
+    await assert.rejects(s.call('lyra_phrase_edit', { ops: [{ op: 'delete', id: 'start' }] }), /song start stays/);
+    await assert.rejects(s.call('lyra_phrase_import', { file: '../outside.json' }), /allowed|outside|not/i);
   } finally { await s.done(); }
 });
