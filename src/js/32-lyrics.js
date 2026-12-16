@@ -59,7 +59,8 @@ const lyrKey = s => `lrc:${s.name}|${s.size}`;
 function lyrMake(v) { const P = v && v.text ? lrcParse(v.text) : null; return P ? { lines: P.lines, meta: P.meta, name: v.name || '', off: +v.off || 0 } : null; }
 function lyrFor(s) { // the song's lyrics (kept under its name and size)
   LY.cur = null; LY.key = s ? lyrKey(s) : ''; if (!s || WE) { lyrUi(); return; }
-  const key = LY.key, take = v => { if (LY.key !== key || song !== s) return; LY.cur = lyrMake(v); lyrUi(); };
+  const key = LY.key, take = v => { if (LY.key !== key || song !== s) return; LY.cur = lyrMake(v); lyrUi();
+    lyrxLoad(s).then(() => { if (LY.key === key && song === s) { lyrMerge(s); lyrUi(); } }); }; // (and its language tracks: 73-lyrics-lang.js)
   if (LRCQ && !s.it) { take({ text: LRCQ, name: 'lrc', off: parseFloat(q.get('loff')) * 1000 || 0 }); return; } // (?lrc= with ?src=; loff: seconds)
   if (LYM.has(key)) { take(LYM.get(key)); return; }
   DB.get(key).then(v => { LYM.set(key, v || null); take(v); }).catch(() => {});
@@ -68,7 +69,8 @@ function lyrUi() { if (!panelEl.hidden && panelEl.firstChild) panelSync(); if (!
 async function lyrTake(lrcs, au = []) { // .lrc files -> their songs
   const base = n => stripExt(n).toLowerCase().trim(), msgs = [];
   for (const e of lrcs) {
-    let text = ''; try { text = lrcText(new Uint8Array(await e.file.arrayBuffer())); } catch (err) { /* unreadable */ }
+    if (lyrNameLang(e.file.name).lang) { const m = await lyrTakeLang(e, lyrNameLang(e.file.name).lang, au); if (m) msgs.push(m); continue; } // (name.ja.lrc: a language track)
+    let text = ''; try { text = subsToLrc(lrcText(new Uint8Array(await e.file.arrayBuffer())), e.file.name); } catch (err) { /* unreadable */ }
     const P = lrcParse(text); if (!P) { msgs.push(tr('ly_bad').replace('{name}', e.file.name)); continue; }
     const b = base(e.file.name), a = au.find(x => base(x.file.name) === b), it = !a && PL.items.find(x => base(x.name) === b);
     let key = a ? `lrc:${a.file.name}|${a.file.size}` : it ? `lrc:${it.name}|${it.size}` : '';
@@ -116,20 +118,21 @@ function lyrLayer() { // the lyrics, from the song's time (so a video export dra
     if (split > 0.5) { ctx.globalAlpha = alpha * 0.8; ctx.fillStyle = A.cyan; ctx.fillText(s, cx - split, y); ctx.fillStyle = A.magenta; ctx.fillText(s, cx + split, y); ctx.globalAlpha = alpha; }
     ctx.fillStyle = col; ctx.fillText(s, cx, y); return w;
   };
-  if (i >= 1 && e < 1 && ls[i - 1].text) { // the line before, leaving upwards
-    line(ls[i - 1].text, px, y0 - ease * px * 0.35, 1 - ease, T.fg, 0); line(ls[i - 1].sub, Math.round(px * 0.6), yS - ease * px * 0.35, (1 - ease) * 0.8, T.faint + '0.85)', 0);
+  const pr0 = i >= 1 ? lyrRows(ls[i - 1]) : [];
+  if (pr0.length && e < 1) { // the line before, leaving upwards
+    line(pr0[0], px, y0 - ease * px * 0.35, 1 - ease, T.fg, 0); line(pr0[1], Math.round(px * opt.lscale / 100), yS - ease * px * 0.35, (1 - ease) * 0.8, T.faint + '0.85)', 0);
   }
-  const cur = i >= 0 ? ls[i] : null, rise = (1 - ease) * px * 0.3;
-  if (cur && cur.text) {
-    const w = line(cur.text, px, y0 + rise, ease, T.fg, 4 * kick);
+  const cur = i >= 0 ? ls[i] : null, rise = (1 - ease) * px * 0.3, rows = lyrRows(cur), ps = Math.round(px * opt.lscale / 100);
+  if (rows.length) {
+    const w = line(rows[0], px, y0 + rise, ease, T.fg, 4 * kick);
     const end = i + 1 < ls.length ? ls[i + 1].t : song.dur, pr = Math.min(1, Math.max(0, age / Math.max(0.1, end - cur.t)));
     const xl = cx - w / 2, yl = y0 + rise + px * 0.2; // the line's progress: a magenta hairline, a cyan lozenge at its head
     ctx.globalAlpha = ease * 0.9; ctx.fillStyle = A.magenta; ctx.fillRect(xl, yl, w * pr, 2);
     ctx.fillStyle = A.cyan; ctx.translate(xl + w * pr, yl + 1); ctx.rotate(D45); ctx.fillRect(-3.5, -3.5, 7, 7); ctx.setTransform(VS, 0, 0, VS, VOX, VOY);
-    if (cur.sub) line(cur.sub, Math.round(px * 0.6), yS + rise + 6, ease * 0.85, top || light ? T.fg : '#C9C9DA', 0);
+    for (let j = 1; j < rows.length; j++) line(rows[j], ps, yS + rise + 6 + (j - 1) * ps * 1.25, ease * 0.85, top || light ? T.fg : '#C9C9DA', 0); // (the other rows: the file's own lines at the same time, the language tracks)
   }
-  const nx = ls.slice(i + 1).find(l => l.text); // what comes next, faint (when the line has no translation under it)
-  if (nx && !(cur && cur.sub) && nx.t - tt < 12) line(nx.text, Math.round(px * 0.6), yS + 6 + (cur && cur.text ? 0 : 0), 0.45 * Math.min(1, (12 - (nx.t - tt)) / 2), T.faint + '1)', 0);
+  const nx = ls.slice(i + 1).find(l => lyrRows(l).length); // what comes next, faint (when the line has no other row under it)
+  if (nx && rows.length < 2 && nx.t - tt < 12) line(lyrRows(nx)[0], Math.round(px * 0.6), yS + 6 + (cur && cur.text ? 0 : 0), 0.45 * Math.min(1, (12 - (nx.t - tt)) / 2), T.faint + '1)', 0);
   ctx.restore();
 }
 

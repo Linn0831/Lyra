@@ -114,7 +114,7 @@ function brData(o = {}) {
   for (const c of PV.sections) if (c.t >= a - 1e-6 && c.t < b) ev.sections.push([r4(c.t - a), c.label, c.role]);
   for (const p2 of PV.phrases) if (p2.t >= a - 1e-6 && p2.t < b) ev.phrases.push(r4(p2.t - a));
   if (LY.cur && LY.cur.lines) { const sh = LY.cur.off / 1000, ls = LY.cur.lines;
-    ls.forEach((l, i) => { const t0 = l.t + sh; if (l.text && t0 >= a && t0 < b) ev.lyrics.push([r4(t0 - a), r4(Math.min(b, i + 1 < ls.length ? ls[i + 1].t + sh : b) - a), l.text]); }); }
+    ls.forEach((l, i) => { const t0 = l.t + sh, rs = lyrRows(l); if (rs.length && t0 >= a && t0 < b) ev.lyrics.push([r4(t0 - a), r4(Math.min(b, i + 1 < ls.length ? ls[i + 1].t + sh : b) - a), ...rs]); }); }
   for (const [list, out] of [[song.kicks, ev.kicks], [song.hits, ev.hats]]) for (const e of list) if (e.t >= a && e.t < b) out.push([r4(e.t - a), r4(e.s)]);
   const edges = Array.from({ length: nb + 1 }, (_, j) => Math.round(40 * 400 ** (j / nb) * 10) / 10), info = {};
   for (const k in ch) info[k] = BRINFO[k] || BRINFO.band.replace('{lo}', edges[+k.slice(5) - 1]).replace('{hi}', edges[+k.slice(5)]);
@@ -122,7 +122,7 @@ function brData(o = {}) {
       bpm: r4(map.bpm), meter: m.label, quarters_per_bar: m.qBar, sensitivity: opt.sens,
       bands: { count: nb, edges_hz: edges },
       phrase_bars: PV.phrase_bars, sections: PV.sections.map(c => ({ start: r4(c.t), end: r4(c.end), bars: c.bars, label: c.label, role: c.role, source: c.source, confidence: c.confidence })),
-      events: { beats: 'seconds: quarter-note beats', bars: 'seconds: downbeats', kicks: '[seconds, strength 0 to 1]: low-band onsets', hats: '[seconds, strength 0 to 1]: snare / hat onsets', sections: '[seconds, label, role]: section starts (role: intro, build, drop, break, main, outro)', phrases: 'seconds: phrase starts', lyrics: '[seconds, end seconds, text]: the lyric lines shown (with the song\'s lyric timing)' },
+      events: { beats: 'seconds: quarter-note beats', bars: 'seconds: downbeats', kicks: '[seconds, strength 0 to 1]: low-band onsets', hats: '[seconds, strength 0 to 1]: snare / hat onsets', sections: '[seconds, label, role]: section starts (role: intro, build, drop, break, main, outro)', phrases: 'seconds: phrase starts', lyrics: '[seconds, end seconds, text, ...more rows]: the lyric lines shown, each row as P > LYRICS shows them (languages, order, how many), with the song\'s lyric timing' },
       channels: info },
     channels: ch, events: ev };
 }

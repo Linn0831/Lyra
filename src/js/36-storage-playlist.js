@@ -121,7 +121,7 @@ function plMatch(entries) { // FIND FILES: picked files -> the songs not open, b
   return entries.filter(x => !x.used);
 }
 async function pickFiles(kind) { // [{ file, handle }] from the browser's chooser (handles where it has them); kind: 'any' | 'audio' | 'image' | 'list'
-  const acc = { audio: ['audio/*', ['.mp3', '.wav', '.flac', '.ogg', '.opus', '.m4a', '.aac', '.aiff']], image: ['image/*', ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp']], list: ['application/json', ['.json']], lyrics: ['text/plain', ['.lrc']] };
+  const acc = { audio: ['audio/*', ['.mp3', '.wav', '.flac', '.ogg', '.opus', '.m4a', '.aac', '.aiff']], image: ['image/*', ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp']], list: ['application/json', ['.json']], lyrics: ['text/plain', ['.lrc', '.srt', '.ass', '.ssa']] };
   const kinds = kind === 'any' ? ['audio', 'image', 'list', 'lyrics'] : [kind], many = kind !== 'image' && kind !== 'list' && kind !== 'lyrics';
   if (window.showOpenFilePicker) {
     try { const hs = await showOpenFilePicker({ multiple: many, types: kinds.map(k => ({ description: k, accept: { [acc[k][0]]: acc[k][1] } })) });
@@ -132,7 +132,7 @@ async function pickFiles(kind) { // [{ file, handle }] from the browser's choose
     inp.addEventListener('change', () => res(Array.from(inp.files || []).map(file => ({ file, handle: null })))); inp.click(); });
 }
 async function takeFiles(entries, play = true) { // dropped or chosen files: songs into the list, a picture onto the disc, a .json list opened, .lrc lyrics to their songs
-  const au = entries.filter(e => isAudio(e.file)), im = entries.filter(e => isImage(e.file) && !isAudio(e.file)), js = entries.filter(e => isList(e.file)), ly = entries.filter(e => /\.lrc$/i.test(e.file.name));
+  const au = entries.filter(e => isAudio(e.file)), im = entries.filter(e => isImage(e.file) && !isAudio(e.file)), js = entries.filter(e => isList(e.file)), ly = entries.filter(e => isLyricFile(e.file.name));
   if (ly.length) await lyrTake(ly, au); // (before the songs: a song dropped with its .lrc shows it from its first line)
   if (im.length) await setUserPic(im[im.length - 1].file, im[im.length - 1].file.name);
   for (const e of js) await plImport(e.file);
