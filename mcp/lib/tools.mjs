@@ -9,6 +9,10 @@ import { importCode } from './snippets.mjs';
 import { LYR_EXT, SOURCES, isTag, langTag, lyricFiles, besideName, readStatus, writeStatus, opsFromStatus } from './lyrics.mjs';
 
 export const SIZES = { 720: [1280, 720], 1080: [1920, 1080], 1440: [2560, 1440], 2160: [3840, 2160] };
+// the frame of a size (its short side) in a shape: wide 16:9, tall 9:16 (phone videos), square 1:1
+export const dims = (size, shape) => { const [w, h] = SIZES[size]; return shape === 'tall' ? [h, w] : shape === 'square' ? [h, h] : [w, h]; };
+const SHAPE = { type: 'string', enum: ['wide', 'tall', 'square'], description: 'wide (16:9, default), tall (9:16, for phone videos) or square (1:1). Tall and square show the middle of the picture, without the meters and readouts at the edges; in tall the cover disc (when it is in the corner) moves under it.' };
+const SHAPE_TAG = { wide: '', tall: '_9x16', square: '_1x1' };
 
 // what each setting does (the page gives the values; this gives the words)
 export const HELP = {
@@ -317,18 +321,19 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         time: { type: ['number', 'string'], description: 'Seconds from the start (75.5) or minutes:seconds ("1:15.5").' },
         layers: { type: 'string', enum: ['all', 'logo', 'around'], description: 'all (default), logo (the spectrum in the middle only) or around (everything but it).' },
         background: { type: 'string', enum: ['solid', 'clear'], description: 'solid (default) or clear (transparent; shown to you on black).' },
+        shape: SHAPE,
         save: { type: 'string', description: 'Also save it as this .png file (inside an allowed folder).' },
-        width: { type: 'integer', minimum: 160, maximum: 3840, description: 'Width of the saved PNG in pixels (16:9; default 1920).' },
+        width: { type: 'integer', minimum: 160, maximum: 3840, description: 'Width of the saved PNG in pixels (the height follows the shape; default 1920 wide, 1080 tall or square, 2160 at most for those).' },
         overwrite: { type: 'boolean', description: 'Replace the file if it exists (default false).' } }, required: ['time'], additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       async run(a) {
         busy('a picture');
         const s = (await player.needSong()).song, t = Math.min(s.duration, Math.max(0, seconds(a.time) ?? 0));
-        const o = { t, layers: a.layers || 'all', background: a.background || 'solid' };
+        const shape = a.shape || 'wide', o = { t, layers: a.layers || 'all', background: a.background || 'solid', shape };
         const out = a.save ? folders.out(a.save, '.png', a.overwrite, 'picture file') : null;
-        const jpg = await player.bridge('return B.still(a);', { ...o, width: 960, type: 'jpeg' });
-        if (out) fs.writeFileSync(out, b64(await player.bridge('return B.still(a);', { ...o, width: a.width || 1920, type: 'png' })));
-        return { text: { time: r2(t), at: clock(t), saved: out }, images: [{ data: jpg.slice(jpg.indexOf(',') + 1), mimeType: 'image/jpeg' }] };
+        const jpg = await player.bridge('return B.still(a);', { ...o, width: shape === 'wide' ? 960 : 540, type: 'jpeg' });
+        if (out) fs.writeFileSync(out, b64(await player.bridge('return B.still(a);', { ...o, width: a.width || (shape === 'wide' ? 1920 : 1080), type: 'png' })));
+        return { text: { time: r2(t), at: clock(t), shape, saved: out }, images: [{ data: jpg.slice(jpg.indexOf(',') + 1), mimeType: 'image/jpeg' }] };
       },
     },
     {
@@ -363,7 +368,8 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       inputSchema: { type: 'object', properties: {
         file: { type: 'string', description: 'The .mp4 file to write (inside an allowed folder). Default: <song>_<size>p<fps>.mp4 in the lyra-exports folder of the first allowed folder.' },
         from: { type: ['number', 'string'], description: 'Start (seconds or m:ss). Default: 0.' }, to: { type: ['number', 'string'], description: 'End. Default: the end of the song.' },
-        size: { type: 'integer', enum: [1080, 1440, 2160], description: 'Picture height: 1080 (default, 1920x1080), 1440 or 2160 (4K).' },
+        size: { type: 'integer', enum: [1080, 1440, 2160], description: 'The picture\'s short side: 1080 (default; 1920x1080 wide, 1080x1920 tall), 1440 or 2160 (4K).' },
+        shape: SHAPE,
         fps: { type: 'integer', enum: [30, 60], description: 'Frames per second (default 60).' },
         quality: { type: 'integer', minimum: 0, maximum: 3, description: '0 (smallest file) to 3 (best); default 1.' },
         lyrics: { type: 'boolean', description: 'Draw the lyrics if the song has them (default true).' },
@@ -372,17 +378,17 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       async run(a, { progress }) {
         busy('a video');
-        const s = (await player.needSong()).song, { from, to } = range(a, s.duration), size = a.size || 1080, fps = a.fps || 60;
-        const out = folders.out(a.file || path.join(exportsDir(), `${stem(s.file)}_${size}p${fps}.mp4`), '.mp4', a.overwrite, 'video file');
+        const s = (await player.needSong()).song, { from, to } = range(a, s.duration), size = a.size || 1080, fps = a.fps || 60, shape = a.shape || 'wide';
+        const out = folders.out(a.file || path.join(exportsDir(), `${stem(s.file)}_${size}p${fps}${SHAPE_TAG[shape]}.mp4`), '.mp4', a.overwrite, 'video file');
         return startJob('video', out, async j => {
           const watch = setInterval(() => player.status().then(st => { if (st.video_message) j.message = st.video_message; const m = /(\d+)\s*\/\s*(\d+)/.exec(st.video_message || ''); if (m) { j.done = +m[1]; j.total = +m[2]; } }).catch(() => {}), 1000);
-          let r; try { r = await player.bridge('return await B.video(a);', { size, fps, from, to, quality: a.quality ?? 1, lyrics: a.lyrics === false ? 'off' : 'on' }); } finally { clearInterval(watch); }
+          let r; try { r = await player.bridge('return await B.video(a);', { size, shape, fps, from, to, quality: a.quality ?? 1, lyrics: a.lyrics === false ? 'off' : 'on' }); } finally { clearInterval(watch); }
           j.message = 'writing the file'; j.done = j.total = r.frames;
           const fd = fs.openSync(out, 'w');
           try { for (let p = 0; p < r.bytes; p += 8 << 20) fs.writeSync(fd, Buffer.from(await player.bridge('return await B.videoPart(a.p, a.n);', { p, n: 8 << 20 }), 'base64')); }
           finally { fs.closeSync(fd); }
           j.message = '';
-          return { file: out, mb: r2(r.bytes / 1048576), frames: r.frames, video: r.codec, audio: r.audio || 'none', seconds_taken: Math.round(r.seconds) };
+          return { file: out, size: dims(size, shape).join('x'), mb: r2(r.bytes / 1048576), frames: r.frames, video: r.codec, audio: r.audio || 'none', seconds_taken: Math.round(r.seconds) };
         }, a.wait ?? 20, progress);
       },
     },
@@ -392,7 +398,8 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       inputSchema: { type: 'object', properties: {
         folder: { type: 'string', description: 'Folder to write into (inside an allowed folder; made if missing). Default: a new folder named after the song in the lyra-exports folder of the first allowed folder.' },
         from: { type: ['number', 'string'], description: 'Start (seconds or m:ss). Default: 0.' }, to: { type: ['number', 'string'], description: 'End. Default: the end of the song.' },
-        size: { type: 'integer', enum: [720, 1080, 1440, 2160], description: 'Picture height: 720, 1080 (default), 1440 or 2160 (4K); 16:9.' },
+        size: { type: 'integer', enum: [720, 1080, 1440, 2160], description: 'The picture\'s short side: 720, 1080 (default), 1440 or 2160 (4K).' },
+        shape: SHAPE,
         fps: { type: 'number', minimum: 1, maximum: 120, description: 'Frames per second (default 30).' },
         layers: { type: 'string', enum: ['all', 'logo', 'around'], description: 'all (default), logo (the spectrum in the middle only) or around (everything but it).' },
         background: { type: 'string', enum: ['clear', 'solid'], description: 'clear (transparent, default) or solid.' },
@@ -402,15 +409,15 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       async run(a, { progress }) {
         busy('an export');
-        const st = await player.needSong(), s = st.song, { from, to } = range(a, s.duration), fps = a.fps || 30, [w, h] = SIZES[a.size || 1080];
+        const st = await player.needSong(), s = st.song, { from, to } = range(a, s.duration), fps = a.fps || 30, shape = a.shape || 'wide', [w, h] = dims(a.size || 1080, shape);
         const layers = a.layers || 'all', background = a.background || 'clear';
         const pk = await player.bridge('return B.pack(a);', { fps, from, to, w, h, only: layers, clear: background === 'clear', bands: a.bands || 16 });
-        const dir = folders.outDir(a.folder || path.join(exportsDir(), pk.folder), a.overwrite);
+        const dir = folders.outDir(a.folder || path.join(exportsDir(), pk.folder + SHAPE_TAG[shape]), a.overwrite);
         return startJob('frames', dir, async j => {
           j.total = pk.frames;
           fs.writeFileSync(path.join(dir, pk.names.data), pk.data); fs.writeFileSync(path.join(dir, pk.names.info), pk.info);
           j.message = 'writing the sound'; await player.audio(from, to, path.join(dir, pk.names.audio), s.sample_rate); j.message = '';
-          await player.bridge('return B.begin(a);', { width: w, layers, background });
+          await player.bridge('return B.begin(a);', { width: w, shape, layers, background });
           try {
             for (let k = 0; k < pk.frames && !j.stop; k++) {
               fs.writeFileSync(path.join(dir, frameName(pk.names.frames, k + 1)), b64(await player.bridge('return B.next(a.t);', { t: from + k / fps })));

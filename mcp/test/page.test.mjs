@@ -49,7 +49,7 @@ test('pack: the data, its companion and the names, as the PNG export writes them
 
 test('pictures: a sequence in order, a still, and the page is free again after', async () => {
   const p = (await loadPage()).withSong(), b = B(p);
-  assert.deepEqual(plain(b.begin({ width: 1280, layers: 'around', background: 'clear' })), { width: 1280, height: 720 });
+  assert.deepEqual(plain(b.begin({ width: 1280, layers: 'around', background: 'clear' })), { width: 1280, height: 720, shape: 'wide' });
   assert.equal(b.status().exporting, true); assert.equal(b.status().sequence, true);
   assert.throws(() => b.begin({}), /busy/);
   const a = Buffer.from(b.next(1).split(',')[1], 'base64').toString(), c = Buffer.from(b.next(1.5, 'jpeg').split(',')[1], 'base64').toString();

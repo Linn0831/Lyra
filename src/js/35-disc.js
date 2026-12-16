@@ -27,9 +27,9 @@ async function picOf(blob, crop) { // a picture -> a square canvas (256 to 1600 
   g.drawImage(im, c.x * w - s / 2, c.y * h - s / 2, s, s, 0, 0, n, n); if (im.close) im.close(); return sq;
 }
 function disc(where) {
-  if (WE || opt.disc !== where) return; const pic = discPic(); if (!pic) return;
+  if (WE || opt.disc !== where || (where === 'corner' && narrow() && xp.shape !== 'tall')) return; const pic = discPic(); if (!pic) return;
   const G = DISC[where], r = G.r, ang = discAngle(), label = opt.dstyle === 'label', a = G.a * (where !== 'corner' && light ? 0.8 : 1);
-  const [x, y] = where === 'dial' ? [W / 2, H / 2] : [G.x, G.y];
+  const [x, y] = where === 'dial' ? [W / 2, H / 2] : where === 'corner' && narrow() ? [W / 2, H + 330] : [G.x, G.y]; // (a tall export: under the composition, centred)
   const circ = rr => { ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); };
   ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a;
   ctx.save(); ctx.rotate(ang); circ(r); ctx.clip(); // the record, turning
@@ -51,8 +51,8 @@ function disc(where) {
   ctx.strokeStyle = A.cyan; for (let i = 0; i < 4; i++) { const q2 = D45 + i * Math.PI / 2; ctx.beginPath(); ctx.moveTo(Math.cos(q2) * (r + 18), Math.sin(q2) * (r + 18)); ctx.lineTo(Math.cos(q2) * (r + 34), Math.sin(q2) * (r + 34)); ctx.stroke(); }
   ctx.restore();
   if (where === 'corner' && opt.dcap && song && NOW) { // the title above it (the mark NOW // in English, as the artwork's marks)
-    const xr = x + r + 34, n = PL.items.length, i = PL.items.findIndex(it => it.id === PL.curId);
-    ctx.save(); ctx.textAlign = 'right'; ctx.font = `18px ${MONO}`; ctx.fillStyle = A.cyan;
+    const mid = narrow(), xr = mid ? x : x + r + 34, n = PL.items.length, i = PL.items.findIndex(it => it.id === PL.curId);
+    ctx.save(); ctx.textAlign = mid ? 'center' : 'right'; ctx.font = `18px ${MONO}`; ctx.fillStyle = A.cyan;
     ctx.fillText(`NOW // ${n > 1 && i >= 0 ? `${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}` : '01'}`, xr, y - r - 64);
     ctx.font = `20px ${MONO}`; ctx.fillStyle = T.fg; let s = NOW.artist ? `${NOW.title} · ${NOW.artist}` : NOW.title; const maxW = 2 * r + 120;
     if (ctx.measureText(s).width > maxW) { while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1); s += '…'; }

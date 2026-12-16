@@ -97,7 +97,7 @@ function applyLang() { // the interface in opt.lang (auto: the browser's first l
   document.documentElement.lang = LANG;
   if (WE) return; // (the wallpaper shows no interface text: its labels are WE's)
   document.getElementById('keys').innerHTML = [[tr('k_space'), 'h_play'], ['&larr; &rarr;', 'h_seek'], ['F', 'h_full'], ['S', 'h_letters'], ['G', 'h_guides'],
-    ['T', 'h_theme'], ['O', 'h_open'], ['L', 'h_list'], ['N', 'h_next'], ['P', 'h_settings'], ['B', 'h_tap'], ['E', 'h_export'], ['[ ]', 'h_inout'], ['M', 'h_phrases']].map(([k, h]) => `<b>${k}</b> ${tr(h)}`).join(' &nbsp; ');
+    ['T', 'h_theme'], ['O', 'h_open'], ['L', 'h_list'], ['N', 'h_next'], ['P', 'h_settings'], ['B', 'h_tap'], ['E', 'h_export'], ['[ ]', 'h_inout'], ['M', 'h_phrases'], ['Ctrl+S', 'h_project']].map(([k, h]) => `<b>${k}</b> ${tr(h)}`).join(' &nbsp; ');
   hudTxt = '';
   if (noteF && !dropEl.hidden) note(noteF);
   if (panelEl.firstChild) { panelEl.innerHTML = ''; panelSync(); }

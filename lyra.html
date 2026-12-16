@@ -157,12 +157,12 @@ const I18N = {
     ui_meters: 'Show the meters', ui_waves: 'Show the waveforms', ui_bar: 'Show the beat clock', ui_loud: 'Show the level readout (approximate)',
     ui_particles: 'Show the particles', ui_marks: 'Show the corner marks', ui_waterfall: 'Show the spectrum waterfall', ui_ring: 'Show the spectrum ring',
     s_extra: 'EXTRAS', c_waterfall: 'waterfall', c_ring: 'spectrum ring', c_scope: 'vectorscope', x_extra: 'off by default · a video export draws the ones that are on',
-    h_export: 'export video', h_inout: 'in / out', pb_bar: 'bar', pb_in: 'IN', pb_out: 'OUT', // (the seek bar's own labels: English in every language, as Linn asked)
-    x_title: 'EXPORT VIDEO', x_res: 'resolution', x_fps: 'frame rate', x_range: 'range', o_whole: 'whole song', o_inout: 'in → out',
+    h_export: 'export video', h_inout: 'in / out', h_project: 'save project', pb_bar: 'bar', pb_in: 'IN', pb_out: 'OUT', // (the seek bar's own labels: English in every language, as Linn asked)
+    x_title: 'EXPORT VIDEO', x_res: 'resolution', x_shape: 'shape', x_fps: 'frame rate', x_range: 'range', o_whole: 'whole song', o_inout: 'in → out',
     x_in: 'in', x_out: 'out', x_here: 'set to the playhead', x_quality: 'quality', o_q1: 'standard', o_q2: 'high', o_q3: 'very high', o_q4: 'maximum',
     x_audio: 'audio', o_a_auto: 'auto (AAC, else Opus)', o_a_aac: 'AAC', o_a_opus: 'Opus',
     x_go: 'RENDER MP4', x_cancel: 'CANCEL', x_save: 'SAVE AGAIN', x_info: '{dur} · {n} frames · about {mb} MB',
-    x_note: 'rendered frame by frame from the song time, so it is smooth whatever this computer manages · [ and ] set in and out · the current settings and theme are used',
+    x_note: 'rendered frame by frame from the song time, so it is smooth whatever this computer manages · [ and ] set in and out · the current settings and theme are used · 9:16 and 1:1 show the middle, without the meters and readouts at the edges',
     x_nosong: 'drop a song first', x_nocodec: 'this browser cannot encode H.264 video (WebCodecs): use a current desktop Chrome or Edge',
     x_noaudio: 'no AAC or Opus encoder in this browser: the video has no sound', x_opus: 'AAC is not available in this browser: the sound is Opus (plays in browsers and VLC; some apps want AAC)',
     x_noaac: 'AAC is not available in this browser', x_frames: 'frame {i} / {n}', x_speed: '{fps} frames/s · {left} left', x_audio_enc: 'encoding the sound',
@@ -220,12 +220,12 @@ const I18N = {
     ui_meters: '显示电平表', ui_waves: '显示波形', ui_bar: '显示节拍钟', ui_loud: '显示电平读数（近似值）',
     ui_particles: '显示粒子', ui_marks: '显示角标', ui_waterfall: '显示频谱瀑布', ui_ring: '显示频谱环',
     s_extra: '扩展效果', c_waterfall: '频谱瀑布', c_ring: '频谱环', c_scope: '矢量示波器', x_extra: '默认关闭 · 导出视频时会画出已打开的效果',
-    h_export: '导出视频', h_inout: '入点 / 出点', pb_bar: 'bar', pb_in: 'IN', pb_out: 'OUT',
-    x_title: '导出视频', x_res: '分辨率', x_fps: '帧率', x_range: '范围', o_whole: '整首歌', o_inout: '入点 → 出点',
+    h_export: '导出视频', h_inout: '入点 / 出点', h_project: '保存项目', pb_bar: 'bar', pb_in: 'IN', pb_out: 'OUT',
+    x_title: '导出视频', x_res: '分辨率', x_shape: '画幅', x_fps: '帧率', x_range: '范围', o_whole: '整首歌', o_inout: '入点 → 出点',
     x_in: '入点', x_out: '出点', x_here: '设为当前播放位置', x_quality: '画质', o_q1: '标准', o_q2: '高', o_q3: '很高', o_q4: '最高',
     x_audio: '音频', o_a_auto: '自动（AAC，不支持则 Opus）', o_a_aac: 'AAC', o_a_opus: 'Opus',
     x_go: '渲染 MP4', x_cancel: '取消', x_save: '再次保存', x_info: '{dur} · {n} 帧 · 约 {mb} MB',
-    x_note: '按歌曲时间逐帧渲染，无论电脑能跑多少帧都流畅 · [ 和 ] 设置入点和出点 · 使用当前的设置和主题',
+    x_note: '按歌曲时间逐帧渲染，无论电脑能跑多少帧都流畅 · [ 和 ] 设置入点和出点 · 使用当前的设置和主题 · 9:16 和 1:1 只取中间部分，不含两边的电平表和读数',
     x_nosong: '请先拖入歌曲', x_nocodec: '此浏览器无法编码 H.264 视频（WebCodecs）：请用新版桌面 Chrome 或 Edge',
     x_noaudio: '此浏览器没有 AAC 或 Opus 编码器：视频将没有声音', x_opus: '此浏览器不支持 AAC：声音为 Opus（浏览器和 VLC 可以播放；部分应用需要 AAC）',
     x_noaac: '此浏览器不支持 AAC', x_frames: '第 {i} / {n} 帧', x_speed: '每秒 {fps} 帧 · 还剩 {left}', x_audio_enc: '正在编码声音',
@@ -277,12 +277,12 @@ const I18N = {
     ui_meters: '顯示音量表', ui_waves: '顯示波形', ui_bar: '顯示節拍鐘', ui_loud: '顯示音量讀數（近似值）',
     ui_particles: '顯示粒子', ui_marks: '顯示角落標記', ui_waterfall: '顯示頻譜瀑布', ui_ring: '顯示頻譜環',
     s_extra: '擴充效果', c_waterfall: '頻譜瀑布', c_ring: '頻譜環', c_scope: '向量示波器', x_extra: '預設關閉 · 匯出影片時會畫出已開啟的效果',
-    h_export: '匯出影片', h_inout: '入點 / 出點', pb_bar: 'bar', pb_in: 'IN', pb_out: 'OUT',
-    x_title: '匯出影片', x_res: '解析度', x_fps: '影格率', x_range: '範圍', o_whole: '整首歌', o_inout: '入點 → 出點',
+    h_export: '匯出影片', h_inout: '入點 / 出點', h_project: '儲存專案', pb_bar: 'bar', pb_in: 'IN', pb_out: 'OUT',
+    x_title: '匯出影片', x_res: '解析度', x_shape: '畫面比例', x_fps: '影格率', x_range: '範圍', o_whole: '整首歌', o_inout: '入點 → 出點',
     x_in: '入點', x_out: '出點', x_here: '設為目前播放位置', x_quality: '畫質', o_q1: '標準', o_q2: '高', o_q3: '很高', o_q4: '最高',
     x_audio: '音訊', o_a_auto: '自動（AAC，不支援則 Opus）', o_a_aac: 'AAC', o_a_opus: 'Opus',
     x_go: '輸出 MP4', x_cancel: '取消', x_save: '再次儲存', x_info: '{dur} · {n} 格 · 約 {mb} MB',
-    x_note: '依歌曲時間逐格算圖，無論電腦能跑多少格都流暢 · [ 和 ] 設定入點和出點 · 使用目前的設定和主題',
+    x_note: '依歌曲時間逐格算圖，無論電腦能跑多少格都流暢 · [ 和 ] 設定入點和出點 · 使用目前的設定和主題 · 9:16 和 1:1 只取中間部分，不含兩側的電平表和讀數',
     x_nosong: '請先拖曳歌曲進來', x_nocodec: '此瀏覽器無法編碼 H.264 影片（WebCodecs）：請用新版桌面 Chrome 或 Edge',
     x_noaudio: '此瀏覽器沒有 AAC 或 Opus 編碼器：影片將沒有聲音', x_opus: '此瀏覽器不支援 AAC：聲音為 Opus（瀏覽器和 VLC 可以播放；部分 App 需要 AAC）',
     x_noaac: '此瀏覽器不支援 AAC', x_frames: '第 {i} / {n} 格', x_speed: '每秒 {fps} 格 · 還剩 {left}', x_audio_enc: '正在編碼聲音',
@@ -662,8 +662,8 @@ const I18N = {
     ui_meters: 'レベルメーターを表示', ui_waves: '波形を表示', ui_bar: 'ビートクロックを表示', ui_loud: 'レベル値を表示（概算）',
     ui_particles: 'パーティクルを表示', ui_marks: 'コーナーマークを表示', ui_waterfall: 'スペクトラムウォーターフォールを表示', ui_ring: 'スペクトラムリングを表示',
     s_extra: 'エクストラ', c_waterfall: 'ウォーターフォール', c_ring: 'スペクトラムリング', c_scope: 'ベクトルスコープ', x_extra: '初期状態はオフ · オンにしたものは動画の書き出しにも描画されます',
-    h_export: '動画を書き出し', h_inout: 'イン / アウト', pb_bar: 'bar', pb_in: 'IN', pb_out: 'OUT',
-    x_title: '動画の書き出し', x_res: '解像度', x_fps: 'フレームレート', x_range: '範囲', o_whole: '曲全体', o_inout: 'イン → アウト',
+    h_export: '動画を書き出し', h_inout: 'イン / アウト', h_project: 'プロジェクトを保存', pb_bar: 'bar', pb_in: 'IN', pb_out: 'OUT',
+    x_title: '動画の書き出し', x_res: '解像度', x_shape: '画面比率', x_fps: 'フレームレート', x_range: '範囲', o_whole: '曲全体', o_inout: 'イン → アウト',
     x_in: 'イン点', x_out: 'アウト点', x_here: '再生位置に設定', x_quality: '画質', o_q1: '標準', o_q2: '高', o_q3: 'とても高い', o_q4: '最高',
     x_audio: '音声', o_a_auto: '自動（AAC、なければOpus）', o_a_aac: 'AAC', o_a_opus: 'Opus',
     x_go: 'MP4をレンダリング', x_cancel: 'キャンセル', x_save: 'もう一度保存', x_info: '{dur} · {n}フレーム · 約{mb} MB',
@@ -723,7 +723,7 @@ const I18N = {
     ui_particles: '파티클 표시', ui_marks: '코너 마크 표시', ui_waterfall: '스펙트럼 워터폴 표시', ui_ring: '스펙트럼 링 표시',
     s_extra: '추가 효과', c_waterfall: '워터폴', c_ring: '스펙트럼 링', c_scope: '벡터스코프', x_extra: '기본값은 꺼짐 · 켜 둔 항목은 영상 내보내기에도 그려짐',
     h_export: '영상 내보내기', h_inout: '인 / 아웃', pb_bar: 'bar', pb_in: 'IN', pb_out: 'OUT',
-    x_title: '영상 내보내기', x_res: '해상도', x_fps: '프레임 레이트', x_range: '범위', o_whole: '곡 전체', o_inout: '인 → 아웃',
+    x_title: '영상 내보내기', x_res: '해상도', x_shape: '화면 비율', x_fps: '프레임 레이트', x_range: '범위', o_whole: '곡 전체', o_inout: '인 → 아웃',
     x_in: '인 포인트', x_out: '아웃 포인트', x_here: '재생 위치로 설정', x_quality: '품질', o_q1: '표준', o_q2: '높음', o_q3: '매우 높음', o_q4: '최대',
     x_audio: '오디오', o_a_auto: '자동 (AAC, 안 되면 Opus)', o_a_aac: 'AAC', o_a_opus: 'Opus',
     x_go: 'MP4 렌더링', x_cancel: '취소', x_save: '다시 저장', x_info: '{dur} · {n}프레임 · 약 {mb} MB',
@@ -1205,6 +1205,16 @@ function fitView() {
   VS = Math.min(cw / W, ch / H); VOX = (cw - W * VS) / 2; VOY = (ch - H * VS) / 2;
   VX0 = -VOX / VS; VY0 = -VOY / VS; VX1 = W + VOX / VS; VY1 = H + VOY / VS;
 }
+// an export frame (w x h) in a shape: wide is the composition (16:9); tall (9:16) and square (1:1) show its middle, XHALF either side of
+// the centre, as wide as the frame, with the backdrop carried on above and below. In those two the things at the composition's edges
+// (stereo meters, loudness readout, vectorscope, print marks, the corner disc) are left out: narrow() says so to the layers
+const XHALF = 740, XSHAPES = ['wide', 'tall', 'square'];
+const narrow = () => !!(xp && (xp.shape === 'tall' || xp.shape === 'square'));
+function frameView(w, h, shape) {
+  if (shape !== 'tall' && shape !== 'square') { VS = w / W; VOX = VOY = 0; VX0 = 0; VY0 = 0; VX1 = W; VY1 = H; return; }
+  VS = Math.min(w / (2 * XHALF), h / H); VOX = (w - W * VS) / 2; VOY = (h - H * VS) / 2;
+  VX0 = -VOX / VS; VY0 = -VOY / VS; VX1 = VX0 + w / VS; VY1 = VY0 + h / VS;
+}
 const wave = (k, ph = 0) => 0.5 + 0.5 * Math.sin(TAU * (k * t + ph));
 const grad = (g, x0, y0, x1, y1, stops) => { const r = g.createLinearGradient(x0, y0, x1, y1); stops.forEach((c, i) => r.addColorStop(i / (stops.length - 1), c)); return r; };
 let T;
@@ -1373,7 +1383,7 @@ function hardware() {
   const beat = (ph) => Math.exp(-3 * ((t * LOOP * 2 + ph) % 1)); // 120 BPM, two beats a second
   // stereo meters at the edges; the clip lamp is latched: the signal reached the clipping threshold
   const n = 24, sh = 14, gp = 8, ym = YM(), top = ym - (n * (sh + gp) - gp) / 2;
-  if (opt.meters) for (const [x, ph, lab, dir] of [[130, 0, 'L', 1], [W - 150, 0.08, 'R', -1]]) {
+  if (opt.meters && !narrow()) for (const [x, ph, lab, dir] of [[130, 0, 'L', 1], [W - 150, 0.08, 'R', -1]]) {
     // with a song: the bar is the channel's RMS, the lit top segment holds the true peak of the last 1.5 s,
     // the lamp latches at the first sample within 0.3 dB of full scale and flashes on each one after
     // the wallpaper has only the bands: the bar is the channel's band level against the running reference (live.st.lvl, not an RMS),
@@ -1399,7 +1409,7 @@ function hardware() {
     ctx.textAlign = 'left';
   }
   if (opt.bar) beatBar();
-  if (!opt.marks) return;
+  if (!opt.marks || narrow()) return;
   // print marks in the bottom corners, answering the code strips at the top
   for (const [x, dir] of [[120, 1], [W - 120, -1]]) {
     ctx.save(); ctx.translate(x, 0); ctx.scale(dir, 1);
@@ -1524,6 +1534,7 @@ function ring() {
 // across (so a mono sound stands upright, a left-only one leans 45° left), inside a lozenge; the player only (WE gives no samples).
 // With no song: a slow Lissajous figure
 function scopeView() {
+  if (narrow()) return; // (a tall or square export: it stands outside the middle)
   const cx = 420, cy = 280, hd = 92;
   ctx.save(); ctx.translate(cx, cy);
   ctx.strokeStyle = T.faint + '0.35)'; ctx.lineWidth = 1.5;
@@ -1753,13 +1764,13 @@ function typeLayer() {
     [T.fg, A.violet, A.cyan, A.magenta].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(22 + i * 30, 156, 20, 20); });
     ctx.restore();
   };
-  if (opt.marks) {
+  if (opt.marks && !narrow()) {
     strip(120, 1); strip(W - 120, -1);
     ctx.font = `20px ${MONO}`; ctx.fillStyle = A.cyan;
     ctx.fillText(`PHASE ${t.toFixed(2)} // 45°`, 270, 174);
     ctx.textAlign = 'right'; ctx.fillText('AXIS 0 // MIRROR', W - 270, 174); ctx.textAlign = 'left';
   }
-  if (opt.loud) loudPanel();
+  if (opt.loud && !narrow()) loudPanel();
   const ax = W / 2, ay = 314;
   star4(ax - 360, ay, 26, A.cyan, t * TAU); star4(ax + 360, ay, 26, A.magenta, -t * TAU);
   star4(ax - 450, ay + 80, 12, T.fg); star4(ax + 450, ay + 80, 12, T.fg);
@@ -2553,7 +2564,7 @@ function lyrBlock() { // where the lyrics end at the bottom (lpos low), and whet
 function lyrLayer() { // the lyrics, from the song's time (so a video export draws them frame-exact)
   const L = LY.cur, tt = songT() - L.off / 1000, ls = L.lines;
   let i = -1, lo = 0, hi = ls.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (ls[m].t <= tt) { i = m; lo = m + 1; } else hi = m - 1; }
-  const px = LYSZ[opt.lsize] || 46, top = opt.lpos === 'top', maxW = top ? 1120 : 1600, cx = W / 2; // (at the top: clear of the loudness readout)
+  const px = LYSZ[opt.lsize] || 46, top = opt.lpos === 'top', maxW = narrow() ? 2 * XHALF - 120 : top ? 1120 : 1600, cx = W / 2; // (at the top: clear of the loudness readout)
   const y0 = top ? 214 + px * 0.5 : 1120 + px * 0.5, yS = y0 + px * 0.72, RISE = 0.22;
   const age = i >= 0 ? tt - ls[i].t : 0, e = Math.min(1, age / RISE), ease = 1 - (1 - e) * (1 - e);
   const kick = F ? Math.min(1, F.kick) : 0;
@@ -2806,9 +2817,9 @@ async function picOf(blob, crop) { // a picture -> a square canvas (256 to 1600 
   g.drawImage(im, c.x * w - s / 2, c.y * h - s / 2, s, s, 0, 0, n, n); if (im.close) im.close(); return sq;
 }
 function disc(where) {
-  if (WE || opt.disc !== where) return; const pic = discPic(); if (!pic) return;
+  if (WE || opt.disc !== where || (where === 'corner' && narrow() && xp.shape !== 'tall')) return; const pic = discPic(); if (!pic) return;
   const G = DISC[where], r = G.r, ang = discAngle(), label = opt.dstyle === 'label', a = G.a * (where !== 'corner' && light ? 0.8 : 1);
-  const [x, y] = where === 'dial' ? [W / 2, H / 2] : [G.x, G.y];
+  const [x, y] = where === 'dial' ? [W / 2, H / 2] : where === 'corner' && narrow() ? [W / 2, H + 330] : [G.x, G.y]; // (a tall export: under the composition, centred)
   const circ = rr => { ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); };
   ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a;
   ctx.save(); ctx.rotate(ang); circ(r); ctx.clip(); // the record, turning
@@ -2830,8 +2841,8 @@ function disc(where) {
   ctx.strokeStyle = A.cyan; for (let i = 0; i < 4; i++) { const q2 = D45 + i * Math.PI / 2; ctx.beginPath(); ctx.moveTo(Math.cos(q2) * (r + 18), Math.sin(q2) * (r + 18)); ctx.lineTo(Math.cos(q2) * (r + 34), Math.sin(q2) * (r + 34)); ctx.stroke(); }
   ctx.restore();
   if (where === 'corner' && opt.dcap && song && NOW) { // the title above it (the mark NOW // in English, as the artwork's marks)
-    const xr = x + r + 34, n = PL.items.length, i = PL.items.findIndex(it => it.id === PL.curId);
-    ctx.save(); ctx.textAlign = 'right'; ctx.font = `18px ${MONO}`; ctx.fillStyle = A.cyan;
+    const mid = narrow(), xr = mid ? x : x + r + 34, n = PL.items.length, i = PL.items.findIndex(it => it.id === PL.curId);
+    ctx.save(); ctx.textAlign = mid ? 'center' : 'right'; ctx.font = `18px ${MONO}`; ctx.fillStyle = A.cyan;
     ctx.fillText(`NOW // ${n > 1 && i >= 0 ? `${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}` : '01'}`, xr, y - r - 64);
     ctx.font = `20px ${MONO}`; ctx.fillStyle = T.fg; let s = NOW.artist ? `${NOW.title} · ${NOW.artist}` : NOW.title; const maxW = 2 * r + 120;
     if (ctx.measureText(s).width > maxW) { while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1); s += '…'; }
@@ -3422,11 +3433,15 @@ const mp4 = (() => {
 // Where the browser offers a save dialog for files (Chrome / Edge) the file is written straight to disk as it renders; otherwise it
 // is kept in memory and downloaded at the end. The live view pauses while it runs and shows every tenth frame ----------
 const XRES = { 1080: [1920, 1080], 1440: [2560, 1440], 2160: [3840, 2160] }, XBPP = [0.07, 0.11, 0.17, 0.26];
-const xo = { res: '1080', fps: '60', range: 'whole', q: '1', audio: 'auto', lyr: 'on' }; // the panel's choices (kept in this browser with the settings)
+const xo = { res: '1080', shape: 'wide', fps: '60', range: 'whole', q: '1', audio: 'auto', lyr: 'on' }; // the panel's choices (kept in this browser with the settings)
 try { Object.assign(xo, JSON.parse(localStorage.getItem(PKEY + '-export')) || {}); } catch (e) { /* none */ }
+if (!XSHAPES.includes(xo.shape)) xo.shape = 'wide';
+// the frame's size: the resolution is the short side; wide 16:9, tall 9:16 (phones: Shorts, Reels, TikTok), square 1:1
+const xDims = o => { const [w, h] = XRES[o.res] || XRES[1080]; return o.shape === 'tall' ? [h, w] : o.shape === 'square' ? [h, h] : [w, h]; };
+const XSHAPE_TAG = { wide: '', tall: '_9x16', square: '_1x1' };
 const xpanelEl = document.getElementById('xpanel');
 let xRun = null, xLast = null; // the export running (its cancel flag, progress); the last file (memory: to save again)
-const xBitrate = o => { const [w, h] = XRES[o.res]; return Math.min(160e6, Math.round(XBPP[+o.q] * w * h * +o.fps)); };
+const xBitrate = o => { const [w, h] = xDims(o); return Math.min(160e6, Math.round(XBPP[+o.q] * w * h * +o.fps)); };
 function xRange() { const a = xo.range === 'inout' && xpIn !== null ? xpIn : 0, b = xo.range === 'inout' && xpOut !== null ? xpOut : song.dur; return [Math.min(a, b), Math.max(a, b)]; }
 function avcCodecs(w, h, fps) { // H.264 High, then Main, at the smallest level that holds the frame size and rate, then the higher ones
   const fs = Math.ceil(w / 16) * Math.ceil(h / 16), mbps = fs * fps, L = [[0x28, 8192, 245760], [0x2a, 8704, 522240], [0x32, 22080, 589824], [0x33, 36864, 983040], [0x34, 36864, 2073600]];
@@ -3504,13 +3519,13 @@ async function fileSink(name) {
   return { write: async b => { await w.write({ type: 'write', position: pos, data: b }); pos += b.length; }, patch: (p, b) => w.write({ type: 'write', position: p, data: b }),
     close: () => w.close(), abort: () => w.abort().catch(() => {}) };
 }
-const xName = () => `${(song.name || 'song').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_')}_lyra_${xo.res}p${xo.fps}.mp4`;
+const xName = () => `${(song.name || 'song').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_')}_lyra_${xo.res}p${xo.fps}${XSHAPE_TAG[xo.shape] || ''}.mp4`;
 function xMsg(text, cls = 'msg') { const el = document.getElementById('x_msg'); if (el) { el.className = cls; el.textContent = text; } }
 function xProg(u) { const el = document.getElementById('x_prog'); if (el) el.style.width = `${(100 * Math.min(1, Math.max(0, u))).toFixed(1)}%`; }
 const xTime = s => s >= 3600 ? `${Math.floor(s / 3600)}:${fmt(s % 3600).padStart(5, '0')}` : fmt(s);
 async function exportVideo() {
   if (!song || xRun) return;
-  const [w, h] = XRES[xo.res], fps = +xo.fps, [a, b] = xRange(), nF = Math.max(1, Math.round((b - a) * fps)), sr = song.sr;
+  const [w, h] = xDims(xo), fps = +xo.fps, [a, b] = xRange(), nF = Math.max(1, Math.round((b - a) * fps)), sr = song.sr;
   const vcfg = await videoConfig(w, h, fps, xBitrate(xo));
   if (!vcfg) { xMsg(tr('x_nocodec'), 'warn'); return; }
   const acfg = await audioConfig(xo.audio, sr, 2, xo.q);
@@ -3547,12 +3562,12 @@ async function exportVideo() {
     // render: the export canvas stands in for the page's (the composition scaled to the chosen size), the field warmed up at in
     const xc = document.createElement('canvas'); xc.width = w; xc.height = h;
     const keep = { cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 }, mainCtx = ctx, xctx = xc.getContext('2d');
-    xp = { t: a }; field.reset();
+    xp = { t: a, shape: xo.shape }; field.reset();
     try {
       for (let k = 0; k < nF; k++) {
         if (run.stop || vFail || W4.error) break;
         xp.t = a + k / fps;
-        cv = xc; ctx = xctx; VS = w / W; VOX = VOY = 0; VX0 = 0; VY0 = 0; VX1 = W; VY1 = H;
+        cv = xc; ctx = xctx; frameView(w, h, xo.shape);
         render();
         ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep);
         const vf = new VideoFrame(xc, { timestamp: Math.round(k * 1e6 / fps), duration: Math.round(1e6 / fps) });
@@ -3584,7 +3599,8 @@ function xpBuild() {
   const sel = (id, items) => `<select id="x_${id}">${items.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}${out}</label>`;
   xpanelEl.innerHTML = `<h4>${tr('x_title')}</h4>`
-    + row(tr('x_res'), sel('res', [['1080', '1920×1080'], ['1440', '2560×1440'], ['2160', '3840×2160 (4K)']]), '<output id="xv_res"></output>')
+    + row(tr('x_res'), sel('res', [['1080', '1080p'], ['1440', '1440p'], ['2160', '2160p (4K)']]), '<output id="xv_res"></output>')
+    + row(tr('x_shape'), sel('shape', [['wide', '16:9'], ['tall', '9:16'], ['square', '1:1']]), '<output id="xv_shape"></output>')
     + row(tr('x_fps'), sel('fps', [['30', '30'], ['60', '60']]), '<output>fps</output>')
     + row(tr('x_range'), sel('range', [['whole', tr('o_whole')], ['inout', tr('o_inout')]]), '<output></output>')
     + row(tr('x_in'), '<input type="text" id="x_in" spellcheck="false" placeholder="0:00.0">', `<button id="x_hin" title="${tr('x_here')}">[ ▸</button>`)
@@ -3595,7 +3611,7 @@ function xpBuild() {
     + '<small id="x_info"></small><button id="x_go" class="go"></button><div class="prog"><u id="x_prog"></u></div><small id="x_msg" class="msg"></small><button id="x_again" hidden></button>'
     + `<small>${tr('x_note')}</small>`;
   const $ = id => document.getElementById('x_' + id), save = () => { try { localStorage.setItem(PKEY + '-export', JSON.stringify(xo)); } catch (e) { /* off */ } };
-  for (const k of ['res', 'fps', 'range', 'q', 'audio', 'lyr']) $(k).addEventListener('change', e => { xo[k] = e.target.value; save(); e.target.blur(); panelXSync(); });
+  for (const k of ['res', 'shape', 'fps', 'range', 'q', 'audio', 'lyr']) $(k).addEventListener('change', e => { xo[k] = e.target.value; save(); e.target.blur(); panelXSync(); });
   $('in').addEventListener('change', e => { xpIn = song ? Math.min(song.dur, Math.max(0, xParse(e.target.value) ?? 0)) : null; if (e.target.value.trim() === '') xpIn = null; xo.range = 'inout'; panelXSync(); });
   $('out').addEventListener('change', e => { xpOut = song ? Math.min(song.dur, Math.max(0, xParse(e.target.value) ?? song.dur)) : null; if (e.target.value.trim() === '') xpOut = null; xo.range = 'inout'; panelXSync(); });
   $('hin').addEventListener('click', e => { setInOut(0); e.target.blur(); });
@@ -3609,8 +3625,9 @@ function panelXSync() {
   if (xpanelEl.hidden) return;
   if (!xpanelEl.firstChild) xpBuild();
   const $ = id => document.getElementById('x_' + id);
-  for (const k of ['res', 'fps', 'range', 'q', 'audio', 'lyr']) $(k).value = xo[k];
-  for (const k of ['res', 'fps', 'range', 'q', 'audio', 'lyr', 'in', 'out', 'hin', 'hout']) $(k).disabled = !!xRun;
+  for (const k of ['res', 'shape', 'fps', 'range', 'q', 'audio', 'lyr']) $(k).value = xo[k];
+  for (const k of ['res', 'shape', 'fps', 'range', 'q', 'audio', 'lyr', 'in', 'out', 'hin', 'hout']) $(k).disabled = !!xRun;
+  document.getElementById('xv_shape').textContent = xDims(xo).join('×');
   if (document.activeElement !== $('in')) $('in').value = xpIn === null ? '' : fmt2(xpIn);
   if (document.activeElement !== $('out')) $('out').value = xpOut === null ? '' : fmt2(xpOut);
   document.getElementById('xv_q').textContent = `${(xBitrate(xo) / 1e6).toFixed(0)} Mb/s`;
@@ -3619,7 +3636,7 @@ function panelXSync() {
   brSync();
   if (!song) { $('info').textContent = tr('x_nosong'); return; }
   const [a, b] = xRange(), n = Math.round((b - a) * +xo.fps);
-  $('info').textContent = `${XRES[xo.res].join('×')} · ${xo.fps} fps · ` + tr('x_info').replace('{dur}', `${fmt2(a)} → ${fmt2(b)}`).replace('{n}', n).replace('{mb}', Math.round((b - a) * (xBitrate(xo) + 256000) / 8 / 1048576));
+  $('info').textContent = `${xDims(xo).join('×')} · ${xo.fps} fps · ` + tr('x_info').replace('{dur}', `${fmt2(a)} → ${fmt2(b)}`).replace('{n}', n).replace('{mb}', Math.round((b - a) * (xBitrate(xo) + 256000) / 8 / 1048576));
 }
 
 // ---------- the bridge (round 9): the view and what the song does, for After Effects, Blender or any other tool. The page stays as it
@@ -3785,8 +3802,8 @@ function brSaveData() { // DATA ONLY: lyra-data.json for the range and frame rat
 // write them into a folder of their own inside the one chosen; elsewhere they are collected into a .zip (in memory: short ranges only)
 async function brFrames(o = {}) { // o.zip: collect into a .zip even where a folder could be written (no dialog: for scripts)
   if (!song || xRun) return;
-  const [w, h] = XRES[xo.res], fps = +xo.fps, [a, b] = xRange(), nF = Math.max(1, Math.round((b - a) * fps)), only = brO.only, clear = brO.bg === 'clear';
-  const folder = brFolder(xo.res, xo.fps, only), te = new TextEncoder();
+  const [w, h] = xDims(xo), fps = +xo.fps, [a, b] = xRange(), nF = Math.max(1, Math.round((b - a) * fps)), only = brO.only, clear = brO.bg === 'clear';
+  const folder = brFolder(xo.res, xo.fps, only) + (XSHAPE_TAG[xo.shape] || ''), te = new TextEncoder();
   let root = null, dir = null, zip = null;
   if (window.showDirectoryPicker && !o.zip) { try { root = await window.showDirectoryPicker({ id: 'lyra-bridge', mode: 'readwrite' }); } catch (e) { if (e && e.name === 'AbortError') return; root = null; } }
   if (xRun) return;
@@ -3803,7 +3820,7 @@ async function brFrames(o = {}) { // o.zip: collect into a .zip even where a fol
     await put(pk.names.data, pk.data); await put(pk.names.info, pk.info); await put(pk.names.audio, brWav(a, b));
     const xc = document.createElement('canvas'); xc.width = w; xc.height = h;
     const mainCtx = ctx, xctx = xc.getContext('2d');
-    xp = { t: a, clear, only: only === 'all' ? '' : only }; field.reset();
+    xp = { t: a, clear, only: only === 'all' ? '' : only, shape: xo.shape }; field.reset();
     try {
       for (let k = 0; k < nF; k++) {
         if (run.stop) break;
@@ -3830,7 +3847,7 @@ const brFolder = (res, fps, only) => `${brStem()}_lyra_${res}p${fps}${only === '
 const brFrameName = (pattern, k) => pattern.replace(/#+/, m => String(k).padStart(m.length, '0')); // the k-th frame's file (from 1)
 function brDraw(xc, xctx, w, h) { // one picture at the song time xp.t, drawn into the canvas xc (w x h) instead of the page's
   const keep = { cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 };
-  cv = xc; ctx = xctx; VS = w / W; VOX = VOY = 0; VX0 = 0; VY0 = 0; VX1 = W; VY1 = H;
+  cv = xc; ctx = xctx; frameView(w, h, xp && xp.shape);
   try { render(); } finally { ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep); }
 }
 // what an export folder holds besides the frames and the sound: the data, its small companion, and the files' names
@@ -3840,7 +3857,7 @@ function brPack({ fps, from: a, to: b, w, h, only = 'all', clear = true, bands }
   const fr = l => l.map(t0 => Math.round(t0 * fps)); // (the small companion: the description and the grid without the per-frame channels, for tools and assistants that should not load those)
   const info = JSON.stringify({ about: 'the small companion of lyra-data.json: its meta and the bar / beat grid (frames count from 0 at the first frame, lyra_000001.png)', meta: d.meta,
     bars: { seconds: d.events.bars, frames: fr(d.events.bars) }, beats: { seconds: d.events.beats, frames: fr(d.events.beats) } }, null, 1) + '\n';
-  return { data: brJson(d), info, frames: nF, folder: brFolder(h, fps, only), names: { data: 'lyra-data.json', info: 'lyra-info.json', audio: d.meta.files.audio, frames: d.meta.files.frames } };
+  return { data: brJson(d), info, frames: nF, folder: brFolder(Math.min(w, h), fps, only), names: { data: 'lyra-data.json', info: 'lyra-info.json', audio: d.meta.files.audio, frames: d.meta.files.frames } };
 }
 // ---------- for the MCP server (mcp/ in the repository), which runs this page in a browser without a window: what the page is doing,
 // its settings, and pictures one at a time (a still, or a sequence: begin, next for each frame in order, end) ----------
@@ -3871,7 +3888,7 @@ function brDescribe() { // every setting: its value, its default and what it tak
     o[k] = e;
   }
   return { options: o, theme: light ? 'light' : 'dark', themes: ['dark', 'light'], layers: ['all', 'logo', 'around'], backgrounds: ['solid', 'clear'],
-    sizes: Object.keys(XRES).map(Number), bands: [8, 16, 32, 64], channels: JSON.parse(JSON.stringify(BRINFO)) };
+    sizes: Object.keys(XRES).map(Number), shapes: XSHAPES, bands: [8, 16, 32, 64], channels: JSON.parse(JSON.stringify(BRINFO)) };
 }
 function brSet(o = {}) { // settings by name (as brDescribe gives them) and theme: dark | light; returns what each became, and the names not taken
   const set = {}, skipped = [];
@@ -3883,15 +3900,18 @@ function brSet(o = {}) { // settings by name (as brDescribe gives them) and them
   return { set, skipped };
 }
 let brSeq = null;
-function brBegin(o = {}) { // o.width: 160 to 3840 (the height follows, 16:9); o.layers: all | logo | around; o.background: solid | clear
+function brBegin(o = {}) { // o.width: 160 to 3840 (2160 tall or square; the height follows the shape); o.shape: wide (16:9) | tall (9:16) | square;
+  // o.layers: all | logo | around; o.background: solid | clear
   if (!song) throw new Error('no song is open');
   if (xRun) throw new Error('the page is busy with an export');
-  const w = Math.round(Math.min(3840, Math.max(160, +o.width || 1920)) / 2) * 2, h = Math.round(w * H / W / 2) * 2, only = ['logo', 'around'].includes(o.layers) ? o.layers : '';
+  const shape = XSHAPES.includes(o.shape) ? o.shape : 'wide', wide = shape === 'wide';
+  const w = Math.round(Math.min(wide ? 3840 : 2160, Math.max(160, +o.width || (wide ? 1920 : 1080))) / 2) * 2;
+  const h = shape === 'tall' ? Math.round(w * 16 / 9 / 2) * 2 : shape === 'square' ? w : Math.round(w * H / W / 2) * 2, only = ['logo', 'around'].includes(o.layers) ? o.layers : '';
   if (playing) pause();
   const xc = mk(w, h); brSeq = { xc, xctx: xc.getContext('2d'), w, h };
   xRun = { stop: false, t0: performance.now(), seq: true }; panelXSync();
-  xp = { t: 0, clear: o.background === 'clear', only }; field.reset();
-  return { width: w, height: h };
+  xp = { t: 0, clear: o.background === 'clear', only, shape }; field.reset();
+  return { width: w, height: h, shape };
 }
 function brNext(t, type = 'png', quality = 0.86) { // the picture at song time t, as a data: URL (the particles move on from the last picture: ask in order)
   if (!brSeq) throw new Error('no sequence: call begin first');
@@ -3907,12 +3927,12 @@ function brStill(o = {}) { // one picture at o.t; the second before it is drawn 
     return brNext(t, o.type, o.quality); } finally { brEnd(); }
 }
 // an MP4 as the export panel (E) makes it, kept in this page (xLast) instead of saved; the server reads it out with videoPart.
-// o.size 1080 | 1440 | 2160, o.fps 30 | 60, o.from / o.to in seconds, o.quality 0 to 3, o.audio auto | aac | opus, o.lyrics on | off
+// o.size 1080 | 1440 | 2160 (the short side), o.shape wide | tall | square, o.fps 30 | 60, o.from / o.to in seconds, o.quality 0 to 3, o.audio auto | aac | opus, o.lyrics on | off
 async function brVideo(o = {}) {
   if (!song) throw new Error('no song is open');
   if (xRun) throw new Error('the page is busy with an export');
   const keep = { ...xo }, io = [xpIn, xpOut], pick = Object.getOwnPropertyDescriptor(window, 'showSaveFilePicker');
-  if (XRES[o.size]) xo.res = String(o.size); if (['30', '60'].includes(String(o.fps))) xo.fps = String(o.fps);
+  if (XRES[o.size]) xo.res = String(o.size); xo.shape = XSHAPES.includes(o.shape) ? o.shape : 'wide'; if (['30', '60'].includes(String(o.fps))) xo.fps = String(o.fps);
   if (['0', '1', '2', '3'].includes(String(o.quality))) xo.q = String(o.quality); if (['auto', 'aac', 'opus'].includes(o.audio)) xo.audio = o.audio; if (['on', 'off'].includes(o.lyrics)) xo.lyr = o.lyrics;
   xo.range = 'inout'; xpIn = Math.min(song.dur, Math.max(0, +o.from || 0)); xpOut = o.to === undefined ? song.dur : Math.min(song.dur, Math.max(xpIn, +o.to || 0));
   const mb = xBitrate(xo) * (xpOut - xpIn) / 8 / 1048576;
@@ -4228,7 +4248,7 @@ function applyLang() { // the interface in opt.lang (auto: the browser's first l
   document.documentElement.lang = LANG;
   if (WE) return; // (the wallpaper shows no interface text: its labels are WE's)
   document.getElementById('keys').innerHTML = [[tr('k_space'), 'h_play'], ['&larr; &rarr;', 'h_seek'], ['F', 'h_full'], ['S', 'h_letters'], ['G', 'h_guides'],
-    ['T', 'h_theme'], ['O', 'h_open'], ['L', 'h_list'], ['N', 'h_next'], ['P', 'h_settings'], ['B', 'h_tap'], ['E', 'h_export'], ['[ ]', 'h_inout'], ['M', 'h_phrases']].map(([k, h]) => `<b>${k}</b> ${tr(h)}`).join(' &nbsp; ');
+    ['T', 'h_theme'], ['O', 'h_open'], ['L', 'h_list'], ['N', 'h_next'], ['P', 'h_settings'], ['B', 'h_tap'], ['E', 'h_export'], ['[ ]', 'h_inout'], ['M', 'h_phrases'], ['Ctrl+S', 'h_project']].map(([k, h]) => `<b>${k}</b> ${tr(h)}`).join(' &nbsp; ');
   hudTxt = '';
   if (noteF && !dropEl.hidden) note(noteF);
   if (panelEl.firstChild) { panelEl.innerHTML = ''; panelSync(); }

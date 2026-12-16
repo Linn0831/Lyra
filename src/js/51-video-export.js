@@ -4,11 +4,15 @@
 // Where the browser offers a save dialog for files (Chrome / Edge) the file is written straight to disk as it renders; otherwise it
 // is kept in memory and downloaded at the end. The live view pauses while it runs and shows every tenth frame ----------
 const XRES = { 1080: [1920, 1080], 1440: [2560, 1440], 2160: [3840, 2160] }, XBPP = [0.07, 0.11, 0.17, 0.26];
-const xo = { res: '1080', fps: '60', range: 'whole', q: '1', audio: 'auto', lyr: 'on' }; // the panel's choices (kept in this browser with the settings)
+const xo = { res: '1080', shape: 'wide', fps: '60', range: 'whole', q: '1', audio: 'auto', lyr: 'on' }; // the panel's choices (kept in this browser with the settings)
 try { Object.assign(xo, JSON.parse(localStorage.getItem(PKEY + '-export')) || {}); } catch (e) { /* none */ }
+if (!XSHAPES.includes(xo.shape)) xo.shape = 'wide';
+// the frame's size: the resolution is the short side; wide 16:9, tall 9:16 (phones: Shorts, Reels, TikTok), square 1:1
+const xDims = o => { const [w, h] = XRES[o.res] || XRES[1080]; return o.shape === 'tall' ? [h, w] : o.shape === 'square' ? [h, h] : [w, h]; };
+const XSHAPE_TAG = { wide: '', tall: '_9x16', square: '_1x1' };
 const xpanelEl = document.getElementById('xpanel');
 let xRun = null, xLast = null; // the export running (its cancel flag, progress); the last file (memory: to save again)
-const xBitrate = o => { const [w, h] = XRES[o.res]; return Math.min(160e6, Math.round(XBPP[+o.q] * w * h * +o.fps)); };
+const xBitrate = o => { const [w, h] = xDims(o); return Math.min(160e6, Math.round(XBPP[+o.q] * w * h * +o.fps)); };
 function xRange() { const a = xo.range === 'inout' && xpIn !== null ? xpIn : 0, b = xo.range === 'inout' && xpOut !== null ? xpOut : song.dur; return [Math.min(a, b), Math.max(a, b)]; }
 function avcCodecs(w, h, fps) { // H.264 High, then Main, at the smallest level that holds the frame size and rate, then the higher ones
   const fs = Math.ceil(w / 16) * Math.ceil(h / 16), mbps = fs * fps, L = [[0x28, 8192, 245760], [0x2a, 8704, 522240], [0x32, 22080, 589824], [0x33, 36864, 983040], [0x34, 36864, 2073600]];
@@ -86,13 +90,13 @@ async function fileSink(name) {
   return { write: async b => { await w.write({ type: 'write', position: pos, data: b }); pos += b.length; }, patch: (p, b) => w.write({ type: 'write', position: p, data: b }),
     close: () => w.close(), abort: () => w.abort().catch(() => {}) };
 }
-const xName = () => `${(song.name || 'song').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_')}_lyra_${xo.res}p${xo.fps}.mp4`;
+const xName = () => `${(song.name || 'song').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_')}_lyra_${xo.res}p${xo.fps}${XSHAPE_TAG[xo.shape] || ''}.mp4`;
 function xMsg(text, cls = 'msg') { const el = document.getElementById('x_msg'); if (el) { el.className = cls; el.textContent = text; } }
 function xProg(u) { const el = document.getElementById('x_prog'); if (el) el.style.width = `${(100 * Math.min(1, Math.max(0, u))).toFixed(1)}%`; }
 const xTime = s => s >= 3600 ? `${Math.floor(s / 3600)}:${fmt(s % 3600).padStart(5, '0')}` : fmt(s);
 async function exportVideo() {
   if (!song || xRun) return;
-  const [w, h] = XRES[xo.res], fps = +xo.fps, [a, b] = xRange(), nF = Math.max(1, Math.round((b - a) * fps)), sr = song.sr;
+  const [w, h] = xDims(xo), fps = +xo.fps, [a, b] = xRange(), nF = Math.max(1, Math.round((b - a) * fps)), sr = song.sr;
   const vcfg = await videoConfig(w, h, fps, xBitrate(xo));
   if (!vcfg) { xMsg(tr('x_nocodec'), 'warn'); return; }
   const acfg = await audioConfig(xo.audio, sr, 2, xo.q);
@@ -129,12 +133,12 @@ async function exportVideo() {
     // render: the export canvas stands in for the page's (the composition scaled to the chosen size), the field warmed up at in
     const xc = document.createElement('canvas'); xc.width = w; xc.height = h;
     const keep = { cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 }, mainCtx = ctx, xctx = xc.getContext('2d');
-    xp = { t: a }; field.reset();
+    xp = { t: a, shape: xo.shape }; field.reset();
     try {
       for (let k = 0; k < nF; k++) {
         if (run.stop || vFail || W4.error) break;
         xp.t = a + k / fps;
-        cv = xc; ctx = xctx; VS = w / W; VOX = VOY = 0; VX0 = 0; VY0 = 0; VX1 = W; VY1 = H;
+        cv = xc; ctx = xctx; frameView(w, h, xo.shape);
         render();
         ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep);
         const vf = new VideoFrame(xc, { timestamp: Math.round(k * 1e6 / fps), duration: Math.round(1e6 / fps) });
@@ -166,7 +170,8 @@ function xpBuild() {
   const sel = (id, items) => `<select id="x_${id}">${items.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}${out}</label>`;
   xpanelEl.innerHTML = `<h4>${tr('x_title')}</h4>`
-    + row(tr('x_res'), sel('res', [['1080', '1920×1080'], ['1440', '2560×1440'], ['2160', '3840×2160 (4K)']]), '<output id="xv_res"></output>')
+    + row(tr('x_res'), sel('res', [['1080', '1080p'], ['1440', '1440p'], ['2160', '2160p (4K)']]), '<output id="xv_res"></output>')
+    + row(tr('x_shape'), sel('shape', [['wide', '16:9'], ['tall', '9:16'], ['square', '1:1']]), '<output id="xv_shape"></output>')
     + row(tr('x_fps'), sel('fps', [['30', '30'], ['60', '60']]), '<output>fps</output>')
     + row(tr('x_range'), sel('range', [['whole', tr('o_whole')], ['inout', tr('o_inout')]]), '<output></output>')
     + row(tr('x_in'), '<input type="text" id="x_in" spellcheck="false" placeholder="0:00.0">', `<button id="x_hin" title="${tr('x_here')}">[ ▸</button>`)
@@ -177,7 +182,7 @@ function xpBuild() {
     + '<small id="x_info"></small><button id="x_go" class="go"></button><div class="prog"><u id="x_prog"></u></div><small id="x_msg" class="msg"></small><button id="x_again" hidden></button>'
     + `<small>${tr('x_note')}</small>`;
   const $ = id => document.getElementById('x_' + id), save = () => { try { localStorage.setItem(PKEY + '-export', JSON.stringify(xo)); } catch (e) { /* off */ } };
-  for (const k of ['res', 'fps', 'range', 'q', 'audio', 'lyr']) $(k).addEventListener('change', e => { xo[k] = e.target.value; save(); e.target.blur(); panelXSync(); });
+  for (const k of ['res', 'shape', 'fps', 'range', 'q', 'audio', 'lyr']) $(k).addEventListener('change', e => { xo[k] = e.target.value; save(); e.target.blur(); panelXSync(); });
   $('in').addEventListener('change', e => { xpIn = song ? Math.min(song.dur, Math.max(0, xParse(e.target.value) ?? 0)) : null; if (e.target.value.trim() === '') xpIn = null; xo.range = 'inout'; panelXSync(); });
   $('out').addEventListener('change', e => { xpOut = song ? Math.min(song.dur, Math.max(0, xParse(e.target.value) ?? song.dur)) : null; if (e.target.value.trim() === '') xpOut = null; xo.range = 'inout'; panelXSync(); });
   $('hin').addEventListener('click', e => { setInOut(0); e.target.blur(); });
@@ -191,8 +196,9 @@ function panelXSync() {
   if (xpanelEl.hidden) return;
   if (!xpanelEl.firstChild) xpBuild();
   const $ = id => document.getElementById('x_' + id);
-  for (const k of ['res', 'fps', 'range', 'q', 'audio', 'lyr']) $(k).value = xo[k];
-  for (const k of ['res', 'fps', 'range', 'q', 'audio', 'lyr', 'in', 'out', 'hin', 'hout']) $(k).disabled = !!xRun;
+  for (const k of ['res', 'shape', 'fps', 'range', 'q', 'audio', 'lyr']) $(k).value = xo[k];
+  for (const k of ['res', 'shape', 'fps', 'range', 'q', 'audio', 'lyr', 'in', 'out', 'hin', 'hout']) $(k).disabled = !!xRun;
+  document.getElementById('xv_shape').textContent = xDims(xo).join('×');
   if (document.activeElement !== $('in')) $('in').value = xpIn === null ? '' : fmt2(xpIn);
   if (document.activeElement !== $('out')) $('out').value = xpOut === null ? '' : fmt2(xpOut);
   document.getElementById('xv_q').textContent = `${(xBitrate(xo) / 1e6).toFixed(0)} Mb/s`;
@@ -201,6 +207,6 @@ function panelXSync() {
   brSync();
   if (!song) { $('info').textContent = tr('x_nosong'); return; }
   const [a, b] = xRange(), n = Math.round((b - a) * +xo.fps);
-  $('info').textContent = `${XRES[xo.res].join('×')} · ${xo.fps} fps · ` + tr('x_info').replace('{dur}', `${fmt2(a)} → ${fmt2(b)}`).replace('{n}', n).replace('{mb}', Math.round((b - a) * (xBitrate(xo) + 256000) / 8 / 1048576));
+  $('info').textContent = `${xDims(xo).join('×')} · ${xo.fps} fps · ` + tr('x_info').replace('{dur}', `${fmt2(a)} → ${fmt2(b)}`).replace('{n}', n).replace('{mb}', Math.round((b - a) * (xBitrate(xo) + 256000) / 8 / 1048576));
 }
 

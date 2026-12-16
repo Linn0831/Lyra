@@ -78,12 +78,14 @@ claude mcp add lyra -- node /path/to/Lyra/mcp/server.mjs /path/to/your/music
 | `lyra_lyrics` | 歌词：主歌词、各语言轨、想要和缺少的语言、每一行 |
 | `lyra_lyrics_import` | 加歌词或一种语言（文件，或助手写的文字：听写或翻译，不从网上抓） |
 | `lyra_lyrics_edit` | 按秒、拍、小节对准时间，改某一行，记来源和核对，导出 `.lrc` / `.srt` / `.ass` |
+| `lyra_project_save` | 保存这首歌的项目文件（`My Song.lyra.json`：设置、乐句、各语言歌词、主体图） |
+| `lyra_project_open` | 打开项目文件；歌曲在它旁边时一起打开 |
 | `lyra_describe` | 列出每个设置的当前值、能填什么、管什么 |
 | `lyra_set` | 按名字改设置：主题、反应强度、唱盘、歌词、特效…… |
-| `lyra_still` | 画出某一刻给助手看；也能存成 PNG |
+| `lyra_still` | 画出某一刻给助手看；也能存成 PNG；横屏 16:9、竖屏 9:16 或方形 1:1 |
 | `lyra_data` | 画面背后的数字，每帧一组（kick、能量、频谱……），格式见 `bridge/DATA-FORMAT.md` |
-| `lyra_video` | 把整首或一段做成 MP4（H.264，带声音），和播放器自己的视频导出一样 |
-| `lyra_export` | 给 After Effects、Blender、Resolve 导出 PNG 帧、数据和声音 |
+| `lyra_video` | 把整首或一段做成 MP4（H.264，带声音，30 或 60 帧，16:9、9:16 或 1:1），和播放器自己的视频导出一样 |
+| `lyra_export` | 给 After Effects、Blender、Resolve 导出 PNG 帧（16:9、9:16 或 1:1）、数据和声音 |
 | `lyra_export_status` | 看正在做的视频或导出进行到哪了，或者取消 |
 | `lyra_import_code` | 给出把导出导进 Blender、After Effects 或 Resolve 的代码，交给那个软件的 MCP 服务器运行 |
 | `lyra_obs_source` | 给出 OBS 实时浏览器源的设置，交给 OBS 的 MCP 服务器，或手动填进 OBS |

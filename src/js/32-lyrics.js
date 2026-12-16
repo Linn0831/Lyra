@@ -115,7 +115,7 @@ function lyrBlock() { // where the lyrics end at the bottom (lpos low), and whet
 function lyrLayer() { // the lyrics, from the song's time (so a video export draws them frame-exact)
   const L = LY.cur, tt = songT() - L.off / 1000, ls = L.lines;
   let i = -1, lo = 0, hi = ls.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (ls[m].t <= tt) { i = m; lo = m + 1; } else hi = m - 1; }
-  const px = LYSZ[opt.lsize] || 46, top = opt.lpos === 'top', maxW = top ? 1120 : 1600, cx = W / 2; // (at the top: clear of the loudness readout)
+  const px = LYSZ[opt.lsize] || 46, top = opt.lpos === 'top', maxW = narrow() ? 2 * XHALF - 120 : top ? 1120 : 1600, cx = W / 2; // (at the top: clear of the loudness readout)
   const y0 = top ? 214 + px * 0.5 : 1120 + px * 0.5, yS = y0 + px * 0.72, RISE = 0.22;
   const age = i >= 0 ? tt - ls[i].t : 0, e = Math.min(1, age / RISE), ease = 1 - (1 - e) * (1 - e);
   const kick = F ? Math.min(1, F.kick) : 0;

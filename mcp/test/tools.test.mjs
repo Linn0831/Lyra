@@ -71,6 +71,13 @@ test('still, data, export and the code to import it', async () => {
     assert.equal(st.images[0].mimeType, 'image/jpeg'); assert.match(Buffer.from(st.images[0].data, 'base64').toString(), /^image\/jpeg 960x540/);
     assert.equal(st.text.saved, path.join(s.music, 'stills', 'a.png')); assert.match(fs.readFileSync(st.text.saved, 'utf8'), /^image\/png 1280x720/);
     await assert.rejects(s.call('lyra_still', { time: 1, save: 'stills/a.png' }), /already exists/);
+    const tall = await s.call('lyra_still', { time: 2, shape: 'tall', save: 'stills/tall.png' }); // (9:16: the middle of the picture, as wide as the frame)
+    assert.match(Buffer.from(tall.images[0].data, 'base64').toString(), /^image\/jpeg 540x960/); assert.equal(tall.text.shape, 'tall');
+    assert.match(fs.readFileSync(tall.text.saved, 'utf8'), /^image\/png 1080x1920/);
+    const v = s.fake.page().run('(() => { const k = [VS, VOX, VOY, VX0, VY0, VX1, VY1]; frameView(1080, 1920, "tall"); const r = [VS, VX0, VX1, VY0, VY1]; frameView(1080, 1080, "square"); r.push(VX0, VX1, VY0, VY1); [VS, VOX, VOY, VX0, VY0, VX1, VY1] = k; return r; })()');
+    assert.ok(Math.abs(v[0] - 1080 / 1480) < 1e-9 && Math.abs(v[1] - 540) < 1e-6 && Math.abs(v[2] - 2020) < 1e-6, String(v)); // x: the centre ± 740
+    assert.ok(v[3] < -500 && v[4] > 1940 && Math.abs(v[3] + v[4] - 1440) < 1e-6, String(v)); // y: the composition in the middle, the backdrop above and below
+    assert.ok(Math.abs(v[5] - 540) < 1e-6 && Math.abs(v[6] - 2020) < 1e-6 && Math.abs(v[7] + 20) < 1e-6 && Math.abs(v[8] - 1460) < 1e-6, String(v));
 
     const small = await s.call('lyra_data', { from: 1, to: 2, fps: 10 });
     assert.equal(small.channels.kick.length, 10);
@@ -89,6 +96,9 @@ test('still, data, export and the code to import it', async () => {
     assert.equal(wav.length, 44 + 48000 * 6); assert.equal(wav.readUInt32LE(40), 48000 * 6); assert.equal(wav.readUInt32LE(4), 36 + 48000 * 6);
     assert.match(fs.readFileSync(path.join(dir, files.find(n => n.endsWith('.png')))).toString(), /^image\/png 1280x720/);
     assert.equal(s.fake.page().run('xp'), null); // (the page is free again)
+    const sq = await s.call('lyra_export', { from: 1, to: 1.5, fps: 12, size: 720, shape: 'square', wait: 30 });
+    assert.equal(sq.state, 'done', JSON.stringify(sq)); assert.match(sq.result.folder, /_1x1$/); assert.equal(sq.result.size, '720x720');
+    assert.match(fs.readFileSync(path.join(sq.result.folder, 'lyra_000001.png')).toString(), /^image\/png 720x720/);
     await assert.rejects(s.call('lyra_export', { folder: dir, from: 1, to: 2 }), /already has files/);
     const stat = await s.call('lyra_export_status');
     assert.equal(stat.state, 'done'); assert.equal(stat.percent, 100);

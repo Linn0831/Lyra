@@ -63,7 +63,7 @@ function hardware() {
   const beat = (ph) => Math.exp(-3 * ((t * LOOP * 2 + ph) % 1)); // 120 BPM, two beats a second
   // stereo meters at the edges; the clip lamp is latched: the signal reached the clipping threshold
   const n = 24, sh = 14, gp = 8, ym = YM(), top = ym - (n * (sh + gp) - gp) / 2;
-  if (opt.meters) for (const [x, ph, lab, dir] of [[130, 0, 'L', 1], [W - 150, 0.08, 'R', -1]]) {
+  if (opt.meters && !narrow()) for (const [x, ph, lab, dir] of [[130, 0, 'L', 1], [W - 150, 0.08, 'R', -1]]) {
     // with a song: the bar is the channel's RMS, the lit top segment holds the true peak of the last 1.5 s,
     // the lamp latches at the first sample within 0.3 dB of full scale and flashes on each one after
     // the wallpaper has only the bands: the bar is the channel's band level against the running reference (live.st.lvl, not an RMS),
@@ -89,7 +89,7 @@ function hardware() {
     ctx.textAlign = 'left';
   }
   if (opt.bar) beatBar();
-  if (!opt.marks) return;
+  if (!opt.marks || narrow()) return;
   // print marks in the bottom corners, answering the code strips at the top
   for (const [x, dir] of [[120, 1], [W - 120, -1]]) {
     ctx.save(); ctx.translate(x, 0); ctx.scale(dir, 1);
@@ -214,6 +214,7 @@ function ring() {
 // across (so a mono sound stands upright, a left-only one leans 45° left), inside a lozenge; the player only (WE gives no samples).
 // With no song: a slow Lissajous figure
 function scopeView() {
+  if (narrow()) return; // (a tall or square export: it stands outside the middle)
   const cx = 420, cy = 280, hd = 92;
   ctx.save(); ctx.translate(cx, cy);
   ctx.strokeStyle = T.faint + '0.35)'; ctx.lineWidth = 1.5;
@@ -443,13 +444,13 @@ function typeLayer() {
     [T.fg, A.violet, A.cyan, A.magenta].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(22 + i * 30, 156, 20, 20); });
     ctx.restore();
   };
-  if (opt.marks) {
+  if (opt.marks && !narrow()) {
     strip(120, 1); strip(W - 120, -1);
     ctx.font = `20px ${MONO}`; ctx.fillStyle = A.cyan;
     ctx.fillText(`PHASE ${t.toFixed(2)} // 45°`, 270, 174);
     ctx.textAlign = 'right'; ctx.fillText('AXIS 0 // MIRROR', W - 270, 174); ctx.textAlign = 'left';
   }
-  if (opt.loud) loudPanel();
+  if (opt.loud && !narrow()) loudPanel();
   const ax = W / 2, ay = 314;
   star4(ax - 360, ay, 26, A.cyan, t * TAU); star4(ax + 360, ay, 26, A.magenta, -t * TAU);
   star4(ax - 450, ay + 80, 12, T.fg); star4(ax + 450, ay + 80, 12, T.fg);

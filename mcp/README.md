@@ -81,12 +81,14 @@ Look for "MCP" in the app's settings. Nearly all of them take the same three thi
 | `lyra_lyrics` | The song's lyrics: the main file, its language tracks, which languages are wanted and missing, every line |
 | `lyra_lyrics_import` | Adds lyrics or a language (a file, or text from the assistant: transcribed or translated, never from the web) |
 | `lyra_lyrics_edit` | Calibrates them by seconds, beats or bars, fixes a line, notes sources and checks, exports `.lrc` / `.srt` / `.ass` |
+| `lyra_project_save` | Saves the song's project file (`My Song.lyra.json`: settings, phrases, lyrics with their languages, the subject) |
+| `lyra_project_open` | Opens a project file, and its song when it is beside it |
 | `lyra_describe` | Lists every setting with its current value, what it takes and what it does |
 | `lyra_set` | Changes settings by name: theme, reactions, record disc, lyrics, effects ... |
-| `lyra_still` | Draws one moment and shows it to the assistant; can save it as a PNG |
+| `lyra_still` | Draws one moment and shows it to the assistant; can save it as a PNG; wide 16:9, tall 9:16 or square 1:1 |
 | `lyra_data` | The numbers behind the picture, per frame (kick, energy, spectrum ...), as in `bridge/DATA-FORMAT.md` |
-| `lyra_video` | Makes an MP4 (H.264 with sound) of the song or a part of it, like the player's own export |
-| `lyra_export` | Exports PNG frames, the data and the sound for After Effects, Blender or Resolve |
+| `lyra_video` | Makes an MP4 (H.264 with sound, 30 or 60 fps, 16:9, 9:16 or 1:1) of the song or a part of it, like the player's own export |
+| `lyra_export` | Exports PNG frames (16:9, 9:16 or 1:1), the data and the sound for After Effects, Blender or Resolve |
 | `lyra_export_status` | Shows how far a running video or export is, or cancels it |
 | `lyra_import_code` | Gives the code that brings an export into Blender, After Effects or Resolve, for that program's MCP server |
 | `lyra_obs_source` | Gives the settings for a live OBS browser source, for an OBS MCP server or to type in by hand |
