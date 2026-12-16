@@ -14,7 +14,7 @@ everything it makes looks exactly like the player. It needs nothing from the int
 
 - **Node.js 20 or newer** ([nodejs.org](https://nodejs.org/), the LTS download). Check with `node --version`.
 - **Google Chrome or Microsoft Edge.** The server finds them in their usual places.
-- **This repository on your computer**: on GitHub, Code > Download ZIP and unpack it, or `git clone`. The server uses
+- **This repository on your computer**: on GitHub, Code > Download ZIP and unpack it (or the zip of a Release), or `git clone`. It is not on npm. The server uses
   the files next to it, so keep the folder as it is.
 - **An AI app that speaks MCP**: Claude Desktop, Claude Code, Cursor, VS Code, LM Studio and others.
 
@@ -65,14 +65,22 @@ Look for "MCP" in the app's settings. Nearly all of them take the same three thi
 - "Export the chorus for Blender with a transparent background, then import it with the Blender MCP server and make
   the cube follow the kick."
 - "Add this song to my OBS scene as a live, transparent browser source."
+- "This song has Japanese lyrics. Add romaji and a Chinese translation, and check they line up with the beat." (see `bridge/LYRICS.md`)
 
 ## The tools
 
 | Tool | What it does |
 | --- | --- |
 | `lyra_files` | Lists the songs in your folders, newest first |
-| `lyra_open` | Opens a song (with its `.lrc` lyrics, if there are any) and analyses tempo, beats, bars and kicks |
+| `lyra_open` | Opens a song (with its lyrics files, if there are any) and analyses tempo, beats, bars and kicks |
 | `lyra_song` | Describes the song's structure: tempo, meter, every bar's energy and kicks, sections, where it rises sharply |
+| `lyra_phrases` | The song's phrases and sections (intro, build, drop ...), each boundary in seconds and on the beat clock |
+| `lyra_phrase_edit` | Calibrates them: add, move, delete or rename a boundary, move the downbeat, set the phrase length |
+| `lyra_phrase_import` | Brings in a Lyra phrase file or DAW markers (a cue-midi `.mid`) |
+| `lyra_subject` | Puts a picture (a logo) in the middle as the subject |
+| `lyra_lyrics` | The song's lyrics: the main file, its language tracks, which languages are wanted and missing, every line |
+| `lyra_lyrics_import` | Adds lyrics or a language (a file, or text from the assistant: transcribed or translated, never from the web) |
+| `lyra_lyrics_edit` | Calibrates them by seconds, beats or bars, fixes a line, notes sources and checks, exports `.lrc` / `.srt` / `.ass` |
 | `lyra_describe` | Lists every setting with its current value, what it takes and what it does |
 | `lyra_set` | Changes settings by name: theme, reactions, record disc, lyrics, effects ... |
 | `lyra_still` | Draws one moment and shows it to the assistant; can save it as a PNG |

@@ -6,6 +6,8 @@ import { ToolError } from './mcp.mjs';
 import { PAGE } from './player.mjs';
 import { importCode } from './snippets.mjs';
 
+import { LYR_EXT, SOURCES, isTag, langTag, lyricFiles, besideName, readStatus, writeStatus, opsFromStatus } from './lyrics.mjs';
+
 export const SIZES = { 720: [1280, 720], 1080: [1920, 1080], 1440: [2560, 1440], 2160: [3840, 2160] };
 
 // what each setting does (the page gives the values; this gives the words)
@@ -20,7 +22,7 @@ export const HELP = {
   scope: 'extra: vectorscope', disc: 'the record with the song\'s cover: corner (lower right), dial (inside the dial), behind (large, behind the spectrum) or off',
   dstyle: 'the record\'s look: picture (picture disc) or label (black vinyl with the cover as its label)', spin: 'the record\'s speed: auto, 33, 45, man (uses rpm) or 0',
   rpm: 'the record\'s speed when spin is man', dhole: 'show the record\'s spindle hole', dcap: 'show the song title beside the record', dsrc: 'the record\'s picture: cover (from the song) or image',
-  lyr: 'show the lyrics (when the song has an .lrc file)', lpos: 'lyrics position: low (under the spectrum) or top', lsize: 'lyrics size: s, m or l',
+  lyr: 'show the lyrics (when the song has a lyrics file)', lshow: 'how many rows of lyrics show, 1 to 4 (the original, its reading, translations: see lorder)', lscale: 'the size of the lyrics rows under the first, 30 to 100 (% of it)', lorder: 'the order of the lyrics rows: language tags and main, sub (the file\'s own lines at the same time), reading (romaji, kana, pinyin tracks), comma-separated; empty: original, reading, translations', lpos: 'lyrics position: low (under the spectrum) or top', lsize: 'lyrics size: s, m or l',
   xfade: 'playlist crossfade in seconds (no effect here)', xfunit: 'playlist crossfade length in s (seconds, xfade) or bar (bars, xfbars) (no effect here)',
   xfbars: 'playlist crossfade length in bars of the ending song, 1 to 32, when xfunit is bar (no effect here)', xfdip: 'how many dB each song may dip at most during the crossfade, 0 to 60 (60: a full fade) (no effect here)', subj: 'the subject (the picture set with lyra_subject): on or off', subjsize: 'the subject\'s width on the 2560 px view, 200 to 2400', subjy: 'the subject\'s centre above (-) or below (+) the middle, -400 to 400 px', subjtint: 'the subject\'s colour: fg (one colour, the theme\'s ink) or own (its own colours)', subjpulse: 'how far the kick and the phrases push the subject, 0 to 1 (a drop pushes most)', hist: 'play history (no effect here)', fx: 'picture effects (static, invert, blur, scan, glitch), such as blur@back:0.4;glitch:0.5; scope back is the background, logo the spectrum, all both (see pattern)',
   theme: 'dark (default) or light',
@@ -49,6 +51,12 @@ function range(a, dur) {
 
 export function makeTools({ player, folders, repo, log = () => {} }) {
   const exportsDir = () => path.join(folders.first, 'lyra-exports');
+  let opened = null; // the song opened last (its lyrics files and lyrics.json sit beside it)
+  const lyrIn = (file, extra = {}) => { // a lyrics file into the page: its bytes, so any encoding the page reads works
+    const buf = fs.readFileSync(file); if (buf.length > 2e6) throw new ToolError(`${path.basename(file)} is too large for a lyrics file.`);
+    return player.bridge('return B.lyricsImport(a);', { base64: buf.toString('base64'), name: path.basename(file), ...extra });
+  };
+  const lyrSave = ly => { if (!opened) return null; try { return writeStatus(lyricFiles(opened).status, ly); } catch (e) { log(`lyrics.json not written: ${e.message}`); return null; } };
   let job = null; // the export running or last finished: { kind, state, done, total, message, out, error, result, t0, t1, stop, promise }
 
   const jobView = () => {
@@ -84,31 +92,44 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
   const tools = [
     {
       name: 'lyra_files', title: 'List songs',
-      description: 'Lists the songs (audio files) in the folders this server may use, newest first, and the folders themselves. Use it to find the path of a song before lyra_open. A song with a .lrc file of the same name next to it has lyrics.',
+      description: 'Lists the songs (audio files) in the folders this server may use, newest first, and the folders themselves. Use it to find the path of a song before lyra_open. A song with a lyrics file of the same name next to it (.lrc, .srt, .ass) has lyrics (lyrics); files named like "My Song.ja-Latn.lrc" are its language tracks (lyric_languages); and where an assistant noted which languages the song should have (in "My Song.lyrics.json"), wanted and missing list them.',
       inputSchema: { type: 'object', properties: {
         folder: { type: 'string', description: 'Only look in this folder (inside an allowed folder). Default: all allowed folders.' },
         max: { type: 'integer', minimum: 1, maximum: 1000, description: 'At most this many songs (default 100).' } }, additionalProperties: false },
       annotations: { readOnlyHint: true, openWorldHint: false },
       async run(a) {
         const r = folders.songs(a.folder, a.max || 100);
-        for (const s of r.songs) { const l = s.path.replace(/\.[^.]+$/, '.lrc'); if (fs.existsSync(l)) s.lyrics = l; }
+        for (const s of r.songs) {
+          const f = lyricFiles(s.path), st = readStatus(f.status), langs = Object.keys(f.langs);
+          if (f.main) s.lyrics = f.main; if (langs.length) s.lyric_languages = langs;
+          if (st && st.wanted && st.wanted.length) { const have = new Set([...langs, st.main && st.main.lang].filter(Boolean).map(x => x.toLowerCase())); s.wanted = st.wanted; s.missing = st.wanted.filter(w => !have.has(String(w).toLowerCase())); }
+        }
         return { allowed_folders: folders.describe(), exports_go_to: exportsDir(), total_songs: r.total, songs: r.songs };
       },
     },
     {
       name: 'lyra_open', title: 'Open a song',
-      description: 'Opens a song in the Lyra visualizer and analyses it (tempo, beats, bars, kicks, levels). Takes from a few seconds to a minute. Every other tool works on the song opened last. A .lrc file of the same name next to the song is opened with it.',
+      description: 'Opens a song in the Lyra visualizer and analyses it (tempo, beats, bars, kicks, levels). Takes from a few seconds to a minute. Every other tool works on the song opened last. Its lyrics come with it: the file of the same name next to it (.lrc, .srt or .ass), its language tracks ("My Song.zh-Hans.lrc", "My Song.ja-Latn.srt" ...) and what "My Song.lyrics.json" notes about them (lyra_lyrics shows them).',
       inputSchema: { type: 'object', properties: {
         song: { type: 'string', description: 'Path of the audio file (mp3, wav, flac, ogg, m4a ...), inside an allowed folder. A relative path starts in the first allowed folder.' },
-        lyrics: { type: 'string', description: 'Path of an .lrc lyrics file for it (optional).' } }, required: ['song'], additionalProperties: false },
+        lyrics: { type: 'string', description: 'Path of a lyrics file for it (.lrc, .srt or .ass; optional: by default the one of the same name next to the song).' } }, required: ['song'], additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       async run(a, { signal }) {
         busy('opening a song');
         const song = folders.song(a.song);
-        let lrc = a.lyrics ? folders.file(a.lyrics, ['.lrc'], 'lyrics file') : null;
-        if (!lrc) { const c = song.replace(/\.[^.]+$/, '.lrc'); if (fs.existsSync(c)) lrc = c; }
-        const st = await player.open(song, lrc, { signal });
-        return { opened: song, lyrics: lrc || null, song: st.song, next: 'lyra_song describes its structure; lyra_still shows a picture at a moment; lyra_video makes an MP4; lyra_export makes a PNG sequence with data for Blender, After Effects or Resolve.' };
+        const lf = lyricFiles(song), main = a.lyrics ? folders.file(a.lyrics, LYR_EXT, 'lyrics file') : lf.main, lrc = main && /\.lrc$/i.test(main) ? main : null;
+        const st = await player.open(song, lrc, { signal }); opened = song;
+        const r = { opened: song, lyrics: main || null, song: st.song };
+        try { // the other lyrics files: a main .srt / .ass, the language tracks, then what lyrics.json noted
+          if (main && !lrc) await lyrIn(main, { lang: 'main' });
+          for (const [lang, f] of Object.entries(lf.langs)) await lyrIn(f, { lang });
+          let ly = await player.bridge('return B.lyrics(a);', {}); const sf = readStatus(lf.status);
+          if (sf) { const ops = opsFromStatus(sf, ly); if (ops.length) ly = await player.bridge('return B.lyricsEdit(a);', { ops }); }
+          if (ly.tracks.length) r.lyric_languages = ly.tracks.map(t => t.lang);
+          if (ly.missing.length) r.missing_languages = ly.missing;
+        } catch (e) { r.lyrics_note = `The song is open, but its lyrics files were not all read: ${e.message}`; }
+        r.next = 'lyra_song describes its structure; lyra_lyrics shows the lyrics and the languages; lyra_still shows a picture at a moment; lyra_video makes an MP4; lyra_export makes a PNG sequence with data for Blender, After Effects or Resolve.';
+        return r;
       },
     },
     {
@@ -153,6 +174,67 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         await player.needSong();
         const f = folders.file(a.file, ['.json', '.mid', '.midi'], 'phrase or cue file'), buf = fs.readFileSync(f);
         return player.bridge('return B.phraseImport(a);', /\.json$/i.test(f) ? { text: buf.toString('utf8'), name: path.basename(f) } : { base64: buf.toString('base64'), name: path.basename(f) });
+      },
+    },
+    {
+      name: 'lyra_lyrics', title: 'Read the lyrics',
+      description: 'The open song\'s lyrics: the main file (its name, language, offset, line count, where it came from, checked or not), its language tracks (the same for each, with its shift), which languages the song should have (wanted) and which of them are missing, and how they show (lshow rows, lorder order, lscale size of the rows under the first, lsize). With lines: every line with its time in seconds and as bar.beat.sixteenth, its text, the language tracks\' text under it, and the rows that show. Lyra never fetches lyrics from the web; the resource lyra://docs/lyrics (bridge/LYRICS.md) says how to add the missing ones and time them.',
+      inputSchema: { type: 'object', properties: { lines: { type: 'boolean', description: 'true: also every line (for checking timing or translating).' } }, additionalProperties: false },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      async run(a) { await player.needSong(); return player.bridge('return B.lyrics(a);', { lines: !!a.lines }); },
+    },
+    {
+      name: 'lyra_lyrics_import', title: 'Add lyrics or a language',
+      description: 'Adds lyrics to the open song, as its main lyrics (lang "main") or as a language track (lang: a tag such as ja, zh-Hans, en, ko, or ja-Latn for romaji, ja-Hrkt for kana): from a file (.lrc, .srt, .ass) or from text in .lrc form ("[01:02.50]a line", one per line). Say where it came from with source: user (the user\'s own file), transcribed (speech to text, or typed from the audio) or translated (an AI translation). A line goes under the main line nearest in time. Text is also saved beside the song as "My Song.<lang>.lrc" (save: false to skip; overwrite: true to replace a file of that name), and the song\'s "My Song.lyrics.json" records the language and source, so lyra_open brings it back. Never fetch lyrics from the web for this: use the user\'s files, or transcribe or translate yourself, and keep a translation of someone else\'s song for the user\'s own viewing unless its author agreed.',
+      inputSchema: { type: 'object', properties: {
+        file: { type: 'string', description: 'Path of the lyrics file (.lrc, .srt, .ass), inside an allowed folder.' },
+        text: { type: 'string', maxLength: 400000, description: 'The lyrics in .lrc form, instead of a file.' },
+        lang: { type: 'string', description: 'main, or a language tag (ja, zh-Hans, en, ja-Latn ...). Default for a file: the tag in its name ("Song.en.srt" -> en), else main.' },
+        source: { type: 'string', enum: SOURCES }, checked: { type: 'boolean', description: 'true: a person has checked it.' },
+        main_lang: { type: 'string', description: 'The main lyrics\' language (a tag), so missing languages are reckoned right.' },
+        save: { type: 'boolean', description: 'With text: save it beside the song (default true).' }, overwrite: { type: 'boolean' } }, additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      async run(a) {
+        await player.needSong();
+        if (!a.file === (a.text === undefined)) throw new ToolError('Give file or text (one of them).');
+        const lang = a.lang === undefined ? undefined : a.lang === 'main' || a.lang === '' ? 'main' : langTag(a.lang);
+        if (lang && lang !== 'main' && !isTag(lang)) throw new ToolError(`Not a language tag: ${a.lang} (like ja, zh-Hans, en, ko, ja-Latn).`);
+        const extra = { ...(lang ? { lang } : {}), ...(a.source ? { source: a.source } : {}), checked: !!a.checked, ...(a.main_lang ? { main_lang: langTag(a.main_lang) } : {}) };
+        let ly, saved = null;
+        if (a.file) ly = await lyrIn(folders.file(a.file, LYR_EXT, 'lyrics file'), extra);
+        else { // (where it will be saved is checked first, so a refusal leaves the player as it was)
+          if (a.save !== false && opened) saved = folders.out(besideName(opened, lang === 'main' || !lang ? '' : lang), '.lrc', !!a.overwrite, 'lyrics file');
+          ly = await player.bridge('return B.lyricsImport(a);', { text: a.text, name: `lyrics.${lang && lang !== 'main' ? lang + '.' : ''}lrc`, ...extra });
+          if (saved) fs.writeFileSync(saved, a.text.replace(/\r?\n/g, '\n').trimEnd() + '\n');
+        }
+        const status = lyrSave(ly);
+        return { ...ly, ...(saved ? { saved } : {}), ...(status ? { status_file: status } : {}) };
+      },
+    },
+    {
+      name: 'lyra_lyrics_edit', title: 'Calibrate the lyrics',
+      description: 'Corrects the open song\'s lyrics and notes about them. Operations, applied in order (lang: a track\'s tag; left out or "main": the main lyrics): {op:"shift", lang?, by: seconds | beats | bars} moves every line later (+) or earlier (-); {op:"offset", lang?, ms} sets the shift outright; {op:"set", lang?, i, text?, t?} changes line i (from lyra_lyrics with lines; t in seconds, "m:ss" or bar.beat.sixteenth); {op:"source", lang?, value: user|transcribed|translated}; {op:"checked", lang?, value}; {op:"main_lang", value}; {op:"wanted", langs: [tags]} (the languages the song should have); {op:"remove", lang}; {op:"export", lang?, format: lrc|srt|ass} writes the file to the exports folder (beside: true writes it next to the song instead, as "My Song.<lang>.<format>"). Shifts, sources, checks and wanted languages are kept in "My Song.lyrics.json"; text changed with set lives in this session until it is exported.',
+      inputSchema: { type: 'object', properties: { ops: { type: 'array', minItems: 1, maxItems: 500, items: { type: 'object', properties: {
+        op: { type: 'string', enum: ['shift', 'offset', 'set', 'source', 'checked', 'main_lang', 'wanted', 'remove', 'export'] },
+        lang: { type: 'string' }, by: { type: 'number' }, beats: { type: 'number' }, bars: { type: 'number' }, ms: { type: 'number' },
+        i: { type: 'integer', minimum: 0 }, text: { type: 'string', maxLength: 2000 }, t: { type: ['number', 'string'] },
+        value: { type: ['string', 'boolean'] }, langs: { type: 'array', items: { type: 'string' }, maxItems: 40 },
+        format: { type: 'string', enum: ['lrc', 'srt', 'ass'] } }, required: ['op'], additionalProperties: false } },
+        beside: { type: 'boolean', description: 'Exports go next to the song instead of the exports folder.' }, overwrite: { type: 'boolean' } }, required: ['ops'], additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      async run(a) {
+        await player.needSong();
+        const ops = a.ops.map(o => o.lang && o.lang !== 'main' ? { ...o, lang: langTag(o.lang) } : o);
+        for (const o of ops) if (o.lang && o.lang !== 'main' && !isTag(o.lang)) throw new ToolError(`Not a language tag: ${o.lang}.`);
+        const { files, ...ly } = await player.bridge('return B.lyricsEdit(a);', { ops });
+        const written = [];
+        for (const [k, text] of Object.entries(files || {})) {
+          const [lang, fmt] = [k.slice(0, k.lastIndexOf('.')), k.slice(k.lastIndexOf('.') + 1)], tag = lang === 'main' ? '' : lang;
+          const target = a.beside && opened ? besideName(opened, tag, '.' + fmt) : path.join(exportsDir(), path.basename(besideName(opened || 'lyrics.x', tag, '.' + fmt)));
+          const f = folders.out(target, '.' + fmt, !!a.overwrite, 'lyrics file'); fs.writeFileSync(f, text); written.push(f);
+        }
+        const status = lyrSave(ly);
+        return { ...ly, ...(written.length ? { written } : {}), ...(status ? { status_file: status } : {}) };
       },
     },
     {
@@ -372,6 +454,7 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
   const resources = [
     docs('FOR-AI.md', 'for-ai', 'Using an export in Blender, After Effects, Resolve and OBS', 'For AI assistants: the steps and code for each program, with the other programs\' MCP servers.'),
     docs('DATA-FORMAT.md', 'data-format', 'The data format', 'What each channel and event in the per-frame data means.'),
+    docs('LYRICS.md', 'lyrics', 'Lyrics in several languages', 'For AI assistants: where lyrics files go, adding the missing languages (never from the web), timing them by beats and bars.'),
   ];
   return { tools, resources, job: () => job, stopJob: () => { if (job && job.state === 'running') job.stop = true; } };
 }

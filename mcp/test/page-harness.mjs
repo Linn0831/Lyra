@@ -53,6 +53,7 @@ export async function loadPage(query = '', file = PAGE) { // file: another copy 
     matchMedia: () => ({ matches: false }), localStorage: { getItem() { return null; }, setItem() {} },
     addEventListener() {}, setInterval() {}, clearInterval() {}, setTimeout: (f, ms) => setTimeout(f, Math.min(ms || 0, 5)), clearTimeout, performance: { now: () => performance.now() },
     requestAnimationFrame() { throw Error('unexpected animation'); },
+    atob: s => Buffer.from(String(s), 'base64').toString('latin1'), btoa: s => Buffer.from(String(s), 'latin1').toString('base64'),
     Path2D: class { constructor() { return new Proxy({}, { get: () => () => {} }); } }, DOMMatrix: class { constructor() { return new Proxy({}, { get: () => () => {} }); } },
     Image: class { constructor() { throw Error('unexpected image'); } },
     sound: { getChannelData: () => pulse, sampleRate: SR, numberOfChannels: 1, duration: pulse.length / SR },

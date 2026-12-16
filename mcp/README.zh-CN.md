@@ -13,7 +13,7 @@ English: [README.md](README.md)
 
 - **Node.js 20 或更新版本**（[nodejs.org](https://nodejs.org/)，下载 LTS 版）。用 `node --version` 检查。
 - **Google Chrome 或 Microsoft Edge。** 服务器会在它们平常的安装位置找到。
-- **电脑上有这个仓库**：在 GitHub 上 Code > Download ZIP 下载后解压，或用 `git clone`。服务器要用它旁边的文件，
+- **电脑上有这个仓库**：在 GitHub 上 Code > Download ZIP 下载后解压（也可以下载某个 Release 的 zip），或用 `git clone`。不在 npm 上。服务器要用它旁边的文件，
   所以文件夹保持原样。
 - **一个支持 MCP 的 AI 应用**：Claude Desktop、Claude Code、Cursor、VS Code、LM Studio 等。
 
@@ -62,14 +62,22 @@ claude mcp add lyra -- node /path/to/Lyra/mcp/server.mjs /path/to/your/music
 - “把副歌做成 1080p 的视频，带歌词。”
 - “把副歌导出给 Blender，背景透明，再用 Blender 的 MCP 服务器导进去，让立方体跟着 kick 动。”
 - “把这首歌加到我的 OBS 场景里，做成透明的实时浏览器源。”
+- “这首歌有日文歌词，帮我加上罗马音和中文翻译，再看看和拍子对不对得上。”（见 `bridge/LYRICS.zh-CN.md`）
 
 ## 工具
 
 | 工具 | 做什么 |
 | --- | --- |
 | `lyra_files` | 列出文件夹里的歌，最新的在前 |
-| `lyra_open` | 打开一首歌（有同名 `.lrc` 歌词就一起打开），分析速度、拍、小节和 kick |
+| `lyra_open` | 打开一首歌（有同名的歌词文件就一起打开），分析速度、拍、小节和 kick |
 | `lyra_song` | 讲歌曲的结构：速度、拍号、每个小节的能量和 kick 数、段落、能量猛升的地方 |
+| `lyra_phrases` | 歌的乐句和段落（前奏、铺垫、drop……），每个分界给出秒数和节拍位置 |
+| `lyra_phrase_edit` | 校准乐句：加、移、删、改名分界，挪第一拍，设乐句长度 |
+| `lyra_phrase_import` | 导入 Lyra 的乐句文件或宿主软件的标记（cue-midi 的 `.mid`） |
+| `lyra_subject` | 把一张图（logo）放在中间当主体 |
+| `lyra_lyrics` | 歌词：主歌词、各语言轨、想要和缺少的语言、每一行 |
+| `lyra_lyrics_import` | 加歌词或一种语言（文件，或助手写的文字：听写或翻译，不从网上抓） |
+| `lyra_lyrics_edit` | 按秒、拍、小节对准时间，改某一行，记来源和核对，导出 `.lrc` / `.srt` / `.ass` |
 | `lyra_describe` | 列出每个设置的当前值、能填什么、管什么 |
 | `lyra_set` | 按名字改设置：主题、反应强度、唱盘、歌词、特效…… |
 | `lyra_still` | 画出某一刻给助手看；也能存成 PNG |

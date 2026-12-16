@@ -1,6 +1,7 @@
 // A stand-in for Chrome as lib/player.mjs drives it: the DevTools calls it makes are answered here, and the page's code runs
 // in the vm of page-harness.mjs. "Choosing" a song in the page's file chooser loads the generated test song under that name.
 import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
 import path from 'node:path';
 import { loadPage } from './page-harness.mjs';
 
@@ -22,7 +23,11 @@ export function fakeLaunch({ calls = [], failOpen = false } = {}) {
         }
         case 'DOM.setFileInputFiles':
           if (failOpen) page.run(`document.getElementById('dropT').textContent = tr('d_fail'); document.getElementById('drop').hidden = false; document.getElementById('dropS').textContent = 'Unable to decode audio data';`);
-          else setTimeout(() => { page.withSong(path.basename(params.files[0])); page.doc.documentElement.dataset.ready = '1'; }, 20);
+          else setTimeout(async () => { // the song, then a lyrics file chosen with it (as the page's takeFiles does)
+            page.withSong(path.basename(params.files[0]));
+            for (const f of params.files.slice(1)) await page.run(`lyraBridge.lyricsImport(${JSON.stringify({ text: fs.readFileSync(f, 'utf8'), name: path.basename(f) })})`);
+            page.doc.documentElement.dataset.ready = '1';
+          }, 20);
           return {};
         default: return {};
       }

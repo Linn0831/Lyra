@@ -28,7 +28,7 @@ async function setup(opts) {
 test('every tool has a name, a description and an input schema', async () => {
   const s = await setup();
   try {
-    assert.equal(s.tools.length, 16);
+    assert.equal(s.tools.length, 19);
     for (const t of s.tools) {
       assert.match(t.name, /^lyra_[a-z_]+$/); assert.ok(t.description.length > 40, t.name);
       assert.equal(t.inputSchema.type, 'object'); assert.equal(typeof t.annotations.readOnlyHint, 'boolean', t.name);
@@ -168,5 +168,45 @@ test('phrases: read, calibrate by MCP, import a phrase file, errors in words', a
     assert.ok(v.boundaries.some(x => x.label === 'Drop' && x.source === 'mcp'));
     await assert.rejects(s.call('lyra_phrase_edit', { ops: [{ op: 'delete', id: 'start' }] }), /song start stays/);
     await assert.rejects(s.call('lyra_phrase_import', { file: '../outside.json' }), /allowed|outside|not/i);
+  } finally { await s.done(); }
+});
+
+test('lyrics: language files beside the song, read, add a translation, calibrate, export, and back on the next open', async () => {
+  const s = await setup(), album = path.join(s.music, 'album');
+  try {
+    fs.writeFileSync(path.join(album, 'My Song.lrc'), '[00:01.00]星を見た\n[00:05.00]光を集めて\n');
+    fs.writeFileSync(path.join(album, 'My Song.ja-Latn.srt'), '1\r\n00:00:01,000 --> 00:00:04,500\r\nhoshi wo mita\r\n\r\n2\r\n00:00:05,000 --> 00:00:08,000\r\nhikari wo atsumete\r\n');
+    fs.writeFileSync(path.join(album, 'My Song.notes.lrc'), '[00:01.00]not a language'); // (not a tag: left alone)
+    let f = await s.call('lyra_files');
+    assert.deepEqual(f.songs[0].lyric_languages, ['ja-Latn']); assert.equal(f.songs[0].wanted, undefined);
+    const o = await s.call('lyra_open', { song: 'album/My Song.wav' });
+    assert.deepEqual(o.lyric_languages, ['ja-Latn'], JSON.stringify(o));
+    let ly = await s.call('lyra_lyrics', { lines: true });
+    assert.equal(ly.main.lines, 2); assert.equal(ly.tracks[0].lang, 'ja-Latn'); assert.deepEqual(ly.lines[0].shown.slice(0, 2), ['星を見た', 'hoshi wo mita']);
+    ly = await s.call('lyra_lyrics_edit', { ops: [{ op: 'main_lang', value: 'ja' }, { op: 'wanted', langs: ['ja-Latn', 'zh_hans', 'en'] }] });
+    assert.deepEqual(ly.missing, ['zh-Hans', 'en']); assert.ok(fs.existsSync(path.join(album, 'My Song.lyrics.json')));
+    ly = await s.call('lyra_lyrics_import', { text: '[00:01.00]我看见了星星\n[00:05.00]把光聚在一起', lang: 'zh-hans', source: 'translated' });
+    assert.equal(ly.saved, path.join(album, 'My Song.zh-Hans.lrc')); assert.deepEqual(ly.missing, ['en']);
+    assert.equal(ly.tracks.find(t => t.lang === 'zh-Hans').source, 'translated');
+    await assert.rejects(s.call('lyra_lyrics_import', { text: '[00:01.00]x', lang: 'zh-Hans' }), /already exists/);
+    await assert.rejects(s.call('lyra_lyrics_import', { text: '[00:01.00]x', lang: 'klingon' }), /Not a language tag/);
+    await assert.rejects(s.call('lyra_lyrics_import', {}), /file or text/);
+    ly = await s.call('lyra_lyrics_edit', { ops: [{ op: 'shift', lang: 'ja-Latn', beats: 1 }, { op: 'checked', lang: 'zh-Hans', value: true }, { op: 'export', lang: 'zh-Hans', format: 'srt' }] });
+    const bpm = (await s.call('lyra_song')).bpm;
+    assert.equal(ly.tracks.find(t => t.lang === 'ja-Latn').shift_ms, Math.round(60000 / bpm));
+    assert.equal(ly.written[0], path.join(s.music, 'lyra-exports', 'My Song.zh-Hans.srt'));
+    assert.match(fs.readFileSync(ly.written[0], 'utf8'), /00:00:01,000 --> .*\r?\n我看见了星星/);
+    const st = JSON.parse(fs.readFileSync(path.join(album, 'My Song.lyrics.json'), 'utf8'));
+    assert.equal(st.format, 'lyra-lyrics'); assert.equal(st.main.lang, 'ja'); assert.equal(st.tracks['zh-Hans'].checked, true);
+    await assert.rejects(s.call('lyra_lyrics_edit', { ops: [{ op: 'remove', lang: 'ko' }] }), /no ko lyrics/);
+    f = await s.call('lyra_files');
+    assert.deepEqual(f.songs[0].lyric_languages, ['ja-Latn', 'zh-Hans']); assert.deepEqual(f.songs[0].missing, ['en']);
+    // a fresh player (another session, another day): the files and lyrics.json bring it all back
+    await s.player.close();
+    const again = await s.call('lyra_open', { song: 'album/My Song.wav' });
+    assert.deepEqual(again.lyric_languages.sort(), ['ja-Latn', 'zh-Hans']); assert.deepEqual(again.missing_languages, ['en']);
+    ly = await s.call('lyra_lyrics');
+    assert.equal(ly.main.lang, 'ja'); assert.equal(ly.tracks.find(t => t.lang === 'ja-Latn').shift_ms, Math.round(60000 / bpm));
+    const zh = ly.tracks.find(t => t.lang === 'zh-Hans'); assert.equal(zh.source, 'translated'); assert.equal(zh.checked, true);
   } finally { await s.done(); }
 });
