@@ -238,6 +238,38 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       },
     },
     {
+      name: 'lyra_project_save', title: 'Save the project',
+      description: 'Saves the open song\'s project as one JSON file (format lyra-project, versioned): which song it is for (name, size, length, tempo; the audio is not in it), every setting, the phrases and sections set by hand, by MCP or from markers, the lyrics with all language tracks and their notes, and the subject picture set with lyra_subject (subject: false leaves it out). The player saves the same file with Ctrl+S and opens it when it is dropped onto it. Default: next to the song as "My Song.lyra.json".',
+      inputSchema: { type: 'object', properties: { to: { type: 'string', description: 'Where to save it (a path ending in .json, inside an allowed folder). Default: next to the song.' },
+        subject: { type: 'boolean', description: 'false: leave the subject picture out.' }, overwrite: { type: 'boolean' } }, additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      async run(a) {
+        const st = await player.needSong();
+        const to = a.to || (opened ? path.join(path.dirname(opened), stem(path.basename(opened)) + '.lyra.json') : path.join(exportsDir(), stem(st.song.file) + '.lyra.json'));
+        const f = folders.out(to, '.json', !!a.overwrite, 'project file');
+        const p = await player.bridge('return B.project(a);', { subject: a.subject !== false });
+        fs.writeFileSync(f, JSON.stringify(p, null, 1) + '\n');
+        return { saved: f, song: p.song, settings: Object.keys(p.settings).length, boundaries: (p.phrases.boundaries || []).length, lyrics: { main: !!p.lyrics.main, tracks: Object.keys(p.lyrics.tracks) }, subject: p.subject ? p.subject.name : null };
+      },
+    },
+    {
+      name: 'lyra_project_open', title: 'Open a project',
+      description: 'Opens a project file saved by lyra_project_save or the player (format lyra-project) and applies it to the song: settings, phrases, lyrics and their languages, subject. If its song is not the open one and a file of that name is next to the project, that song is opened first. Says what it applied, what it left (parts from a newer Lyra) and whether the song looks like the one it was saved with.',
+      inputSchema: { type: 'object', properties: { file: { type: 'string', description: 'Path of the .json project file, inside an allowed folder.' } }, required: ['file'], additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      async run(a, ctx) {
+        const f = folders.file(a.file, ['.json'], 'project file'); let p;
+        try { p = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { throw new ToolError(`${path.basename(f)} is not JSON: ${e.message}`); }
+        if (!p || p.format !== 'lyra-project') throw new ToolError(`${path.basename(f)} is not a Lyra project file (format lyra-project).`);
+        const st = await player.status(), want = p.song && p.song.name, beside = want && path.join(path.dirname(f), path.basename(want));
+        let openedNow = null;
+        if (want && (!st.song || st.song.file !== path.basename(want)) && fs.existsSync(beside)) { await tools.find(t => t.name === 'lyra_open').run({ song: beside }, ctx); openedNow = beside; }
+        await player.needSong();
+        const r = await player.bridge('return B.projectLoad(a);', { project: p });
+        return { ...r, ...(openedNow ? { opened: openedNow } : {}), project: f };
+      },
+    },
+    {
       name: 'lyra_subject', title: 'Set the subject (logo)',
       description: 'Puts a picture in the middle of the view as the subject (a logo: PNG, WebP, JPEG or SVG; a transparent background works best), drawn with the logo layer: it follows the theme\'s colour or keeps its own (setting subjtint), and the kick and the phrases push it (subjpulse; a drop pushes most). Its size and height are the settings subjsize and subjy (lyra_set). Give file to set it, clear to go back to the page\'s own subject, or nothing to read what is shown.',
       inputSchema: { type: 'object', properties: { file: { type: 'string', description: 'Path of the picture, inside an allowed folder.' }, clear: { type: 'boolean', description: 'true: remove the picture set here.' } }, additionalProperties: false },
