@@ -5526,9 +5526,9 @@ if (!WE) Object.assign(window.lyraBridge, {
   // a lyrics file (text, name .lrc / .srt / .ass) as the main file (lang '' or 'main') or as a language track; source user | transcribed | translated
   async lyricsImport(a = {}) {
     if (!song) throw new Error('No song is open.');
-    const name = a.name || 'lyrics.lrc', text = subsToLrc(String(a.text || ''), name);
+    const name = a.name || 'lyrics.lrc', raw = a.base64 ? lrcText(Uint8Array.from(atob(a.base64), c => c.charCodeAt(0))) : String(a.text || ''), text = subsToLrc(raw, name); // (base64: the file's bytes, any of the encodings lrcText reads)
     if (!lrcParse(text)) throw new Error(`${name} has no timed line (.lrc [mm:ss.xx], .srt or .ass cues).`);
-    const lang = a.lang && a.lang !== 'main' ? langTag(a.lang) : '', source = LYSRC.includes(a.source) ? a.source : 'user';
+    const lang = a.lang === undefined ? lyrNameLang(name).lang : a.lang && a.lang !== 'main' ? langTag(a.lang) : '', source = LYSRC.includes(a.source) ? a.source : 'user';
     if (lang && !LANGTAG.test(lang)) throw new Error(`Not a language tag: ${a.lang} (like ja, zh-Hans, en, ja-Latn).`);
     await lyrxLoad(song); const x = lyrxGet(song) || { tracks: {}, wanted: [] };
     if (!lang) { x.main_source = source; x.main_checked = !!a.checked; if (a.main_lang) x.main_lang = langTag(a.main_lang); lyrxSave(song, x);
@@ -5536,15 +5536,15 @@ if (!WE) Object.assign(window.lyraBridge, {
     else await lyrTrackSet(song, lang, { text, name, source, checked: !!a.checked, off: 0 });
     return this.lyrics({});
   },
-  // edits: { op: shift, lang?, by (seconds) | beats } · { op: set, lang?, i, text?, t? } · { op: remove, lang } · { op: wanted, langs } · { op: checked, lang?, value } · { op: export, lang?, format: lrc|srt|ass }
+  // edits: { op: shift, lang?, by (seconds) | beats | bars } · { op: offset, lang?, ms } · { op: source, lang?, value } · { op: main_lang, value } · { op: set, lang?, i, text?, t? } · { op: remove, lang } · { op: wanted, langs } · { op: checked, lang?, value } · { op: export, lang?, format: lrc|srt|ass }
   async lyricsEdit(a = {}) {
     if (!song) throw new Error('No song is open.');
     await lyrxLoad(song); const x = lyrxGet(song) || { tracks: {}, wanted: [] }, out = {};
     for (const o of [].concat(a.ops || [])) {
       const lang = o.lang && o.lang !== 'main' ? langTag(o.lang) : '', t = lang ? x.tracks[lang] : null;
-      if (lang && !t && o.op !== 'wanted') throw new Error(`This song has no ${lang} lyrics (it has: ${Object.keys(x.tracks).join(', ') || 'none'}).`);
-      if (!lang && !LY.cur && ['shift', 'set', 'export', 'checked'].includes(o.op)) throw new Error('This song has no main lyrics file.');
-      if (o.op === 'shift') { const by = o.beats !== undefined ? +o.beats * 60 / song.map.bpm : +o.by; if (!Number.isFinite(by)) throw new Error('shift takes by (seconds) or beats.');
+      if (lang && !t && !['wanted', 'main_lang'].includes(o.op)) throw new Error(`This song has no ${lang} lyrics (it has: ${Object.keys(x.tracks).join(', ') || 'none'}).`);
+      if (!lang && !LY.cur && ['shift', 'offset', 'set', 'export', 'checked', 'source'].includes(o.op)) throw new Error('This song has no main lyrics file.');
+      if (o.op === 'shift') { const by = o.bars !== undefined ? +o.bars * (barStart(1) - barStart(0)) : o.beats !== undefined ? +o.beats * 60 / song.map.bpm : +o.by; if (!Number.isFinite(by)) throw new Error('shift takes by (seconds), beats or bars.');
         if (t) t.off = Math.round((+t.off || 0) + by * 1000); else lyrOffset(Math.round(LY.cur.off + by * 1000)); } // (+: later, for both)
       else if (o.op === 'set') { const P = lrcParse(t ? t.text : (LRCQ && !song.it ? LRCQ : (LYM.get(lyrKey(song)) || {}).text || '')); // (the main file's own lines, not the merged ones)
         const ls = P ? P.lines : []; if (!(o.i >= 0 && o.i < ls.length)) throw new Error(`No line ${o.i} (0 to ${ls.length - 1}).`);
@@ -5552,9 +5552,12 @@ if (!WE) Object.assign(window.lyraBridge, {
         const txt = lyrExport(ls, 'lrc'); if (t) { t.text = txt; } else { const k = lyrKey(song), v = { ...(LYM.get(k) || { name: 'lyrics.lrc', off: LY.cur.off }), text: txt }; LYM.set(k, v); DB.set(k, v).catch(() => {}); } }
       else if (o.op === 'remove') delete x.tracks[lang];
       else if (o.op === 'wanted') x.wanted = [].concat(o.langs || []).map(langTag);
+      else if (o.op === 'offset') { const ms = Math.round(+o.ms); if (!Number.isFinite(ms)) throw new Error('offset takes ms (+: later).'); if (t) t.off = ms; else lyrOffset(ms); } // (absolute, where shift adds)
+      else if (o.op === 'main_lang') { x.main_lang = o.value ? langTag(o.value) : undefined; if (x.main_lang && !LANGTAG.test(x.main_lang)) throw new Error(`Not a language tag: ${o.value}.`); }
+      else if (o.op === 'source') { if (!LYSRC.includes(o.value)) throw new Error(`source is one of ${LYSRC.join(', ')}.`); if (t) t.source = o.value; else x.main_source = o.value; }
       else if (o.op === 'checked') { if (t) t.checked = o.value !== false; else x.main_checked = o.value !== false; }
       else if (o.op === 'export') { const P = t ? lrcParse(t.text) : { lines: LY.cur.lines }; out[(lang || 'main') + '.' + (o.format || 'lrc')] = lyrExport(P ? P.lines : [], ['srt', 'ass'].includes(o.format) ? o.format : 'lrc', song.dur); }
-      else throw new Error(`Unknown op: ${o.op} (shift, set, remove, wanted, checked, export).`);
+      else throw new Error(`Unknown op: ${o.op} (shift, offset, set, remove, wanted, source, checked, main_lang, export).`);
     }
     lyrxSave(song, x); lyrRebuild();
     return { ...(await this.lyrics({})), ...(Object.keys(out).length ? { files: out } : {}) };
