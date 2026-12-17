@@ -139,7 +139,7 @@ if (!WE) addEventListener('keydown', e => {
     if (k === 'Escape') cropClose(false); else if (k === 'Enter' && !(el.matches && el.matches('button'))) cropClose(true);
     return; }
   // typing in a panel field goes to the field (Escape leaves it); on a slider / list / box the arrows, Space and Enter work it
-  if (el.matches && el.matches('input[type=text], input[type=number]')) { if (k === 'Escape') el.blur(); return; }
+  if (el.matches && el.matches('input[type=text], input[type=number], textarea')) { if (k === 'Escape') el.blur(); return; }
   if (el.matches && el.matches('input, select, button') && [' ', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) return;
   if (k === 's' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!e.repeat) prjSave().catch(er => note(() => [tr('pj_title'), er.message])); return; } // (the project file: 74-project.js)
   if (k === 'p' && !e.repeat) { panelEl.hidden = !panelEl.hidden; if (!panelEl.hidden) panelSync(); }
@@ -147,7 +147,7 @@ if (!WE) addEventListener('keydown', e => {
   if (k === 'l' && !e.repeat) { lpanelEl.hidden = !lpanelEl.hidden; if (!lpanelEl.hidden && !xRun) xpanelEl.hidden = true; plSync(); }
   if (k === 'Escape' && !lpanelEl.hidden) lpanelEl.hidden = true;
   if (k === 'm' && !e.repeat) phStripToggle();
-  if (!phStripEl.hidden && phStripKey(k)) { e.preventDefault(); return; } // (the phrase strip: Delete, Escape; 71-phrase-strip.js)
+  if (!phStripEl.hidden && phStripKey(k, e)) { e.preventDefault(); return; } // (the phrase strip: Delete, the arrows, , . A, Escape; 71-phrase-strip.js)
   if ((k === '[' || k === ']') && !e.repeat && !xRun) setInOut(k === ']' ? 1 : 0);
   if (k === 'Escape' && !xpanelEl.hidden && !xRun) xpanelEl.hidden = true;
   if (xp) return; // exporting: the song's clock is the export's until it ends (or is cancelled)
