@@ -132,6 +132,13 @@ function tlpBuild() {
     if (!line.trim() || /^\s*#/.test(line)) return;
     try { const t = songTime(tlpTime(tlpCols(line)[0] || ''), song); if (Number.isFinite(t)) seekTo(t); } catch (err) { tlpMsg = String(err.message || err); tlpBuild(); } });
 }
+function tlpOpenAt(kind, i) { // the window opened on a cue or text (from the phrase strip's lane), its line selected
+  if (!tlPanelEl) return;
+  TLP.tab = kind === 'cues' ? 'cues' : 'texts'; tlpVal = null; tlpMsg = ''; tlPanelEl.hidden = false; tlpBuild();
+  const ta = tlPanelEl.querySelector && tlPanelEl.querySelector('#tlpT'); if (!ta || typeof ta.value !== 'string') return;
+  const lines = ta.value.split('\n'); let a = 0; for (let k = 0; k < i + 1 && k < lines.length; k++) a += lines[k].length + 1;
+  const ln = lines[i + 1] || ''; ta.focus(); ta.setSelectionRange(a, a + ln.length);
+}
 function tlpHerePos() { // the playhead put on the phrase strip's grid, written as a line's time
   const t = typeof phrSnapT === 'function' ? phrSnapT(song, songT(), phSnap) : songT();
   const pos = barBeatOf(t); // (before the first downbeat, bar 0 or less: as a clock time)

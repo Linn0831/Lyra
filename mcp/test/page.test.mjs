@@ -181,6 +181,23 @@ test('scenes: cues and texts by section role follow the phrase strip; a scene sa
   assert.throws(() => b.scene({ use: { format: 'lyra-preset' } }), /not a Lyra scene/);
 });
 
+test('the phrase strip\'s lane: cues and texts shown under the sections, found under the pointer, dragged on the grid, a role-placed one marked', async () => {
+  const p = (await loadPage()).withSong(), b = B(p);
+  b.phraseEdit({ ops: [{ op: 'set', id: 'start', role: 'intro' }, { op: 'add', t: '2.1.1', kind: 'section', role: 'drop' }] });
+  b.timeline({ add: [{ at: 'drop', set: { ring: 1 }, label: 'Drop' }, { at: 1, set: { particles: 0 } }] });
+  b.texts({ add: [{ at: '1.3.1', text: 'Hello\nthere', bars: 1 }] });
+  const marks = plain(p.run('phLaneMarks(800)'));
+  assert.deepEqual(marks.map(m => [m.kind, m.i, m.name, m.role]), [['cues', 1, 'particles', false], ['cues', 0, 'Drop', true], ['texts', 0, 'Hello', false]]);
+  const xt = p.run('phX(txResolved(song)[0].t, 800)'), xc = p.run('phX(1, 800)');
+  assert.equal(p.run(`phLaneHit(${xt + 30}, 800).kind`), 'texts'); // (inside a text's span)
+  assert.equal(p.run(`phLaneHit(${xc + 3}, 800).i`), 1);
+  p.run(`phLaneMove(phLaneHit(${xc + 3}, 800), barStart(1) + (barStart(1) - barStart(0)) / 2, 'beat')`);
+  assert.equal(p.run('tlCues(song)[1].at'), '2.3.1'); // (on the grid: written on the beat clock)
+  p.run("phLaneMove({ kind: 'texts', i: 0 }, 1.234, 'none')"); assert.equal(p.run('txList(song)[0].at'), 1.234); // (free: seconds)
+  p.run("phLaneMove({ kind: 'texts', i: 0 }, 99, 'none')"); assert.match(p.run('phMsg'), /outside the song/); assert.equal(p.run('txList(song)[0].at'), 1.234);
+  p.run("tlpOpenAt('cues', 1)"); assert.equal(p.run('TLP.tab'), 'cues'); assert.equal(p.run('tlPanelEl.hidden'), false);
+});
+
 test('timeline: cues by bar or by time, a ramp, the frame drawn with the cues over the settings, kept per song, errors in words', async () => {
   const p = (await loadPage()).withSong(), b = B(p);
   assert.deepEqual(plain(b.timeline().cues), []);

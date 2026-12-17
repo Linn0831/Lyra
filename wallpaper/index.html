@@ -66,7 +66,7 @@
   #panel .pwbody section[hidden] { display: none; }
   #phstrip { position: fixed; left: 12px; right: 12px; bottom: 74px; padding: 8px 10px; font: 12px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid #12B6F0; box-sizing: border-box; }
   #phstrip[hidden] { display: none; }
-  #phstrip canvas { display: block; width: 100%; height: 84px; cursor: crosshair; touch-action: none; }
+  #phstrip canvas { display: block; width: 100%; height: 110px; cursor: crosshair; touch-action: none; }
   #phstrip .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
   #phstrip select, #phstrip input, #phstrip button { font: inherit; color: var(--fg); background: transparent; border: 1px solid var(--line); padding: 1px 4px; }
   #phstrip option { background: var(--bg); color: var(--fg); }
@@ -5433,7 +5433,7 @@ const PHT = {
     h_phrases: 'phrases', ph_title: 'PHRASES', ph_len: 'phrase', ph_auto: 'auto', ph_bars: '{n} bars', ph_down: 'downbeat at playhead', ph_redo: 'detect again',
     ph_out: 'export', ph_in: 'import', ph_del: 'delete', ph_name: 'name', ph_section: 'section', ph_phrase: 'phrase', ph_reset: 'undo all edits',
     ph_none: 'load a song first', ph_sel: 'click a line to edit it', ph_conf: 'confidence {c}', ph_src_auto: 'detected', ph_src_manual: 'by hand', ph_src_mcp: 'by AI (MCP)', ph_src_cue: 'from DAW markers',
-    ph_hint: 'drag a line to move it (it snaps as chosen above; Alt: to the beat · Shift: free) · ←/→ nudge the selected line (Shift: a bar · Alt: 10 ms) · , and . select the line before / after · A adds a phrase line at the playhead (Shift+A: a section) · double-click adds one there · wheel zooms, Shift+wheel scrolls · Delete removes · M closes',
+    ph_hint: 'drag a line to move it (it snaps as chosen above; Alt: to the beat · Shift: free) · ←/→ nudge the selected line (Shift: a bar · Alt: 10 ms) · , and . select the line before / after · A adds a phrase line at the playhead (Shift+A: a section) · double-click adds one there · wheel zooms, Shift+wheel scrolls · Delete removes · M closes · the row underneath: the look changes (◆) and the texts; drag to move, click to open in the timeline window (K)',
     ph_snap: 'snap', ph_s_bar: 'bar', ph_s_beat: 'beat', ph_s_step: '1/16', ph_s_none: 'off', ph_fit: 'whole song', ph_addp: '+ phrase', ph_adds: '+ section', ph_addt: 'at the playhead (A · Shift+A)',
     ph_pos: 'bar.beat.16th', ph_clock: 'm:ss.mmm', ph_here: 'to playhead', ph_go: 'go there', ph_text: 'as text', ph_apply: 'apply', ph_copy: 'copy', ph_reload: 'read again', ph_copied: 'copied',
     ph_applied: '{n} changes', ph_same: 'nothing changed', ph_stale: 'not applied yet', ph_cols: 'bar.beat.16th\ttime\tkind\trole\tname',
@@ -5443,7 +5443,7 @@ const PHT = {
     h_phrases: '乐句', ph_title: '乐句', ph_len: '乐句长度', ph_auto: '自动', ph_bars: '{n} 小节', ph_down: '播放头处是强拍', ph_redo: '重新识别',
     ph_out: '导出', ph_in: '导入', ph_del: '删除', ph_name: '名字', ph_section: '段落', ph_phrase: '乐句', ph_reset: '撤销全部修改',
     ph_none: '先载入一首歌', ph_sel: '点一条线来改它', ph_conf: '把握 {c}', ph_src_auto: '自动识别', ph_src_manual: '手动', ph_src_mcp: 'AI（MCP）', ph_src_cue: 'DAW 标记',
-    ph_hint: '拖动线可移动（按上面选的方式对齐；Alt：对齐到拍 · Shift：不对齐）· ←/→ 微调选中的线（Shift：一小节 · Alt：10 毫秒）· , 和 . 选前一条/后一条 · A 在播放头加乐句线（Shift+A：段落线）· 双击也能加 · 滚轮缩放，Shift+滚轮左右移动 · Delete 删除 · M 关闭',
+    ph_hint: '拖动线可移动（按上面选的方式对齐；Alt：对齐到拍 · Shift：不对齐）· ←/→ 微调选中的线（Shift：一小节 · Alt：10 毫秒）· , 和 . 选前一条/后一条 · A 在播放头加乐句线（Shift+A：段落线）· 双击也能加 · 滚轮缩放，Shift+滚轮左右移动 · Delete 删除 · M 关闭 · 下面一排是画面变化（◆）和文字：拖动改位置，点一下在时间线窗口（K）里打开',
     ph_snap: '对齐', ph_s_bar: '小节', ph_s_beat: '拍', ph_s_step: '1/16', ph_s_none: '不对齐', ph_fit: '全曲', ph_addp: '＋乐句', ph_adds: '＋段落', ph_addt: '加在播放头（A · Shift+A）',
     ph_pos: '小节.拍.十六分', ph_clock: '分:秒.毫秒', ph_here: '移到播放头', ph_go: '跳到这里', ph_text: '文字', ph_apply: '应用', ph_copy: '复制', ph_reload: '重新读取', ph_copied: '已复制',
     ph_applied: '改了 {n} 处', ph_same: '没有变化', ph_stale: '文字还没应用', ph_cols: '小节.拍.十六分\t时间\t种类\t角色\t名字',
@@ -5453,7 +5453,7 @@ const PHT = {
     h_phrases: '樂句', ph_title: '樂句', ph_len: '樂句長度', ph_auto: '自動', ph_bars: '{n} 小節', ph_down: '播放頭處是強拍', ph_redo: '重新辨識',
     ph_out: '匯出', ph_in: '匯入', ph_del: '刪除', ph_name: '名字', ph_section: '段落', ph_phrase: '樂句', ph_reset: '復原全部修改',
     ph_none: '先載入一首歌', ph_sel: '點一條線來改它', ph_conf: '把握 {c}', ph_src_auto: '自動辨識', ph_src_manual: '手動', ph_src_mcp: 'AI（MCP）', ph_src_cue: 'DAW 標記',
-    ph_hint: '拖動線可移動（按上面選的方式對齊；Alt：對齊到拍 · Shift：不對齊）· ←/→ 微調選中的線（Shift：一小節 · Alt：10 毫秒）· , 和 . 選前一條/後一條 · A 在播放頭加樂句線（Shift+A：段落線）· 雙擊也能加 · 滾輪縮放，Shift+滾輪左右移動 · Delete 刪除 · M 關閉',
+    ph_hint: '拖動線可移動（按上面選的方式對齊；Alt：對齊到拍 · Shift：不對齊）· ←/→ 微調選中的線（Shift：一小節 · Alt：10 毫秒）· , 和 . 選前一條/後一條 · A 在播放頭加樂句線（Shift+A：段落線）· 雙擊也能加 · 滾輪縮放，Shift+滾輪左右移動 · Delete 刪除 · M 關閉 · 下面一排是畫面變化（◆）和文字：拖動改位置，點一下在時間線視窗（K）裡打開',
     ph_snap: '對齊', ph_s_bar: '小節', ph_s_beat: '拍', ph_s_step: '1/16', ph_s_none: '不對齊', ph_fit: '全曲', ph_addp: '＋樂句', ph_adds: '＋段落', ph_addt: '加在播放頭（A · Shift+A）',
     ph_pos: '小節.拍.十六分', ph_clock: '分:秒.毫秒', ph_here: '移到播放頭', ph_go: '跳到這裡', ph_text: '文字', ph_apply: '套用', ph_copy: '複製', ph_reload: '重新讀取', ph_copied: '已複製',
     ph_applied: '改了 {n} 處', ph_same: '沒有變化', ph_stale: '文字還沒套用', ph_cols: '小節.拍.十六分\t時間\t種類\t角色\t名字',
@@ -5463,7 +5463,7 @@ const PHT = {
     h_phrases: 'フレーズ', ph_title: 'フレーズ', ph_len: 'フレーズ長', ph_auto: '自動', ph_bars: '{n} 小節', ph_down: '再生位置を強拍に', ph_redo: '再検出',
     ph_out: '書き出し', ph_in: '読み込み', ph_del: '削除', ph_name: '名前', ph_section: 'セクション', ph_phrase: 'フレーズ', ph_reset: '編集をすべて取り消す',
     ph_none: '先に曲を読み込んでください', ph_sel: '線をクリックして編集', ph_conf: '確度 {c}', ph_src_auto: '自動検出', ph_src_manual: '手動', ph_src_mcp: 'AI（MCP）', ph_src_cue: 'DAW マーカー',
-    ph_hint: '線をドラッグで移動（上で選んだ単位に合わせる；Alt：拍 · Shift：自由）· ←/→ 選んだ線を微調整（Shift：1 小節 · Alt：10 ms）· , と . で前後の線を選ぶ · A で再生位置にフレーズ線（Shift+A：セクション）· ダブルクリックでも追加 · ホイールで拡大縮小、Shift+ホイールで左右 · Delete で削除 · M で閉じる',
+    ph_hint: '線をドラッグで移動（上で選んだ単位に合わせる；Alt：拍 · Shift：自由）· ←/→ 選んだ線を微調整（Shift：1 小節 · Alt：10 ms）· , と . で前後の線を選ぶ · A で再生位置にフレーズ線（Shift+A：セクション）· ダブルクリックでも追加 · ホイールで拡大縮小、Shift+ホイールで左右 · Delete で削除 · M で閉じる · 下の列は画面の変化（◆）と文字：ドラッグで移動、クリックでタイムライン（K）に開く',
     ph_snap: 'スナップ', ph_s_bar: '小節', ph_s_beat: '拍', ph_s_step: '1/16', ph_s_none: 'オフ', ph_fit: '全体', ph_addp: '＋フレーズ', ph_adds: '＋セクション', ph_addt: '再生位置に追加（A · Shift+A）',
     ph_pos: '小節.拍.16分', ph_clock: '分:秒.ミリ秒', ph_here: '再生位置へ', ph_go: 'ここへ移動', ph_text: 'テキスト', ph_apply: '適用', ph_copy: 'コピー', ph_reload: '読み直す', ph_copied: 'コピーしました',
     ph_applied: '{n} か所を変更', ph_same: '変更なし', ph_stale: 'テキストは未適用', ph_cols: '小節.拍.16分\t時間\t種類\t役割\t名前',
@@ -5475,7 +5475,7 @@ const ROLE_COL = { intro: '#5B6CFF', build: '#F2B33D', drop: '#F2479F', break: '
 const phStripEl = document.getElementById('phstrip');
 function saveBlob(blob, name) { const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = name.replace(/[\\/:*?"<>|]+/g, '_');
   document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
-let phStripDirty = true, phSel = null, phDrag = null, phHover = null, phCanvas = null, phMsg = '', phZ = null, phFollow = false, phTxt = false, phTxtVal = null;
+let phLaneDrag = null, phStripDirty = true, phSel = null, phDrag = null, phHover = null, phCanvas = null, phMsg = '', phZ = null, phFollow = false, phTxt = false, phTxtVal = null;
 let phSnap = (() => { try { const v = !WE && localStorage.getItem('lyra.phsnap'); return PHR_SNAPS.includes(v) ? v : 'bar'; } catch (_) { return 'bar'; } })();
 function phStripToggle() { phStripEl.hidden = !phStripEl.hidden; if (!phStripEl.hidden) { phStripBuild(); phStripDirty = true; } }
 // the view: a part of the song (zoomed with the wheel) or all of it
@@ -5569,19 +5569,23 @@ function phStripBuild() { // the strip's controls, rebuilt when the selection, t
   on('phRole', 'change', e => phDo({ op: 'set', id: phSel, role: e.target.value }));
   on('phName', 'change', e => phDo({ op: 'set', id: phSel, label: e.target.value }));
   on('phDel', 'click', () => { phDo({ op: 'delete', id: phSel }); phSel = null; phStripBuild(); });
-  const at = e => { const r = phCanvas.getBoundingClientRect(); return { px: e.clientX - r.left, w: r.width }; };
+  const at = e => { const r = phCanvas.getBoundingClientRect(); return { px: e.clientX - r.left, py: e.clientY - r.top, w: r.width }; };
   const hit = (px, w) => { let best = null; for (const x of phrView(song).boundaries) { const d = Math.abs(phX(x.t, w) - px); if (d < 7 && (!best || d < best.d)) best = { d, b: x }; } return best && best.b; };
   const snapAt = (px, w, e) => { const m = phMode(e), tt = phrSnapT(song, phT(px, w), m); return Math.min(song.dur - 0.01, Math.max(0.06, tt)); };
-  phCanvas.addEventListener('pointerdown', e => { const { px, w } = at(e), h = hit(px, w); phHover = null;
+  phCanvas.addEventListener('pointerdown', e => { const { px, py, w } = at(e), h = hit(px, w); phHover = null;
+    if (py > 84) { const m = phLaneHit(px, w); if (m) { phLaneDrag = { ...m, x0: px }; phCanvas.setPointerCapture(e.pointerId); } else seekTo(phT(px, w)); return; }
     if (h) { phSel = h.id; phDrag = h.id === 'start' ? null : { id: h.id, x0: px, t: h.t }; phCanvas.setPointerCapture(e.pointerId); phStripBuild(); }
     else seekTo(phT(px, w)); });
-  phCanvas.addEventListener('pointermove', e => { const { px, w } = at(e);
+  phCanvas.addEventListener('pointermove', e => { const { px, py, w } = at(e);
+    if (phLaneDrag) { phLaneDrag.moved = !phLaneDrag.role && (phLaneDrag.moved || Math.abs(px - phLaneDrag.x0) > 3); if (phLaneDrag.moved) phLaneDrag.t = snapAt(px, w, e); phStripDirty = true; return; }
+    if (py > 84) { const m = phLaneHit(px, w); phHover = m ? { t: m.t, mark: m, line: true } : null; phStripDirty = true; return; }
     if (!phDrag) { phHover = { t: snapAt(px, w, e), line: !!hit(px, w) }; phStripDirty = true; return; }
     phDrag.moved = phDrag.moved || Math.abs(px - phDrag.x0) > 3; if (phDrag.moved) phDrag.t = snapAt(px, w, e); phStripDirty = true; });
   phCanvas.addEventListener('pointerleave', () => { phHover = null; phStripDirty = true; });
-  const up = () => { const d = phDrag; phDrag = null; if (d && d.moved) phDo({ op: 'move', id: d.id, t: d.t, snap: 'none' }); phStripDirty = true; };
+  const up = e => { const l = phLaneDrag; phLaneDrag = null; if (l) { if (l.moved) phLaneMove(l, l.t, phMode(e || {})); else tlpOpenAt(l.kind, l.i); phStripDirty = true; return; }
+    const d = phDrag; phDrag = null; if (d && d.moved) phDo({ op: 'move', id: d.id, t: d.t, snap: 'none' }); phStripDirty = true; };
   phCanvas.addEventListener('pointerup', up); phCanvas.addEventListener('pointercancel', up);
-  phCanvas.addEventListener('dblclick', e => { const { px, w } = at(e); if (!hit(px, w)) phDo({ op: 'add', t: snapAt(px, w, e), kind: e.shiftKey ? 'section' : 'phrase', snap: 'none' }); });
+  phCanvas.addEventListener('dblclick', e => { const { px, py, w } = at(e); if (py <= 84 && !hit(px, w)) phDo({ op: 'add', t: snapAt(px, w, e), kind: e.shiftKey ? 'section' : 'phrase', snap: 'none' }); });
   phCanvas.addEventListener('wheel', e => { e.preventDefault(); const { px, w } = at(e), [t0, t1] = phSpan(), sp = t1 - t0, u = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? w : 1;
     const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
     if (dx) { const d = dx * u / (w - 8) * sp; phSetSpan(t0 + d, t1 + d); }
@@ -5610,12 +5614,12 @@ function phLabel(g, w, x, y, txt, col) { // a time tag beside a line (to its lef
 }
 function phStripDraw() { // each frame while the strip shows: the ruler, the song's level, the sections, the lines, the playhead
   if (WE || phStripEl.hidden || !phCanvas || !song) return;
-  const dpr = devicePixelRatio || 1, w = Math.max(1, phCanvas.clientWidth || 800), h = 84, g = phCanvas.getContext('2d');
-  if (phCanvas.width !== Math.round(w * dpr) || phCanvas.height !== Math.round(h * dpr)) { phCanvas.width = Math.round(w * dpr); phCanvas.height = Math.round(h * dpr); }
+  const dpr = devicePixelRatio || 1, w = Math.max(1, phCanvas.clientWidth || 800), h = 84, H = h + PH_LANE, g = phCanvas.getContext('2d');
+  if (phCanvas.width !== Math.round(w * dpr) || phCanvas.height !== Math.round(H * dpr)) { phCanvas.width = Math.round(w * dpr); phCanvas.height = Math.round(H * dpr); }
   const now = songT(); let [t0, t1] = phSpan();
   if (phZ && playing && !phDrag) { if (phFollow && now > t1) { const sp = t1 - t0; phSetSpan(now - 0.05 * sp, now + 0.95 * sp); [t0, t1] = phSpan(); } }
   phFollow = now >= t0 && now <= t1; // (the view pages along with the playhead once it runs off the right edge, unless scrolled away)
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, H);
   const v = phrView(song), xOf = tt => phX(tt, w), en = song.f.enR, top = 12;
   for (const c of v.sections) { if (c.end < t0 || c.t > t1) continue; g.fillStyle = ROLE_COL[c.role] || '#888'; g.globalAlpha = 0.22; const a = Math.max(4, xOf(c.t)); g.fillRect(a, top, Math.min(w - 4, xOf(c.end)) - a, h - top); }
   phGrid(g, w, h, t0, t1);
@@ -5631,11 +5635,14 @@ function phStripDraw() { // each frame while the strip shows: the ruler, the son
     if (sec) { const c = v.sections.find(q => q.id === b.id); if (c) { g.globalAlpha = 1; g.fillStyle = ROLE_COL[c.role] || T.fg; g.fillText(c.label, x + 3, top + 1); } }
   }
   g.setLineDash([]); g.lineWidth = 1;
+  phLaneDraw(g, w, h, t0, t1);
   const tag = tt => `${barBeatOf(tt)}  ${fmtClock(tt)}`;
   if (phDrag && phDrag.moved) { const x = Math.round(xOf(phDrag.t)) + 0.5; g.globalAlpha = 1; g.strokeStyle = '#F2479F'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); phLabel(g, w, x, top + 14, tag(phDrag.t), '#F2479F'); }
   else if (phHover && !phHover.line) { const x = Math.round(xOf(phHover.t)) + 0.5; g.globalAlpha = 0.5; g.strokeStyle = '#12B6F0'; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(x, top); g.lineTo(x, h); g.stroke(); g.setLineDash([]); phLabel(g, w, x, h - 15, tag(phHover.t), '#12B6F0'); }
   else if (phSel) { const b = v.boundaries.find(q => q.id === phSel); if (b && b.t >= t0 && b.t <= t1) phLabel(g, w, Math.round(xOf(b.t)) + 0.5, top + 14, tag(b.t), '#F2479F'); }
-  if (now >= t0 && now <= t1) { const xn = Math.round(xOf(now)) + 0.5; g.globalAlpha = 1; g.strokeStyle = '#F2479F'; g.lineWidth = 1; g.beginPath(); g.moveTo(xn, 0); g.lineTo(xn, h); g.stroke(); }
+  if (phLaneDrag && phLaneDrag.moved) { const x = Math.round(xOf(phLaneDrag.t)) + 0.5; g.globalAlpha = 1; g.strokeStyle = '#5B49E6'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); phLabel(g, w, x, top + 14, tag(phLaneDrag.t), '#5B49E6'); }
+  else if (phHover && phHover.mark) phLabel(g, w, Math.round(xOf(phHover.mark.t)) + 0.5, top + 14, `${phHover.mark.name}  ${tag(phHover.mark.t)}`, '#5B49E6');
+  if (now >= t0 && now <= t1) { const xn = Math.round(xOf(now)) + 0.5; g.globalAlpha = 1; g.strokeStyle = '#F2479F'; g.lineWidth = 1; g.beginPath(); g.moveTo(xn, 0); g.lineTo(xn, H); g.stroke(); }
   g.globalAlpha = 1;
 }
 // the bridge (the MCP server's lyra_phrases / lyra_phrase_edit / lyra_phrase_import): the same edits as the strip, marked 'mcp'
@@ -5645,6 +5652,52 @@ if (!WE) Object.assign(window.lyraBridge, {
   phraseImport: o => { const r = phrImport(song, o.text !== undefined ? o.text : Uint8Array.from(atob(o.base64), c => c.charCodeAt(0)), o.name || ''); if (!phStripEl.hidden) phStripBuild(); return r.view; },
   at: o => { if (!song) throw new PhrError('no song is loaded'); const tt = songTime(o.t); return { t: r3(tt), pos: barBeatOf(tt), bar_seconds: r3(barStart(1) - barStart(0)), bpm: r2(song.map.bpm), meter: meter().label, ...(() => { const n = phrNow(tt); return { section: n.label, role: n.role, phrase: n.phrase, phrase_phase: r3(n.phrasePhase), bar_in_phrase: n.barInPhrase }; })() }; },
 });
+// the strip's lane (2026-12-17): the timeline's cues (diamonds) and the texts (their spans) under the song's sections, so the look
+// is seen and placed against the music. Hover names one; drag moves it on the grid (as a line: Alt the beat, Shift free); a click
+// opens it in the timeline window (K). One placed by section role moves with its section and is not dragged
+const PH_LANE = 26;
+function phLaneMarks(w) { // what the lane shows: { kind, i, t, t1, name, role }
+  const out = [];
+  for (const r of tlResolved(song)) out.push({ kind: 'cues', i: r.i, t: r.t, t1: r.t, name: r.c.label || Object.keys(r.c.set).join(' '), role: !!tlRoleAt(r.c.at) });
+  for (const r of txResolved(song)) out.push({ kind: 'texts', i: r.i, t: r.t, t1: r.t1, name: r.c.text.split('\n')[0], role: !!tlRoleAt(r.c.at) });
+  return out;
+}
+function phLaneHit(px, w) { // the mark under the pointer (a cue near its diamond, a text near its start or inside its span)
+  let best = null;
+  for (const m of phLaneMarks(w)) { const x = phX(m.t, w), d = Math.abs(x - px), inside = m.kind === 'texts' && px > x && px < phX(m.t1, w);
+    if ((d < 7 || inside) && (!best || d < best.d)) best = { d, m }; }
+  return best && best.m;
+}
+function phLaneDraw(g, w, h, t0, t1) {
+  const y = h + 3, lh = PH_LANE - 6, xOf = tt => phX(tt, w);
+  g.globalAlpha = 0.35; g.fillStyle = T.fg; g.fillRect(4, h + 0.5, w - 8, 1);
+  g.font = '10px ' + getComputedStyle(document.body).getPropertyValue('--mono'); g.textBaseline = 'middle';
+  for (const m of phLaneMarks(w)) {
+    if (m.t1 < t0 || m.t > t1) continue;
+    const a = xOf(m.t), drag = phLaneDrag && phLaneDrag.kind === m.kind && phLaneDrag.i === m.i;
+    g.setLineDash(m.role ? [3, 2] : []);
+    if (m.kind === 'texts') { const b = Math.max(a + 3, xOf(m.t1));
+      g.globalAlpha = drag ? 0.3 : 0.55; g.fillStyle = '#12B6F0'; g.fillRect(a, y + lh / 2, b - a, lh / 2 - 1); g.globalAlpha = 1; g.strokeStyle = '#12B6F0'; g.strokeRect(a + 0.5, y + lh / 2 + 0.5, b - a - 1, lh / 2 - 2);
+      g.save(); g.beginPath(); g.rect(a, y + lh / 2, b - a, lh / 2); g.clip(); g.fillStyle = T.fg; g.fillText(m.name, a + 3, y + lh * 0.75); g.restore();
+    } else {
+      const cx = Math.round(a) + 0.5, cy = y + lh / 4, r = 4.5;
+      g.globalAlpha = drag ? 0.4 : 1; g.fillStyle = '#5B49E6'; g.strokeStyle = '#8C7BFF';
+      g.beginPath(); g.moveTo(cx, cy - r); g.lineTo(cx + r, cy); g.lineTo(cx, cy + r); g.lineTo(cx - r, cy); g.closePath(); g.fill(); g.stroke();
+      g.globalAlpha = 0.85; g.fillStyle = T.fg; g.fillText(m.name.slice(0, 24), cx + 7, cy);
+    }
+  }
+  g.setLineDash([]); g.globalAlpha = 1; g.textBaseline = 'top';
+}
+function phLaneMove(m, tt, mode) { // a cue or text dragged to tt (already on the grid): kept as a bar.beat.sixteenth on the grid, seconds when free
+  const s = song, at = mode === 'none' ? r3(tt) : barBeatOf(tt, s);
+  try {
+    if (m.kind === 'cues') { s.tl[m.i] = tlCheck({ ...s.tl[m.i], at }, s); tlKeep(s); }
+    else { s.tx[m.i] = txCheck({ ...s.tx[m.i], at }, s); txKeep(s); }
+    phMsg = '';
+  } catch (e) { phMsg = String(e.message || e); }
+  if (tlPanelEl && !tlPanelEl.hidden) { tlpVal = null; tlpBuild(); }
+  phStripBuild();
+}
 // ---------- the subject (the groundwork, 2026-12-16): one picture of His own (a logo: PNG, WebP, JPEG or SVG) in the middle of the view,
 // drawn with the logo layer (so ?only=logo, a bridge export's layers and the effects carry it). Where it comes from, the first that gives one:
 // window.LYRA_SUBJECT (a data: URL that a build puts in the page, as the Linn art player's does), ?subject=URL (a picture from another site
@@ -6465,6 +6518,13 @@ function tlpBuild() {
   on('tlpG', 'click', () => { const ta = $('tlpT'), a = ta.value.lastIndexOf('\n', ta.selectionStart - 1) + 1, b = ta.value.indexOf('\n', ta.selectionStart), line = ta.value.slice(a, b < 0 ? undefined : b);
     if (!line.trim() || /^\s*#/.test(line)) return;
     try { const t = songTime(tlpTime(tlpCols(line)[0] || ''), song); if (Number.isFinite(t)) seekTo(t); } catch (err) { tlpMsg = String(err.message || err); tlpBuild(); } });
+}
+function tlpOpenAt(kind, i) { // the window opened on a cue or text (from the phrase strip's lane), its line selected
+  if (!tlPanelEl) return;
+  TLP.tab = kind === 'cues' ? 'cues' : 'texts'; tlpVal = null; tlpMsg = ''; tlPanelEl.hidden = false; tlpBuild();
+  const ta = tlPanelEl.querySelector && tlPanelEl.querySelector('#tlpT'); if (!ta || typeof ta.value !== 'string') return;
+  const lines = ta.value.split('\n'); let a = 0; for (let k = 0; k < i + 1 && k < lines.length; k++) a += lines[k].length + 1;
+  const ln = lines[i + 1] || ''; ta.focus(); ta.setSelectionRange(a, a + ln.length);
 }
 function tlpHerePos() { // the playhead put on the phrase strip's grid, written as a line's time
   const t = typeof phrSnapT === 'function' ? phrSnapT(song, songT(), phSnap) : songT();
