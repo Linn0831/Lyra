@@ -65,6 +65,7 @@ function panelBuild() {
   on('crop', 'click', () => cropOpen());
   on('imgclear', 'click', () => clearUserPic());
   lyrPanel(); subjPanel(); // (the subject's own section, before the reset button: 72-subject.js)
+  pwDress(); // (the panel as a window: title bar, tabs, search, my presets; 61-panel-window.js. The controls keep their handlers)
   on('reset', 'click', () => { for (const k in PDEF) opt[k] = PDEF[k]; savedFx = ''; setOpt('meter', PDEF.meter); if (song) react(song); applyLang(); });
 }
 function panelSync() { // the controls show the settings (and what auto picked)

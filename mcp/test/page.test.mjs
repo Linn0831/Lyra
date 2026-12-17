@@ -128,3 +128,22 @@ test('timeline: cues by bar or by time, a ramp, the frame drawn with the cues ov
   assert.notEqual(draws(), cued, 'the frame at 1 s is drawn otherwise without the cues');
   assert.equal(p.run('localStorage.getItem(tlStoreKey(song))'), null);
 });
+
+test('my presets: the look kept by name, loaded back, removed, read from a file; the song\'s clock and the language stay out', async () => {
+  const p = (await loadPage()).withSong(), b = B(p);
+  p.run(`setOpt('ring', 1); setOpt('shatter', 1.6); setOpt('offset', 40)`);
+  let r = plain(b.presets({ save: '  Night  ' })); assert.equal(r.did, 'Night');
+  const night = r.presets.find(x => x.name === 'Night').settings;
+  assert.equal(night.ring, 1); assert.equal(night.shatter, 1.6); assert.equal(night.offset, undefined); assert.equal(night.lang, undefined); assert.equal(night.bpm, undefined);
+  p.run(`setOpt('ring', 0); setOpt('shatter', 1); setOpt('offset', -20)`);
+  b.presets({ load: 'Night' });
+  assert.equal(p.run('opt.ring'), 1); assert.equal(p.run('opt.shatter'), 1.6); assert.equal(p.run('opt.offset'), -20); // (the offset is the song's)
+  r = plain(b.presets({ read: JSON.stringify({ format: 'lyra-preset', version: 1, name: 'Soft', settings: { particles: 0, shatter: 9, bpm: 200, nonsense: 1 } }) }));
+  assert.deepEqual(r.presets.find(x => x.name === 'Soft').settings, { particles: 0, shatter: 2 }); // (made valid; the tempo and unknown names left out)
+  assert.deepEqual(plain(p.run(`presetFile('Soft')`)), { format: 'lyra-preset', version: 1, name: 'Soft', settings: { particles: 0, shatter: 2 } });
+  assert.throws(() => b.presets({ read: '{"format":"lyra-preset","settings":{"bpm":120}}' }), /not a Lyra preset/);
+  assert.throws(() => b.presets({ save: '   ' }), /name/);
+  assert.throws(() => b.presets({ load: 'Day' }), /no preset "Day"/);
+  r = plain(b.presets({ remove: 'Night' })); assert.deepEqual(r.presets.map(x => x.name), ['Soft']);
+  assert.equal(plain(b.presets()).presets.length, 1); // (kept in the browser)
+});

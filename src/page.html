@@ -50,6 +50,20 @@
   #panel button, #xpanel button, #lpanel button { margin-top: 10px; padding: 3px; cursor: pointer; color: #F2479F; border-color: #F2479F; letter-spacing: 0.12em; }
   #panel small, #xpanel small, #lpanel small { display: block; margin-top: 8px; color: var(--dim); line-height: 1.45; }
   #xpanel { right: auto; left: 12px; width: 340px; border-color: #F2479F; }
+  #panel { display: flex; flex-direction: column; overflow: hidden; resize: both; padding: 0; min-width: 260px; min-height: 160px; max-width: calc(100vw - 8px); max-height: calc(100vh - 8px); }
+  #panel .pwhead { flex: none; padding: 8px 12px 6px; border-bottom: 1px solid var(--line); }
+  #panel .pwtitle { display: flex; align-items: center; gap: 8px; cursor: move; user-select: none; touch-action: none; }
+  #panel .pwtitle b { flex: none; color: #12B6F0; font-weight: normal; letter-spacing: 0.16em; }
+  #panel .pwtitle input { flex: 1; min-width: 60px; }
+  #panel .pwhead button { margin-top: 0; padding: 1px 6px; letter-spacing: 0.04em; }
+  #panel .pwtabs, #panel .pwmine { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; align-items: center; }
+  #panel .pwtabs button { color: var(--dim); border-color: var(--line); }
+  #panel .pwtabs button.on { color: var(--bg); background: #12B6F0; border-color: #12B6F0; }
+  #panel .pwmine select { flex: 1; min-width: 110px; }
+  #panel .pwhead small { margin-top: 4px; }
+  #panel .pwbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px 14px 12px; column-width: 300px; column-gap: 22px; }
+  #panel .pwbody section { break-inside: avoid; padding-top: 6px; }
+  #panel .pwbody section[hidden] { display: none; }
   #phstrip { position: fixed; left: 12px; right: 12px; bottom: 74px; padding: 8px 10px; font: 12px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid #12B6F0; box-sizing: border-box; }
   #phstrip[hidden] { display: none; }
   #phstrip canvas { display: block; width: 100%; height: 84px; cursor: crosshair; touch-action: none; }
