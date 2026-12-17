@@ -170,12 +170,26 @@ function barBeatOf(tt, s = song) { // seconds -> "bar.beat.sixteenth" (1-based, 
   const mt = meter(), qp = beatPos(tt - opt.offset / 1000, s.map) - s.map.first + 0.02, bar = Math.floor(qp / mt.qBar), bf = (qp - bar * mt.qBar) / (4 / mt.d), bt = Math.floor(bf);
   return `${bar + 1}.${bt + 1}.${Math.floor((bf - bt) * 16 / mt.d) + 1}`;
 }
+// a time put on the beat clock's grid: 'bar', 'beat' (the meter's beat), 'step' (a sixteenth) or 'none'
+const PHR_SNAPS = ['bar', 'beat', 'step', 'none'];
+const phrUnit = u => u === 'bar' ? meter().qBar : u === 'step' ? 0.25 : 4 / meter().d; // (in quarters)
+function phrSnapT(s, tt, snap) {
+  if (snap === 'bar') return barStart(Math.round(barOfT(tt, s.map)), s.map);
+  if (snap !== 'beat' && snap !== 'step') return tt;
+  const u = phrUnit(snap), f = s.map.first, off = opt.offset / 1000;
+  return qTime(f + Math.round((beatPos(tt - off, s.map) - f) / u) * u, s.map) + off;
+}
+function phrStepT(s, tt, dir, unit, keep = false) { // one grid line on from tt (dir 1) or back (dir -1); unit 'none' moves 10 ms;
+  if (!PHR_SNAPS.includes(unit) || unit === 'none') return r3(tt + dir * 0.01); // keep: one unit on from where it is, off the grid or not
+  const u = phrUnit(unit), f = s.map.first, off = opt.offset / 1000, tol = 0.002 / (u * 60 / (s.map.bpm || 120));
+  const x = (beatPos(tt - off, s.map) - f) / u, n = keep ? x + dir : Math.abs(x - Math.round(x)) < tol ? Math.round(x) + dir : dir > 0 ? Math.ceil(x) : Math.floor(x);
+  return r3(qTime(f + n * u, s.map) + off);
+}
 function phrTime(s, o) {
   let tt = o.bar !== undefined ? barStart(+o.bar, s.map) : songTime(o.t, s);
   if (!Number.isFinite(tt)) throw new PhrError('give t (seconds) or bar');
-  const snap = o.snap || 'bar';
-  if (snap === 'bar') tt = barStart(Math.round(barOfT(tt, s.map)), s.map);
-  else if (snap === 'beat') { const qp = Math.round(beatPos(tt - opt.offset / 1000, s.map)); tt = qTime(qp, s.map) + opt.offset / 1000; }
+  const snap = o.snap || 'bar'; if (!PHR_SNAPS.includes(snap)) throw new PhrError(`snap is one of ${PHR_SNAPS.join(', ')}`);
+  tt = phrSnapT(s, tt, snap);
   if (tt <= 0.05 || tt >= s.dur) throw new PhrError(`${r3(tt)} s is outside the song (0 to ${r3(s.dur)} s)`);
   return r3(tt);
 }
@@ -213,6 +227,68 @@ function phrApply(s, ops, source = 'mcp') {
   }
   phrChanged(s);
   return phrView(s);
+}
+// the boundaries as text, one a line, tab-separated: bar.beat.sixteenth, m:ss.mmm, kind, role, name. A person copies it into a
+// spreadsheet or a note, changes it and pastes it back; phrTextApply makes the song's phrases match it (a line with an unchanged
+// detected boundary leaves it as detected). Reading back: the time is the column with a colon (else the bar position or seconds);
+// kind and role in any language the player speaks, or as the keys (section / phrase, intro ... outro); '-' or nothing = as detected
+const fmtClock = tt => { const ms = Math.round(Math.max(0, tt) * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sx = (ms % 60000 / 1000).toFixed(3).padStart(6, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sx}` : `${m}:${sx}`; };
+const phrCell = x => String(x == null ? '' : x).replace(/[\t\r\n]+/g, ' ').trim();
+function phrText(s = song) {
+  const v = phrView(s), sec = new Map(v.sections.map(c => [c.id, c]));
+  return [`# ${tr('ph_cols')}`].concat(v.boundaries.map(b => { const c = b.kind === 'section' ? sec.get(b.id) : null;
+    return [b.pos, fmtClock(b.t), tr(b.kind === 'section' ? 'ph_section' : 'ph_phrase'), c ? tr('ph_r_' + c.role) : '-', phrCell(c ? c.label : b.label)].join('\t'); })).join('\n') + '\n';
+}
+function phrWord(w, what) { // a kind or role word in any language -> its key (null: none given; undefined: not a known word)
+  w = String(w || '').trim().toLowerCase(); if (!w || w === '-') return null;
+  const keys = what === 'kind' ? [['section', 'ph_section'], ['phrase', 'ph_phrase']] : PHR_ROLES.map(r => [r, 'ph_r_' + r]);
+  for (const [k, id] of keys) if (w === k || Object.values(I18N).some(L => L[id] && L[id].toLowerCase() === w)) return k;
+  return undefined;
+}
+function phrTextRows(s, text) {
+  const rows = [], isT = x => { try { return x !== undefined && x !== '' && Number.isFinite(songTime(x, s)); } catch (_) { return false; } };
+  String(text).split(/\r?\n/).forEach((line, i) => {
+    const L = line.trim(), at = `line ${i + 1}`; if (!L || L[0] === '#') return;
+    let c = (line.includes('\t') ? line.split('\t') : L.split(/\s+/)).map(x => x.trim());
+    let j = [0, 1].find(k => c[k] && c[k].includes(':')); if (j === undefined) j = isT(c[0]) ? 0 : -1;
+    if (j < 0) throw new PhrError(`${at}: no time (m:ss.mmm, seconds or bar.beat.sixteenth) in "${L.slice(0, 40)}"`);
+    let tt; try { tt = songTime(c[j], s); } catch (err) { throw new PhrError(`${at}: ${err.message}`); }
+    const rest = c.slice(j === 0 && isT(c[1]) && phrWord(c[1], 'kind') === undefined ? 2 : j + 1);
+    let kind = phrWord(rest[0], 'kind'), role = phrWord(rest[1], 'role');
+    if (kind === undefined) throw new PhrError(`${at}: kind is ${tr('ph_section')} / ${tr('ph_phrase')} (or section / phrase), not "${rest[0]}"`);
+    if (role === undefined) throw new PhrError(`${at}: role is one of ${PHR_ROLES.map(r => tr('ph_r_' + r)).join(' / ')} (or ${PHR_ROLES.join(' / ')}), not "${rest[1]}"`);
+    if (!(tt > -0.0005 && tt < s.dur)) throw new PhrError(`${at}: ${r3(tt)} s is outside the song (0 to ${r3(s.dur)} s)`);
+    rows.push({ t: r3(Math.max(0, tt)), kind: kind || (role ? 'section' : 'phrase'), role, label: phrCell(rest.slice(2).join(' ')).slice(0, 60), at });
+  });
+  rows.sort((a, b) => a.t - b.t);
+  for (let i = 1; i < rows.length; i++) if (rows[i].t > 0.05 && rows[i].t - rows[i - 1].t < phrTol(s, rows[i].t))
+    throw new PhrError(`${rows[i - 1].at} and ${rows[i].at} are closer than ${r2(phrTol(s, rows[i].t))} s; keep one`);
+  return rows;
+}
+function phrTextApply(s, text, source = 'manual') {
+  if (!s) throw new PhrError('no song is loaded');
+  const rows = phrTextRows(s, text); let changes = 0;
+  const run = o => { try { phrApply(s, o, source); changes++; return true; } catch (err) { if (/no boundary/.test(err.message)) return false; throw err; } };
+  for (let pass = 0; pass < 4; pass++) { // (moving or removing a section moves the detected phrase lines after it: look again)
+    const v = phrView(s), sec = new Map(v.sections.map(c => [c.id, c])), free = v.boundaries.slice(), plan = []; let n = 0;
+    for (const r of rows) { let best = null;
+      if (r.t <= 0.05) best = { b: free.find(b => b.id === 'start') };
+      else for (const b of free) { const d = Math.abs(b.t - r.t); if (b.id !== 'start' && d < phrTol(s, r.t) && (!best || d < best.d)) best = { d, b }; }
+      if (best && best.b) free.splice(free.indexOf(best.b), 1); plan.push({ r, b: best && best.b }); }
+    for (const { r, b } of plan) { if (!b) continue;
+      const c = sec.get(b.id), ch = {}, sect = r.kind === 'section';
+      if (b.id !== 'start' && r.kind !== b.kind) ch.kind = r.kind;
+      if (sect && (r.role ? r.role !== (c ? c.role : null) : !!b.role)) ch.role = r.role;
+      if (sect || r.kind === b.kind) { const shown = c ? c.label : b.label; if (r.label ? r.label !== shown : !!b.label) ch.label = r.label; }
+      if (Object.keys(ch).length && run({ op: 'set', id: b.id, ...ch })) n++;
+      if (b.id !== 'start' && Math.abs(r.t - b.t) > 0.0015) { const now = phrView(s).boundaries.find(x => Math.abs(x.t - b.t) < 0.002);
+        if (now && run({ op: 'move', id: now.id, t: r.t, snap: 'none' })) n++; } }
+    for (const b of free) if (b.id !== 'start' && run({ op: 'delete', id: b.id })) n++;
+    for (const { r, b } of plan) if (!b && r.t > 0.05) { run({ op: 'add', t: r.t, kind: r.kind, role: r.role || undefined, label: r.label, snap: 'none' }); n++; }
+    if (!n) break;
+  }
+  return { view: phrView(s), changes };
 }
 // a phrase file or a cue-midi script (a .mid / .json from the DAW) -> kept boundaries. A phrase file brings its kept boundaries,
 // deleted marks, downbeat and phrase length (its detected ones are found again here); cue markers become sections from 'cue'

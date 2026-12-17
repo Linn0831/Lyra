@@ -33,6 +33,16 @@ function fitView() {
   VS = Math.min(cw / W, ch / H); VOX = (cw - W * VS) / 2; VOY = (ch - H * VS) / 2;
   VX0 = -VOX / VS; VY0 = -VOY / VS; VX1 = W + VOX / VS; VY1 = H + VOY / VS;
 }
+// an export frame (w x h) in a shape: wide is the composition (16:9); tall (9:16) and square (1:1) show its middle, XHALF either side of
+// the centre, as wide as the frame, with the backdrop carried on above and below. In those two the things at the composition's edges
+// (stereo meters, loudness readout, vectorscope, print marks, the corner disc) are left out: narrow() says so to the layers
+const XHALF = 740, XSHAPES = ['wide', 'tall', 'square'];
+const narrow = () => !!(xp && (xp.shape === 'tall' || xp.shape === 'square'));
+function frameView(w, h, shape) {
+  if (shape !== 'tall' && shape !== 'square') { VS = w / W; VOX = VOY = 0; VX0 = 0; VY0 = 0; VX1 = W; VY1 = H; return; }
+  VS = Math.min(w / (2 * XHALF), h / H); VOX = (w - W * VS) / 2; VOY = (h - H * VS) / 2;
+  VX0 = -VOX / VS; VY0 = -VOY / VS; VX1 = VX0 + w / VS; VY1 = VY0 + h / VS;
+}
 const wave = (k, ph = 0) => 0.5 + 0.5 * Math.sin(TAU * (k * t + ph));
 const grad = (g, x0, y0, x1, y1, stops) => { const r = g.createLinearGradient(x0, y0, x1, y1); stops.forEach((c, i) => r.addColorStop(i / (stops.length - 1), c)); return r; };
 let T;

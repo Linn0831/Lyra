@@ -8,6 +8,9 @@
 #   an Empty "LYRA_DATA"       one animated custom property per channel: drive anything from it
 #   a plane  "LYRA_FRAMES"     the PNG sequence as an emission material with alpha
 #   a sound strip "LYRA_AUDIO" in the sequencer, and a timeline marker on every bar
+#   a camera "LYRA_CAMERA"     when the export has the 3D layer's camera: the same moves, keyed on every frame
+#   (and with model=) the 3D layer's glTF / .glb under an Empty "LYRA_MODEL", where the player had it
+#   a collection "LYRA_3D"     the 3D layer's stars and spectrum pillars, built in 3D and driven by LYRA_DATA
 #
 # Four ways to run it (bridge/README.md has the steps):
 #   1. through an MCP server for Blender, by your AI assistant (its "run Python code" tool):
@@ -30,8 +33,10 @@ bl_info = {
     "category": "Import-Export",
 }
 
+import bisect
 import fnmatch
 import json
+import math
 import os
 import sys
 
@@ -57,12 +62,42 @@ def lyra_read(path):
     return data, os.path.dirname(path)
 
 
-def _curve(obj, action, data_path):
+def _curve(obj, action, data_path, index=0):
     """A new f-curve for obj on its action: Blender 4.4+ (slots) and before."""
     if hasattr(action, "fcurve_ensure_for_datablock"):
-        return action.fcurve_ensure_for_datablock(obj, data_path)
-    fc = action.fcurves.find(data_path)
-    return fc or action.fcurves.new(data_path)
+        return action.fcurve_ensure_for_datablock(obj, data_path, index=index)
+    fc = action.fcurves.find(data_path, index=index)
+    return fc or action.fcurves.new(data_path, index=index)
+
+
+def _fresh_action(owner, name):
+    """A new action on `owner` (an object or its data), the old one dropped when nothing else uses it."""
+    old = owner.animation_data.action if owner.animation_data else None
+    if old is not None:
+        owner.animation_data.action = None
+        if old.users == 0:
+            bpy.data.actions.remove(old)
+    action = bpy.data.actions.new(name)
+    owner.animation_data_create().action = action
+    return action
+
+
+def _keys(owner, action, data_path, index, frame_start, vals, mode="LINEAR"):
+    """One key a frame on owner.data_path[index]."""
+    fc = _curve(owner, action, data_path, index)
+    fc.keyframe_points.clear()
+    fc.keyframe_points.add(len(vals))
+    co = [0.0] * (2 * len(vals))
+    co[0::2] = [float(frame_start + i) for i in range(len(vals))]
+    co[1::2] = [float(v) for v in vals]
+    fc.keyframe_points.foreach_set("co", co)
+    for kp in fc.keyframe_points:
+        kp.interpolation = mode
+    fc.update()
+    ad = owner.animation_data
+    if hasattr(ad, "action_slot") and ad.action_slot is None and len(getattr(action, "slots", [])):
+        ad.action_slot = action.slots[0]
+    return fc
 
 
 def _data_empty(scene, name, data, frame_start, channels):
@@ -213,8 +248,639 @@ def _markers(scene, data, frame_start):
     return len(bars)
 
 
+CAM_KEYS = ("cam_x", "cam_y", "cam_z", "cam_aim_x", "cam_aim_y", "cam_aim_z", "cam_fov")
+SENSOR = 24.0                   # mm: the camera's sensor height (its fit is vertical, like the player's field of view)
+
+
+def _object(scene, name, obj_data=None):
+    """The object `name` in the scene, made if missing."""
+    obj = bpy.data.objects.get(name)
+    if obj is None:
+        obj = bpy.data.objects.new(name, obj_data)
+    if obj.name not in scene.collection.all_objects:
+        scene.collection.objects.link(obj)
+    return obj
+
+
+def _camera(scene, data, frame_start, name="LYRA_CAMERA", aim="LYRA_AIM"):
+    """The 3D layer's camera, a key on every frame: the camera at cam_x/y/z looking at an Empty at cam_aim_x/y/z
+    (a Track To constraint), its lens from cam_fov. The player's y up becomes Blender's z up: (x, y, z) -> (x, -z, y)."""
+    ch, n = data["channels"], int(data["meta"]["frames"])
+    if not all(k in ch for k in CAM_KEYS):
+        return None, "no camera in this file: export it with the 3D layer on (or ask for the camera)"
+    cd = bpy.data.cameras.get(name) or bpy.data.cameras.new(name)
+    cam = _object(scene, name, cd)
+    tgt = _object(scene, aim)
+    if tgt.type == "EMPTY":
+        tgt.empty_display_type, tgt.empty_display_size = "SPHERE", 0.2
+    tc = next((c for c in cam.constraints if c.type == "TRACK_TO"), None) or cam.constraints.new("TRACK_TO")
+    tc.target, tc.track_axis, tc.up_axis = tgt, "TRACK_NEGATIVE_Z", "UP_Y"
+    cam.rotation_euler = (0.0, 0.0, 0.0)
+    cd.sensor_fit, cd.sensor_height = "VERTICAL", SENSOR
+    cd.clip_start, cd.clip_end = 0.05, 400.0
+    for obj, keys in ((cam, ("cam_x", "cam_y", "cam_z")), (tgt, ("cam_aim_x", "cam_aim_y", "cam_aim_z"))):
+        x, y, z = (ch[k][:n] for k in keys)
+        action = _fresh_action(obj, obj.name + "_action")
+        for i, vals in enumerate((x, [-v for v in z], y)):
+            _keys(obj, action, "location", i, frame_start, vals)
+    lens = [SENSOR / (2 * math.tan(math.radians(max(1.0, min(179.0, float(f)))) / 2)) for f in ch["cam_fov"][:n]]
+    _keys(cd, _fresh_action(cd, name + "_lens"), "lens", 0, frame_start, lens)
+    return cam, ""
+
+
+def _gltf_json(path):
+    """The glTF's JSON (and for a .glb its binary chunk): (json, bin or None)."""
+    with open(path, "rb") as f:
+        raw = f.read()
+    if raw[:4] == b"glTF":
+        n = int.from_bytes(raw[12:16], "little")
+        if raw[16:20] != b"JSON":
+            raise ValueError("no JSON chunk first")
+        return json.loads(raw[20:20 + n].decode("utf-8")), raw[20 + n:]
+    return json.loads(raw.decode("utf-8-sig")), None
+
+
+def _gltf_marked(path, gltf, rest):
+    """A copy of the model whose nodes carry {"lyra_node": index} in their extras, so that each imported object can be
+    matched to its glTF node (the importer copies a node's extras onto its object). Written beside the model when the
+    model reads other files by name (they are found from there), else in a temporary folder. Returns the copy's path."""
+    import copy, tempfile
+    g = copy.deepcopy(gltf)
+    for i, node in enumerate(g.get("nodes") or []):
+        ex = node.get("extras")
+        node["extras"] = dict(ex, lyra_node=i) if isinstance(ex, dict) else {"lyra_node": i}
+    uses_files = any(isinstance(x, dict) and x.get("uri") and not str(x["uri"]).startswith("data:")
+                     for x in (g.get("buffers") or []) + (g.get("images") or []))
+    ext = ".glb" if rest is not None else ".gltf"
+    if uses_files:
+        fd, out = tempfile.mkstemp(prefix=".lyra-model-", suffix=ext, dir=os.path.dirname(path))
+    else:
+        fd, out = tempfile.mkstemp(prefix="lyra-model-", suffix=ext)
+    body = json.dumps(g, separators=(",", ":")).encode("utf-8")
+    with os.fdopen(fd, "wb") as f:
+        if rest is None:
+            f.write(body)
+        else:
+            body += b" " * (-len(body) % 4)
+            total = 12 + 8 + len(body) + len(rest)
+            f.write(b"glTF" + (2).to_bytes(4, "little") + total.to_bytes(4, "little"))
+            f.write(len(body).to_bytes(4, "little") + b"JSON" + body + rest)
+    return out
+
+
+def _node_rest(node, u):
+    """A glTF node's own place, turn and size in Blender's axes, the way the glTF importer turns them
+    (y up to z up: (x, y, z) -> (x, -z, y), lengths by 1 / the scene's unit scale)."""
+    from mathutils import Matrix
+    if "matrix" in node:
+        m = node["matrix"]
+        t, q, s = Matrix([m[0:16:4], m[1:16:4], m[2:16:4], m[3:16:4]]).decompose()
+        t, r, s = list(t), [q.x, q.y, q.z, q.w], list(s)
+    else:
+        t, r, s = node.get("translation", [0, 0, 0]), node.get("rotation", [0, 0, 0, 1]), node.get("scale", [1, 1, 1])
+    return {"location": (t[0] * u, -t[2] * u, t[1] * u), "rotation_quaternion": (r[3], r[0], -r[2], r[1]),
+            "scale": (s[0], s[2], s[1])}
+
+
+def _track_names(gltf):
+    """The NLA track (and action) name the glTF importer gives each animation: its name or Anim_<index>,
+    made unique with .001, .002 ... and cut to Blender's 63 bytes."""
+    names, taken = [], set()
+    for i, a in enumerate(gltf.get("animations") or []):
+        stem, suffix, k = (a.get("name") or "Anim_%d" % i)[:63], "", 1
+        while True:
+            nm = stem + suffix
+            if len(nm.encode("utf-8")) > 63:
+                stem = stem[:-1]
+                continue
+            if nm not in taken:
+                break
+            suffix, k = ".%03d" % k, k + 1
+        taken.add(nm)
+        names.append(nm)
+    return names
+
+
+def _slot_curves(action, slot):
+    """The f-curves of one slot of an action (Blender 4.4+), or all of the action's (before)."""
+    try:
+        from bpy_extras import anim_utils
+        if slot is not None and hasattr(anim_utils, "action_get_channelbag_for_slot"):
+            bag = anim_utils.action_get_channelbag_for_slot(action, slot)
+            return list(bag.fcurves) if bag else []
+    except ImportError:
+        pass
+    return list(getattr(action, "fcurves", []))
+
+
+MODEL_PATHS = (("location", 3), ("rotation_quaternion", 4), ("scale", 3))
+
+
+def _turn_at(fcs, f):
+    """A turn (w, x, y, z) from its four f-curves at action frame f. Between two LINEAR keys it goes along the arc
+    (slerp), as glTF and the player turn, where Blender's own curves would go component by component."""
+    kp = fcs[0].keyframe_points
+    xs = [p.co[0] for p in kp]
+    if len(xs) >= 2 and xs[0] < f < xs[-1] and all(len(fc.keyframe_points) == len(xs) for fc in fcs):
+        i = max(0, min(len(xs) - 2, bisect.bisect_right(xs, f) - 1))
+        if kp[i].interpolation == "LINEAR" and xs[i + 1] > xs[i]:
+            a = [fc.keyframe_points[i].co[1] for fc in fcs]
+            b = [fc.keyframe_points[i + 1].co[1] for fc in fcs]
+            u, d = (f - xs[i]) / (xs[i + 1] - xs[i]), sum(x * y for x, y in zip(a, b))
+            if d < 0:
+                b, d = [-v for v in b], -d
+            if d > 0.9995:
+                return [x + (y - x) * u for x, y in zip(a, b)]
+            th = math.acos(min(1.0, d))
+            sa, sb = math.sin((1 - u) * th) / math.sin(th), math.sin(u * th) / math.sin(th)
+            return [sa * x + sb * y for x, y in zip(a, b)]
+    return [fc.evaluate(f) for fc in fcs]
+
+
+def _model_anim(data, nodes, gltf, rate, frame_start, name):
+    """The model's own animation as the player played it: a key a frame on every animated part, from the clip in
+    model_clip at model_t seconds (0: none, the model as it stands). The importer's clips stay as muted NLA tracks."""
+    ch, n = data["channels"], int(data["meta"]["frames"])
+    info = (((data["meta"].get("camera") or {}).get("model")) or {}).get("animations") or []
+    if not gltf.get("animations"):
+        return ""
+    if "model_clip" not in ch or "model_t" not in ch or not info:
+        return ("the export does not say which of the model's animations played (export it again from this player): "
+                "the model keeps the glTF importer's first animation")
+    clips, times, tracks = ch["model_clip"][:n], ch["model_t"][:n], _track_names(gltf)
+    gidx = [int(a.get("gltf_index", a.get("number", 1) - 1)) for a in info]
+    baked = 0
+    for i, o in nodes.items():
+        ad = o.animation_data
+        if ad is None or o.type not in ("MESH", "EMPTY"):
+            continue
+        by_name = {t.name: t for t in ad.nla_tracks}
+        curves = {}                                    # clip number -> {(path, index): f-curve}
+        for num, g in enumerate(gidx, 1):
+            t = by_name.get(tracks[g]) if 0 <= g < len(tracks) else None
+            if t is None or not len(t.strips) or t.strips[0].action is None:
+                continue
+            st = t.strips[0]
+            curves[num] = {(fc.data_path, fc.array_index): fc for fc in _slot_curves(st.action, getattr(st, "action_slot", None))
+                           if fc.data_path in dict(MODEL_PATHS)}
+        used = sorted({key for c in curves.values() for key in c})
+        if not used:
+            continue
+        rest = _node_rest(gltf["nodes"][i], 1.0 / (bpy.context.scene.unit_settings.scale_length or 1.0))
+        vals = {key: [0.0] * n for key in used}
+        last = None
+        for k in range(n):
+            c = curves.get(int(round(clips[k]))) if clips[k] else None
+            f = float(times[k]) * rate
+            for key in used:
+                fc = c.get(key) if c else None
+                vals[key][k] = fc.evaluate(f) if fc else rest[key[0]][key[1]]
+            turn = [c.get(("rotation_quaternion", j)) for j in range(4)] if c else []
+            if turn and all(turn):
+                for j, v in enumerate(_turn_at(turn, f)):
+                    vals[("rotation_quaternion", j)][k] = v
+            if any(key[0] == "rotation_quaternion" for key in used):  # one turn the short way round from the frame before
+                q = [vals[("rotation_quaternion", j)][k] if ("rotation_quaternion", j) in vals else rest["rotation_quaternion"][j] for j in range(4)]
+                ln = math.sqrt(sum(v * v for v in q)) or 1.0
+                q = [v / ln for v in q]
+                if last is not None and sum(a * b for a, b in zip(q, last)) < 0:
+                    q = [-v for v in q]
+                last = q
+                for j in range(4):
+                    if ("rotation_quaternion", j) in vals:
+                        vals[("rotation_quaternion", j)][k] = q[j]
+        ad.action = None
+        o.rotation_mode = "QUATERNION"
+        for path, _ in MODEL_PATHS:
+            setattr(o, path, rest[path])
+        action = _fresh_action(o, name + "_" + o.name)
+        for (path, j), v in vals.items():
+            _keys(o, action, path, j, frame_start, v)
+        baked += 1
+    if not baked:
+        return ""
+    return ("the model's animation is keyed on every frame of %d part%s, as the player played it (model_clip, model_t); "
+            "its clips stay as muted NLA tracks" % (baked, "" if baked == 1 else "s"))
+
+
+def _model(scene, data, path, name="LYRA_MODEL", frame_start=1):
+    """The glTF / .glb that the player showed, under an Empty that scales and moves it as the player fitted it
+    (meta.camera.model: scale, then move, in the player's axes). The glTF importer turns y up into z up itself.
+    Parts the model's own animations move are keyed on every frame from model_clip / model_t (each part's own
+    place put back where the export plays none)."""
+    fit = ((data["meta"].get("camera") or {}).get("model")) or {}
+    path = os.path.abspath(os.path.expanduser(path))
+    if not os.path.isfile(path):
+        return None, "no model file at " + path
+    notes, gltf, marked = [], None, None
+    try:
+        gltf, rest = _gltf_json(path)
+        marked = _gltf_marked(path, gltf, rest)
+    except (OSError, ValueError) as e:
+        notes.append("could not read the model's parts (%s): its own animation is left as the glTF importer made it" % e)
+    rate = bpy.context.scene.render.fps * bpy.context.scene.render.fps_base   # seconds to frames, as the importer counts
+    before = set(bpy.data.objects)
+    try:
+        bpy.ops.import_scene.gltf(filepath=marked or path)
+    finally:
+        if marked and os.path.exists(marked):
+            os.remove(marked)
+    new = [o for o in bpy.data.objects if o not in before]
+    if not new:
+        return None, "the glTF importer brought nothing in from " + os.path.basename(path)
+    nodes = {}
+    for o in new:
+        if "lyra_node" in o.keys():
+            nodes[int(o["lyra_node"])] = o
+            del o["lyra_node"]
+    old = bpy.data.objects.get(name)
+    if old is not None:                                        # a second import replaces the first model
+        for o in [c for c in old.children_recursive]:
+            bpy.data.objects.remove(o, do_unlink=True)
+    root = _object(scene, name)
+    root.empty_display_type = "CUBE"
+    root.location, root.rotation_euler, root.scale = (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (1.0, 1.0, 1.0)
+    for o in new:
+        if o.parent is None:
+            o.parent = root
+    k = float(fit.get("scale", 1.0))
+    m = fit.get("move") or [0.0, 0.0, 0.0]
+    root.scale = (k, k, k)
+    root.location = (float(m[0]), -float(m[2]), float(m[1]))
+    if not fit:
+        notes.append("the export has no model fit (it was made with no model on the 3D layer): the model is at its own size")
+    if gltf is not None and nodes:
+        why = _model_anim(data, nodes, gltf, rate, frame_start, name)
+        if why:
+            notes.append(why)
+    return root, "; ".join(notes)
+
+
+def _hex(c, a=1.0):
+    c = str(c).lstrip("#")[:6]
+    try:
+        v = int(c, 16)
+    except ValueError:
+        v = 0xFFFFFF
+    return (((v >> 16) & 255) / 255.0, ((v >> 8) & 255) / 255.0, (v & 255) / 255.0, a)
+
+
+def _words_material(name="LYRA_WORDS"):
+    """One material for every word: it glows in the object's colour and is as see-through as the object colour's alpha,
+    so each text's colour and its fading are keys on its own object (Object > Viewport Display > Color)."""
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    info = nt.nodes.new("ShaderNodeObjectInfo"); info.location = (-500, 0)
+    emit = nt.nodes.new("ShaderNodeEmission"); emit.location = (-250, 80)
+    clear = nt.nodes.new("ShaderNodeBsdfTransparent"); clear.location = (-250, -80)
+    mix = nt.nodes.new("ShaderNodeMixShader"); mix.location = (-40, 0)
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); out.location = (160, 0)
+    nt.links.new(info.outputs["Color"], emit.inputs["Color"])
+    if "Alpha" in info.outputs:
+        nt.links.new(info.outputs["Alpha"], mix.inputs[0])
+    else:
+        mix.inputs[0].default_value = 1.0
+    nt.links.new(clear.outputs[0], mix.inputs[1])
+    nt.links.new(emit.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    if hasattr(mat, "surface_render_method"):
+        mat.surface_render_method = "BLENDED"
+    elif hasattr(mat, "blend_method"):
+        mat.blend_method = "BLEND"
+    return mat
+
+
+def _words(scene, data, frame_start, font=None, parent=None):
+    """The lyrics and the text layer as text objects of their own (editable, in any font), where the page draws them on the frames
+    plane (2 units high, at the origin, facing +Z), each coming in and going out as on the page (keys on its colour's alpha and its
+    height), under the Empty LYRA_WORDS. Returns (the Empty, the number of texts, notes)."""
+    meta, ev = data["meta"], data.get("events") or {}
+    wd, files = meta.get("words") or {}, meta.get("files") or {}
+    lyr, txs = ev.get("lyrics") or [], ev.get("texts") or []
+    fps, w, h = float(meta["fps"]), float(files.get("width", 1920)), float(files.get("height", 1080))
+    u = 2.0 / h                                                   # one pixel of the frames, in Blender units
+    X, Y = (lambda px: px * u - w / h), (lambda py: 1.0 - py * u)
+    F = lambda t: frame_start + t * fps
+    root = _object(scene, "LYRA_WORDS")
+    for o in [o for o in bpy.data.objects if o.name.startswith("LYRA_WORD ")]:    # (a second import replaces the first)
+        cu = o.data
+        bpy.data.objects.remove(o, do_unlink=True)
+        if cu is not None and cu.users == 0:
+            bpy.data.curves.remove(cu)
+    root.empty_display_size = 0.2
+    if parent is not None:
+        root.parent = parent
+    mat, fnt, notes, made = _words_material(), None, [], 0
+    if font:
+        try:
+            fnt = bpy.data.fonts.load(os.path.abspath(font), check_existing=True)
+        except Exception as e:
+            notes.append("font not loaded (%s): Blender's own font" % e)
+
+    def word(name, body, x, y, size, color, align, fades, moves, gap=None):
+        cu = bpy.data.curves.new(name, "FONT")
+        cu.body = body
+        cu.size = size * u
+        cu.align_x = {"left": "LEFT", "right": "RIGHT"}.get(align, "CENTER")
+        cu.align_y = "TOP_BASELINE"                               # (the first line's baseline on the object's origin)
+        if gap:
+            cu.space_line = max(0.1, gap / (size * 1.2))         # (Blender's line height is about 1.2 of the size)
+        if fnt:
+            cu.font = fnt
+        cu.materials.append(mat)
+        ob = bpy.data.objects.new(name, cu)
+        scene.collection.objects.link(ob)
+        ob.parent = root
+        ob.location = (X(x), Y(y), 0.002)
+        rgba = list(_hex(color))
+        for t, a in fades:
+            rgba[3] = a
+            ob.color = rgba
+            ob.keyframe_insert("color", frame=F(t))
+        for t, py in moves:
+            ob.location = (X(x), Y(py), 0.002)
+            ob.keyframe_insert("location", index=1, frame=F(t))
+        return ob
+
+    ly = wd.get("lyrics")
+    if ly:
+        R = float(ly.get("rise", 0.22))
+        for li, line in enumerate(lyr):
+            t0, t1 = float(line[0]), float(line[1])
+            for ri, row in enumerate(line[2:]):
+                if not row:
+                    continue
+                first = ri == 0
+                y = ly["y"] if first else ly["rows_y"] + (ri - 1) * ly["rows_gap"]
+                al = 1.0 if first else float(ly.get("rows_alpha", 0.85))
+                word("LYRA_WORD LYRIC %d%s" % (li + 1, "" if first else ".%d" % ri), str(row), ly["x"], y,
+                     ly["size"] if first else ly["rows_size"], ly["color"] if first else ly["rows_color"], "center",
+                     [(t0 - 0.5 / fps, 0), (t0, 0), (t0 + R, al), (t1, al), (t1 + R, 0)],
+                     [(t0, y + 0.3 * ly["size"]), (t0 + R, y), (t1, y), (t1 + R, y - 0.35 * ly["size"])])
+                made += 1
+    for ti, tx in enumerate(txs):
+        fr = (tx[3] or {}).get("frame") if len(tx) > 3 else None
+        if not fr:
+            continue
+        t0, t1 = float(tx[0]), float(tx[1])
+        fin = min(0.6, (t1 - t0) / 4)
+        size, y = float(fr["size"]), float(fr["y"][0]) + 0.35 * float(fr["size"])
+        lift = 0.6 * size if fr.get("anim") == "rise" else 0
+        word("LYRA_WORD TEXT %d" % (ti + 1), str(tx[2]), fr["x"], y, size, fr["color"], fr.get("align", "center"),
+             [(t0 - 0.5 / fps, 0), (t0, 0), (t0 + fin, 1), (t1 - fin, 1), (t1, 0)],
+             [(t0, y + lift), (t0 + fin, y)] if lift else [], gap=fr.get("line_gap"))
+        made += 1
+    if made:
+        notes.append("the words fade and rise as on the page, without its edge, glow, typing or letter spacing")
+        if files.get("words") != "apart":
+            notes.append("the frames have the words drawn in them too: hide LYRA_WORDS or export with words apart")
+    return root, made, notes
+
+
+L3D = "LYRA_3D"                 # the collection and the Empty of the 3D layer's stars and pillars
+STAR_SIZE = 70 / 1080 / math.sqrt(3)                        # a star's radius at tan(fov / 2) = 1 (meta.layer3d.stars.radius)
+
+
+def _driver(owner, data_path, index, expression, variables):
+    """A driver on owner.data_path[index] (index -1: a single value): variables {name: (ID, data path)}."""
+    try:
+        owner.driver_remove(data_path, index) if index >= 0 else owner.driver_remove(data_path)
+    except Exception:
+        pass
+    fc = owner.driver_add(data_path, index) if index >= 0 else owner.driver_add(data_path)
+    d = fc.driver
+    d.type = "SCRIPTED"
+    for v in list(d.variables):
+        d.variables.remove(v)
+    for name, (idb, path) in variables.items():
+        v = d.variables.new()
+        v.name, v.type = name, "SINGLE_PROP"
+        v.targets[0].id = idb
+        v.targets[0].data_path = path
+    d.expression = expression
+    return fc
+
+
+def _socket(node, *names):
+    for n in names:
+        if n in node.inputs:
+            return node.inputs[n]
+    return None
+
+
+def _pillar_material(name="LYRA_PILLARS"):
+    """One material for every pillar: lit in the object's colour x 0.55 and glowing in that colour, as strongly as the
+    object colour's alpha (a driver on each pillar: glow in meta.layer3d.pillars)."""
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    info = nt.nodes.new("ShaderNodeObjectInfo"); info.location = (-600, 0)
+    dim = nt.nodes.new("ShaderNodeVectorMath"); dim.location = (-380, 120)
+    dim.operation = "SCALE"
+    dim.inputs["Scale"].default_value = 0.55
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled"); bsdf.location = (-150, 0)
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); out.location = (200, 0)
+    nt.links.new(info.outputs["Color"], dim.inputs[0])
+    nt.links.new(dim.outputs[0], bsdf.inputs["Base Color"])
+    ec, es = _socket(bsdf, "Emission Color", "Emission"), _socket(bsdf, "Emission Strength")
+    if ec is not None:
+        nt.links.new(info.outputs["Color"], ec)
+    if es is not None:
+        if "Alpha" in info.outputs:
+            nt.links.new(info.outputs["Alpha"], es)
+        else:
+            es.default_value = 0.3
+    if "Roughness" in bsdf.inputs:
+        bsdf.inputs["Roughness"].default_value = 0.45
+    nt.links.new(bsdf.outputs[0], out.inputs["Surface"])
+    return mat
+
+
+def _star_material(name="LYRA_STARS"):
+    """The stars glow in their own colour (attribute lyra_color), as strongly as their twinkle (lyra_shine)."""
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    col = nt.nodes.new("ShaderNodeAttribute"); col.location = (-500, 100)
+    col.attribute_type, col.attribute_name = "GEOMETRY", "lyra_color"
+    shine = nt.nodes.new("ShaderNodeAttribute"); shine.location = (-500, -100)
+    shine.attribute_type, shine.attribute_name = "GEOMETRY", "lyra_shine"
+    emit = nt.nodes.new("ShaderNodeEmission"); emit.location = (-220, 0)
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); out.location = (0, 0)
+    nt.links.new(col.outputs["Color"], emit.inputs["Color"])
+    nt.links.new(shine.outputs["Fac"], emit.inputs["Strength"])
+    nt.links.new(emit.outputs[0], out.inputs["Surface"])
+    return mat
+
+
+def _star_nodes(mat, name="LYRA_STARS"):
+    """Geometry nodes that turn the stars' points into balls: s = 0.5 + 0.5 sin(time (0.7 + 2.3 seed) + 40 seed),
+    radius = size (0.55 + 0.6 s + 0.9 kick), shine = 0.3 + 0.7 s (meta.layer3d.stars). Inputs: Time, Kick, Size."""
+    ng = bpy.data.node_groups.get(name)
+    if ng is not None:
+        bpy.data.node_groups.remove(ng)
+    ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
+    sk = ng.interface.new_socket
+    sk("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    for k in ("Time", "Kick", "Size"):
+        sk(k, in_out="INPUT", socket_type="NodeSocketFloat")
+    sk("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    N, L = ng.nodes, ng.links
+    gi = N.new("NodeGroupInput"); gi.location = (-1200, 0)
+    go = N.new("NodeGroupOutput"); go.location = (600, 0)
+    seed = N.new("GeometryNodeInputNamedAttribute"); seed.location = (-1200, -300)
+    seed.data_type = "FLOAT"
+    seed.inputs["Name"].default_value = "lyra_seed"
+    sv = seed.outputs["Attribute"]
+
+    def mth(op, a, b=None, c=None, x=0):
+        m = N.new("ShaderNodeMath"); m.operation = op; m.location = (x, -300)
+        for i, v in enumerate((a, b, c)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                m.inputs[i].default_value = float(v)
+            else:
+                L.new(v, m.inputs[i])
+        return m.outputs[0]
+    speed = mth("MULTIPLY_ADD", sv, 2.3, 0.7, -1000)
+    phase = mth("MULTIPLY", sv, 40.0, None, -1000)
+    arg = mth("MULTIPLY_ADD", gi.outputs["Time"], speed, phase, -800)
+    s = mth("MULTIPLY_ADD", mth("SINE", arg, None, None, -600), 0.5, 0.5, -400)
+    grow = mth("MULTIPLY_ADD", gi.outputs["Kick"], 0.9, mth("MULTIPLY_ADD", s, 0.6, 0.55, -200), 0)
+    radius = mth("MULTIPLY", grow, gi.outputs["Size"], None, 200)
+    shine = mth("MULTIPLY_ADD", s, 0.7, 0.3, -200)
+    store = N.new("GeometryNodeStoreNamedAttribute"); store.location = (-200, 0)
+    store.data_type, store.domain = "FLOAT", "POINT"
+    store.inputs["Name"].default_value = "lyra_shine"
+    pts = N.new("GeometryNodeMeshToPoints"); pts.location = (100, 0)
+    pts.mode = "VERTICES"
+    setm = N.new("GeometryNodeSetMaterial"); setm.location = (350, 0)
+    setm.inputs["Material"].default_value = mat
+    L.new(gi.outputs["Geometry"], store.inputs["Geometry"])
+    L.new(shine, store.inputs["Value"])
+    L.new(store.outputs["Geometry"], pts.inputs["Mesh"])
+    L.new(radius, pts.inputs["Radius"])
+    L.new(pts.outputs["Points"], setm.inputs["Geometry"])
+    L.new(setm.outputs["Geometry"], go.inputs["Geometry"])
+    return ng
+
+
+def _layer3d(scene, data, src, cam=None):
+    """The 3D layer's stars and spectrum pillars (meta.layer3d), in a collection LYRA_3D under an Empty LYRA_3D:
+    the pillars are boxes whose height and glow are drivers on LYRA_DATA's band_NN, kick and hat, and on the Empty's
+    "sens" (change it there); the stars are one object of points made into glowing balls by geometry nodes, their
+    twinkle and size driven by song_time, kick and cam_fov. A sun from where the page's light comes. A second import
+    replaces them. Returns (Empty, what was made, notes)."""
+    L3 = data["meta"].get("layer3d") or {}
+    notes, made = [], {}
+    for o in [o for o in bpy.data.objects if o.name == L3D or o.name.startswith(("LYRA_PILLAR ", "LYRA_STARS", "LYRA_SUN"))]:
+        bpy.data.objects.remove(o, do_unlink=True)
+    col = bpy.data.collections.get(L3D) or bpy.data.collections.new(L3D)
+    if scene.collection.children.get(col.name) is None:
+        scene.collection.children.link(col)
+
+    def obj(name, obj_data=None):
+        o = bpy.data.objects.new(name, obj_data)
+        col.objects.link(o)
+        return o
+    root = obj(L3D)
+    root.empty_display_type, root.empty_display_size = "PLAIN_AXES", 0.6
+    have = set(src.keys())
+    P = L3.get("pillars")
+    if P:
+        nb, ring, w = int(P["per_side"]), float(P["ring"]), float(P["width"])
+        root["sens"] = float(P.get("sens", 1.0))
+        try:
+            root.id_properties_ui("sens").update(description="how high the pillars stand for a band (the page's sensitivity)", min=0.0, soft_max=4.0)
+        except Exception:
+            pass
+        need = ["band_%02d" % (j + 1) for j in range(nb)] + ["kick", "hat"]
+        miss = [k for k in need if k not in have]
+        if miss:
+            notes.append("no pillars: LYRA_DATA lacks %s (import with those channels)" % ", ".join(miss[:4]))
+        else:
+            me = bpy.data.meshes.get("LYRA_PILLAR")
+            if me is not None:
+                bpy.data.meshes.remove(me)
+            me = bpy.data.meshes.new("LYRA_PILLAR")             # a unit box standing on the floor: x, y -0.5 .. 0.5, z 0 .. 1
+            v = [(x, y, z) for z in (0.0, 1.0) for y in (-0.5, 0.5) for x in (-0.5, 0.5)]
+            me.from_pydata(v, [], [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)])
+            me.update()
+            me.materials.append(_pillar_material())
+            for side, tag in ((-1, "L"), (1, "R")):
+                for j in range(nb):
+                    a = side * (j + 0.5) / nb * math.pi
+                    ob = obj("LYRA_PILLAR %s%02d" % (tag, j + 1), me)
+                    ob.parent = root
+                    ob.location = (ring * math.sin(a), -ring * math.cos(a), 0.0)
+                    ob.rotation_euler = (0.0, 0.0, a)
+                    ob.scale = (w, w, 0.04)
+                    r, g, b, _ = _hex(P["colors"][j])
+                    ob.color = (r, g, b, 0.15)
+                    band = (src, '["band_%02d"]' % (j + 1))
+                    sens = (root, '["sens"]')
+                    _driver(ob, "scale", 2, "0.04 + 2.2 * min(1.4, s * b)", {"s": sens, "b": band})
+                    _driver(ob, "color", 3, "0.15 + 0.6 * min(1.4, s * b) * (0.45 + 0.55 * min(1.0, k + 0.3 * h))",
+                            {"s": sens, "b": band, "k": (src, '["kick"]'), "h": (src, '["hat"]')})
+            made["pillars"] = 2 * nb
+            notes.append("both sides of the pillars follow the bands of the two channels averaged (the page splits left and right)")
+    S = L3.get("stars")
+    if S:
+        if bpy.app.version < (4, 0, 0):
+            notes.append("no stars: they are made with geometry nodes, which this script builds on Blender 4.0 and newer")
+        elif not {"song_time", "kick"} <= have:
+            notes.append("no stars: LYRA_DATA lacks song_time or kick (import with those channels)")
+        else:
+            pts, pal = S["points"], [_hex(c) for c in S["palette"]]
+            me = bpy.data.meshes.get("LYRA_STARS")
+            if me is not None:
+                bpy.data.meshes.remove(me)
+            me = bpy.data.meshes.new("LYRA_STARS")
+            me.vertices.add(len(pts))
+            me.vertices.foreach_set("co", [c for p in pts for c in (p[0], -p[2], p[1])])
+            me.update()
+            ac = me.attributes.new("lyra_color", "FLOAT_COLOR", "POINT")
+            ac.data.foreach_set("color", [c for p in pts for c in pal[int(p[3]) % len(pal)][:3] + (1.0,)])
+            me.attributes.new("lyra_seed", "FLOAT", "POINT").data.foreach_set("value", [float(p[4]) for p in pts])
+            mat = _star_material()
+            me.materials.append(mat)
+            ob = obj("LYRA_STARS", me)
+            ob.parent = root
+            mod = ob.modifiers.new("LYRA_STARS", "NODES")
+            mod.node_group = _star_nodes(mat)
+            ids = {it.name: it.identifier for it in mod.node_group.interface.items_tree
+                   if getattr(it, "item_type", "SOCKET") == "SOCKET" and it.in_out == "INPUT" and it.name != "Geometry"}
+            props = getattr(getattr(mod, "properties", None), "inputs", None)   # Blender 5: mod.properties.inputs.Socket_N.value
+
+            def path(k):
+                return ('modifiers["LYRA_STARS"].properties.inputs.%s.value' if props is not None else 'modifiers["LYRA_STARS"]["%s"]') % ids[k]
+            if props is not None:
+                getattr(props, ids["Size"]).value = float(S.get("size", 0.0155))
+            else:
+                mod[ids["Size"]] = float(S.get("size", 0.0155))
+            _driver(ob, path("Time"), -1, "t", {"t": (src, '["song_time"]')})
+            _driver(ob, path("Kick"), -1, "k", {"k": (src, '["kick"]')})
+            if "cam_fov" in have:
+                _driver(ob, path("Size"), -1, "%.7f * tan(radians(f) * 0.5)" % STAR_SIZE, {"f": (src, '["cam_fov"]')})
+            made["stars"] = len(pts)
+    if P or S:
+        sun = obj("LYRA_SUN", bpy.data.lights.get("LYRA_SUN") or bpy.data.lights.new("LYRA_SUN", "SUN"))
+        sun.parent = root
+        lt = (L3.get("light") or {}).get("towards") or [0.4, 0.9, 0.5]
+        from mathutils import Vector
+        sun.rotation_euler = Vector((lt[0], -lt[2], lt[1])).normalized().to_track_quat("Z", "Y").to_euler()
+        sun.data.energy = 2.0
+        made["sun"] = sun.name
+    return root, made, notes
+
+
 def lyra_import(path, name="LYRA_DATA", frame_start=1, set_scene=True, plane=True, audio=True, markers=True,
-                channels=None, scene=None):
+                channels=None, scene=None, camera=True, model=None, words=None, font=None, layer3d=None):
     """Bring an export into the scene. Safe to run again: it replaces what it made before.
 
     path         the export folder, or its lyra-data.json (a data-only file works too: then no plane and no audio)
@@ -225,6 +891,13 @@ def lyra_import(path, name="LYRA_DATA", frame_start=1, set_scene=True, plane=Tru
     audio        add lyra-audio.wav to the sequencer as LYRA_AUDIO
     markers      put a timeline marker on every bar
     channels     None for all, or a list of names / patterns to keep, such as ["kick", "energy", "band_*"]
+    camera       when the file has the 3D camera (cam_x ... cam_fov), make LYRA_CAMERA, keyed on every frame, and use it
+    model        the .glb / .gltf that was on the 3D layer: imported under LYRA_MODEL, where the player had it
+    words        the lyrics and the text layer as text objects (editable) on the frames plane, under LYRA_WORDS: True always,
+                 False never; None (default) only when the frames were exported without them (words: apart)
+    font         a .ttf / .otf file for those text objects (default: Blender's own font)
+    layer3d      the 3D layer's stars and spectrum pillars, built in 3D under LYRA_3D (driven by LYRA_DATA): None (default)
+                 and True when the export has them (meta.layer3d: exported with the 3D layer on), False never
     Returns a dict that says what was made.
     """
     scene = scene or bpy.context.scene
@@ -266,6 +939,38 @@ def lyra_import(path, name="LYRA_DATA", frame_start=1, set_scene=True, plane=Tru
             notes.append("no audio: this file was saved without frames (data only)")
     if markers:
         out["bar_markers"] = _markers(scene, data, frame_start)
+    if camera and "cam_x" in data["channels"]:
+        c, why = _camera(scene, data, frame_start)
+        if c:
+            out["camera"] = c.name
+            scene.camera = c
+            asp = (meta.get("camera") or {}).get("aspect")
+            r = scene.render
+            if asp and abs(r.resolution_x / max(1, r.resolution_y) - float(asp)) > 0.01:
+                notes.append("the render size is %dx%d; the player's view was %s wide to 1 high: set the render size "
+                             "to that shape to see what it saw" % (r.resolution_x, r.resolution_y, asp))
+        else:
+            notes.append(why)
+    ev = data.get("events") or {}
+    if (words is True or (words is None and files and files.get("words") == "apart")) and (ev.get("lyrics") or ev.get("texts")):
+        if (meta.get("words") or {}).get("lyrics") is None and ev.get("lyrics"):
+            notes.append("no words: this export has no meta.words (made before 2026-12-17)")
+        else:
+            root, made, why = _words(scene, data, frame_start, font, bpy.data.objects.get(out.get("plane", "")) if out.get("plane") else None)
+            out["words"], out["word_count"] = root.name, made
+            notes.extend(why)
+    if layer3d is not False and meta.get("layer3d"):
+        root, made, why = _layer3d(scene, data, obj)
+        out["layer3d"] = dict(made, root=root.name)
+        notes.extend(why)
+    elif layer3d:
+        notes.append("no stars or pillars: this export has no meta.layer3d (export it with the 3D layer on)")
+    if model:
+        m, why = _model(scene, data, model, frame_start=frame_start)
+        if m:
+            out["model"] = m.name
+        if why:
+            notes.append(why)
     out["notes"] = notes
     return out
 
@@ -323,11 +1028,17 @@ class IMPORT_OT_lyra(bpy.types.Operator, ImportHelper):
     plane: BoolProperty(name="Frames on a plane", default=True)
     audio: BoolProperty(name="Audio in the sequencer", default=True)
     markers: BoolProperty(name="Marker on every bar", default=True)
+    camera: BoolProperty(name="3D camera (when the export has it)", default=True)
+    words: BoolProperty(name="Lyrics and texts as text objects", default=True,
+                        description="Only when the frames were exported without them (words: apart)")
+    layer3d: BoolProperty(name="3D stars and pillars (when the export has them)", default=True,
+                          description="The 3D layer's stars and spectrum pillars, built in 3D and driven by the data")
 
     def execute(self, context):
         try:
             out = lyra_import(self.filepath, frame_start=self.frame_start, set_scene=self.set_scene, plane=self.plane,
-                              audio=self.audio, markers=self.markers, scene=context.scene)
+                              audio=self.audio, markers=self.markers, scene=context.scene, camera=self.camera,
+                              words=None if self.words else False, layer3d=None if self.layer3d else False)
         except Exception as e:
             self.report({"ERROR"}, str(e))
             return {"CANCELLED"}
@@ -358,11 +1069,16 @@ def _cli(argv):
     ap.add_argument("--name", default="LYRA_DATA")
     ap.add_argument("--frame-start", type=int, default=1)
     ap.add_argument("--channels", nargs="*", help='names or patterns to keep, such as kick energy "band_*"')
-    for flag in ("plane", "audio", "markers", "set-scene"):
+    ap.add_argument("--model", help="the .glb / .gltf that was on the 3D layer")
+    ap.add_argument("--words", choices=["auto", "yes", "no"], default="auto", help="lyrics and texts as text objects (auto: when the frames have none)")
+    ap.add_argument("--font", help="a .ttf / .otf for them")
+    for flag in ("plane", "audio", "markers", "set-scene", "camera", "layer3d"):
         ap.add_argument("--no-" + flag, action="store_true")
     a = ap.parse_args(argv)
     out = lyra_import(a.folder, name=a.name, frame_start=a.frame_start, set_scene=not a.no_set_scene,
-                      plane=not a.no_plane, audio=not a.no_audio, markers=not a.no_markers, channels=a.channels or None)
+                      plane=not a.no_plane, audio=not a.no_audio, markers=not a.no_markers, channels=a.channels or None,
+                      camera=not a.no_camera, model=a.model, words={"auto": None, "yes": True, "no": False}[a.words], font=a.font,
+                      layer3d=False if a.no_layer3d else None)
     print("LYRA " + json.dumps(out))
     if a.save:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save))

@@ -136,3 +136,49 @@ test('lyrics in several languages: the original, then its reading, then the tran
   await p.run(`${B}.lyricsEdit({ ops: [{ op: 'remove', lang: 'en' }, { op: 'remove', lang: 'ja-Latn' }] })`);
   assert.equal(p.run(`LY.cur.blk = null; lyrBlock().barY`), 1206, 'one row: the bar where it always was');
 });
+
+test('snapping to the bar, the beat or the sixteenth; nudging one grid line; the strip\'s keys keep the line selected', async () => {
+  const p = await page(), T = x => p.run(`songTime(${JSON.stringify(x)})`), r = js => p.run(js), beat = 60 / S.bpm;
+  const b5 = T('5.1.1');
+  for (const [m, want] of [['bar', '5.1.1'], ['beat', '5.2.1'], ['step', '5.1.4']]) // (0.7 of a beat after bar 5)
+    assert.ok(near(r(`phrSnapT(song, ${b5 + 0.7 * beat}, '${m}')`), T(want), 0.002), m);
+  assert.ok(near(r(`phrSnapT(song, ${b5 + 0.7 * beat}, 'none')`), b5 + 0.7 * beat, 1e-6));
+  const step = (tt, d, u) => r(`phrStepT(song, ${tt}, ${d}, '${u}')`);
+  assert.ok(near(step(b5, 1, 'beat'), T('5.2.1'), 0.002)); assert.ok(near(step(b5, 1, 'bar'), T('6.1.1'), 0.002));
+  assert.ok(near(step(b5, 1, 'step'), T('5.1.2'), 0.002)); assert.ok(near(step(b5, -1, 'bar'), T('4.1.1'), 0.002));
+  assert.ok(near(step(b5 + 0.4 * beat, 1, 'beat'), T('5.2.1'), 0.002), 'off the grid: to the next line'); assert.ok(near(step(b5 + 0.4 * beat, -1, 'beat'), b5, 0.002));
+  assert.ok(near(step(b5, 1, 'none'), b5 + 0.01, 0.0006)); assert.ok(near(r(`phrStepT(song, ${T('5.2.1')}, 1, 'bar', true)`), T('6.2.1'), 0.002), 'a bar on, keeping the beat');
+  let v = r(`phrApply(song, { op: 'add', t: ${b5 + 0.3 * beat}, kind: 'phrase', snap: 'step' }, 'manual')`);
+  assert.ok(v.boundaries.some(b => b.pos === '5.2.2' || b.pos === '5.1.2' || near(b.t, T('5.1.2'), 0.002)), 'step snap through the edits');
+  assert.throws(() => r(`phrApply(song, { op: 'add', t: 20, snap: 'quarter' })`), /snap is one of/);
+  // the strip: select a line, the arrows nudge it by the chosen grid (Shift: a bar), the selection follows its new id
+  r(`phrApply(song, { op: 'reset' }, 'manual'); phSnap = 'beat'`);
+  const drop = r(`phrView(song).sections[2]`); r(`phSel = ${JSON.stringify(drop.id)}`);
+  assert.equal(r(`phStripKey('ArrowRight', {})`), true);
+  let sel = r(`phrView(song).boundaries.find(b => b.id === phSel)`); assert.equal(sel.pos, '17.2.1'); assert.equal(sel.source, 'manual'); assert.equal(sel.kind, 'section');
+  r(`phStripKey('ArrowLeft', { shiftKey: true })`); sel = r(`phrView(song).boundaries.find(b => b.id === phSel)`); assert.equal(sel.pos, '16.2.1');
+  r(`phStripKey('.', {})`); assert.ok(r(`phrView(song).boundaries.find(b => b.id === phSel).t`) > sel.t);
+  assert.equal(r(`phStripKey('q', {})`), false);
+});
+
+test('the phrase lines as text: copied out, read back unchanged, edited and pasted back (in any language), errors by line', async () => {
+  const p = await page(), r = js => p.run(js), T = x => p.run(`songTime(${JSON.stringify(x)})`);
+  const txt = r('phrText(song)'), lines = txt.trim().split('\n');
+  assert.ok(lines[0].startsWith('# ')); assert.equal(lines.length - 1, r('phrView(song).boundaries.length'));
+  assert.match(lines.find(l => l.startsWith('17.1.1')), /^17\.1\.1\t\d+:\d\d\.\d{3}\tsection\tdrop\tDrop 1$/);
+  assert.equal(r(`phrTextApply(song, ${JSON.stringify(txt)}).changes`), 0, 'pasting it back unchanged changes nothing');
+  assert.ok(r('phrView(song).boundaries.every(b => b.source === "auto")'));
+  // edit: rename Drop 1 (the role in Chinese), move a phrase line 9.1.1 -> 10.1.1 by its clock, drop the Break line, add a section
+  const v0 = r('phrView(song)'), brk = v0.sections.find(c => c.role === 'break');
+  let out = lines.filter(l => !l.startsWith(brk.pos + '\t')).map(l => l.startsWith('17.1.1\t') ? l.replace(/\tsection\tdrop\tDrop 1$/, '\t段落\t高潮\tChorus') : l.startsWith('9.1.1\t') ? `9.1.1\t${r(`fmtClock(${T('10.1.1')})`)}\tphrase\t-\t` : l);
+  out.push(`${r(`fmtClock(${T('29.1.1')})`)}  section  build  Lift off`); // (spaces instead of tabs, the bar position left out)
+  const res = r(`phrTextApply(song, ${JSON.stringify(out.join('\n'))})`), v = res.view;
+  assert.ok(res.changes >= 4, `${res.changes}`);
+  const at = pos => v.boundaries.find(b => b.pos === pos);
+  assert.equal(v.sections.find(c => c.t === at('17.1.1').t).label, 'Chorus'); assert.equal(at('17.1.1').source, 'manual');
+  assert.ok(at('10.1.1') && !at('9.1.1'), 'moved'); assert.ok(!at(brk.pos), 'removed');
+  assert.equal(v.sections.find(c => c.t === at('29.1.1').t).label, 'Lift off');
+  assert.equal(r(`phrTextApply(song, phrText(song)).changes`), 0, 'and it reads back as it is now');
+  for (const [bad, re] of [['hello world', /line 1: no time/], ['0:30.000\tbridge', /line 1: kind is/], ['0:30.000\tsection\tchorus', /line 1: role is/], ['0:30.000\n0:30.200', /closer than/]])
+    assert.throws(() => r(`phrTextApply(song, ${JSON.stringify(bad)})`), re, bad);
+});

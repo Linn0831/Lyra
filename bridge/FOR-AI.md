@@ -25,6 +25,31 @@ The `lyra_*` tools (setup: `mcp/README.md`) run the player for you. A good order
 `lyra_open`, `lyra_song` for its structure (bars, energy, where it rises), `lyra_describe` and `lyra_set` for the
 look, `lyra_still` to see it before anything long, then `lyra_video` for an MP4 or `lyra_export` for a folder.
 Videos and exports run on by themselves: check them with `lyra_export_status` rather than starting them again.
+For phone videos pass `shape: "tall"` (9:16) or `"square"` (1:1) to `lyra_still`, `lyra_video` and `lyra_export`: they show
+the middle of the picture, without the meters and readouts at the edges. For an album or set preview, `lyra_xfd` makes an
+XFD: a part of each song, each fading into the next over `fade_bars` bars; a part without times is the song's loudest bars.
+To change the look during the song, set cues with `lyra_timeline`: each says at which bar (`"33.1.1"`, from `lyra_phrases`'
+sections) or time some settings change, and the numbers can glide over `ramp_bars`; the settings themselves stay as they are.
+A cue can bring its change in with a `transition` instead of a cut (`fade`, `flash` for a drop, `wipe`, `iris`, `zoom`, `stars`)
+over `transition_bars` bars; keep flashes for the biggest moments, since every one is a fade for people who ask for less motion.
+Words on the picture (a title at the start, the artist's name, a section name at the drop) go in with `lyra_text`: each at a bar
+or time, for `bars` or `seconds`, with `place`, `size`, `anim`, `style` and `color`. The person sees and edits the same cues and texts
+as lines in the player's timeline window (key K), so keep labels and words short and readable.
+A cue's or text's `at` can also name a section role from `lyra_phrases`: `"drop"` (every drop), `"drop#2"`, `"build#1-1"` (a bar before
+the first build). Such a timeline fits any song, and `lyra_scene` saves it with the look as a scene file to use on the next song. A look alone
+(no cues or texts) is a preset: `lyra_preset` saves it as a `.lyra-preset.json` file, lists such files and puts one on the player; it is
+the file people export from the settings window.
+For a 3D look, `lyra_set` `g3=on` turns on the 3D layer (stars, the spectrum as a ring of pillars, and a model the person gives as a
+`.glb` with `lyra_3d`); the camera is the settings `g3yaw`, `g3pitch`, `g3dist`, `g3fov`, `g3h`, `g3spin` (degrees a bar) and `g3push`, and
+timeline cues can move it. `lyra_3d` says whether the person's browser draws it (it needs WebGL2) and where the camera is at a time. With the 3D layer on, `lyra_export` and `lyra_data` also write that camera
+frame by frame (`cam_x` … `cam_fov`; `camera: true` asks for it with the layer off), and the Blender and After Effects scripts
+build the same camera from it; in Blender, pass the model's file as `model=` to put it where the player had it (its own glTF animation, set with `g3anim`,
+`g3abars` and `g3clip`, is keyed there frame by frame from `model_clip` / `model_t`). The Blender
+script also builds the layer's stars and spectrum pillars in 3D (`meta.layer3d`), driven by the data; export 64 bands for
+the page's look.
+`lyra_export` with `words: "apart"` leaves the lyrics and the text layer out of the frames; the data says where the page
+draws them (`meta.words`, `events.texts`), and the After Effects and Blender scripts set them as editable text there.
+Save the person's work for one song with `lyra_project_save` (settings, phrases, lyrics, subject, timeline cues and texts); `lyra_project_open` brings it back.
 Paths must be inside the folders the server was given; `lyra_files` lists them. For OBS, `lyra_obs_source` gives the
 `CreateInput` settings for the OBS server. The person may not see a still in their app, so say in words what it shows.
 

@@ -9,6 +9,7 @@
 //   the PNG sequence and the audio as layers in it
 //   a null layer "LYRA DATA" with one Slider Control per channel, one keyframe per frame
 //   a composition marker on every bar
+//   a camera "LYRA CAMERA" when the export has the 3D layer's camera (cam_x ... cam_fov): the same moves, a key a frame
 // Any property can then follow the song with a one-line expression:
 //   s = thisComp.layer("LYRA DATA").effect("kick")("Slider"); [100 + s * 0.3, 100 + s * 0.3]
 //
@@ -27,13 +28,18 @@
 //   frames    false: leave the PNG sequence out      audio    false: leave the audio out
 //   markers   false: no bar markers                  name     the composition's name
 //   quiet     true: no message box at the end (the result is in $.global.LYRA_RESULT)
+//   camera    false: no camera, even when the export has one
+//   unit      pixels for one unit of the player's 3D space (default 100); its floor's middle is the composition's middle
+//   words     the lyrics and the text layer as text layers of their own (editable), where the page draws them, under a null
+//             "LYRA WORDS": true always, false never; by default only when the frames were exported without them (words: apart)
+//   font      the PostScript name of the font for those text layers ("NotoSansSC-Regular"); default: After Effects' own
 //
 // Written for the ExtendScript engine (ES3). It has not been run in After Effects by its author: it was checked
 // against Adobe's scripting guide and against a stand-in for the object model. MIT licence, like the rest of the code.
 
 var LYRA_RESULT = (function () {
     var CFG = (typeof $ !== "undefined" && $.global && $.global.LYRA) ? $.global.LYRA : {};
-    var RAW = { song_time: 1, beat: 1, bar: 1, lufs: 1 };       // channels that keep their own unit
+    var RAW = { song_time: 1, beat: 1, bar: 1, lufs: 1, cam_x: 1, cam_y: 1, cam_z: 1, cam_aim_x: 1, cam_aim_y: 1, cam_aim_z: 1, cam_fov: 1 }; // channels that keep their own unit
     var undo = false;
 
     function fail(msg) { throw new Error(msg); }
@@ -210,6 +216,105 @@ var LYRA_RESULT = (function () {
             count++;
         }
 
+        // ---- the 3D layer's camera: the player's y up, z towards the viewer becomes x right, y down, z away (a half turn about x);
+        //      a two-node camera at cam_x/y/z with its point of interest at cam_aim_x/y/z; Zoom from the vertical field of view ----
+        var cams = null, camKeys = ["cam_x", "cam_y", "cam_z", "cam_aim_x", "cam_aim_y", "cam_aim_z", "cam_fov"], hasCam = true;
+        for (k = 0; k < camKeys.length; k++) { if (!chans[camKeys[k]]) { hasCam = false; } }
+        if (hasCam && CFG.camera !== false) {
+            var u = (CFG.unit === undefined || CFG.unit === null) ? 100 : Number(CFG.unit), cx = w / 2, cy = h / 2;
+            var pos = [], poi = [], zoom = [], m = Math.min(n, chans.cam_x.length), half;
+            for (k = 0; k < m; k++) {
+                pos[k] = [cx + u * chans.cam_x[k], cy - u * chans.cam_y[k], -u * chans.cam_z[k]];
+                poi[k] = [cx + u * chans.cam_aim_x[k], cy - u * chans.cam_aim_y[k], -u * chans.cam_aim_z[k]];
+                half = Math.max(0.5, Math.min(89.5, Number(chans.cam_fov[k]) / 2)) * Math.PI / 180;
+                zoom[k] = (h / 2) / Math.tan(half);
+            }
+            try {
+                cams = comp.layers.addCamera("LYRA CAMERA", [cx, cy]);
+                var tg = cams.property("ADBE Transform Group"), ts = times.length === m ? times : times.slice(0, m);
+                tg.property("ADBE Anchor Point").setValuesAtTimes(ts, poi);          // (a camera's anchor point is its point of interest)
+                tg.property("ADBE Position").setValuesAtTimes(ts, pos);
+                cams.property("ADBE Camera Options Group").property("ADBE Camera Zoom").setValuesAtTimes(ts, zoom);
+            } catch (e5) { cams = null; notes[notes.length] = "no camera: " + (e5 && e5.message ? e5.message : String(e5)); }
+            if (cams) {
+                var cm = meta.camera || {}, fit = cm.model;
+                if (cm.aspect && Math.abs(w / h - Number(cm.aspect)) > 0.01) { notes[notes.length] = "the composition is " + w + "x" + h + ", the player's view was " + cm.aspect + " wide to 1 high"; }
+                if (fit) { notes[notes.length] = "the model " + fit.name + " was on the 3D layer: bring it in yourself and stand it on the composition's middle (x " + cx + ", y " + cy + ", z 0), its box about " + Math.round(u * Number(fit.across)) + " pixels from corner to corner"; }
+            }
+        }
+
+        // ---- the words: each lyric row and each text of the text layer as a text layer of its own, at the place and size the page draws
+        //      it (meta.words, in the frames' pixels), coming in and going out as the page has them, under a null "LYRA WORDS" ----
+        var ev = data.events || {}, lyr = ev.lyrics || [], txs = ev.texts || [], wd = meta.words, made = 0, wnul = null, plain = [];
+        var wantWords = CFG.words === true || (CFG.words !== false && files && files.words === "apart");
+        var rgb = function (hex) { var v = parseInt(String(hex).replace("#", "").substring(0, 6), 16); return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]; };
+        var keys = function (prop, ts, vs) { var a = [], b = [], i; for (i = 0; i < ts.length; i++) { if (!a.length || ts[i] > a[a.length - 1] + 1e-4) { a[a.length] = ts[i]; b[b.length] = vs[i]; } } if (a.length > 1) { prop.setValuesAtTimes(a, b); } else { prop.setValue(b[0]); } };
+        var word = function (name, str, o) { // o: x, y (baseline), size, color, align, t0, t1 (the layer's time), fades [t, opacity] pairs, moves [t, y] pairs ...
+            var L = comp.layers.addText(str), sp = L.property("ADBE Text Properties").property("ADBE Text Document"), td = sp.value, j, ta = [], va = [];
+            if (CFG.font) { td.font = String(CFG.font); }
+            td.fontSize = o.size; td.applyFill = !o.outline; if (!o.outline) { td.fillColor = rgb(o.color); }
+            if (o.edge) { td.applyStroke = true; td.strokeColor = rgb(o.edge); td.strokeWidth = o.edgeWidth; td.strokeOverFill = false; }
+            else if (o.outline) { td.applyStroke = true; td.strokeColor = rgb(o.color); td.strokeWidth = o.outline; }
+            else { td.applyStroke = false; }
+            td.justification = o.align === "left" ? ParagraphJustification.LEFT_JUSTIFY : o.align === "right" ? ParagraphJustification.RIGHT_JUSTIFY : ParagraphJustification.CENTER_JUSTIFY;
+            if (o.tracking) { td.tracking = o.tracking; }
+            if (o.leading) { td.autoLeading = false; td.leading = o.leading; }
+            sp.setValue(td);
+            L.name = name;
+            L.inPoint = o.t0; L.outPoint = Math.min(comp.duration, o.t1);
+            var tg = L.property("ADBE Transform Group");
+            for (j = 0; j < o.fades.length; j++) { ta[j] = o.fades[j][0]; va[j] = o.fades[j][1]; }
+            keys(tg.property("ADBE Opacity"), ta, va);
+            ta = []; va = []; for (j = 0; j < o.moves.length; j++) { ta[j] = o.moves[j][0]; va[j] = [o.x, o.moves[j][1]]; }
+            keys(tg.property("ADBE Position"), ta.length ? ta : [o.t0], va.length ? va : [[o.x, o.y]]);
+            if (L.setParentWithJump) { L.setParentWithJump(wnul); } else { L.parent = wnul; }
+            made++;
+            return L;
+        };
+        if (wantWords && wd && (lyr.length || txs.length)) {
+            try {
+                wnul = comp.layers.addNull(comp.duration);
+                wnul.name = "LYRA WORDS";
+                var wtg = wnul.property("ADBE Transform Group");
+                wtg.property("ADBE Anchor Point").setValue([0, 0]); wtg.property("ADBE Position").setValue([0, 0]); // (so the words keep the frames' pixels)
+                var ly = wd.lyrics, R = ly.rise || 0.22, row, li, ri, t0, t1, end, yb, sz, al;
+                for (li = 0; li < lyr.length && ly; li++) {             // [start, end, row 0, row 1 ...]: the next line's start ends it; it then leaves upwards
+                    t0 = lyr[li][0]; t1 = lyr[li][1]; end = t1 + R;
+                    for (ri = 2; ri < lyr[li].length; ri++) {
+                        row = String(lyr[li][ri]); if (!row) { continue; }
+                        sz = ri === 2 ? ly.size : ly.rows_size; al = ri === 2 ? 100 : Math.round(100 * (ly.rows_alpha || 0.85));
+                        yb = ri === 2 ? ly.y : ly.rows_y + (ri - 3) * ly.rows_gap;
+                        word("LYRIC " + (li + 1) + (ri === 2 ? "" : "." + (ri - 2)), row, { x: ly.x, y: yb, size: sz, color: ri === 2 ? ly.color : ly.rows_color, align: "center",
+                            edge: ly.edge, edgeWidth: ri === 2 ? ly.edge_width : (ly.rows_edge_width || ly.edge_width), t0: t0, t1: end,
+                            fades: [[t0, 0], [t0 + R, al], [t1, al], [end, 0]], moves: [[t0, yb + 0.3 * ly.size], [t0 + R, yb], [t1, yb], [end, yb - 0.35 * ly.size]] });
+                    }
+                }
+                var tx, fr, dur, fin, lift, tl;
+                for (li = 0; li < txs.length; li++) {                  // [start, end, text, { ..., frame: { x, y: the middle of each line, size, line_gap, align, color, style, anim } }]
+                    tx = txs[li]; fr = tx[3] && tx[3].frame; if (!fr) { continue; }
+                    t0 = tx[0]; t1 = tx[1]; dur = t1 - t0; fin = Math.min(0.6, dur / 4);
+                    yb = fr.y[0] + 0.35 * fr.size;                      // (the page sets each line by its middle; a baseline is about 0.35 of the size below it)
+                    lift = fr.anim === "rise" ? 0.6 * fr.size : 0;
+                    tl = word("TEXT " + (li + 1), String(tx[2]).replace(/\n/g, "\r"), { x: fr.x, y: yb, size: fr.size, color: fr.color, align: fr.align, leading: fr.line_gap,
+                        outline: fr.style === "outline" ? Math.max(2, fr.size * 0.05) : 0, tracking: fr.tracking ? Math.round(fr.tracking * 1000) : 0, t0: t0, t1: t1,
+                        fades: [[t0, 0], [t0 + (fr.anim === "type" || fr.anim === "scramble" ? fin / 2 : fin), 100], [t1 - fin, 100], [t1, 0]],
+                        moves: lift ? [[t0, yb + lift], [t0 + fin, yb]] : [] });
+                    if (fr.anim === "type" || fr.anim === "scramble") {  // the letters come in one by one: an animator at opacity 0 whose range opens
+                        try {
+                            var an = tl.property("ADBE Text Properties").property("ADBE Text Animators").addProperty("ADBE Text Animator");
+                            an.property("ADBE Text Animator Properties").addProperty("ADBE Text Opacity").setValue(0);
+                            an.property("ADBE Text Selectors").addProperty("ADBE Text Selector").property("ADBE Text Percent Start").setValuesAtTimes([t0, t0 + Math.min(1.6, dur * 0.4)], [0, 100]);
+                            if (fr.anim === "scramble") { plain[plain.length] = "TEXT " + (li + 1); }
+                        } catch (e7) { plain[plain.length] = "TEXT " + (li + 1); }
+                    }
+                    if (fr.style === "glow") { try { tl.property("ADBE Effect Parade").addProperty("ADBE Glo2"); } catch (e8) { notes[notes.length] = "TEXT " + (li + 1) + " has no glow"; } }
+                }
+                if (plain.length) { notes[notes.length] = plain.join(", ") + " type in letter by letter (the page also scrambles them)"; }
+                if (!CFG.font && made) { notes[notes.length] = "the text layers use After Effects' font: set LYRA.font to a PostScript name to choose one"; }
+                if (files && files.words !== "apart" && made) { notes[notes.length] = "the frames have the words drawn in them too: hide LYRA FRAMES' words or the text layers"; }
+            } catch (e6) { notes[notes.length] = "no text layers: " + (e6 && e6.message ? e6.message : String(e6)); }
+        } else if (files && files.words === "apart" && (lyr.length || txs.length) && CFG.words === false) { notes[notes.length] = "the frames have no words and words is false: no lyrics or texts"; }
+
         // ---- a composition marker on every bar ----
         var bars = (data.events && data.events.bars) ? data.events.bars : [], marks = 0, frame;
         if (CFG.markers !== false && bars.length) {
@@ -226,8 +331,8 @@ var LYRA_RESULT = (function () {
         app.endUndoGroup();
         undo = false;
         var msg = "LYRA OK: composition \"" + comp.name + "\" " + w + "x" + h + ", " + fps + " fps, " + n + " frames; "
-            + count + " channels on the layer \"LYRA DATA\" (0-1 channels x " + scale + "; song_time, beat, bar and lufs as they are); "
-            + marks + " bar markers" + (notes.length ? "; notes: " + notes.join("; ") : "");
+            + count + " channels on the layer \"LYRA DATA\" (0-1 channels x " + scale + "; song_time, beat, bar, lufs and the camera as they are); "
+            + marks + " bar markers" + (cams ? "; the camera \"LYRA CAMERA\"" : "") + (made ? "; " + made + " text layers under \"LYRA WORDS\"" : "") + (notes.length ? "; notes: " + notes.join("; ") : "");
         if (typeof $ !== "undefined" && $.global) { $.global.LYRA_RESULT = msg; }
         if (!CFG.quiet) { alert(msg); }
         return msg;

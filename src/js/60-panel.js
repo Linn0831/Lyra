@@ -64,7 +64,8 @@ function panelBuild() {
   on('imgpick', 'click', () => pickFiles('image').then(async es => { if (!es.length) return; await setUserPic(es[0].file, es[0].file.name); if (cropOf() === 'image') cropOpen(); })); // (then its circle, as an avatar is chosen)
   on('crop', 'click', () => cropOpen());
   on('imgclear', 'click', () => clearUserPic());
-  lyrPanel(); subjPanel(); // (the subject's own section, before the reset button: 72-subject.js)
+  lyrPanel(); subjPanel(); g3Panel(); // (the subject's own section, before the reset button: 72-subject.js)
+  pwDress(); // (the panel as a window: title bar, tabs, search, my presets; 61-panel-window.js. The controls keep their handlers)
   on('reset', 'click', () => { for (const k in PDEF) opt[k] = PDEF[k]; savedFx = ''; setOpt('meter', PDEF.meter); if (song) react(song); applyLang(); });
 }
 function panelSync() { // the controls show the settings (and what auto picked)
@@ -90,14 +91,14 @@ function panelSync() { // the controls show the settings (and what auto picked)
   $('linfo').textContent = (Lc ? tr('ly_on').replace('{name}', Lc.name).replace('{n}', Lc.lines.filter(l => l.text).length) : song ? tr('ly_none') : tr('ly_nosong')) + (LY.msg ? ' · ' + LY.msg : '');
   const pic = discPic(); $('imgclear').disabled = !userPic; $('crop').disabled = !cropOf();
   $('dinfo').textContent = !pic ? tr('di_none') : pic === (NOW && NOW.cover) ? tr('di_cover') : tr('di_image').replace('{name}', userPic.name);
-  subjSync(); lyrPanelSync();
+  subjSync(); lyrPanelSync(); g3Sync();
 }
 function applyLang() { // the interface in opt.lang (auto: the browser's first language): the key line, the readout, the message, the panel
   LANG = opt.lang === 'auto' ? langOf(navigator.language) : opt.lang;
   document.documentElement.lang = LANG;
   if (WE) return; // (the wallpaper shows no interface text: its labels are WE's)
   document.getElementById('keys').innerHTML = [[tr('k_space'), 'h_play'], ['&larr; &rarr;', 'h_seek'], ['F', 'h_full'], ['S', 'h_letters'], ['G', 'h_guides'],
-    ['T', 'h_theme'], ['O', 'h_open'], ['L', 'h_list'], ['N', 'h_next'], ['P', 'h_settings'], ['B', 'h_tap'], ['E', 'h_export'], ['[ ]', 'h_inout'], ['M', 'h_phrases']].map(([k, h]) => `<b>${k}</b> ${tr(h)}`).join(' &nbsp; ');
+    ['T', 'h_theme'], ['O', 'h_open'], ['L', 'h_list'], ['N', 'h_next'], ['P', 'h_settings'], ['B', 'h_tap'], ['E', 'h_export'], ['[ ]', 'h_inout'], ['M', 'h_phrases'], ['K', 'h_timeline'], ['Ctrl+S', 'h_project']].map(([k, h]) => `<b>${k}</b> ${tr(h)}`).join(' &nbsp; ');
   hudTxt = '';
   if (noteF && !dropEl.hidden) note(noteF);
   if (panelEl.firstChild) { panelEl.innerHTML = ''; panelSync(); }

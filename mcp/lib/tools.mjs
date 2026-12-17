@@ -6,7 +6,32 @@ import { ToolError } from './mcp.mjs';
 import { PAGE } from './player.mjs';
 import { importCode } from './snippets.mjs';
 
+import { LYR_EXT, SOURCES, isTag, langTag, lyricFiles, besideName, readStatus, writeStatus, opsFromStatus } from './lyrics.mjs';
+
 export const SIZES = { 720: [1280, 720], 1080: [1920, 1080], 1440: [2560, 1440], 2160: [3840, 2160] };
+// the frame of a size (its short side) in a shape: wide 16:9, tall 9:16 (phone videos), square 1:1
+export const dims = (size, shape) => { const [w, h] = SIZES[size]; return shape === 'tall' ? [h, w] : shape === 'square' ? [h, h] : [w, h]; };
+// a timeline cue (lyra_timeline)
+const TLCUE = { type: 'object', properties: {
+  at: { type: ['number', 'string', 'object'], description: 'Seconds (75.5), minutes:seconds ("1:15.5"), bar.beat.sixteenth ("17.1.1") or { bar: 17, beat: 1 }.' },
+  set: { type: 'object', description: 'The settings this cue changes, e.g. { "particles": 0, "waterfall": 1, "shatter": 1.6 }.' },
+  ramp_bars: { type: 'number', minimum: 0, maximum: 64, description: 'Glide the numbers in set over this many bars (0: change at the cue).' },
+  label: { type: 'string', maxLength: 60 },
+  transition: { type: 'string', enum: ['cut', 'fade', 'flash', 'wipe', 'iris', 'zoom', 'stars'], description: 'How the look changes at the cue: cut (default, at once), fade (cross-fade), flash (a light that fades, for a drop), wipe (a soft diagonal edge), iris (a circle opening from the middle), zoom (the old picture pushes towards the viewer and fades), stars (four-pointed stars open across the picture). With "reduce motion" on, every one is a fade.' },
+  transition_bars: { type: 'number', minimum: 0.0625, maximum: 16, description: 'How long the transition takes, in bars (fractions too: 0.5). Default: fade, wipe, iris 1; flash, zoom 0.5; stars 2.' } }, required: ['at', 'set'], additionalProperties: false };
+// a text on the picture (lyra_text)
+const TXITEM = { type: 'object', properties: {
+  at: { type: ['number', 'string', 'object'], description: 'Where it comes in: seconds (75.5), minutes:seconds ("1:15.5"), bar.beat.sixteenth ("17.1.1") or { bar: 17 }.' },
+  text: { type: 'string', maxLength: 500, description: 'The words; up to 4 lines (\\n between them).' },
+  bars: { type: 'number', minimum: 0.1, maximum: 64, description: 'How long it stays, in bars (default 4).' },
+  seconds: { type: 'number', minimum: 0.1, maximum: 600, description: 'How long it stays, in seconds (instead of bars).' },
+  place: { type: 'string', enum: ['lower', 'center', 'upper', 'top', 'bottom', 'left', 'right'], description: 'Where on the picture (default lower).' },
+  size: { type: 'string', enum: ['S', 'M', 'L', 'XL'], description: 'Text size (default M).' },
+  anim: { type: 'string', enum: ['fade', 'rise', 'type', 'scramble'], description: 'How it comes in: fade (default), rise, type (letter by letter) or scramble (letters settle out of noise).' },
+  style: { type: 'string', enum: ['plain', 'wide', 'outline', 'glow'], description: 'plain (default), wide letter spacing, outline or glow.' },
+  color: { type: 'string', description: 'fg (the theme\'s text colour, default), cyan, magenta, violet or #rrggbb.' } }, required: ['at', 'text'], additionalProperties: false };
+const SHAPE = { type: 'string', enum: ['wide', 'tall', 'square'], description: 'wide (16:9, default), tall (9:16, for phone videos) or square (1:1). Tall and square show the middle of the picture, without the meters and readouts at the edges; in tall the cover disc (when it is in the corner) moves under it.' };
+const SHAPE_TAG = { wide: '', tall: '_9x16', square: '_1x1' };
 
 // what each setting does (the page gives the values; this gives the words)
 export const HELP = {
@@ -20,13 +45,17 @@ export const HELP = {
   scope: 'extra: vectorscope', disc: 'the record with the song\'s cover: corner (lower right), dial (inside the dial), behind (large, behind the spectrum) or off',
   dstyle: 'the record\'s look: picture (picture disc) or label (black vinyl with the cover as its label)', spin: 'the record\'s speed: auto, 33, 45, man (uses rpm) or 0',
   rpm: 'the record\'s speed when spin is man', dhole: 'show the record\'s spindle hole', dcap: 'show the song title beside the record', dsrc: 'the record\'s picture: cover (from the song) or image',
-  lyr: 'show the lyrics (when the song has an .lrc file)', lpos: 'lyrics position: low (under the spectrum) or top', lsize: 'lyrics size: s, m or l',
+  lyr: 'show the lyrics (when the song has a lyrics file)', lshow: 'how many rows of lyrics show, 1 to 4 (the original, its reading, translations: see lorder)', lscale: 'the size of the lyrics rows under the first, 30 to 100 (% of it)', lorder: 'the order of the lyrics rows: language tags and main, sub (the file\'s own lines at the same time), reading (romaji, kana, pinyin tracks), comma-separated; empty: original, reading, translations', lpos: 'lyrics position: low (under the spectrum) or top', lsize: 'lyrics size: s, m or l',
   xfade: 'playlist crossfade in seconds (no effect here)', xfunit: 'playlist crossfade length in s (seconds, xfade) or bar (bars, xfbars) (no effect here)',
-  xfbars: 'playlist crossfade length in bars of the ending song, 1 to 32, when xfunit is bar (no effect here)', xfdip: 'how many dB each song may dip at most during the crossfade, 0 to 60 (60: a full fade) (no effect here)', subj: 'the subject (the picture set with lyra_subject): on or off', subjsize: 'the subject\'s width on the 2560 px view, 200 to 2400', subjy: 'the subject\'s centre above (-) or below (+) the middle, -400 to 400 px', subjtint: 'the subject\'s colour: fg (one colour, the theme\'s ink) or own (its own colours)', subjpulse: 'how far the kick and the phrases push the subject, 0 to 1 (a drop pushes most)', hist: 'play history (no effect here)', fx: 'picture effects (static, invert, blur, scan, glitch), such as blur@back:0.4;glitch:0.5; scope back is the background, logo the spectrum, all both (see pattern)',
+  xfbars: 'playlist crossfade length in bars of the ending song, 1 to 32, when xfunit is bar (no effect here)', xfdip: 'how many dB each song may dip at most during the crossfade, 0 to 60 (60: a full fade) (no effect here)', subj: 'the subject (the picture set with lyra_subject): on or off', subjsize: 'the subject\'s width on the 2560 px view, 200 to 2400', subjy: 'the subject\'s centre above (-) or below (+) the middle, -400 to 400 px', subjtint: 'the subject\'s colour: fg (one colour, the theme\'s ink) or own (its own colours)', subjpulse: 'how far the kick and the phrases push the subject, 0 to 1 (a drop pushes most)', g3: 'the 3D layer (WebGL2): on or off; stars, the spectrum as a ring of pillars, and a glTF model set with lyra_3d', g3pos: 'where the 3D layer is drawn: back (behind the backdrop\'s lines) or front (over them, under the spectrum)', g3stars: 'stars in the 3D layer, 1 or 0', g3bars: 'the spectrum as a ring of pillars in the 3D layer (left channel on one side, right on the other), 1 or 0', g3model: 'the model set with lyra_3d in the 3D layer, 1 or 0', g3yaw: 'the 3D camera\'s turn round the middle, -360 to 360 degrees', g3pitch: 'the 3D camera\'s height angle, -80 (from below) to 80 (from above) degrees', g3dist: 'the 3D camera\'s distance from the point it looks at, 2 to 60 units (the model is fitted to about 2.4 units round)', g3fov: 'the 3D camera\'s lens: the vertical field of view, 15 (long) to 110 (wide) degrees', g3h: 'the height of the point the 3D camera looks at, -10 to 10 units (the floor is 0)', g3spin: 'how far the 3D camera turns each bar, -45 to 45 degrees (0: still; follows the tempo)', g3push: 'how far the kick and each section\'s start push the 3D camera in, 0 to 2', g3amt: 'how strongly the 3D layer shows, 0 to 1', g3msize: 'the model\'s size, 0.1 to 10 times its fitted size', hist: 'play history (no effect here)', fx: 'picture effects (static, invert, blur, scan, glitch), such as blur@back:0.4;glitch:0.5; scope back is the background, logo the spectrum, all both (see pattern)',
   theme: 'dark (default) or light',
 };
 
 const r2 = v => Math.round(v * 100) / 100;
+// the stars' 2400 points are for scripts, not for reading: an assistant gets their count (they stay in the saved file)
+const slimMeta = m => m && m.layer3d && m.layer3d.stars && Array.isArray(m.layer3d.stars.points)
+  ? { ...m, layer3d: { ...m.layer3d, stars: { ...m.layer3d.stars, points: `${m.layer3d.stars.points.length} points [x, y, z, palette index, seed]: in the saved file (save), or lyraBridge.data() in the page` } } } : m;
+
 export function seconds(v, what = 'time') { // 12.5, "12.5", "1:05", "1:02:03.5"
   if (v === undefined || v === null || v === '') return undefined;
   if (typeof v === 'number' && Number.isFinite(v)) return v;
@@ -49,6 +78,12 @@ function range(a, dur) {
 
 export function makeTools({ player, folders, repo, log = () => {} }) {
   const exportsDir = () => path.join(folders.first, 'lyra-exports');
+  let opened = null; // the song opened last (its lyrics files and lyrics.json sit beside it)
+  const lyrIn = (file, extra = {}) => { // a lyrics file into the page: its bytes, so any encoding the page reads works
+    const buf = fs.readFileSync(file); if (buf.length > 2e6) throw new ToolError(`${path.basename(file)} is too large for a lyrics file.`);
+    return player.bridge('return B.lyricsImport(a);', { base64: buf.toString('base64'), name: path.basename(file), ...extra });
+  };
+  const lyrSave = ly => { if (!opened) return null; try { return writeStatus(lyricFiles(opened).status, ly); } catch (e) { log(`lyrics.json not written: ${e.message}`); return null; } };
   let job = null; // the export running or last finished: { kind, state, done, total, message, out, error, result, t0, t1, stop, promise }
 
   const jobView = () => {
@@ -84,31 +119,44 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
   const tools = [
     {
       name: 'lyra_files', title: 'List songs',
-      description: 'Lists the songs (audio files) in the folders this server may use, newest first, and the folders themselves. Use it to find the path of a song before lyra_open. A song with a .lrc file of the same name next to it has lyrics.',
+      description: 'Lists the songs (audio files) in the folders this server may use, newest first, and the folders themselves. Use it to find the path of a song before lyra_open. A song with a lyrics file of the same name next to it (.lrc, .srt, .ass) has lyrics (lyrics); files named like "My Song.ja-Latn.lrc" are its language tracks (lyric_languages); and where an assistant noted which languages the song should have (in "My Song.lyrics.json"), wanted and missing list them.',
       inputSchema: { type: 'object', properties: {
         folder: { type: 'string', description: 'Only look in this folder (inside an allowed folder). Default: all allowed folders.' },
         max: { type: 'integer', minimum: 1, maximum: 1000, description: 'At most this many songs (default 100).' } }, additionalProperties: false },
       annotations: { readOnlyHint: true, openWorldHint: false },
       async run(a) {
         const r = folders.songs(a.folder, a.max || 100);
-        for (const s of r.songs) { const l = s.path.replace(/\.[^.]+$/, '.lrc'); if (fs.existsSync(l)) s.lyrics = l; }
+        for (const s of r.songs) {
+          const f = lyricFiles(s.path), st = readStatus(f.status), langs = Object.keys(f.langs);
+          if (f.main) s.lyrics = f.main; if (langs.length) s.lyric_languages = langs;
+          if (st && st.wanted && st.wanted.length) { const have = new Set([...langs, st.main && st.main.lang].filter(Boolean).map(x => x.toLowerCase())); s.wanted = st.wanted; s.missing = st.wanted.filter(w => !have.has(String(w).toLowerCase())); }
+        }
         return { allowed_folders: folders.describe(), exports_go_to: exportsDir(), total_songs: r.total, songs: r.songs };
       },
     },
     {
       name: 'lyra_open', title: 'Open a song',
-      description: 'Opens a song in the Lyra visualizer and analyses it (tempo, beats, bars, kicks, levels). Takes from a few seconds to a minute. Every other tool works on the song opened last. A .lrc file of the same name next to the song is opened with it.',
+      description: 'Opens a song in the Lyra visualizer and analyses it (tempo, beats, bars, kicks, levels). Takes from a few seconds to a minute. Every other tool works on the song opened last. Its lyrics come with it: the file of the same name next to it (.lrc, .srt or .ass), its language tracks ("My Song.zh-Hans.lrc", "My Song.ja-Latn.srt" ...) and what "My Song.lyrics.json" notes about them (lyra_lyrics shows them).',
       inputSchema: { type: 'object', properties: {
         song: { type: 'string', description: 'Path of the audio file (mp3, wav, flac, ogg, m4a ...), inside an allowed folder. A relative path starts in the first allowed folder.' },
-        lyrics: { type: 'string', description: 'Path of an .lrc lyrics file for it (optional).' } }, required: ['song'], additionalProperties: false },
+        lyrics: { type: 'string', description: 'Path of a lyrics file for it (.lrc, .srt or .ass; optional: by default the one of the same name next to the song).' } }, required: ['song'], additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       async run(a, { signal }) {
         busy('opening a song');
         const song = folders.song(a.song);
-        let lrc = a.lyrics ? folders.file(a.lyrics, ['.lrc'], 'lyrics file') : null;
-        if (!lrc) { const c = song.replace(/\.[^.]+$/, '.lrc'); if (fs.existsSync(c)) lrc = c; }
-        const st = await player.open(song, lrc, { signal });
-        return { opened: song, lyrics: lrc || null, song: st.song, next: 'lyra_song describes its structure; lyra_still shows a picture at a moment; lyra_video makes an MP4; lyra_export makes a PNG sequence with data for Blender, After Effects or Resolve.' };
+        const lf = lyricFiles(song), main = a.lyrics ? folders.file(a.lyrics, LYR_EXT, 'lyrics file') : lf.main, lrc = main && /\.lrc$/i.test(main) ? main : null;
+        const st = await player.open(song, lrc, { signal }); opened = song;
+        const r = { opened: song, lyrics: main || null, song: st.song };
+        try { // the other lyrics files: a main .srt / .ass, the language tracks, then what lyrics.json noted
+          if (main && !lrc) await lyrIn(main, { lang: 'main' });
+          for (const [lang, f] of Object.entries(lf.langs)) await lyrIn(f, { lang });
+          let ly = await player.bridge('return B.lyrics(a);', {}); const sf = readStatus(lf.status);
+          if (sf) { const ops = opsFromStatus(sf, ly); if (ops.length) ly = await player.bridge('return B.lyricsEdit(a);', { ops }); }
+          if (ly.tracks.length) r.lyric_languages = ly.tracks.map(t => t.lang);
+          if (ly.missing.length) r.missing_languages = ly.missing;
+        } catch (e) { r.lyrics_note = `The song is open, but its lyrics files were not all read: ${e.message}`; }
+        r.next = 'lyra_song describes its structure; lyra_lyrics shows the lyrics and the languages; lyra_still shows a picture at a moment; lyra_video makes an MP4; lyra_export makes a PNG sequence with data for Blender, After Effects or Resolve.';
+        return r;
       },
     },
     {
@@ -135,12 +183,12 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
     },
     {
       name: 'lyra_phrase_edit', title: 'Calibrate the phrases',
-      description: 'Corrects the open song\'s phrases and sections, like the phrase strip in the player (key M). Give a list of operations, applied in order; boundaries you set or change are kept when the song is detected again, and deleted ones stay deleted. Name a boundary by id (from lyra_phrases) or by at (a time; the nearest boundary within a bar). Times snap to the nearest bar line unless snap is "beat" or "none". Operations: {op:"add", t, kind:"section"|"phrase", role?, label?, snap?}; {op:"move", id|at, t, snap?}; {op:"delete", id|at}; {op:"set", id|at, kind?, role?, label?}; {op:"downbeat", t} (a bar starts on the beat nearest t; t:"auto" undoes); {op:"phrase_bars", bars: 2|4|8|16|"auto"}; {op:"redetect"}; {op:"reset"} (drops every edit). Roles: intro, build, drop, break, main, outro. Returns the phrase file after the edits.',
+      description: 'Corrects the open song\'s phrases and sections, like the phrase strip in the player (key M). Give a list of operations, applied in order; boundaries you set or change are kept when the song is detected again, and deleted ones stay deleted. Name a boundary by id (from lyra_phrases) or by at (a time; the nearest boundary within a bar). Times snap to the nearest bar line unless snap is "beat", "step" (a sixteenth) or "none". Operations: {op:"add", t, kind:"section"|"phrase", role?, label?, snap?}; {op:"move", id|at, t, snap?}; {op:"delete", id|at}; {op:"set", id|at, kind?, role?, label?}; {op:"downbeat", t} (a bar starts on the beat nearest t; t:"auto" undoes); {op:"phrase_bars", bars: 2|4|8|16|"auto"}; {op:"redetect"}; {op:"reset"} (drops every edit). Roles: intro, build, drop, break, main, outro. Returns the phrase file after the edits.',
       inputSchema: { type: 'object', properties: { ops: { type: 'array', minItems: 1, maxItems: 200, items: { type: 'object', properties: {
         op: { type: 'string', enum: ['add', 'move', 'delete', 'set', 'downbeat', 'phrase_bars', 'redetect', 'reset'] },
         id: { type: 'string' }, at: { type: ['number', 'string'] }, t: { type: ['number', 'string'], description: 'A time: seconds (75.5), minutes:seconds ("1:15.5") or a place on the beat clock as bar.beat.sixteenth ("17.1.1" = the downbeat of bar 17; bar 1 is the bar of the first downbeat).' },
         kind: { type: 'string', enum: ['section', 'phrase'] }, role: { type: 'string', enum: ['intro', 'build', 'drop', 'break', 'main', 'outro'] }, label: { type: 'string', maxLength: 60 },
-        snap: { type: 'string', enum: ['bar', 'beat', 'none'] }, bars: { type: ['integer', 'string'] } }, required: ['op'], additionalProperties: false } } }, required: ['ops'], additionalProperties: false },
+        snap: { type: 'string', enum: ['bar', 'beat', 'step', 'none'] }, bars: { type: ['integer', 'string'] } }, required: ['op'], additionalProperties: false } } }, required: ['ops'], additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       async run(a) { await player.needSong(); return player.bridge('return B.phraseEdit(a);', { ops: a.ops }); },
     },
@@ -156,6 +204,202 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       },
     },
     {
+      name: 'lyra_lyrics', title: 'Read the lyrics',
+      description: 'The open song\'s lyrics: the main file (its name, language, offset, line count, where it came from, checked or not), its language tracks (the same for each, with its shift), which languages the song should have (wanted) and which of them are missing, and how they show (lshow rows, lorder order, lscale size of the rows under the first, lsize). With lines: every line with its time in seconds and as bar.beat.sixteenth, its text, the language tracks\' text under it, and the rows that show. Lyra never fetches lyrics from the web; the resource lyra://docs/lyrics (bridge/LYRICS.md) says how to add the missing ones and time them.',
+      inputSchema: { type: 'object', properties: { lines: { type: 'boolean', description: 'true: also every line (for checking timing or translating).' } }, additionalProperties: false },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      async run(a) { await player.needSong(); return player.bridge('return B.lyrics(a);', { lines: !!a.lines }); },
+    },
+    {
+      name: 'lyra_lyrics_import', title: 'Add lyrics or a language',
+      description: 'Adds lyrics to the open song, as its main lyrics (lang "main") or as a language track (lang: a tag such as ja, zh-Hans, en, ko, or ja-Latn for romaji, ja-Hrkt for kana): from a file (.lrc, .srt, .ass) or from text in .lrc form ("[01:02.50]a line", one per line). Say where it came from with source: user (the user\'s own file), transcribed (speech to text, or typed from the audio) or translated (an AI translation). A line goes under the main line nearest in time. Text is also saved beside the song as "My Song.<lang>.lrc" (save: false to skip; overwrite: true to replace a file of that name), and the song\'s "My Song.lyrics.json" records the language and source, so lyra_open brings it back. Never fetch lyrics from the web for this: use the user\'s files, or transcribe or translate yourself, and keep a translation of someone else\'s song for the user\'s own viewing unless its author agreed.',
+      inputSchema: { type: 'object', properties: {
+        file: { type: 'string', description: 'Path of the lyrics file (.lrc, .srt, .ass), inside an allowed folder.' },
+        text: { type: 'string', maxLength: 400000, description: 'The lyrics in .lrc form, instead of a file.' },
+        lang: { type: 'string', description: 'main, or a language tag (ja, zh-Hans, en, ja-Latn ...). Default for a file: the tag in its name ("Song.en.srt" -> en), else main.' },
+        source: { type: 'string', enum: SOURCES }, checked: { type: 'boolean', description: 'true: a person has checked it.' },
+        main_lang: { type: 'string', description: 'The main lyrics\' language (a tag), so missing languages are reckoned right.' },
+        save: { type: 'boolean', description: 'With text: save it beside the song (default true).' }, overwrite: { type: 'boolean' } }, additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      async run(a) {
+        await player.needSong();
+        if (!a.file === (a.text === undefined)) throw new ToolError('Give file or text (one of them).');
+        const lang = a.lang === undefined ? undefined : a.lang === 'main' || a.lang === '' ? 'main' : langTag(a.lang);
+        if (lang && lang !== 'main' && !isTag(lang)) throw new ToolError(`Not a language tag: ${a.lang} (like ja, zh-Hans, en, ko, ja-Latn).`);
+        const extra = { ...(lang ? { lang } : {}), ...(a.source ? { source: a.source } : {}), checked: !!a.checked, ...(a.main_lang ? { main_lang: langTag(a.main_lang) } : {}) };
+        let ly, saved = null;
+        if (a.file) ly = await lyrIn(folders.file(a.file, LYR_EXT, 'lyrics file'), extra);
+        else { // (where it will be saved is checked first, so a refusal leaves the player as it was)
+          if (a.save !== false && opened) saved = folders.out(besideName(opened, lang === 'main' || !lang ? '' : lang), '.lrc', !!a.overwrite, 'lyrics file');
+          ly = await player.bridge('return B.lyricsImport(a);', { text: a.text, name: `lyrics.${lang && lang !== 'main' ? lang + '.' : ''}lrc`, ...extra });
+          if (saved) fs.writeFileSync(saved, a.text.replace(/\r?\n/g, '\n').trimEnd() + '\n');
+        }
+        const status = lyrSave(ly);
+        return { ...ly, ...(saved ? { saved } : {}), ...(status ? { status_file: status } : {}) };
+      },
+    },
+    {
+      name: 'lyra_lyrics_edit', title: 'Calibrate the lyrics',
+      description: 'Corrects the open song\'s lyrics and notes about them. Operations, applied in order (lang: a track\'s tag; left out or "main": the main lyrics): {op:"shift", lang?, by: seconds | beats | bars} moves every line later (+) or earlier (-); {op:"offset", lang?, ms} sets the shift outright; {op:"set", lang?, i, text?, t?} changes line i (from lyra_lyrics with lines; t in seconds, "m:ss" or bar.beat.sixteenth); {op:"source", lang?, value: user|transcribed|translated}; {op:"checked", lang?, value}; {op:"main_lang", value}; {op:"wanted", langs: [tags]} (the languages the song should have); {op:"remove", lang}; {op:"export", lang?, format: lrc|srt|ass} writes the file to the exports folder (beside: true writes it next to the song instead, as "My Song.<lang>.<format>"). Shifts, sources, checks and wanted languages are kept in "My Song.lyrics.json"; text changed with set lives in this session until it is exported.',
+      inputSchema: { type: 'object', properties: { ops: { type: 'array', minItems: 1, maxItems: 500, items: { type: 'object', properties: {
+        op: { type: 'string', enum: ['shift', 'offset', 'set', 'source', 'checked', 'main_lang', 'wanted', 'remove', 'export'] },
+        lang: { type: 'string' }, by: { type: 'number' }, beats: { type: 'number' }, bars: { type: 'number' }, ms: { type: 'number' },
+        i: { type: 'integer', minimum: 0 }, text: { type: 'string', maxLength: 2000 }, t: { type: ['number', 'string'] },
+        value: { type: ['string', 'boolean'] }, langs: { type: 'array', items: { type: 'string' }, maxItems: 40 },
+        format: { type: 'string', enum: ['lrc', 'srt', 'ass'] } }, required: ['op'], additionalProperties: false } },
+        beside: { type: 'boolean', description: 'Exports go next to the song instead of the exports folder.' }, overwrite: { type: 'boolean' } }, required: ['ops'], additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      async run(a) {
+        await player.needSong();
+        const ops = a.ops.map(o => o.lang && o.lang !== 'main' ? { ...o, lang: langTag(o.lang) } : o);
+        for (const o of ops) if (o.lang && o.lang !== 'main' && !isTag(o.lang)) throw new ToolError(`Not a language tag: ${o.lang}.`);
+        const { files, ...ly } = await player.bridge('return B.lyricsEdit(a);', { ops });
+        const written = [];
+        for (const [k, text] of Object.entries(files || {})) {
+          const [lang, fmt] = [k.slice(0, k.lastIndexOf('.')), k.slice(k.lastIndexOf('.') + 1)], tag = lang === 'main' ? '' : lang;
+          const target = a.beside && opened ? besideName(opened, tag, '.' + fmt) : path.join(exportsDir(), path.basename(besideName(opened || 'lyrics.x', tag, '.' + fmt)));
+          const f = folders.out(target, '.' + fmt, !!a.overwrite, 'lyrics file'); fs.writeFileSync(f, text); written.push(f);
+        }
+        const status = lyrSave(ly);
+        return { ...ly, ...(written.length ? { written } : {}), ...(status ? { status_file: status } : {}) };
+      },
+    },
+    {
+      name: 'lyra_timeline', title: 'Read or set the timeline cues',
+      description: 'The open song\'s timeline: cues that change the look at a place in the song, laid over the settings for every frame drawn (playing, lyra_still, lyra_video, lyra_export, lyra_xfd); the settings themselves stay as they are, and the last cue before a time holds until the next. A cue is { at, set, ramp_bars, label, transition, transition_bars }: at is a place on the beat clock ("17.1.1" or { bar: 17 }, bar 1 = the bar of the first downbeat, so the cue follows the tempo and offset when they are set again), minutes:seconds or seconds; set is the settings it changes (only the look: the show switches such as particles, waterfall, ring, scope, lyr; the numbers shatter, travel, frame, subjsize, subjy, subjpulse, lshow, lscale; the choices lpos, lsize, disc, dstyle, subj, subjtint; fx); ramp_bars glides the numbers from the value before over that many bars. transition (fade, flash, wipe, iris, zoom, stars) changes the whole look with a transition over transition_bars bars instead of a cut, for a drop or a new section. With no arguments it reads them; cues replaces them all, add appends, remove takes them out by index, clear removes them all. Answers each cue with its time in seconds and as bar.beat.sixteenth. Kept per song in the browser and in the project file (lyra_project_save).',
+      inputSchema: { type: 'object', properties: {
+        cues: { type: 'array', maxItems: 200, items: TLCUE, description: 'Replace all cues with these.' },
+        add: { type: 'array', maxItems: 200, items: TLCUE, description: 'Append these cues.' },
+        remove: { type: 'array', items: { type: 'integer', minimum: 0 }, description: 'Indexes (as answered) of cues to take out.' },
+        clear: { type: 'boolean', description: 'true: remove every cue.' } },
+        additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      async run(a) { await player.needSong(); return player.bridge('return B.timeline(a);', a); },
+    },
+    {
+      name: 'lyra_text', title: 'Read or set the texts on the picture',
+      description: 'The open song\'s text layer: words shown on the picture at a place in the song, for a title, a credit, a section name or a line between the lyrics. Drawn into every frame (playing, lyra_still, lyra_video, lyra_export, lyra_xfd), inside the part of the picture the shape shows (wide, tall or square), with the effects over them. A text is { at, text, bars | seconds, place, size, anim, style, color }: at is a place on the beat clock ("17.1.1" or { bar: 17 }; it follows the tempo and offset when they are set again), minutes:seconds or seconds; it stays bars (default 4) or seconds, comes in by anim and fades out at its end. With no arguments it reads them; texts replaces them all, add appends, remove takes them out by index, clear removes them all. Answers each text with its start and end in seconds and its bar.beat.sixteenth, and the choices for each option. Kept per song in the browser and in the project file (lyra_project_save, as timeline.texts); people edit the same texts as lines in the player\'s timeline window (key K).',
+      inputSchema: { type: 'object', properties: {
+        texts: { type: 'array', maxItems: 200, items: TXITEM, description: 'Replace all texts with these.' },
+        add: { type: 'array', maxItems: 200, items: TXITEM, description: 'Append these texts.' },
+        remove: { type: 'array', items: { type: 'integer', minimum: 0 }, description: 'Indexes (as answered) of texts to take out.' },
+        clear: { type: 'boolean', description: 'true: remove every text.' } },
+        additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      async run(a) { await player.needSong(); return player.bridge('return B.texts(a);', a); },
+    },
+    {
+      name: 'lyra_scene', title: 'Save or use a scene',
+      description: 'A scene is a look and a timeline to use on any song (format lyra-scene): the look (the settings, without the song\'s tempo, meter, offset or the language), the timeline cues (lyra_timeline) and the texts (lyra_text). Give cues and texts an at by section role so the scene fits other songs: "drop" (every drop), "drop#2" (the second), "build#1-1" (a bar before the first build), "outro+2"; the roles are the sections\' roles from lyra_phrases (detected, or set with lyra_phrase_edit). Bars ("17.1.1") fit songs of a like shape; seconds fit only the song it was made on. save writes the scene as set now to a .json file (default: next to the song, "<name>.lyra-scene.json"); open reads one and uses it on the open song; scene uses one given inline. parts chooses what to use (look, cues, texts; default all): each part used replaces what the song had. A cue or text that does not fit the song (past its end) is left out and named in left. People save and use scenes from the player\'s timeline window (K) or by dropping the file on it.',
+      inputSchema: { type: 'object', properties: {
+        save: { type: 'boolean', description: 'true: save the scene as set now.' },
+        name: { type: 'string', maxLength: 40, description: 'The scene\'s name (saving; default: the song\'s name).' },
+        to: { type: 'string', description: 'Where to save it (a path ending in .json, inside an allowed folder).' }, overwrite: { type: 'boolean' },
+        open: { type: 'string', description: 'Path of a .json scene file to use on the open song, inside an allowed folder.' },
+        scene: { type: 'object', description: 'A scene to use, given inline: { format: "lyra-scene", version: 1, name, look, cues, texts }.' },
+        parts: { type: 'array', items: { type: 'string', enum: ['look', 'cues', 'texts'] }, description: 'What to use (default all).' } },
+        additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      async run(a) {
+        const n = !!a.save + !!a.open + !!a.scene;
+        if (n !== 1) throw new ToolError('Give one of save, open or scene.');
+        const st = await player.needSong();
+        if (a.save) {
+          const sc = await player.bridge('return B.scene(a);', { name: a.name || '' });
+          const to = a.to || path.join(opened ? path.dirname(opened) : exportsDir(), sc.name.replace(/[\\/:*?"<>|]+/g, '_') + '.lyra-scene.json');
+          const f = folders.out(to, '.json', !!a.overwrite, 'scene file');
+          fs.writeFileSync(f, JSON.stringify(sc, null, 1) + '\n');
+          return { saved: f, name: sc.name, look: Object.keys(sc.look).length, cues: sc.cues.length, texts: sc.texts.length, song: st.song.file };
+        }
+        let sc = a.scene;
+        if (a.open) { const f = folders.file(a.open, ['.json'], 'scene file');
+          try { sc = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { throw new ToolError(`${path.basename(f)} is not JSON: ${e.message}`); } }
+        if (!sc || sc.format !== 'lyra-scene') throw new ToolError('Not a Lyra scene (format lyra-scene).');
+        return player.bridge('return B.scene(a);', { use: sc, parts: a.parts });
+      },
+    },
+    {
+      name: 'lyra_preset', title: 'Save or use a look preset',
+      description: 'A preset is a look alone (format lyra-preset): every setting as set now, without the song\'s tempo, meter, offset, crossfade or the language, so it fits any song. It is the same file people write from the settings window (P, "my presets", export) and read there, or by dropping it onto the player. save writes the look as set now under a name (default: lyra-exports/presets/<name>.lyra-preset.json); open reads a preset file and puts it on the player; preset puts one given inline on it ({ format: "lyra-preset", version: 1, name, settings }, or a bare { setting: value }); list shows the preset files in a folder (default: lyra-exports/presets and the open song\'s folder). Unknown settings are left out and values out of range made valid; used names the settings that were set. A scene (lyra_scene) is a look with timeline cues and texts; a preset is the look alone.',
+      inputSchema: { type: 'object', properties: {
+        save: { type: 'string', maxLength: 40, description: 'Save the look as set now under this name.' },
+        to: { type: 'string', description: 'Where to save it (a path ending in .json, inside an allowed folder).' }, overwrite: { type: 'boolean' },
+        open: { type: 'string', description: 'Path of a .json preset file to put on the player, inside an allowed folder.' },
+        preset: { type: 'object', description: 'A preset to put on the player, given inline.' },
+        list: { type: 'boolean', description: 'true: list the preset files.' },
+        folder: { type: 'string', description: 'With list: the folder to look in (inside an allowed folder).' } },
+        additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      async run(a) {
+        const n = (a.save !== undefined) + !!a.open + !!a.preset + !!a.list;
+        if (n !== 1) throw new ToolError('Give one of save, open, preset or list.');
+        const fileName = nm => nm.replace(/[\\/:*?"<>|]+/g, '_') + '.lyra-preset.json';
+        if (a.list) {
+          const dirs = a.folder ? [folders.resolve(a.folder, 'folder')] : [path.join(exportsDir(), 'presets'), ...(opened ? [path.dirname(opened)] : [])];
+          const presets = [], bad = [];
+          for (const d of [...new Set(dirs)]) {
+            let es; try { es = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { continue; }
+            for (const e of es) {
+              if (!e.isFile() || !/\.json$/i.test(e.name)) continue;
+              const f = path.join(d, e.name); let o;
+              try { o = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch (x) { if (/\.lyra-preset\.json$/i.test(e.name)) bad.push({ file: f, why: 'not JSON' }); continue; }
+              if (!o || o.format !== 'lyra-preset') { if (/\.lyra-preset\.json$/i.test(e.name)) bad.push({ file: f, why: 'not format lyra-preset' }); continue; }
+              const st = o.settings && typeof o.settings === 'object' && !Array.isArray(o.settings) ? o.settings : {};
+              presets.push({ file: f, name: typeof o.name === 'string' ? o.name : e.name.replace(/(\.lyra-preset)?\.json$/i, ''), settings: Object.keys(st).length });
+              if (presets.length >= 200) break;
+            }
+          }
+          return { looked_in: [...new Set(dirs)], presets, ...(bad.length ? { not_read: bad } : {}) };
+        }
+        if (a.save !== undefined) {
+          const r = await player.bridge('return B.presets({ save: a.name });', { name: a.save });
+          const pr = r.preset, to = a.to || path.join(exportsDir(), 'presets', fileName(pr.name));
+          const f = folders.out(to, '.json', !!a.overwrite, 'preset file');
+          fs.writeFileSync(f, JSON.stringify(pr, null, 1) + '\n');
+          return { saved: f, name: pr.name, settings: Object.keys(pr.settings).length, left_out: r.skipped };
+        }
+        let o = a.preset, from = 'preset';
+        if (a.open) { const f = folders.file(a.open, ['.json'], 'preset file'); from = path.basename(f).replace(/(\.lyra-preset)?\.json$/i, '');
+          try { o = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { throw new ToolError(`${path.basename(f)} is not JSON: ${e.message}`); } }
+        if (!o || typeof o !== 'object' || Array.isArray(o) || (o.format && o.format !== 'lyra-preset')) throw new ToolError(`Not a Lyra preset (format lyra-preset)${o && o.format ? `: this is ${o.format}${o.format === 'lyra-scene' ? ', use lyra_scene' : o.format === 'lyra-project' ? ', use lyra_project_open' : ''}` : ''}.`);
+        const r = await player.bridge('return B.presets({ read: a.o, name: a.name, use: true });', { o, name: from });
+        const asked = Object.keys(o.format ? o.settings || {} : o), left = asked.filter(k => !r.used.includes(k));
+        return { name: r.did, used: r.used, ...(left.length ? { left_out: left, why: 'not a setting a preset keeps (the song\'s clock and the language stay out), or not a setting at all; see lyra_describe' } : {}) };
+      },
+    },
+    {
+      name: 'lyra_project_save', title: 'Save the project',
+      description: 'Saves the open song\'s project as one JSON file (format lyra-project, versioned): which song it is for (name, size, length, tempo; the audio is not in it), every setting, the phrases and sections set by hand, by MCP or from markers, the lyrics with all language tracks and their notes, the subject picture set with lyra_subject (subject: false leaves it out), the timeline cues (lyra_timeline) and the texts (lyra_text). The player saves the same file with Ctrl+S and opens it when it is dropped onto it. Default: next to the song as "My Song.lyra.json".',
+      inputSchema: { type: 'object', properties: { to: { type: 'string', description: 'Where to save it (a path ending in .json, inside an allowed folder). Default: next to the song.' },
+        subject: { type: 'boolean', description: 'false: leave the subject picture out.' }, overwrite: { type: 'boolean' } }, additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      async run(a) {
+        const st = await player.needSong();
+        const to = a.to || (opened ? path.join(path.dirname(opened), stem(path.basename(opened)) + '.lyra.json') : path.join(exportsDir(), stem(st.song.file) + '.lyra.json'));
+        const f = folders.out(to, '.json', !!a.overwrite, 'project file');
+        const p = await player.bridge('return B.project(a);', { subject: a.subject !== false });
+        fs.writeFileSync(f, JSON.stringify(p, null, 1) + '\n');
+        return { saved: f, song: p.song, settings: Object.keys(p.settings).length, boundaries: (p.phrases.boundaries || []).length, lyrics: { main: !!p.lyrics.main, tracks: Object.keys(p.lyrics.tracks) }, subject: p.subject ? p.subject.name : null, cues: p.timeline && Array.isArray(p.timeline.cues) ? p.timeline.cues.length : 0, texts: p.timeline && Array.isArray(p.timeline.texts) ? p.timeline.texts.length : 0 };
+      },
+    },
+    {
+      name: 'lyra_project_open', title: 'Open a project',
+      description: 'Opens a project file saved by lyra_project_save or the player (format lyra-project) and applies it to the song: settings, phrases, lyrics and their languages, subject, timeline cues and texts. If its song is not the open one and a file of that name is next to the project, that song is opened first. Says what it applied, what it left (parts from a newer Lyra) and whether the song looks like the one it was saved with.',
+      inputSchema: { type: 'object', properties: { file: { type: 'string', description: 'Path of the .json project file, inside an allowed folder.' } }, required: ['file'], additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      async run(a, ctx) {
+        const f = folders.file(a.file, ['.json'], 'project file'); let p;
+        try { p = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { throw new ToolError(`${path.basename(f)} is not JSON: ${e.message}`); }
+        if (!p || p.format !== 'lyra-project') throw new ToolError(`${path.basename(f)} is not a Lyra project file (format lyra-project).`);
+        const st = await player.status(), want = p.song && p.song.name, beside = want && path.join(path.dirname(f), path.basename(want));
+        let openedNow = null;
+        if (want && (!st.song || st.song.file !== path.basename(want)) && fs.existsSync(beside)) { await tools.find(t => t.name === 'lyra_open').run({ song: beside }, ctx); openedNow = beside; }
+        await player.needSong();
+        const r = await player.bridge('return B.projectLoad(a);', { project: p });
+        return { ...r, ...(openedNow ? { opened: openedNow } : {}), project: f };
+      },
+    },
+    {
       name: 'lyra_subject', title: 'Set the subject (logo)',
       description: 'Puts a picture in the middle of the view as the subject (a logo: PNG, WebP, JPEG or SVG; a transparent background works best), drawn with the logo layer: it follows the theme\'s colour or keeps its own (setting subjtint), and the kick and the phrases push it (subjpulse; a drop pushes most). Its size and height are the settings subjsize and subjy (lyra_set). Give file to set it, clear to go back to the page\'s own subject, or nothing to read what is shown.',
       inputSchema: { type: 'object', properties: { file: { type: 'string', description: 'Path of the picture, inside an allowed folder.' }, clear: { type: 'boolean', description: 'true: remove the picture set here.' } }, additionalProperties: false },
@@ -166,6 +410,19 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         const f = folders.file(a.file, ['.png', '.webp', '.jpg', '.jpeg', '.svg'], 'picture'), ext = path.extname(f).toLowerCase().slice(1);
         const type = { png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml' }[ext];
         return player.bridge('return B.subject(a);', { base64: fs.readFileSync(f).toString('base64'), name: path.basename(f), type });
+      },
+    },
+    {
+      name: 'lyra_3d', title: 'Set the 3D model, read the 3D camera',
+      description: 'The 3D layer (WebGL2; turn it on with lyra_set g3=on): stars, the spectrum as a ring of pillars, and a model. Give model to set the model (glTF 2.0: a .glb, or a .gltf with its data inside; meshes of triangles with their base colour, colour texture and glow; its own node animations play with the song, without skins or morph targets; no compressed meshes), fitted to the middle and standing on the floor (size: setting g3msize). clear removes it. at (seconds) reads where the camera is at that time of the open song. Always answers whether the layer is on, whether this browser draws it (and why not), the model (name, triangles, meshes, pictures, its animations by number and which one plays at that time) and the camera (eye, the point it looks at, lens, turn, height angle, distance). The camera is moved with the settings g3yaw, g3pitch, g3dist, g3fov, g3h, g3spin and g3push (lyra_set), and over the song with lyra_timeline cues (numbers glide over ramp_bars). The model\'s animation: g3anim loop (at its own speed), bars (one loop over g3abars bars) or off (still), g3clip the animation\'s number.',
+      inputSchema: { type: 'object', properties: { model: { type: 'string', description: 'Path of a .glb or .gltf file, inside an allowed folder.' }, clear: { type: 'boolean', description: 'true: remove the model.' },
+        at: { type: 'number', description: 'Read the camera at this time of the open song, in seconds.' } }, additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      async run(a) {
+        if (a.model && a.clear) throw new ToolError('Give model or clear, not both.');
+        const arg = { clear_model: !!a.clear, ...(a.at !== undefined ? { at: a.at } : {}) };
+        if (a.model) { const f = folders.file(a.model, ['.glb', '.gltf'], 'model'); arg.model = { base64: fs.readFileSync(f).toString('base64'), name: path.basename(f) }; }
+        return player.bridge('return B.g3(a);', arg);
       },
     },
     {
@@ -203,18 +460,19 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         time: { type: ['number', 'string'], description: 'Seconds from the start (75.5) or minutes:seconds ("1:15.5").' },
         layers: { type: 'string', enum: ['all', 'logo', 'around'], description: 'all (default), logo (the spectrum in the middle only) or around (everything but it).' },
         background: { type: 'string', enum: ['solid', 'clear'], description: 'solid (default) or clear (transparent; shown to you on black).' },
+        shape: SHAPE,
         save: { type: 'string', description: 'Also save it as this .png file (inside an allowed folder).' },
-        width: { type: 'integer', minimum: 160, maximum: 3840, description: 'Width of the saved PNG in pixels (16:9; default 1920).' },
+        width: { type: 'integer', minimum: 160, maximum: 3840, description: 'Width of the saved PNG in pixels (the height follows the shape; default 1920 wide, 1080 tall or square, 2160 at most for those).' },
         overwrite: { type: 'boolean', description: 'Replace the file if it exists (default false).' } }, required: ['time'], additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       async run(a) {
         busy('a picture');
         const s = (await player.needSong()).song, t = Math.min(s.duration, Math.max(0, seconds(a.time) ?? 0));
-        const o = { t, layers: a.layers || 'all', background: a.background || 'solid' };
+        const shape = a.shape || 'wide', o = { t, layers: a.layers || 'all', background: a.background || 'solid', shape };
         const out = a.save ? folders.out(a.save, '.png', a.overwrite, 'picture file') : null;
-        const jpg = await player.bridge('return B.still(a);', { ...o, width: 960, type: 'jpeg' });
-        if (out) fs.writeFileSync(out, b64(await player.bridge('return B.still(a);', { ...o, width: a.width || 1920, type: 'png' })));
-        return { text: { time: r2(t), at: clock(t), saved: out }, images: [{ data: jpg.slice(jpg.indexOf(',') + 1), mimeType: 'image/jpeg' }] };
+        const jpg = await player.bridge('return B.still(a);', { ...o, width: shape === 'wide' ? 960 : 540, type: 'jpeg' });
+        if (out) fs.writeFileSync(out, b64(await player.bridge('return B.still(a);', { ...o, width: a.width || (shape === 'wide' ? 1920 : 1080), type: 'png' })));
+        return { text: { time: r2(t), at: clock(t), shape, saved: out }, images: [{ data: jpg.slice(jpg.indexOf(',') + 1), mimeType: 'image/jpeg' }] };
       },
     },
     {
@@ -224,23 +482,24 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         from: { type: ['number', 'string'], description: 'Start (seconds or m:ss). Default: 0.' }, to: { type: ['number', 'string'], description: 'End. Default: the end of the song.' },
         fps: { type: 'number', minimum: 1, maximum: 240, description: 'Frames per second (default 30).' },
         bands: { type: 'integer', enum: [8, 16, 32, 64], description: 'Spectrum bands (default 16).' },
+        camera: { type: 'boolean', description: 'Add the 3D camera, frame by frame (cam_x … cam_fov, and meta.camera with how to turn it into Blender\'s or After Effects\' axes), so a 3D scene there can follow the same moves. Default: only when the 3D layer is on (lyra_3d, setting g3).' },
         save: { type: 'string', description: 'Save it as this .json file (inside an allowed folder).' },
         overwrite: { type: 'boolean', description: 'Replace the file if it exists (default false).' } }, additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       async run(a) {
-        const s = (await player.needSong()).song, { from, to } = range(a, s.duration), fps = a.fps || 30, bands = a.bands || 16;
+        const s = (await player.needSong()).song, { from, to } = range(a, s.duration), fps = a.fps || 30, bands = a.bands || 16, cm = a.camera === undefined ? {} : { camera: a.camera };
         if (a.save) {
           const out = folders.out(a.save, '.json', a.overwrite, 'data file');
-          fs.writeFileSync(out, await player.bridge('return B.json(B.data(a));', { fps, from, to, bands }));
-          const info = await player.bridge('const d = B.data(a); return { meta: d.meta, events: { beats: d.events.beats.length, bars: d.events.bars.length, kicks: d.events.kicks.length, hats: d.events.hats.length } };', { fps, from, to, bands });
-          return { saved: out, ...info };
+          fs.writeFileSync(out, await player.bridge('return B.json(B.data(a));', { fps, from, to, bands, ...cm }));
+          const info = await player.bridge('const d = B.data(a); return { meta: d.meta, events: { beats: d.events.beats.length, bars: d.events.bars.length, kicks: d.events.kicks.length, hats: d.events.hats.length } };', { fps, from, to, bands, ...cm });
+          return { saved: out, ...info, meta: slimMeta(info.meta) };
         }
         const n = Math.round((to - from) * fps);
         if (n > 600) {
-          const d = await player.bridge('const d = B.data(a); return { meta: d.meta, events: d.events };', { fps, from, to, bands });
-          return { ...d, note: `${n} frames are too many to show here: pass save to write them to a file, or ask for a shorter range or a lower fps (600 frames at most).` };
+          const d = await player.bridge('const d = B.data(a); return { meta: d.meta, events: d.events };', { fps, from, to, bands, ...cm });
+          return { ...d, meta: slimMeta(d.meta), note: `${n} frames are too many to show here: pass save to write them to a file, or ask for a shorter range or a lower fps (600 frames at most).` };
         }
-        return player.bridge('return B.data(a);', { fps, from, to, bands });
+        const d = await player.bridge('return B.data(a);', { fps, from, to, bands, ...cm }); return { ...d, meta: slimMeta(d.meta) };
       },
     },
     {
@@ -249,7 +508,8 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       inputSchema: { type: 'object', properties: {
         file: { type: 'string', description: 'The .mp4 file to write (inside an allowed folder). Default: <song>_<size>p<fps>.mp4 in the lyra-exports folder of the first allowed folder.' },
         from: { type: ['number', 'string'], description: 'Start (seconds or m:ss). Default: 0.' }, to: { type: ['number', 'string'], description: 'End. Default: the end of the song.' },
-        size: { type: 'integer', enum: [1080, 1440, 2160], description: 'Picture height: 1080 (default, 1920x1080), 1440 or 2160 (4K).' },
+        size: { type: 'integer', enum: [1080, 1440, 2160], description: 'The picture\'s short side: 1080 (default; 1920x1080 wide, 1080x1920 tall), 1440 or 2160 (4K).' },
+        shape: SHAPE,
         fps: { type: 'integer', enum: [30, 60], description: 'Frames per second (default 60).' },
         quality: { type: 'integer', minimum: 0, maximum: 3, description: '0 (smallest file) to 3 (best); default 1.' },
         lyrics: { type: 'boolean', description: 'Draw the lyrics if the song has them (default true).' },
@@ -258,18 +518,60 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       async run(a, { progress }) {
         busy('a video');
-        const s = (await player.needSong()).song, { from, to } = range(a, s.duration), size = a.size || 1080, fps = a.fps || 60;
-        const out = folders.out(a.file || path.join(exportsDir(), `${stem(s.file)}_${size}p${fps}.mp4`), '.mp4', a.overwrite, 'video file');
+        const s = (await player.needSong()).song, { from, to } = range(a, s.duration), size = a.size || 1080, fps = a.fps || 60, shape = a.shape || 'wide';
+        const out = folders.out(a.file || path.join(exportsDir(), `${stem(s.file)}_${size}p${fps}${SHAPE_TAG[shape]}.mp4`), '.mp4', a.overwrite, 'video file');
         return startJob('video', out, async j => {
           const watch = setInterval(() => player.status().then(st => { if (st.video_message) j.message = st.video_message; const m = /(\d+)\s*\/\s*(\d+)/.exec(st.video_message || ''); if (m) { j.done = +m[1]; j.total = +m[2]; } }).catch(() => {}), 1000);
-          let r; try { r = await player.bridge('return await B.video(a);', { size, fps, from, to, quality: a.quality ?? 1, lyrics: a.lyrics === false ? 'off' : 'on' }); } finally { clearInterval(watch); }
+          let r; try { r = await player.bridge('return await B.video(a);', { size, shape, fps, from, to, quality: a.quality ?? 1, lyrics: a.lyrics === false ? 'off' : 'on' }); } finally { clearInterval(watch); }
           j.message = 'writing the file'; j.done = j.total = r.frames;
           const fd = fs.openSync(out, 'w');
           try { for (let p = 0; p < r.bytes; p += 8 << 20) fs.writeSync(fd, Buffer.from(await player.bridge('return await B.videoPart(a.p, a.n);', { p, n: 8 << 20 }), 'base64')); }
           finally { fs.closeSync(fd); }
           j.message = '';
-          return { file: out, mb: r2(r.bytes / 1048576), frames: r.frames, video: r.codec, audio: r.audio || 'none', seconds_taken: Math.round(r.seconds) };
+          return { file: out, size: dims(size, shape).join('x'), mb: r2(r.bytes / 1048576), frames: r.frames, video: r.codec, audio: r.audio || 'none', seconds_taken: Math.round(r.seconds) };
         }, a.wait ?? 20, progress);
+      },
+    },
+    {
+      name: 'lyra_xfd', title: 'Make an XFD (cross-fade medley)',
+      description: 'Makes an XFD, the cross-fade demo that previews an album or a set, as one MP4: a part of each song in turn, each fading into the next over a few bars, the picture following each song (its tempo, cover, title and lyrics) and switching halfway through each fade. Each song is opened first, as lyra_open does (it joins the player\'s playlist; its lyrics come with it). A part without from and to is the song\'s loudest stretch of `bars` bars, usually its hook; with only from it runs `bars` bars from there. It runs on by itself like lyra_video: this waits up to `wait` seconds and then reports progress; check later with lyra_export_status.',
+      inputSchema: { type: 'object', properties: {
+        songs: { type: 'array', minItems: 2, maxItems: 16, description: 'The parts in order (a song may come more than once).', items: { type: 'object', properties: {
+          song: { type: 'string', description: 'Path of the song file, inside an allowed folder.' },
+          from: { type: ['number', 'string'], description: 'Start of the part in the song (seconds or m:ss). Default: the loudest stretch.' },
+          to: { type: ['number', 'string'], description: 'End of the part in the song.' },
+          bars: { type: 'integer', minimum: 1, maximum: 64, description: 'Length in bars when from or to is not given (default 8).' } }, required: ['song'], additionalProperties: false } },
+        fade_bars: { type: 'number', minimum: 0, maximum: 16, description: 'Bars each part fades into the next over (default 2; never more than a third of a part). 0: a cut.' },
+        file: { type: 'string', description: 'The .mp4 file to write (inside an allowed folder). Default: <first song>_XFD_<size>p<fps>.mp4 in the lyra-exports folder of the first allowed folder.' },
+        size: { type: 'integer', enum: [1080, 1440, 2160], description: 'The picture\'s short side: 1080 (default), 1440 or 2160 (4K).' },
+        shape: SHAPE,
+        fps: { type: 'integer', enum: [30, 60], description: 'Frames per second (default 60).' },
+        quality: { type: 'integer', minimum: 0, maximum: 3, description: '0 (smallest file) to 3 (best); default 1.' },
+        lyrics: { type: 'boolean', description: 'Draw the lyrics of the songs that have them (default true).' },
+        overwrite: { type: 'boolean', description: 'Replace the file if it exists (default false).' },
+        wait: { type: 'number', minimum: 0, maximum: 55, description: 'Seconds to wait before answering (default 20).' } }, required: ['songs'], additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      async run(a, ctx) {
+        busy('an XFD');
+        const list = Array.isArray(a.songs) ? a.songs : [];
+        if (list.length < 2) throw new ToolError('An XFD needs two parts or more.');
+        if (list.length > 16) throw new ToolError('An XFD takes 16 parts at most.');
+        const files = list.map(x => folders.song(x.song));
+        const size = a.size || 1080, fps = a.fps || 60, shape = a.shape || 'wide';
+        const out = folders.out(a.file || path.join(exportsDir(), `${stem(path.basename(files[0]))}_XFD_${size}p${fps}${SHAPE_TAG[shape]}.mp4`), '.mp4', a.overwrite, 'video file');
+        const open = tools.find(t => t.name === 'lyra_open');
+        for (const f of [...new Set(files)].reverse()) await open.run({ song: f }, ctx); // (each joins the playlist; the first part's song is the one open at the end)
+        const parts = list.map((x, k) => ({ name: path.basename(files[k]), ...(x.from !== undefined ? { from: seconds(x.from) } : {}), ...(x.to !== undefined ? { to: seconds(x.to) } : {}), ...(x.bars ? { bars: x.bars } : {}) }));
+        return startJob('video', out, async j => {
+          const watch = setInterval(() => player.status().then(st => { if (st.video_message) j.message = st.video_message; const m = /(\d+)\s*\/\s*(\d+)/.exec(st.video_message || ''); if (m) { j.done = +m[1]; j.total = +m[2]; } }).catch(() => {}), 1000);
+          let r; try { r = await player.bridge('return await B.xfd(a);', { parts, fade_bars: a.fade_bars ?? 2, size, shape, fps, quality: a.quality ?? 1, lyrics: a.lyrics === false ? 'off' : 'on' }); } finally { clearInterval(watch); }
+          j.message = 'writing the file'; j.done = j.total = r.frames;
+          const fd = fs.openSync(out, 'w');
+          try { for (let p = 0; p < r.bytes; p += 8 << 20) fs.writeSync(fd, Buffer.from(await player.bridge('return await B.videoPart(a.p, a.n);', { p, n: 8 << 20 }), 'base64')); }
+          finally { fs.closeSync(fd); }
+          j.message = '';
+          return { file: out, size: dims(size, shape).join('x'), seconds_long: r.duration, parts: r.parts, mb: r2(r.bytes / 1048576), frames: r.frames, video: r.codec, audio: r.audio || 'none', seconds_taken: Math.round(r.seconds) };
+        }, a.wait ?? 20, ctx.progress);
       },
     },
     {
@@ -278,25 +580,28 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       inputSchema: { type: 'object', properties: {
         folder: { type: 'string', description: 'Folder to write into (inside an allowed folder; made if missing). Default: a new folder named after the song in the lyra-exports folder of the first allowed folder.' },
         from: { type: ['number', 'string'], description: 'Start (seconds or m:ss). Default: 0.' }, to: { type: ['number', 'string'], description: 'End. Default: the end of the song.' },
-        size: { type: 'integer', enum: [720, 1080, 1440, 2160], description: 'Picture height: 720, 1080 (default), 1440 or 2160 (4K); 16:9.' },
+        size: { type: 'integer', enum: [720, 1080, 1440, 2160], description: 'The picture\'s short side: 720, 1080 (default), 1440 or 2160 (4K).' },
+        shape: SHAPE,
         fps: { type: 'number', minimum: 1, maximum: 120, description: 'Frames per second (default 30).' },
         layers: { type: 'string', enum: ['all', 'logo', 'around'], description: 'all (default), logo (the spectrum in the middle only) or around (everything but it).' },
         background: { type: 'string', enum: ['clear', 'solid'], description: 'clear (transparent, default) or solid.' },
         bands: { type: 'integer', enum: [8, 16, 32, 64], description: 'Spectrum bands in the data (default 16).' },
+        camera: { type: 'boolean', description: 'Add the 3D camera, frame by frame (cam_x … cam_fov, and meta.camera with how to turn it into Blender\'s or After Effects\' axes), so a 3D scene there can follow the same moves. Default: only when the 3D layer is on (lyra_3d, setting g3).' },
+        words: { type: 'string', enum: ['in', 'apart'], description: 'in (default): the lyrics and the text layer are drawn into the frames. apart: they are left out of the frames, and the After Effects and Blender scripts set them as text of their own (editable, in the font chosen there) where the page draws them; the data always lists them (events.lyrics, events.texts, meta.words).' },
         overwrite: { type: 'boolean', description: 'Write into a folder that already has files (files of the same names are replaced). Default false.' },
         wait: { type: 'number', minimum: 0, maximum: 55, description: 'Seconds to wait before answering (default 20).' } }, additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       async run(a, { progress }) {
         busy('an export');
-        const st = await player.needSong(), s = st.song, { from, to } = range(a, s.duration), fps = a.fps || 30, [w, h] = SIZES[a.size || 1080];
+        const st = await player.needSong(), s = st.song, { from, to } = range(a, s.duration), fps = a.fps || 30, shape = a.shape || 'wide', [w, h] = dims(a.size || 1080, shape);
         const layers = a.layers || 'all', background = a.background || 'clear';
-        const pk = await player.bridge('return B.pack(a);', { fps, from, to, w, h, only: layers, clear: background === 'clear', bands: a.bands || 16 });
-        const dir = folders.outDir(a.folder || path.join(exportsDir(), pk.folder), a.overwrite);
+        const words = a.words === 'apart' ? 'apart' : 'in', pk = await player.bridge('return B.pack(a);', { fps, from, to, w, h, only: layers, clear: background === 'clear', bands: a.bands || 16, shape, words, ...(a.camera === undefined ? {} : { camera: a.camera }) });
+        const dir = folders.outDir(a.folder || path.join(exportsDir(), pk.folder + SHAPE_TAG[shape]), a.overwrite);
         return startJob('frames', dir, async j => {
           j.total = pk.frames;
           fs.writeFileSync(path.join(dir, pk.names.data), pk.data); fs.writeFileSync(path.join(dir, pk.names.info), pk.info);
           j.message = 'writing the sound'; await player.audio(from, to, path.join(dir, pk.names.audio), s.sample_rate); j.message = '';
-          await player.bridge('return B.begin(a);', { width: w, layers, background });
+          await player.bridge('return B.begin(a);', { width: w, shape, layers, background, words });
           try {
             for (let k = 0; k < pk.frames && !j.stop; k++) {
               fs.writeFileSync(path.join(dir, frameName(pk.names.frames, k + 1)), b64(await player.bridge('return B.next(a.t);', { t: from + k / fps })));
@@ -372,6 +677,7 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
   const resources = [
     docs('FOR-AI.md', 'for-ai', 'Using an export in Blender, After Effects, Resolve and OBS', 'For AI assistants: the steps and code for each program, with the other programs\' MCP servers.'),
     docs('DATA-FORMAT.md', 'data-format', 'The data format', 'What each channel and event in the per-frame data means.'),
+    docs('LYRICS.md', 'lyrics', 'Lyrics in several languages', 'For AI assistants: where lyrics files go, adding the missing languages (never from the web), timing them by beats and bars.'),
   ];
   return { tools, resources, job: () => job, stopJob: () => { if (job && job.state === 'running') job.stop = true; } };
 }

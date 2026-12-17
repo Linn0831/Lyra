@@ -13,7 +13,7 @@ English: [README.md](README.md)
 
 - **Node.js 20 或更新版本**（[nodejs.org](https://nodejs.org/)，下载 LTS 版）。用 `node --version` 检查。
 - **Google Chrome 或 Microsoft Edge。** 服务器会在它们平常的安装位置找到。
-- **电脑上有这个仓库**：在 GitHub 上 Code > Download ZIP 下载后解压，或用 `git clone`。服务器要用它旁边的文件，
+- **电脑上有这个仓库**：在 GitHub 上 Code > Download ZIP 下载后解压（也可以下载某个 Release 的 zip），或用 `git clone`。不在 npm 上。服务器要用它旁边的文件，
   所以文件夹保持原样。
 - **一个支持 MCP 的 AI 应用**：Claude Desktop、Claude Code、Cursor、VS Code、LM Studio 等。
 
@@ -62,20 +62,36 @@ claude mcp add lyra -- node /path/to/Lyra/mcp/server.mjs /path/to/your/music
 - “把副歌做成 1080p 的视频，带歌词。”
 - “把副歌导出给 Blender，背景透明，再用 Blender 的 MCP 服务器导进去，让立方体跟着 kick 动。”
 - “把这首歌加到我的 OBS 场景里，做成透明的实时浏览器源。”
+- “这首歌有日文歌词，帮我加上罗马音和中文翻译，再看看和拍子对不对得上。”（见 `bridge/LYRICS.zh-CN.md`）
 
 ## 工具
 
 | 工具 | 做什么 |
 | --- | --- |
 | `lyra_files` | 列出文件夹里的歌，最新的在前 |
-| `lyra_open` | 打开一首歌（有同名 `.lrc` 歌词就一起打开），分析速度、拍、小节和 kick |
+| `lyra_open` | 打开一首歌（有同名的歌词文件就一起打开），分析速度、拍、小节和 kick |
 | `lyra_song` | 讲歌曲的结构：速度、拍号、每个小节的能量和 kick 数、段落、能量猛升的地方 |
+| `lyra_phrases` | 歌的乐句和段落（前奏、铺垫、drop……），每个分界给出秒数和节拍位置 |
+| `lyra_phrase_edit` | 校准乐句：加、移、删、改名分界，挪第一拍，设乐句长度 |
+| `lyra_phrase_import` | 导入 Lyra 的乐句文件或宿主软件的标记（cue-midi 的 `.mid`） |
+| `lyra_subject` | 把一张图（logo）放在中间当主体 |
+| `lyra_3d` | 设 3D 层的模型（.glb 或 .gltf，模型自带的动画会跟着歌播），读 3D 镜头在哪里 |
+| `lyra_lyrics` | 歌词：主歌词、各语言轨、想要和缺少的语言、每一行 |
+| `lyra_lyrics_import` | 加歌词或一种语言（文件，或助手写的文字：听写或翻译，不从网上抓） |
+| `lyra_lyrics_edit` | 按秒、拍、小节对准时间，改某一行，记来源和核对，导出 `.lrc` / `.srt` / `.ass` |
+| `lyra_project_save` | 保存这首歌的项目文件（`My Song.lyra.json`：设置、乐句、各语言歌词、主体图、时间线提示点） |
+| `lyra_project_open` | 打开项目文件；歌曲在它旁边时一起打开 |
 | `lyra_describe` | 列出每个设置的当前值、能填什么、管什么 |
 | `lyra_set` | 按名字改设置：主题、反应强度、唱盘、歌词、特效…… |
-| `lyra_still` | 画出某一刻给助手看；也能存成 PNG |
+| `lyra_still` | 画出某一刻给助手看；也能存成 PNG；横屏 16:9、竖屏 9:16 或方形 1:1 |
 | `lyra_data` | 画面背后的数字，每帧一组（kick、能量、频谱……），格式见 `bridge/DATA-FORMAT.md` |
-| `lyra_video` | 把整首或一段做成 MP4（H.264，带声音），和播放器自己的视频导出一样 |
-| `lyra_export` | 给 After Effects、Blender、Resolve 导出 PNG 帧、数据和声音 |
+| `lyra_video` | 把整首或一段做成 MP4（H.264，带声音，30 或 60 帧，16:9、9:16 或 1:1），和播放器自己的视频导出一样 |
+| `lyra_timeline` | 读取或设置时间线：在某个小节（`"17.1.1"`）或时间点改画面，比如到副歌关粒子、开瀑布流；数值可以在几小节里渐变过去，提示点也可以带转场（淡入淡出、闪白、擦除、光圈、推近、星散），设几小节，不用硬切。原来的设置不动，提示点在播放和每种导出时叠在上面 |
+| `lyra_text` | 读取或设置文字层：在某个小节或时间点把文字放到画面上（标题、署名、段落名），停几小节或几秒，可选位置、大小、出现方式（淡入、上浮、打字、乱码）、样式和颜色。播放和每种导出都有；人在播放器的时间线窗口（K）里按行编辑同一份文字 |
+| `lyra_scene` | 存或用一个场景：一套画面设置、时间线变化和文字，可以用在任何歌上。按段落角色放的（`"drop"`、`"build#1-1"`：第一个铺垫前一小节）换一首歌也对得上；这首歌放不下的会跳过并说明。人在时间线窗口（K）里存和用，或者把文件拖到播放器上 |
+| `lyra_preset` | 存或用一个画面方案：现在的全部设置，不含歌的速度、拍号、偏移、淡入淡出和语言，存成 `.lyra-preset.json`（默认在 `lyra-exports/presets`）。`list` 列出方案文件；`open` 或直接给 `preset` 就换上，并说明改了哪些设置。和人在设置窗口（P，我的方案）里导出导入的是同一种文件，也能直接拖到播放器上 |
+| `lyra_xfd` | 做 XFD（串烧试听）MP4：每首取一段（没给时间就取最响的几小节），一段按小节淡入下一段 |
+| `lyra_export` | 给 After Effects、Blender、Resolve 导出 PNG 帧（16:9、9:16 或 1:1）、数据和声音 |
 | `lyra_export_status` | 看正在做的视频或导出进行到哪了，或者取消 |
 | `lyra_import_code` | 给出把导出导进 Blender、After Effects 或 Resolve 的代码，交给那个软件的 MCP 服务器运行 |
 | `lyra_obs_source` | 给出 OBS 实时浏览器源的设置，交给 OBS 的 MCP 服务器，或手动填进 OBS |

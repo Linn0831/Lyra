@@ -181,7 +181,20 @@ async function analyseSliced(buf, cancelled = () => false, budget = 6) {
   return r.value;
 }
 function* analyseG(buf) {
-  const sr = buf.sampleRate, chL = buf.getChannelData(0), chR = buf.numberOfChannels > 1 ? buf.getChannelData(1) : chL;
+  const chL = buf.getChannelData(0), chR = buf.numberOfChannels > 1 ? buf.getChannelData(1) : chL;
+  const r = yield* analyseCoreG(chL, chR, buf.sampleRate, buf.duration);
+  yield; return analyseFrom(buf, r);
+}
+function analyseFrom(buf, r) { // the song: the core's numbers (here or from the worker: 23-analysis-worker.js) with the decoded sound and the amounts
+  // that hang on the settings (react: the sensitivity; remap: the tempo setting and the meter)
+  const chL = buf.getChannelData(0), s = Object.assign({ buf, sr: buf.sampleRate, chL, chR: buf.numberOfChannels > 1 ? buf.getChannelData(1) : chL, dur: buf.duration }, r);
+  react(s); remap(s);
+  return s;
+}
+// the whole-song analysis proper: a pure function of the samples (no page state, no settings), so the same text runs in a Web Worker
+// (23-analysis-worker.js builds the worker from these functions' own source). Uses only HOP, CLIPLVL, TAU, BRATE, NBAND, pct, runG and
+// the functions above it in this file; anything more it needs has to be added to the worker's list too (test/worker.test.mjs checks)
+function* analyseCoreG(chL, chR, sr, dur) {
   const hop = Math.round(sr * HOP), n = Math.floor(chL.length / hop);
   const pk = [new Float32Array(n), new Float32Array(n)], E = [0, 1, 2, 3, 4, 5].map(() => new Float32Array(n)); // low, mid, high, all, left, right
   const lo1 = biquad(sr, 'lp', 110), lo2 = biquad(sr, 'lp', 110), mi1 = biquad(sr, 'hp', 300), mi2 = biquad(sr, 'lp', 2500), hi1 = biquad(sr, 'hp', 5000), hi2 = biquad(sr, 'hp', 5000);
@@ -225,7 +238,7 @@ function* analyseG(buf) {
   const onset = Float32Array.from(fl[0], (v, i) => v + 0.7 * fl[1][i] + 0.5 * fl[2][i]);
   yield; const bpm0 = tempo(onset); yield; const grid = yield* fitGrid(onset, bpm0); yield;
   let beats;
-  if (grid) { beats = []; for (let k = 0, b0 = grid.t0 % grid.P; b0 + k * grid.P < buf.duration + grid.P; k++) beats.push(b0 + k * grid.P); }
+  if (grid) { beats = []; for (let k = 0, b0 = grid.t0 % grid.P; b0 + k * grid.P < dur + grid.P; k++) beats.push(b0 + k * grid.P); }
   else {
     beats = track(onset, 60 / HOP / bpm0);
     // the tracker follows all onsets and can sit a fraction of a beat off the kicks: pull each beat onto the
@@ -245,10 +258,8 @@ function* analyseG(buf) {
   for (let k = 0; k < nf; k++) { const a = k * 2 * NBAND; let l = 0, h = 0;
     for (let b = 0; b < NBAND; b++) { const v = bands[a + b] + bands[a + NBAND + b]; if (b < 14) l += v; else if (b >= 44) h += v; }
     lowE[k] = l / 28; hiE[k] = h / 40; }
-  const s = { buf, sr, chL, chR, dur: buf.duration, f, kicks, hits, grid: !!grid, onset, fl0: fl[0], lowE, hiE,
+  return { f, kicks, hits, grid: !!grid, onset, fl0: fl[0], lowE, hiE,
     auto: { beats, bpm: iv.length > 8 ? 60 / iv[iv.length >> 1] : bpm0 }, bpm0, clip0, bands, loud: yield* loudness(chL, chR, sr, hop, n, pk) };
-  yield; react(s); remap(s);
-  return s;
 }
 function react(s) { // the amounts that hang on the levels, rerun when the sensitivity changes. The levels are the song's own, in dB
   // against its 95th percentile; the sensitivity is one gain on them (x2 = +6 dB: less sound breaks the logo), the knob a live

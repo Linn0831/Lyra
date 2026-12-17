@@ -63,11 +63,59 @@ One array per channel, `meta.frames` numbers long, rounded to four decimals.
 | `section_phase`, `phrase_phase` | 0 to 1 | position inside the section / the phrase |
 | `bar_in_phrase` | whole number | bar inside the phrase, 1 = its first bar |
 | `band_01` ... `band_NN` | 0 to about 1 | the spectrum from 40 Hz to 16 kHz in 8, 16, 32 or 64 logarithmic bands, left and right averaged |
+| `cam_x`, `cam_y`, `cam_z` | units | where the 3D layer's camera is (only with the camera, see below; since 2026-12-17) |
+| `cam_aim_x`, `cam_aim_y`, `cam_aim_z` | units | the point it looks at |
+| `cam_fov` | degrees | its vertical field of view |
+| `model_clip` | whole number | the model's own animation playing: its `number` in `meta.camera.model.animations`, 0 = none (the model stands as it is) (only with the camera and a model that has animations) |
+| `model_t` | seconds | how far into that animation |
 
 All bands share one scale (1 = the song's 99th percentile over every band), so the high bands read much lower than the
 low ones: multiply them up, or compare a band with itself, rather than expecting each to reach 1. `kick`, `hat`,
 `energy`, `low`, `mid` and `break` are exactly what drives the spectrum on screen, and they follow the player's sensitivity
 setting (`meta.sensitivity`).
+
+### The 3D camera
+
+When the player's 3D layer is on (panel P > 3D, setting `g3`), or when the export asks for it (`camera: true` in
+`lyraBridge.data`, `lyra_data` and `lyra_export`), the file also carries the 3D layer's camera on every frame, with the
+timeline's cues laid over the settings as on screen. Its space: y up, the floor at y 0, a model fitted to the middle,
+standing on the floor and 2.4 units from its middle to a corner (times its size setting); at turn 0 the camera looks from
++z towards -z. Into Blender's axes that is (x, -z, y); into After Effects' (x right, y down, z away) it is (x, -y, -z)
+times the pixels for one unit, around the composition's middle. There is no roll: the camera's up is the space's up.
+
+`meta.camera` then says this in words and adds `aspect` (the frames' width over their height) and `model`: null, or the
+model's file `name`, the `scale` and `move` that fitted it (scale it, then move it, in the player's axes) and `across`
+(its box from corner to corner, in units). `bridge/blender/lyra_blender.py` builds this camera (`LYRA_CAMERA`, looking at
+`LYRA_AIM`) and, given the model's file, the model in its place; `bridge/ae/lyra_ae.jsx` builds a two-node camera
+`LYRA CAMERA`. Both were checked against the page's own projection: the model's corners land in the same place, to 0.001
+of the frame's half width. The model's swell on the kick is not in the camera: drive it from `kick`.
+
+When the model has its own glTF animations (since 2026-12-17), `model.animations` lists them: `number` (what
+`model_clip` holds), `name`, `gltf_index` (its place in the file's `animations`) and `seconds`; `model_clip` and `model_t`
+say on each frame which one plays and how far in (the player's setting `g3anim`: at its own speed, one loop over
+`g3abars` bars, or still; `g3clip`: which one; cues can change both). Given the model's file, the Blender script keys every
+moving part on every frame from them, turns going along the arc as in the player, and puts each part's own place back
+where none plays; the file's animations stay as muted NLA tracks. Checked against the page: the moving box's corners
+land within 0.001 units, at keys and between them. Skins and morph targets are not played.
+
+### The stars and the pillars
+
+Since 2026-12-17, when the 3D layer is on, `meta.layer3d` carries what is needed to build its stars and its spectrum
+pillars in the same space as the camera: `place` (back or front), `amount`, `ink` (the theme's colour), `light` (where the
+page's light comes from), then `stars` and `pillars`, each null when it is switched off.
+
+- `stars`: `count` (2400), `palette` (five colours), `points` (`[x, y, z, palette index, seed]` each), `size` (at the lens of
+  the range's start) and the rules, in words a script can follow: `s = 0.5 + 0.5 * sin(song_time * (0.7 + 2.3 * seed) + 40 * seed)`,
+  shine `0.3 + 0.7 * s`, radius `size * (0.55 + 0.6 * s + 0.9 * kick)` with `size = 0.0374209 * tan(cam_fov / 2)`: a ball as
+  bright as the page's soft dot.
+- `pillars`: `per_side` (the export's band count: 64 gives the page's 128 pillars), `ring` (3.4), `width`, `sens`, `colors`
+  (one a band, lowest first) and the rules: pillar `j` of a side stands at angle `a = side * (j + 0.5) / per_side * 180°` (left
+  -1, right 1, 0 in front) at `(ring * sin a, 0, ring * cos a)`, turned `a` about y; height `0.04 + 2.2 * min(1.4, sens * band)`;
+  lit in `colour * 0.55`; glowing `colour * (0.15 + 0.6 * min(1.4, sens * band) * (0.45 + 0.55 * min(1, kick + 0.3 * hat)))`.
+  The page puts the left channel on the left and the right on the right; the bands here are the two averaged, so both
+  sides follow `band_NN`.
+
+`bridge/blender/lyra_blender.py` builds them under `LYRA_3D` (see the bridge README); After Effects does not build them yet.
 
 ### Events
 
@@ -80,6 +128,24 @@ lyric timing). Sections and phrases are the player's phrase strip (key M): detec
 (`lyra_phrase_edit`) or from DAW markers (`lyra_phrase_import`). `meta.sections` lists every section of the song with its
 start, end, bars, label, role, source (auto, manual, mcp, cue) and confidence, and `meta.phrase_bars` the phrase length.
 Cut on `phrases`, change scenes on `sections`.
+
+Since 2026-12-17 there is also `texts`: the text layer's words (`lyra_text`), each `[seconds, end seconds, text, look]`.
+Its times are its own, so less than 0 or past the end when it runs over the range; lines are split by `\n`; `look` is
+`{ place, size, anim, style, color }` as the text was set.
+
+### The words
+
+An export folder (not `lyraBridge.data()`) says where the page draws the words, in the frames' own pixels, so another
+program can set them as text of its own. `meta.words.lyrics` is the lyric block: `x` and `y` (the first row's baseline,
+centred), `size` (pixels), `rows_y`, `rows_gap` and `rows_size` for the rows under it (reading, translation), the colours,
+the dark edge round the letters (`edge`, `edge_width`) and `rise` (seconds a line takes to come in; it rises 0.3 of
+the size, and leaves upwards 0.35 of it when the next line comes). Each `events.texts` entry's `look` gets `frame`:
+`x`, `y` (the middle of each of its lines), `size`, `line_gap`, `align`, `color`, `style`, `anim` and, for the wide
+style, `tracking` (in ems). A line too wide for the page is drawn smaller there; another program gets the full size.
+
+`meta.files.words` is `in` when the frames have the words drawn in them, or `apart` when they were left out (the export
+panel's "words" choice, `lyra_export` with `words: "apart"`). With `apart`, the Blender and After Effects scripts set them
+as text objects and text layers of their own.
 
 ## lyra-info.json
 
@@ -102,6 +168,7 @@ For scripts, the page exposes the same things as `window.lyraBridge`:
 
 ```js
 lyraBridge.data({ fps: 30, from: 10, to: 14, bands: 16 })   // the object above, without meta.files
+lyraBridge.data({ fps: 30, camera: true })                   // with the 3D camera even when the 3D layer is off
 lyraBridge.json(obj)                                         // that object as the text the player saves
 lyraBridge.saveData()                                        // download the data file
 await lyraBridge.exportFrames({ zip: true })                 // run the export; zip: true skips the folder dialog

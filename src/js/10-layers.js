@@ -13,7 +13,7 @@ function paper() { // the background: the theme's colour, or nothing
   if (xp ? xp.clear : QCLEAR) ctx.clearRect(VX0, VY0, VX1 - VX0, VY1 - VY0); else { ctx.fillStyle = T.bg; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0); }
 }
 function backdrop() {
-  paper();
+  paper(); g3Layer('back'); // (the 3D layer: 80-gl3d.js)
   ctx.strokeStyle = T.faint + (guides ? '0.09)' : '0.045)'); ctx.lineWidth = 1;
   for (let x = W / 2 - Math.floor((W / 2 - VX0) / 96) * 96; x <= VX1; x += 96) { ctx.beginPath(); ctx.moveTo(x, VY0); ctx.lineTo(x, VY1); ctx.stroke(); }
   for (let y = 24 - Math.floor((24 - VY0) / 48) * 48; y < VY1; y += 48) { ctx.beginPath(); ctx.moveTo(VX0, y); ctx.lineTo(VX1, y); ctx.stroke(); }
@@ -48,6 +48,7 @@ function backdrop() {
     }
     ctx.stroke();
   }
+  g3Layer('front');
 }
 const CLIP = 30;
 const YM = () => H / 2;
@@ -63,7 +64,7 @@ function hardware() {
   const beat = (ph) => Math.exp(-3 * ((t * LOOP * 2 + ph) % 1)); // 120 BPM, two beats a second
   // stereo meters at the edges; the clip lamp is latched: the signal reached the clipping threshold
   const n = 24, sh = 14, gp = 8, ym = YM(), top = ym - (n * (sh + gp) - gp) / 2;
-  if (opt.meters) for (const [x, ph, lab, dir] of [[130, 0, 'L', 1], [W - 150, 0.08, 'R', -1]]) {
+  if (opt.meters && !narrow()) for (const [x, ph, lab, dir] of [[130, 0, 'L', 1], [W - 150, 0.08, 'R', -1]]) {
     // with a song: the bar is the channel's RMS, the lit top segment holds the true peak of the last 1.5 s,
     // the lamp latches at the first sample within 0.3 dB of full scale and flashes on each one after
     // the wallpaper has only the bands: the bar is the channel's band level against the running reference (live.st.lvl, not an RMS),
@@ -89,7 +90,7 @@ function hardware() {
     ctx.textAlign = 'left';
   }
   if (opt.bar) beatBar();
-  if (!opt.marks) return;
+  if (!opt.marks || narrow()) return;
   // print marks in the bottom corners, answering the code strips at the top
   for (const [x, dir] of [[120, 1], [W - 120, -1]]) {
     ctx.save(); ctx.translate(x, 0); ctx.scale(dir, 1);
@@ -214,6 +215,7 @@ function ring() {
 // across (so a mono sound stands upright, a left-only one leans 45° left), inside a lozenge; the player only (WE gives no samples).
 // With no song: a slow Lissajous figure
 function scopeView() {
+  if (narrow()) return; // (a tall or square export: it stands outside the middle)
   const cx = 420, cy = 280, hd = 92;
   ctx.save(); ctx.translate(cx, cy);
   ctx.strokeStyle = T.faint + '0.35)'; ctx.lineWidth = 1.5;
@@ -443,16 +445,32 @@ function typeLayer() {
     [T.fg, A.violet, A.cyan, A.magenta].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(22 + i * 30, 156, 20, 20); });
     ctx.restore();
   };
-  if (opt.marks) {
+  if (opt.marks && !narrow()) {
     strip(120, 1); strip(W - 120, -1);
     ctx.font = `20px ${MONO}`; ctx.fillStyle = A.cyan;
     ctx.fillText(`PHASE ${t.toFixed(2)} // 45°`, 270, 174);
     ctx.textAlign = 'right'; ctx.fillText('AXIS 0 // MIRROR', W - 270, 174); ctx.textAlign = 'left';
   }
-  if (opt.loud) loudPanel();
+  if (opt.loud && !narrow()) loudPanel();
   const ax = W / 2, ay = 314;
   star4(ax - 360, ay, 26, A.cyan, t * TAU); star4(ax + 360, ay, 26, A.magenta, -t * TAU);
   star4(ax - 450, ay + 80, 12, T.fg); star4(ax + 450, ay + 80, 12, T.fg);
+  if (narrow() && xp.shape === 'tall') tallHead();
+  txLayer(); // (the person's texts: 77-text-layer.js)
+}
+// a tall (9:16) export: the song's title and artist in the band above the composition (VY0 < 0), as the corner disc's caption is
+// in the wide picture (it moves under the composition there, without its caption)
+function tallHead() {
+  if (!song || !NOW || VY0 > -240) return;
+  const cx = W / 2, y = VY0 / 2 + 20, n = PL.items.length, i = song.it ? PL.items.indexOf(song.it) : -1; // (the song shown: in an XFD, each part's)
+  ctx.save(); ctx.textAlign = 'center';
+  ctx.font = `20px ${MONO}`; ctx.fillStyle = A.cyan;
+  ctx.fillText(`NOW // ${n > 1 && i >= 0 ? `${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}` : '01'}`, cx, y - 96);
+  let [p, str] = lyrFit(NOW.title || stripExt(song.name), 76, 2 * XHALF - 160); ctx.font = lyrFont(p, str); ctx.fillStyle = T.fg; ctx.fillText(str, cx, y);
+  if (NOW.artist) { [p, str] = lyrFit(NOW.artist, 36, 2 * XHALF - 240); ctx.font = lyrFont(p, str); ctx.fillStyle = T.faint + '0.7)'; ctx.fillText(str, cx, y + 62); }
+  ctx.fillStyle = T.faint + '0.35)'; ctx.fillRect(cx - 180, y + 104, 360, 2);
+  star4(cx - 200, y + 105, 8, A.cyan); star4(cx + 200, y + 105, 8, A.magenta);
+  ctx.restore();
 }
 
 function drawGuides() {
