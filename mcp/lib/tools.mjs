@@ -427,23 +427,24 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         from: { type: ['number', 'string'], description: 'Start (seconds or m:ss). Default: 0.' }, to: { type: ['number', 'string'], description: 'End. Default: the end of the song.' },
         fps: { type: 'number', minimum: 1, maximum: 240, description: 'Frames per second (default 30).' },
         bands: { type: 'integer', enum: [8, 16, 32, 64], description: 'Spectrum bands (default 16).' },
+        camera: { type: 'boolean', description: 'Add the 3D camera, frame by frame (cam_x … cam_fov, and meta.camera with how to turn it into Blender\'s or After Effects\' axes), so a 3D scene there can follow the same moves. Default: only when the 3D layer is on (lyra_3d, setting g3).' },
         save: { type: 'string', description: 'Save it as this .json file (inside an allowed folder).' },
         overwrite: { type: 'boolean', description: 'Replace the file if it exists (default false).' } }, additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       async run(a) {
-        const s = (await player.needSong()).song, { from, to } = range(a, s.duration), fps = a.fps || 30, bands = a.bands || 16;
+        const s = (await player.needSong()).song, { from, to } = range(a, s.duration), fps = a.fps || 30, bands = a.bands || 16, cm = a.camera === undefined ? {} : { camera: a.camera };
         if (a.save) {
           const out = folders.out(a.save, '.json', a.overwrite, 'data file');
-          fs.writeFileSync(out, await player.bridge('return B.json(B.data(a));', { fps, from, to, bands }));
-          const info = await player.bridge('const d = B.data(a); return { meta: d.meta, events: { beats: d.events.beats.length, bars: d.events.bars.length, kicks: d.events.kicks.length, hats: d.events.hats.length } };', { fps, from, to, bands });
+          fs.writeFileSync(out, await player.bridge('return B.json(B.data(a));', { fps, from, to, bands, ...cm }));
+          const info = await player.bridge('const d = B.data(a); return { meta: d.meta, events: { beats: d.events.beats.length, bars: d.events.bars.length, kicks: d.events.kicks.length, hats: d.events.hats.length } };', { fps, from, to, bands, ...cm });
           return { saved: out, ...info };
         }
         const n = Math.round((to - from) * fps);
         if (n > 600) {
-          const d = await player.bridge('const d = B.data(a); return { meta: d.meta, events: d.events };', { fps, from, to, bands });
+          const d = await player.bridge('const d = B.data(a); return { meta: d.meta, events: d.events };', { fps, from, to, bands, ...cm });
           return { ...d, note: `${n} frames are too many to show here: pass save to write them to a file, or ask for a shorter range or a lower fps (600 frames at most).` };
         }
-        return player.bridge('return B.data(a);', { fps, from, to, bands });
+        return player.bridge('return B.data(a);', { fps, from, to, bands, ...cm });
       },
     },
     {
@@ -530,6 +531,7 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         layers: { type: 'string', enum: ['all', 'logo', 'around'], description: 'all (default), logo (the spectrum in the middle only) or around (everything but it).' },
         background: { type: 'string', enum: ['clear', 'solid'], description: 'clear (transparent, default) or solid.' },
         bands: { type: 'integer', enum: [8, 16, 32, 64], description: 'Spectrum bands in the data (default 16).' },
+        camera: { type: 'boolean', description: 'Add the 3D camera, frame by frame (cam_x … cam_fov, and meta.camera with how to turn it into Blender\'s or After Effects\' axes), so a 3D scene there can follow the same moves. Default: only when the 3D layer is on (lyra_3d, setting g3).' },
         overwrite: { type: 'boolean', description: 'Write into a folder that already has files (files of the same names are replaced). Default false.' },
         wait: { type: 'number', minimum: 0, maximum: 55, description: 'Seconds to wait before answering (default 20).' } }, additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -537,7 +539,7 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         busy('an export');
         const st = await player.needSong(), s = st.song, { from, to } = range(a, s.duration), fps = a.fps || 30, shape = a.shape || 'wide', [w, h] = dims(a.size || 1080, shape);
         const layers = a.layers || 'all', background = a.background || 'clear';
-        const pk = await player.bridge('return B.pack(a);', { fps, from, to, w, h, only: layers, clear: background === 'clear', bands: a.bands || 16 });
+        const pk = await player.bridge('return B.pack(a);', { fps, from, to, w, h, only: layers, clear: background === 'clear', bands: a.bands || 16, ...(a.camera === undefined ? {} : { camera: a.camera }) });
         const dir = folders.outDir(a.folder || path.join(exportsDir(), pk.folder + SHAPE_TAG[shape]), a.overwrite);
         return startJob('frames', dir, async j => {
           j.total = pk.frames;

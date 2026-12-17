@@ -3842,6 +3842,8 @@ const brStem = () => stripExt(song.name || 'song').replace(/[\\/:*?"<>|]+/g, '_'
 const brMsg = (text, cls = 'msg') => { const el = document.getElementById('br_msg'); if (el) { el.className = cls; el.textContent = text; } };
 const BRINFO = { // one line per channel, written into the file so it explains itself
   song_time: 'seconds from the start of the song', beat: 'quarter-note beats since the first downbeat (fractional; negative before it)',
+  cam_x: 'the 3D camera, x (units; the 3D layer\'s space: y up, the floor at 0, the model in the middle; at turn 0 the camera looks from +z)', cam_y: 'the 3D camera, y (height)', cam_z: 'the 3D camera, z',
+  cam_aim_x: 'the point the 3D camera looks at, x', cam_aim_y: 'the point the 3D camera looks at, y', cam_aim_z: 'the point the 3D camera looks at, z', cam_fov: 'the 3D camera\'s vertical field of view, degrees',
   bar: 'bar number, 1 = the bar of the first downbeat', beat_phase: '0 to 1 across each quarter-note beat (0 on the beat)', bar_phase: '0 to 1 across each bar (0 on the downbeat)',
   kick: '0 to about 1: jumps on a kick and decays in about 0.13 s; smaller in quiet sections', hat: '0 to about 1: jumps on a snare or hat and decays in about 0.16 s; smaller in quiet sections',
   energy: '0 to 1: how full the section is (overall level, smoothed)', low: '0 to 1: bass level (under 110 Hz), smoothed', mid: '0 to 1: mid level (300 Hz to 2.5 kHz), smoothed',
@@ -3860,6 +3862,8 @@ function brData(o = {}) {
   const m = meter(), map = song.map, f = song.f, off = opt.offset / 1000, r4 = v => Number.isFinite(v) ? Math.round(v * 1e4) / 1e4 : 0, amp = db => Math.min(1, 10 ** (db / 20));
   const ch = {}; for (const k of ['song_time', 'beat', 'bar', 'beat_phase', 'bar_phase', 'kick', 'hat', 'energy', 'low', 'mid', 'break', 'level_l', 'level_r', 'lufs', 'section', 'section_phase', 'phrase', 'phrase_phase', 'bar_in_phrase']) ch[k] = new Array(n);
   const bn = Array.from({ length: nb }, (_, j) => 'band_' + String(j + 1).padStart(2, '0')); for (const k of bn) ch[k] = new Array(n);
+  const cam = o.camera !== undefined ? !!o.camera : opt.g3 === 'on', CAMK = ['cam_x', 'cam_y', 'cam_z', 'cam_aim_x', 'cam_aim_y', 'cam_aim_z', 'cam_fov']; // (the 3D camera: 80-gl3d.js; with the 3D layer on, or asked for)
+  if (cam) for (const k of CAMK) ch[k] = new Array(n);
   const B = song.bands, nf = B.length / (2 * NBAND), per = NBAND / nb;
   for (let k = 0; k < n; k++) {
     const tt = a + k / fps, Fx = features(tt), qp = beatPos(tt - off, map) - map.first, bar = Math.floor(qp / m.qBar);
@@ -3869,6 +3873,8 @@ function brData(o = {}) {
     const P = phrNow(tt); ch.section[k] = P.section + 1; ch.section_phase[k] = r4(P.sectionPhase); ch.phrase[k] = P.phrase + 1; ch.phrase_phase[k] = r4(P.phrasePhase); ch.bar_in_phrase[k] = P.barInPhrase + 1;
     const x = Math.min(nf - 1, Math.max(0, tt * BRATE)), i = Math.max(0, Math.min(nf - 2, Math.floor(x))), u = x - i, p0 = i * 2 * NBAND, p1 = p0 + 2 * NBAND; // (the bands between their 30 Hz frames, as songBands)
     for (let j = 0; j < nb; j++) { let s = 0; for (let c = j * per; c < (j + 1) * per; c++) s += (B[p0 + c] + B[p0 + NBAND + c]) * (1 - u) + (B[p1 + c] + B[p1 + NBAND + c]) * u; ch[bn[j]][k] = r4(s / (2 * per)); }
+    if (cam) { const o3 = Object.assign({}, opt, tlAt(song, tt) || {}), c = g3Cam(tt, o3, Fx.kick); // (the cues laid over the settings, as on screen)
+      [ch.cam_x[k], ch.cam_y[k], ch.cam_z[k]] = c.eye.map(r4); [ch.cam_aim_x[k], ch.cam_aim_y[k], ch.cam_aim_z[k]] = c.at.map(r4); ch.cam_fov[k] = r4(c.fovy * 180 / Math.PI); }
   }
   // the grid and the onsets inside the range, in seconds from its start (frame = seconds x fps)
   const ev = { beats: [], bars: [], kicks: [], hats: [] }, qA = beatPos(a - off, map) - map.first, qB = beatPos(b - off, map) - map.first;
@@ -3885,6 +3891,8 @@ function brData(o = {}) {
   return { meta: { format: 'lyra-data', version: BRV, fps, frames: n, duration: r4(n / fps), song_in: r4(a), song_out: r4(b), title: NOW ? NOW.title : stripExt(song.name), artist: NOW ? NOW.artist : '',
       bpm: r4(map.bpm), meter: m.label, quarters_per_bar: m.qBar, sensitivity: opt.sens,
       bands: { count: nb, edges_hz: edges },
+      ...(cam ? { camera: { space: 'y up, the floor at y 0, the model fitted to the middle; at turn 0 the camera looks from +z towards -z. Blender: (x, -z, y); After Effects: x right, y down, z away',
+        aspect: r4((VX1 - VX0) / (VY1 - VY0)), model: G3M.mod ? { name: G3M.name, ...((f2 => ({ scale: r4(f2.scale), move: f2.move.map(r4), across: r4(f2.scale * 2 * G3M.mod.bounds.radius) }))(g3FitOf(G3M.mod, +opt.g3msize))) } : null } } : {}),
       phrase_bars: PV.phrase_bars, sections: PV.sections.map(c => ({ start: r4(c.t), end: r4(c.end), bars: c.bars, label: c.label, role: c.role, source: c.source, confidence: c.confidence })),
       events: { beats: 'seconds: quarter-note beats', bars: 'seconds: downbeats', kicks: '[seconds, strength 0 to 1]: low-band onsets', hats: '[seconds, strength 0 to 1]: snare / hat onsets', sections: '[seconds, label, role]: section starts (role: intro, build, drop, break, main, outro)', phrases: 'seconds: phrase starts', lyrics: '[seconds, end seconds, text, ...more rows]: the lyric lines shown, each row as P > LYRICS shows them (languages, order, how many), with the song\'s lyric timing' },
       channels: info },
@@ -3974,8 +3982,9 @@ function brDraw(xc, xctx, w, h) { // one picture at the song time xp.t, drawn in
   try { tlRender(); } finally { ({ cv, ctx, VS, VOX, VOY, VX0, VY0, VX1, VY1 } = keep); }
 }
 // what an export folder holds besides the frames and the sound: the data, its small companion, and the files' names
-function brPack({ fps, from: a, to: b, w, h, only = 'all', clear = true, bands }) {
-  const d = brData({ fps, from: a, to: b, bands }), nF = d.meta.frames;
+function brPack({ fps, from: a, to: b, w, h, only = 'all', clear = true, bands, camera }) {
+  const d = brData({ fps, from: a, to: b, bands, camera }), nF = d.meta.frames;
+  if (d.meta.camera) d.meta.camera.aspect = Math.round(w / h * 1e4) / 1e4; // (the frames' own shape)
   d.meta.files = { frames: 'lyra_######.png', first: 1, count: nF, width: w, height: h, background: clear ? 'transparent' : 'solid', layers: only, theme: light ? 'light' : 'dark', audio: 'lyra-audio.wav' };
   const fr = l => l.map(t0 => Math.round(t0 * fps)); // (the small companion: the description and the grid without the per-frame channels, for tools and assistants that should not load those)
   const info = JSON.stringify({ about: 'the small companion of lyra-data.json: its meta and the bar / beat grid (frames count from 0 at the first frame, lyra_000001.png)', meta: d.meta,
@@ -6724,9 +6733,9 @@ const g3rgb = (c, a = 1) => { const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(St
   const h = m[1].length === 3 ? m[1].replace(/./g, x => x + x) : m[1]; return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).concat(a); };
 
 // ---- the camera at song time tt: { eye, at, fovy (radians), yaw, pitch (degrees), dist } ----
-function g3Cam(tt, o = opt) {
+function g3Cam(tt, o = opt, kick0 = F ? F.kick : 0) { // (o: the settings with the cues laid over them; kick0: the kick at tt)
   const still = RMQ && RMQ.matches, bars = song && song.map ? barOfT(tt, song.map) : tt / 2; // (no song: a bar every 2 s)
-  const kick = F && !still ? F.kick : 0, push = still ? 0 : +o.g3push * (0.12 * kick + 2 * subjPush(tt)); // (a section's start: 72-subject.js)
+  const kick = still ? 0 : kick0, push = still ? 0 : +o.g3push * (0.12 * kick + 2 * subjPush(tt)); // (a section's start: 72-subject.js)
   const yaw = +o.g3yaw + (still ? 0 : +o.g3spin * bars), pitch = Math.max(-89, Math.min(89, +o.g3pitch)), dist = Math.max(0.5, +o.g3dist * (1 - Math.min(0.6, push)));
   const y = yaw * Math.PI / 180, p = pitch * Math.PI / 180, at = [0, +o.g3h, 0];
   const eye = [at[0] + dist * Math.cos(p) * Math.sin(y), at[1] + dist * Math.sin(p), at[2] + dist * Math.cos(p) * Math.cos(y)];
@@ -6815,6 +6824,7 @@ function g3Normals(pos, idx) { // smooth normals for a mesh that has none: each 
   for (let k = 0; k < n.length; k += 3) { const l = Math.hypot(n[k], n[k + 1], n[k + 2]) || 1; n[k] /= l; n[k + 1] /= l; n[k + 2] /= l; }
   return n;
 }
+const g3FitOf = (mod, size = 1) => { const b = mod.bounds, k = 2.4 * size / b.radius; return { scale: k, move: [-k * b.center[0], -k * b.min[1], -k * b.center[2]] }; };
 const g3Fit = (mod, size = 1) => { const b = mod.bounds, k = 2.4 * size / b.radius; // the model in the middle, 2.4 units round (g3msize times), standing on the floor
   return m4.mul(Float32Array.of(k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, -k * b.center[0], -k * b.min[1], -k * b.center[2], 1), m4.id()); };
 

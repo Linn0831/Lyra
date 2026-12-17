@@ -8,6 +8,8 @@
 #   an Empty "LYRA_DATA"       one animated custom property per channel: drive anything from it
 #   a plane  "LYRA_FRAMES"     the PNG sequence as an emission material with alpha
 #   a sound strip "LYRA_AUDIO" in the sequencer, and a timeline marker on every bar
+#   a camera "LYRA_CAMERA"     when the export has the 3D layer's camera: the same moves, keyed on every frame
+#   (and with model=) the 3D layer's glTF / .glb under an Empty "LYRA_MODEL", where the player had it
 #
 # Four ways to run it (bridge/README.md has the steps):
 #   1. through an MCP server for Blender, by your AI assistant (its "run Python code" tool):
@@ -32,6 +34,7 @@ bl_info = {
 
 import fnmatch
 import json
+import math
 import os
 import sys
 
@@ -57,12 +60,42 @@ def lyra_read(path):
     return data, os.path.dirname(path)
 
 
-def _curve(obj, action, data_path):
+def _curve(obj, action, data_path, index=0):
     """A new f-curve for obj on its action: Blender 4.4+ (slots) and before."""
     if hasattr(action, "fcurve_ensure_for_datablock"):
-        return action.fcurve_ensure_for_datablock(obj, data_path)
-    fc = action.fcurves.find(data_path)
-    return fc or action.fcurves.new(data_path)
+        return action.fcurve_ensure_for_datablock(obj, data_path, index=index)
+    fc = action.fcurves.find(data_path, index=index)
+    return fc or action.fcurves.new(data_path, index=index)
+
+
+def _fresh_action(owner, name):
+    """A new action on `owner` (an object or its data), the old one dropped when nothing else uses it."""
+    old = owner.animation_data.action if owner.animation_data else None
+    if old is not None:
+        owner.animation_data.action = None
+        if old.users == 0:
+            bpy.data.actions.remove(old)
+    action = bpy.data.actions.new(name)
+    owner.animation_data_create().action = action
+    return action
+
+
+def _keys(owner, action, data_path, index, frame_start, vals, mode="LINEAR"):
+    """One key a frame on owner.data_path[index]."""
+    fc = _curve(owner, action, data_path, index)
+    fc.keyframe_points.clear()
+    fc.keyframe_points.add(len(vals))
+    co = [0.0] * (2 * len(vals))
+    co[0::2] = [float(frame_start + i) for i in range(len(vals))]
+    co[1::2] = [float(v) for v in vals]
+    fc.keyframe_points.foreach_set("co", co)
+    for kp in fc.keyframe_points:
+        kp.interpolation = mode
+    fc.update()
+    ad = owner.animation_data
+    if hasattr(ad, "action_slot") and ad.action_slot is None and len(getattr(action, "slots", [])):
+        ad.action_slot = action.slots[0]
+    return fc
 
 
 def _data_empty(scene, name, data, frame_start, channels):
@@ -213,8 +246,78 @@ def _markers(scene, data, frame_start):
     return len(bars)
 
 
+CAM_KEYS = ("cam_x", "cam_y", "cam_z", "cam_aim_x", "cam_aim_y", "cam_aim_z", "cam_fov")
+SENSOR = 24.0                   # mm: the camera's sensor height (its fit is vertical, like the player's field of view)
+
+
+def _object(scene, name, obj_data=None):
+    """The object `name` in the scene, made if missing."""
+    obj = bpy.data.objects.get(name)
+    if obj is None:
+        obj = bpy.data.objects.new(name, obj_data)
+    if obj.name not in scene.collection.all_objects:
+        scene.collection.objects.link(obj)
+    return obj
+
+
+def _camera(scene, data, frame_start, name="LYRA_CAMERA", aim="LYRA_AIM"):
+    """The 3D layer's camera, a key on every frame: the camera at cam_x/y/z looking at an Empty at cam_aim_x/y/z
+    (a Track To constraint), its lens from cam_fov. The player's y up becomes Blender's z up: (x, y, z) -> (x, -z, y)."""
+    ch, n = data["channels"], int(data["meta"]["frames"])
+    if not all(k in ch for k in CAM_KEYS):
+        return None, "no camera in this file: export it with the 3D layer on (or ask for the camera)"
+    cd = bpy.data.cameras.get(name) or bpy.data.cameras.new(name)
+    cam = _object(scene, name, cd)
+    tgt = _object(scene, aim)
+    if tgt.type == "EMPTY":
+        tgt.empty_display_type, tgt.empty_display_size = "SPHERE", 0.2
+    tc = next((c for c in cam.constraints if c.type == "TRACK_TO"), None) or cam.constraints.new("TRACK_TO")
+    tc.target, tc.track_axis, tc.up_axis = tgt, "TRACK_NEGATIVE_Z", "UP_Y"
+    cam.rotation_euler = (0.0, 0.0, 0.0)
+    cd.sensor_fit, cd.sensor_height = "VERTICAL", SENSOR
+    cd.clip_start, cd.clip_end = 0.05, 400.0
+    for obj, keys in ((cam, ("cam_x", "cam_y", "cam_z")), (tgt, ("cam_aim_x", "cam_aim_y", "cam_aim_z"))):
+        x, y, z = (ch[k][:n] for k in keys)
+        action = _fresh_action(obj, obj.name + "_action")
+        for i, vals in enumerate((x, [-v for v in z], y)):
+            _keys(obj, action, "location", i, frame_start, vals)
+    lens = [SENSOR / (2 * math.tan(math.radians(max(1.0, min(179.0, float(f)))) / 2)) for f in ch["cam_fov"][:n]]
+    _keys(cd, _fresh_action(cd, name + "_lens"), "lens", 0, frame_start, lens)
+    return cam, ""
+
+
+def _model(scene, data, path, name="LYRA_MODEL"):
+    """The glTF / .glb that the player showed, under an Empty that scales and moves it as the player fitted it
+    (meta.camera.model: scale, then move, in the player's axes). The glTF importer turns y up into z up itself."""
+    fit = ((data["meta"].get("camera") or {}).get("model")) or {}
+    path = os.path.abspath(os.path.expanduser(path))
+    if not os.path.isfile(path):
+        return None, "no model file at " + path
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    if not new:
+        return None, "the glTF importer brought nothing in from " + os.path.basename(path)
+    old = bpy.data.objects.get(name)
+    if old is not None:                                        # a second import replaces the first model
+        for o in [c for c in old.children_recursive]:
+            bpy.data.objects.remove(o, do_unlink=True)
+    root = _object(scene, name)
+    root.empty_display_type = "CUBE"
+    root.location, root.rotation_euler, root.scale = (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (1.0, 1.0, 1.0)
+    for o in new:
+        if o.parent is None:
+            o.parent = root
+    k = float(fit.get("scale", 1.0))
+    m = fit.get("move") or [0.0, 0.0, 0.0]
+    root.scale = (k, k, k)
+    root.location = (float(m[0]), -float(m[2]), float(m[1]))
+    note = "" if fit else "the export has no model fit (it was made with no model on the 3D layer): the model is at its own size"
+    return root, note
+
+
 def lyra_import(path, name="LYRA_DATA", frame_start=1, set_scene=True, plane=True, audio=True, markers=True,
-                channels=None, scene=None):
+                channels=None, scene=None, camera=True, model=None):
     """Bring an export into the scene. Safe to run again: it replaces what it made before.
 
     path         the export folder, or its lyra-data.json (a data-only file works too: then no plane and no audio)
@@ -225,6 +328,8 @@ def lyra_import(path, name="LYRA_DATA", frame_start=1, set_scene=True, plane=Tru
     audio        add lyra-audio.wav to the sequencer as LYRA_AUDIO
     markers      put a timeline marker on every bar
     channels     None for all, or a list of names / patterns to keep, such as ["kick", "energy", "band_*"]
+    camera       when the file has the 3D camera (cam_x ... cam_fov), make LYRA_CAMERA, keyed on every frame, and use it
+    model        the .glb / .gltf that was on the 3D layer: imported under LYRA_MODEL, where the player had it
     Returns a dict that says what was made.
     """
     scene = scene or bpy.context.scene
@@ -266,6 +371,24 @@ def lyra_import(path, name="LYRA_DATA", frame_start=1, set_scene=True, plane=Tru
             notes.append("no audio: this file was saved without frames (data only)")
     if markers:
         out["bar_markers"] = _markers(scene, data, frame_start)
+    if camera and "cam_x" in data["channels"]:
+        c, why = _camera(scene, data, frame_start)
+        if c:
+            out["camera"] = c.name
+            scene.camera = c
+            asp = (meta.get("camera") or {}).get("aspect")
+            r = scene.render
+            if asp and abs(r.resolution_x / max(1, r.resolution_y) - float(asp)) > 0.01:
+                notes.append("the render size is %dx%d; the player's view was %s wide to 1 high: set the render size "
+                             "to that shape to see what it saw" % (r.resolution_x, r.resolution_y, asp))
+        else:
+            notes.append(why)
+    if model:
+        m, why = _model(scene, data, model)
+        if m:
+            out["model"] = m.name
+        if why:
+            notes.append(why)
     out["notes"] = notes
     return out
 
@@ -323,11 +446,12 @@ class IMPORT_OT_lyra(bpy.types.Operator, ImportHelper):
     plane: BoolProperty(name="Frames on a plane", default=True)
     audio: BoolProperty(name="Audio in the sequencer", default=True)
     markers: BoolProperty(name="Marker on every bar", default=True)
+    camera: BoolProperty(name="3D camera (when the export has it)", default=True)
 
     def execute(self, context):
         try:
             out = lyra_import(self.filepath, frame_start=self.frame_start, set_scene=self.set_scene, plane=self.plane,
-                              audio=self.audio, markers=self.markers, scene=context.scene)
+                              audio=self.audio, markers=self.markers, scene=context.scene, camera=self.camera)
         except Exception as e:
             self.report({"ERROR"}, str(e))
             return {"CANCELLED"}
@@ -358,11 +482,13 @@ def _cli(argv):
     ap.add_argument("--name", default="LYRA_DATA")
     ap.add_argument("--frame-start", type=int, default=1)
     ap.add_argument("--channels", nargs="*", help='names or patterns to keep, such as kick energy "band_*"')
-    for flag in ("plane", "audio", "markers", "set-scene"):
+    ap.add_argument("--model", help="the .glb / .gltf that was on the 3D layer")
+    for flag in ("plane", "audio", "markers", "set-scene", "camera"):
         ap.add_argument("--no-" + flag, action="store_true")
     a = ap.parse_args(argv)
     out = lyra_import(a.folder, name=a.name, frame_start=a.frame_start, set_scene=not a.no_set_scene,
-                      plane=not a.no_plane, audio=not a.no_audio, markers=not a.no_markers, channels=a.channels or None)
+                      plane=not a.no_plane, audio=not a.no_audio, markers=not a.no_markers, channels=a.channels or None,
+                      camera=not a.no_camera, model=a.model)
     print("LYRA " + json.dumps(out))
     if a.save:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save))

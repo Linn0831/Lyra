@@ -4,6 +4,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadPage } from '../mcp/test/page-harness.mjs';
+import { structuredSong } from '../tools/synth.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import vm from 'node:vm';
+import { spawnSync } from 'node:child_process';
 
 // ---- a glTF made here: a box (12 triangles, 24 corners, positions and normals interleaved, 16-bit indices) under a moved, scaled parent ----
 function boxGltf({ glb = true, extra = {}, mode } = {}) {
@@ -169,3 +175,91 @@ test('no WebGL2 here: the layer is left out with a reason, and the frame is draw
 });
 // The shaders (G3VS_P, G3FS_P, G3VS_M, G3FS_M) pass glslangValidator 15.1 as GLSL ES 3.00 (checked 2026-12-17; not run here,
 // since the tool is not part of the tests' setup). A real browser and GPU are still the last word.
+
+test('the data export carries the camera, frame by frame, with the cues laid over it, and where the model sits', async () => {
+  const S = structuredSong(), p = await loadPage();
+  p.world.sound = { getChannelData: () => S.samples, sampleRate: S.sr, numberOfChannels: 1, duration: S.duration }; p.withSong('made-up.wav');
+  let d = p.run(`brData({ fps: 10, from: 0, to: 8, bands: 8 })`);
+  assert.equal(d.channels.cam_x, undefined, 'no camera while the 3D layer is off'); assert.equal(d.meta.camera, undefined);
+  d = p.run(`brData({ fps: 10, from: 0, to: 8, bands: 8, camera: true })`);
+  for (const k of ['cam_x', 'cam_y', 'cam_z', 'cam_aim_x', 'cam_aim_y', 'cam_aim_z', 'cam_fov']) { assert.equal(d.channels[k].length, 80, k); assert.ok(d.meta.channels[k].length > 10, k); }
+  const k = 37, tt = d.channels.song_time[k], c = p.run(`g3Cam(${tt}, opt, features(${tt}).kick)`), r4 = v => Math.round(v * 1e4) / 1e4;
+  assert.deepEqual([d.channels.cam_x[k], d.channels.cam_y[k], d.channels.cam_z[k]], [...c.eye].map(r4)); // (spread: the page's arrays come from another realm)
+  assert.deepEqual([d.channels.cam_aim_x[k], d.channels.cam_aim_y[k], d.channels.cam_aim_z[k]], [...c.at].map(r4));
+  assert.equal(d.channels.cam_fov[k], 45); assert.match(d.meta.camera.space, /Blender: \(x, -z, y\)/); assert.equal(d.meta.camera.model, null);
+  p.run(`opt.g3 = 'on'; opt.g3spin = 0; opt.g3push = 0`); // (on: the camera comes without asking; still, so a cue's effect reads plainly)
+  p.run(`window.lyraBridge.timeline({ cues: [{ at: 4, set: { g3yaw: 90, g3dist: 5, g3fov: 60 } }] })`);
+  d = p.run(`brData({ fps: 10, from: 0, to: 8, bands: 8 })`);
+  const near = (a, b) => Math.abs(a - b) < 2e-4, e0 = [d.channels.cam_x[5], d.channels.cam_z[5]], e1 = [d.channels.cam_x[70], d.channels.cam_z[70]];
+  assert.ok(near(e0[0], 0) && e0[1] > 8, 'before the cue: in front, 9 away (' + e0 + ')');
+  assert.ok(e1[0] > 4 && near(e1[1], 0), 'after it: turned 90 degrees, 5 away (' + e1 + ')'); assert.equal(d.channels.cam_fov[70], 60);
+  p.world.__glb = boxGltf(); await p.run('g3SetModel(new Blob([__glb]), "Box.glb", false)');
+  d = p.run(`brData({ fps: 10, from: 0, to: 1, bands: 8 })`);
+  const f = p.run(`g3FitOf(G3M.mod, 1)`);
+  assert.equal(d.meta.camera.model.name, 'Box.glb'); assert.equal(d.meta.camera.model.scale, r4(f.scale)); assert.deepEqual([...d.meta.camera.model.move], [...f.move].map(r4));
+});
+
+// ---- After Effects and Blender: the camera they build sees what the page sees. One export (the moved, scaled box on the 3D layer, the
+// camera turning and pushed in by a cue), then the model's corners through the page's own matrices against the same corners through
+// the camera that bridge/ae/lyra_ae.jsx makes (in a stand-in for After Effects' object model, with a two-node camera's projection)
+// and, with LYRA_BPY set to a Python that has bpy, the camera that bridge/blender/lyra_blender.py makes (tools/check-blender-camera.py) ----
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+let EXP = null;
+async function cameraExport() {
+  if (EXP) return EXP;
+  const S = structuredSong(), p = await loadPage(), W = 1920, H = 1080, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyra-cam-'));
+  p.world.sound = { getChannelData: () => S.samples, sampleRate: S.sr, numberOfChannels: 1, duration: S.duration }; p.withSong('made-up.wav');
+  const glb = boxGltf(); fs.writeFileSync(path.join(dir, 'model.glb'), glb); p.world.__glb = glb;
+  await p.run('g3SetModel(new Blob([__glb]), "model.glb", false)');
+  p.run(`opt.g3 = 'on'; opt.g3spin = 7; opt.g3pitch = 20; opt.g3h = 0.8`);
+  p.run(`window.lyraBridge.timeline({ cues: [{ at: 3, set: { g3fov: 70, g3dist: 6 }, ramp_bars: 1 }] })`);
+  const pk = p.run(`brPack({ fps: 10, from: 0, to: 6, w: ${W}, h: ${H}, bands: 8, camera: true })`), d = JSON.parse(pk.data), checks = [];
+  fs.writeFileSync(path.join(dir, 'lyra-data.json'), pk.data);
+  for (const k of [0, 17, 33, 59]) {
+    const tt = d.channels.song_time[k];
+    checks.push({ frame: k, pts: p.run(`(() => { const o3 = Object.assign({}, opt, tlAt(song, ${tt}) || {}), c = g3Cam(${tt}, o3, features(${tt}).kick);
+      const vp = m4.mul(m4.persp(c.fovy, ${W / H}, 0.05, 200), m4.look(c.eye, c.at)), M = g3Fit(G3M.mod, +opt.g3msize), b = G3M.mod.bounds, pts = [];
+      for (const x of [b.min[0], b.max[0]]) for (const y of [b.min[1], b.max[1]]) for (const z of [b.min[2], b.max[2]]) { const w = m4.pt(M, [x, y, z]); pts.push({ world: Array.from(w), ndc: Array.from(m4.pt(vp, w)) }); }
+      return JSON.parse(JSON.stringify(pts)); })()`) });
+  }
+  fs.writeFileSync(path.join(dir, 'page-view.json'), JSON.stringify({ W, H, checks }));
+  return (EXP = { dir, d, checks, W, H });
+}
+
+test('After Effects: the script builds a two-node camera that sees the model where the page saw it, and keeps the camera\'s numbers as they are', async () => {
+  const { dir, d, checks } = await cameraExport(), log = { cams: [], sliders: {} };
+  assert.equal(d.meta.camera.aspect, 1.7778); assert.equal(d.meta.camera.model.across, 4.8);
+  const prop = () => { const q = { keys: null, setValuesAtTimes(t, v) { assert.equal(t.length, v.length); q.keys = v; }, setValueAtTime() {}, nearestKeyIndex: () => 1, setInterpolationTypeAtKey() {} }; return q; };
+  const camLayer = () => { const g = { 'ADBE Anchor Point': prop(), 'ADBE Position': prop() }, o = { 'ADBE Camera Zoom': prop() };
+    const L = { g, o, property(m) { if (m === 'ADBE Transform Group') return { property: k => g[k] }; if (m === 'ADBE Camera Options Group') return { property: k => o[k] }; throw new Error('no ' + m); } };
+    log.cams.push(L); return L; };
+  const nullLayer = () => { const fx = {}; return { property: () => ({ property: n => fx[n],
+    addProperty() { const sl = prop(), e = { property: () => sl }; return new Proxy(e, { set(t, k, v) { t[k] = v; if (k === 'name') { fx[v] = e; log.sliders[v] = sl; } return true; } }); } }) }; };
+  const comp = { layers: { add: () => ({}), addNull: nullLayer, addCamera: camLayer }, markerProperty: { setValueAtTime() {} }, openInViewer() {} };
+  class File { constructor(p) { this.fsName = p; this.name = path.basename(p); } get exists() { return fs.existsSync(this.fsName); } get parent() { return { fsName: path.dirname(this.fsName) }; } open() { return true; } read() { return fs.readFileSync(this.fsName, 'utf8'); } close() {} }
+  class Folder { constructor(p) { this.fsName = p; } get exists() { return fs.existsSync(this.fsName) && fs.statSync(this.fsName).isDirectory(); } }
+  const ctx = vm.createContext({ $: { global: { LYRA: { data: dir, quiet: true } } }, File, Folder, ImportOptions: class {}, MarkerValue: class {}, KeyframeInterpolationType: { HOLD: 1 }, AlphaMode: {}, alert() {},
+    app: { project: { items: { addFolder: () => ({}), addComp: (nm, w, h, pa, du, f) => Object.assign(comp, { name: nm, width: w, height: h, frameRate: f, duration: du }) }, importFile: () => ({ mainSource: {} }) }, beginUndoGroup() {}, endUndoGroup() {}, newProject() {} } });
+  const res = vm.runInContext(fs.readFileSync(path.join(ROOT, 'bridge/ae/lyra_ae.jsx'), 'utf8'), ctx);
+  assert.match(res, /^LYRA OK: .*the camera "LYRA CAMERA".*the model model\.glb was on the 3D layer: .*x 960, y 540, z 0.*480 pixels from corner to corner/);
+  assert.equal(log.cams.length, 1); assert.equal(log.sliders.cam_x.keys[5], d.channels.cam_x[5], 'the camera\'s sliders are not scaled by 100');
+  const C = log.cams[0], cx = comp.width / 2, cy = comp.height / 2, u = 100;
+  const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nrm = a => a.map(v => v / Math.hypot(...a));
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  let worst = 0;
+  for (const c of checks) {
+    const k = c.frame, P = C.g['ADBE Position'].keys[k], Q = C.g['ADBE Anchor Point'].keys[k], z = C.o['ADBE Camera Zoom'].keys[k];
+    const f = nrm(sub(Q, P)), dn = nrm(sub([0, 1, 0], f.map(v => v * f[1]))), rt = cross(dn, f); // (no roll: the screen's down follows +y)
+    for (const p of c.pts) {
+      const X = [cx + u * p.world[0], cy - u * p.world[1], -u * p.world[2]], dd = sub(X, P), depth = dot(dd, f);
+      worst = Math.max(worst, Math.abs(z * dot(dd, rt) / depth / cx - p.ndc[0]), Math.abs(-z * dot(dd, dn) / depth / cy - p.ndc[1]));
+    }
+  }
+  assert.ok(worst < 2e-3, 'the corners land ' + worst + ' apart');
+});
+
+test('Blender: the script builds a camera and the model that the page\'s view matches (needs LYRA_BPY)', { skip: !process.env.LYRA_BPY && 'set LYRA_BPY to a Python with bpy' }, async () => {
+  const { dir } = await cameraExport();
+  const r = spawnSync(process.env.LYRA_BPY, [path.join(ROOT, 'tools/check-blender-camera.py'), ROOT, dir], { encoding: 'utf8', cwd: os.tmpdir(), timeout: 120000 });
+  assert.match(r.stdout, /CHECK OK/, r.stdout + r.stderr);
+});

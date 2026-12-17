@@ -63,11 +63,30 @@ One array per channel, `meta.frames` numbers long, rounded to four decimals.
 | `section_phase`, `phrase_phase` | 0 to 1 | position inside the section / the phrase |
 | `bar_in_phrase` | whole number | bar inside the phrase, 1 = its first bar |
 | `band_01` ... `band_NN` | 0 to about 1 | the spectrum from 40 Hz to 16 kHz in 8, 16, 32 or 64 logarithmic bands, left and right averaged |
+| `cam_x`, `cam_y`, `cam_z` | units | where the 3D layer's camera is (only with the camera, see below; since 2026-12-17) |
+| `cam_aim_x`, `cam_aim_y`, `cam_aim_z` | units | the point it looks at |
+| `cam_fov` | degrees | its vertical field of view |
 
 All bands share one scale (1 = the song's 99th percentile over every band), so the high bands read much lower than the
 low ones: multiply them up, or compare a band with itself, rather than expecting each to reach 1. `kick`, `hat`,
 `energy`, `low`, `mid` and `break` are exactly what drives the spectrum on screen, and they follow the player's sensitivity
 setting (`meta.sensitivity`).
+
+### The 3D camera
+
+When the player's 3D layer is on (panel P > 3D, setting `g3`), or when the export asks for it (`camera: true` in
+`lyraBridge.data`, `lyra_data` and `lyra_export`), the file also carries the 3D layer's camera on every frame, with the
+timeline's cues laid over the settings as on screen. Its space: y up, the floor at y 0, a model fitted to the middle,
+standing on the floor and 2.4 units from its middle to a corner (times its size setting); at turn 0 the camera looks from
++z towards -z. Into Blender's axes that is (x, -z, y); into After Effects' (x right, y down, z away) it is (x, -y, -z)
+times the pixels for one unit, around the composition's middle. There is no roll: the camera's up is the space's up.
+
+`meta.camera` then says this in words and adds `aspect` (the frames' width over their height) and `model`: null, or the
+model's file `name`, the `scale` and `move` that fitted it (scale it, then move it, in the player's axes) and `across`
+(its box from corner to corner, in units). `bridge/blender/lyra_blender.py` builds this camera (`LYRA_CAMERA`, looking at
+`LYRA_AIM`) and, given the model's file, the model in its place; `bridge/ae/lyra_ae.jsx` builds a two-node camera
+`LYRA CAMERA`. Both were checked against the page's own projection: the model's corners land in the same place, to 0.001
+of the frame's half width. The model's swell on the kick is not in the camera: drive it from `kick`.
 
 ### Events
 
@@ -102,6 +121,7 @@ For scripts, the page exposes the same things as `window.lyraBridge`:
 
 ```js
 lyraBridge.data({ fps: 30, from: 10, to: 14, bands: 16 })   // the object above, without meta.files
+lyraBridge.data({ fps: 30, camera: true })                   // with the 3D camera even when the 3D layer is off
 lyraBridge.json(obj)                                         // that object as the text the player saves
 lyraBridge.saveData()                                        // download the data file
 await lyraBridge.exportFrames({ zip: true })                 // run the export; zip: true skips the folder dialog

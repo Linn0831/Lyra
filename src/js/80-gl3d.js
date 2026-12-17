@@ -56,9 +56,9 @@ const g3rgb = (c, a = 1) => { const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(St
   const h = m[1].length === 3 ? m[1].replace(/./g, x => x + x) : m[1]; return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).concat(a); };
 
 // ---- the camera at song time tt: { eye, at, fovy (radians), yaw, pitch (degrees), dist } ----
-function g3Cam(tt, o = opt) {
+function g3Cam(tt, o = opt, kick0 = F ? F.kick : 0) { // (o: the settings with the cues laid over them; kick0: the kick at tt)
   const still = RMQ && RMQ.matches, bars = song && song.map ? barOfT(tt, song.map) : tt / 2; // (no song: a bar every 2 s)
-  const kick = F && !still ? F.kick : 0, push = still ? 0 : +o.g3push * (0.12 * kick + 2 * subjPush(tt)); // (a section's start: 72-subject.js)
+  const kick = still ? 0 : kick0, push = still ? 0 : +o.g3push * (0.12 * kick + 2 * subjPush(tt)); // (a section's start: 72-subject.js)
   const yaw = +o.g3yaw + (still ? 0 : +o.g3spin * bars), pitch = Math.max(-89, Math.min(89, +o.g3pitch)), dist = Math.max(0.5, +o.g3dist * (1 - Math.min(0.6, push)));
   const y = yaw * Math.PI / 180, p = pitch * Math.PI / 180, at = [0, +o.g3h, 0];
   const eye = [at[0] + dist * Math.cos(p) * Math.sin(y), at[1] + dist * Math.sin(p), at[2] + dist * Math.cos(p) * Math.cos(y)];
@@ -147,6 +147,7 @@ function g3Normals(pos, idx) { // smooth normals for a mesh that has none: each 
   for (let k = 0; k < n.length; k += 3) { const l = Math.hypot(n[k], n[k + 1], n[k + 2]) || 1; n[k] /= l; n[k + 1] /= l; n[k + 2] /= l; }
   return n;
 }
+const g3FitOf = (mod, size = 1) => { const b = mod.bounds, k = 2.4 * size / b.radius; return { scale: k, move: [-k * b.center[0], -k * b.min[1], -k * b.center[2]] }; };
 const g3Fit = (mod, size = 1) => { const b = mod.bounds, k = 2.4 * size / b.radius; // the model in the middle, 2.4 units round (g3msize times), standing on the floor
   return m4.mul(Float32Array.of(k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, -k * b.center[0], -k * b.min[1], -k * b.center[2], 1), m4.id()); };
 

@@ -9,6 +9,7 @@
 //   the PNG sequence and the audio as layers in it
 //   a null layer "LYRA DATA" with one Slider Control per channel, one keyframe per frame
 //   a composition marker on every bar
+//   a camera "LYRA CAMERA" when the export has the 3D layer's camera (cam_x ... cam_fov): the same moves, a key a frame
 // Any property can then follow the song with a one-line expression:
 //   s = thisComp.layer("LYRA DATA").effect("kick")("Slider"); [100 + s * 0.3, 100 + s * 0.3]
 //
@@ -27,13 +28,15 @@
 //   frames    false: leave the PNG sequence out      audio    false: leave the audio out
 //   markers   false: no bar markers                  name     the composition's name
 //   quiet     true: no message box at the end (the result is in $.global.LYRA_RESULT)
+//   camera    false: no camera, even when the export has one
+//   unit      pixels for one unit of the player's 3D space (default 100); its floor's middle is the composition's middle
 //
 // Written for the ExtendScript engine (ES3). It has not been run in After Effects by its author: it was checked
 // against Adobe's scripting guide and against a stand-in for the object model. MIT licence, like the rest of the code.
 
 var LYRA_RESULT = (function () {
     var CFG = (typeof $ !== "undefined" && $.global && $.global.LYRA) ? $.global.LYRA : {};
-    var RAW = { song_time: 1, beat: 1, bar: 1, lufs: 1 };       // channels that keep their own unit
+    var RAW = { song_time: 1, beat: 1, bar: 1, lufs: 1, cam_x: 1, cam_y: 1, cam_z: 1, cam_aim_x: 1, cam_aim_y: 1, cam_aim_z: 1, cam_fov: 1 }; // channels that keep their own unit
     var undo = false;
 
     function fail(msg) { throw new Error(msg); }
@@ -210,6 +213,33 @@ var LYRA_RESULT = (function () {
             count++;
         }
 
+        // ---- the 3D layer's camera: the player's y up, z towards the viewer becomes x right, y down, z away (a half turn about x);
+        //      a two-node camera at cam_x/y/z with its point of interest at cam_aim_x/y/z; Zoom from the vertical field of view ----
+        var cams = null, camKeys = ["cam_x", "cam_y", "cam_z", "cam_aim_x", "cam_aim_y", "cam_aim_z", "cam_fov"], hasCam = true;
+        for (k = 0; k < camKeys.length; k++) { if (!chans[camKeys[k]]) { hasCam = false; } }
+        if (hasCam && CFG.camera !== false) {
+            var u = (CFG.unit === undefined || CFG.unit === null) ? 100 : Number(CFG.unit), cx = w / 2, cy = h / 2;
+            var pos = [], poi = [], zoom = [], m = Math.min(n, chans.cam_x.length), half;
+            for (k = 0; k < m; k++) {
+                pos[k] = [cx + u * chans.cam_x[k], cy - u * chans.cam_y[k], -u * chans.cam_z[k]];
+                poi[k] = [cx + u * chans.cam_aim_x[k], cy - u * chans.cam_aim_y[k], -u * chans.cam_aim_z[k]];
+                half = Math.max(0.5, Math.min(89.5, Number(chans.cam_fov[k]) / 2)) * Math.PI / 180;
+                zoom[k] = (h / 2) / Math.tan(half);
+            }
+            try {
+                cams = comp.layers.addCamera("LYRA CAMERA", [cx, cy]);
+                var tg = cams.property("ADBE Transform Group"), ts = times.length === m ? times : times.slice(0, m);
+                tg.property("ADBE Anchor Point").setValuesAtTimes(ts, poi);          // (a camera's anchor point is its point of interest)
+                tg.property("ADBE Position").setValuesAtTimes(ts, pos);
+                cams.property("ADBE Camera Options Group").property("ADBE Camera Zoom").setValuesAtTimes(ts, zoom);
+            } catch (e5) { cams = null; notes[notes.length] = "no camera: " + (e5 && e5.message ? e5.message : String(e5)); }
+            if (cams) {
+                var cm = meta.camera || {}, fit = cm.model;
+                if (cm.aspect && Math.abs(w / h - Number(cm.aspect)) > 0.01) { notes[notes.length] = "the composition is " + w + "x" + h + ", the player's view was " + cm.aspect + " wide to 1 high"; }
+                if (fit) { notes[notes.length] = "the model " + fit.name + " was on the 3D layer: bring it in yourself and stand it on the composition's middle (x " + cx + ", y " + cy + ", z 0), its box about " + Math.round(u * Number(fit.across)) + " pixels from corner to corner"; }
+            }
+        }
+
         // ---- a composition marker on every bar ----
         var bars = (data.events && data.events.bars) ? data.events.bars : [], marks = 0, frame;
         if (CFG.markers !== false && bars.length) {
@@ -226,8 +256,8 @@ var LYRA_RESULT = (function () {
         app.endUndoGroup();
         undo = false;
         var msg = "LYRA OK: composition \"" + comp.name + "\" " + w + "x" + h + ", " + fps + " fps, " + n + " frames; "
-            + count + " channels on the layer \"LYRA DATA\" (0-1 channels x " + scale + "; song_time, beat, bar and lufs as they are); "
-            + marks + " bar markers" + (notes.length ? "; notes: " + notes.join("; ") : "");
+            + count + " channels on the layer \"LYRA DATA\" (0-1 channels x " + scale + "; song_time, beat, bar, lufs and the camera as they are); "
+            + marks + " bar markers" + (cams ? "; the camera \"LYRA CAMERA\"" : "") + (notes.length ? "; notes: " + notes.join("; ") : "");
         if (typeof $ !== "undefined" && $.global) { $.global.LYRA_RESULT = msg; }
         if (!CFG.quiet) { alert(msg); }
         return msg;

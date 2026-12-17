@@ -79,6 +79,13 @@ sequencer; a timeline marker on every bar; the scene's frame rate and range set 
 replaces what it made. `lyra_drive(target, data_path, channel, expression)` adds a driver in which `var` is the
 channel's value; drivers this simple do not need "Auto Run Python Scripts".
 
+When the export has the 3D layer's camera (the 3D layer was on, or `camera: true`), you also get a camera `LYRA_CAMERA`,
+keyed on every frame and looking at an Empty `LYRA_AIM`, set as the scene's camera. Give the model that was on the 3D layer
+and it comes in under an Empty `LYRA_MODEL`, where the player had it:
+`lyra["lyra_import"](r"D:\exports\song_lyra_1080p30", model=r"D:\models\ship.glb")` (on the command line `--model`;
+`camera=False` or `--no-camera` leaves the camera out). Set the render size to the export's shape to frame what the
+player framed.
+
 ### After Effects
 
 With an assistant, through an After Effects MCP server that can run a script (see [MCP.md](MCP.md): today that is
@@ -115,6 +122,11 @@ thisComp.layer("LYRA DATA").effect("beat")("Slider") * 90
 To use the data in another composition, copy the `LYRA DATA` layer into it, or point the expression at
 `comp("LYRA <song>").layer("LYRA DATA")`. A long song at 60 fps with 64 bands is over a million keyframes: pick fewer
 bands at export, or pass `channels: ["kick", "hat", "energy", "band_*"]` to keep only what you use.
+
+When the export has the 3D layer's camera, you also get a two-node camera `LYRA CAMERA` that makes the same moves, a key on
+every frame; the player's floor middle is the composition's middle, 100 pixels a unit (`unit` changes that, `camera: false`
+leaves it out). Turn a layer's 3D switch on to put it in that space. A model that was on the 3D layer is not imported:
+the script's message says where to stand it and how big it was.
 
 ### DaVinci Resolve
 
@@ -177,8 +189,8 @@ These checks ran on Linux on 2026-12-13, before the new spectrum renderer. Its o
 | Part | Tested | Not tested |
 | --- | --- | --- |
 | Player export | 43 automated checks in a headless harness (the page's own code run with a canvas library): data values match the animation inputs, frame count, PNG size and alpha, WAV content, layer folders, zip fallback, URL options, all 16 languages. The earlier renderer passed 14 still comparisons | A real Chrome or Edge: the folder dialog, speed, very long exports |
-| Blender | 29 checks on Blender 4.0.2 and again on the 5.3 Python module: values on the timeline equal the file, drivers follow, the plane renders with alpha in Cycles, audio strip, markers, second import, the add-on's menu entry, the command line | The Blender window; versions between 4.0 and 5.3 (the animation API changed in 4.4); running through an MCP server |
-| After Effects | Parses as ES3 (the ExtendScript level); 24 checks against a stand-in for the object model, written from Adobe's scripting guide | **After Effects itself.** Nothing here has run in it |
+| Blender | 29 checks on Blender 4.0.2 and again on the 5.3 Python module: values on the timeline equal the file, drivers follow, the plane renders with alpha in Cycles, audio strip, markers, second import, the add-on's menu entry, the command line. On 2026-12-17, the 3D camera and model on the 5.3 module: the model's corners seen by `LYRA_CAMERA` land where the page saw them, a second import replaces the model (`test/gl3d.test.mjs` with `LYRA_BPY`) | The Blender window; versions between 4.0 and 5.3 (the animation API changed in 4.4); running through an MCP server |
+| After Effects | Parses as ES3 (the ExtendScript level); 24 checks against a stand-in for the object model, written from Adobe's scripting guide. On 2026-12-17, the camera against that stand-in, with a two-node camera's projection worked out by hand | **After Effects itself.** Nothing here has run in it |
 | DaVinci Resolve | 18 checks against a stand-in for the API, written from Blackmagic's scripting README | **Resolve itself**, free or Studio |
 | OBS | `?bg=clear`, `?hud=0`, `?only=` in the harness | **OBS itself**: the browser source, autoplay, audio routing |
 | MCP servers | Their pages and READMEs were read for tool names and setup | None was installed or called |
