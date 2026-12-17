@@ -142,3 +142,13 @@ test('a subject in the cute look goes in the moon badge (in place of the crescen
   assert.notEqual((await draw(page, '', 0.52, pre)).sha, (await draw(page, '', 0.52, none)).sha); // (the default look still draws it as before)
   assert.equal((await draw(page, 'look=cute&subj=off', 0.52, pre)).sha, (await draw(page, 'look=cute&subj=off', 0.52, none)).sha);
 });
+test('the audio parts in the cute look follow the default look\'s switches, drawn in the look\'s own way', async () => {
+  const base = (await draw(page, 'look=cute', 0.52)).sha, seen = new Set([base]);
+  for (const q of ['waterfall=1', 'ring=1', 'ring=1&cspec=bars', 'scope=1', 'meters=0', 'waves=0', 'loud=0', 'bar=0']) {
+    const a = await draw(page, 'look=cute&' + q, 0.52);
+    assert.equal(a.sha, (await draw(page, 'look=cute&' + q, 0.52)).sha, q); seen.add(a.sha);
+    assert.ok(!a.layers.some(([l]) => ['backdrop', 'waterfall', 'hardware', 'dial'].includes(l)), q); // (not the default look's own)
+  }
+  assert.equal(seen.size, 9);
+  const idle = await draw(page, 'look=cute&waterfall=1&ring=1&scope=1'); assert.equal(idle.sha, (await draw(page, 'look=cute&waterfall=1&ring=1&scope=1')).sha);
+});

@@ -214,6 +214,7 @@ function ring() {
 // across (so a mono sound stands upright, a left-only one leans 45° left), inside a lozenge; the player only (WE gives no samples).
 // With no song: a slow Lissajous figure
 function scopeView() {
+  if (LOOK.on) return lookScope();
   const cx = 420, cy = 280, hd = 92;
   ctx.save(); ctx.translate(cx, cy);
   ctx.strokeStyle = T.faint + '0.35)'; ctx.lineWidth = 1.5;

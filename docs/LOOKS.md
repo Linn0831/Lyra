@@ -40,8 +40,19 @@ Only use pictures you may use. Nothing is uploaded: the picture stays in the bro
 The record disc still works in the cute look (`disc` corner or behind; `dial` puts it in the middle in place of the moon badge).
 The subject (P > subject, or a page's own logo) shows inside the moon badge in the cute look, in place of the crescent, in the
 theme's ink or its own colours (`subjtint`); `subjsize` and `subjy` are for the default look.
-The studio parts of the default look (meters, waveforms, beat clock, loudness, corner marks, particles, extras such as the
-waterfall) are not drawn in the cute look; the vectorscope still is, if you turn it on.
+The audio parts follow the same switches as in the default look (P > show and P > extras), drawn in the look's own way:
+
+| Switch | In the cute look |
+| --- | --- |
+| `meters` (on) | two candy tubes at the edges: the channel's level fills from the foot, a star holds its peak, the cap turns pink once it clipped |
+| `waves` (on) | the two channels' waveforms as a soft ribbon flowing in towards the ring |
+| `loud` (on) | a pill under the beat dots: short-term and integrated LUFS (pink once the true peak goes over 0 dBTP) |
+| `bar` (on) | the beat dots and the BPM, top right |
+| `waterfall` (off) | the spectrum of the last 2.4 s as rounded pastel hills on the cloud sea, the live one at the front |
+| `ring` (off) | a little star over each band of the spectrum at its peak of the last 0.4 s (ring or bars) |
+| `scope` (off) | the vectorscope as a bubble under the title card |
+
+The corner marks and the particles have no part in the cute look (its stars and bubbles have their own settings).
 
 Everything moves from the song's own time, so a video or frame export draws exactly what the player shows. With reduced motion
 set in the system, the cute look holds still. The Wallpaper Engine build always uses the default look.
@@ -56,7 +67,7 @@ one of them for the intended look. Without any of them the usual sans-serif face
 ## For developers
 
 The look is one part, `src/js/74-look.js`. The rest of the player calls it from a few places only: `render()` (the look sets
-the theme and draws the background in place of the studio), `logo()`, `bursts()` and `typeLayer()` (each hands over to the
+the theme and draws the background in place of the studio), `logo()`, `bursts()`, `typeLayer()`, `scopeView()` and `subject()` (each hands over to the
 look when it is on), `lyrFont()` (the face), the settings list in `03-settings.js` and the panel (`lookPanel()`, `lookSync()`).
 A new look adds its palettes and its drawing there and its name to `LOOKS`.
 
