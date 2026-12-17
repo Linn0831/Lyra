@@ -72,25 +72,46 @@ test('every text on the page in both languages, and nothing else', () => {
   assert.equal(Page.langOf('', 'fr'), 'en');
 });
 
-test('the embedded player keeps the visitor\'s own list out, and the effects are ones the player knows', () => {
+test('the embedded player keeps the visitor\'s own list out, and opens in the star look', () => {
   const base = 'https://example.org/Lyra/index.html';
-  const u = new URL(Page.playerUrl(base, { lang: 'zh', fx: Page.FX.all, src: 'blob:x', play: true }));
-  assert.equal(u.pathname, '/Lyra/logo-v6-live.html');
-  assert.ok(existsSync(new URL('../logo-v6-live.html', import.meta.url)));
+  const u = new URL(Page.playerUrl(base, { lang: 'zh', src: 'blob:x', play: true }));
+  assert.equal(u.pathname, '/Lyra/' + Page.PLAYER);
+  assert.ok(existsSync(new URL('../' + Page.PLAYER, import.meta.url)));
   const q = u.searchParams;
   assert.equal(q.get('preview'), '1'); assert.equal(q.get('lang'), 'zh-Hans');
   assert.equal(q.get('src'), 'blob:x'); assert.equal(q.get('play'), '1');
+  assert.equal(q.get('look'), 'star'); assert.equal(q.get('theme'), 'dark');
   assert.equal(new URL(Page.playerUrl(base, { lang: 'en' })).searchParams.get('src'), null);
-  assert.equal(new URL(Page.fullUrl(base, { lang: 'en' })).searchParams.get('preview'), null);
-  const player = read('logo-v6-live.html');
-  for (const [name, fx] of Object.entries(Page.FX)) {
-    if (name === 'none') { assert.equal(fx, ''); continue; }
-    for (const part of fx.split(';')) {
-      const m = part.match(/^(\w+)@(back|logo|all):([\d.]+)$/);
-      assert.ok(m, part); assert.ok(+m[3] > 0 && +m[3] <= 1);
-      assert.ok(player.includes(`${m[1]}:`) || player.includes(`'${m[1]}'`), m[1]);
-    }
+  assert.equal(new URL(Page.playerUrl(base, { preset: 'chart' })).searchParams.get('theme'), 'light');
+  assert.equal(new URL(Page.playerUrl(base, { preset: 'nope' })).searchParams.get('look'), 'star');
+  const full = new URL(Page.fullUrl(base, { lang: 'en', preset: 'horizon' })).searchParams;
+  assert.equal(full.get('preview'), null); assert.equal(full.get('sspec'), 'horizon');
+});
+
+test('every look button is a preset, and every preset is settings the player takes', () => {
+  const buttons = [...html.matchAll(/data-look="(\w+)"/g)].map(m => m[1]);
+  assert.deepEqual(buttons.sort(), Object.keys(Page.PRESETS).sort());
+  const player = read(Page.PLAYER);
+  const pdef = player.match(/const PDEF = \{([\s\S]*?)\};/)[1];
+  const looks = new Set(['default', ...[...player.matchAll(/LOOKS(?:\.push\(|\s*=\s*\[)([^\])]*)/g)].flatMap(m => [...m[1].matchAll(/'(\w+)'/g)].map(x => x[1]))]);
+  for (const look of ['default', 'cute', 'star']) assert.ok(looks.has(look), look);
+  for (const [name, p] of Object.entries(Page.PRESETS)) {
+    assert.ok(looks.has(p.look), name + ' look ' + p.look);
+    assert.ok(p.theme === 'dark' || p.theme === 'light', name + ' theme');
+    for (const k of Object.keys(p)) if (k !== 'theme' && k !== 'look') assert.ok(new RegExp('\\b' + k + ':').test(pdef) || player.includes(`${k}: `), name + ' ' + k);
+    if (p.sspec) assert.ok(player.includes(`'${p.sspec}'`), p.sspec);
+    for (const k of ['sstars', 'smeteor']) if (k in p) assert.ok(p[k] >= 0 && p[k] <= 1, name + ' ' + k);
   }
+});
+
+test('the page wears the star look\'s colours, not the default look\'s cyan and magenta, and the player has no frame', () => {
+  for (const f of ['index.html', 'demo/sky.js', 'demo/page.js']) assert.doesNotMatch(read(f), /#12b6f0|#f2479f|#5b49e6|18,\s*182,\s*240|242,\s*71,\s*159/i, f);
+  assert.match(html, /--gold: #F0D49C/);
+  const stage = html.match(/\.stage \{[\s\S]*?\}/)[0];
+  assert.doesNotMatch(stage, /box-shadow|border-radius|border:/);
+  assert.match(html, /<div class="stage" id="stage"><iframe id="player"/);
+  assert.match(html, /<canvas id="night"/);
+  assert.equal(typeof Sky.backdrop, 'function');
 });
 
 test('the page links only to its own files and to the project on GitHub, and loads nothing from elsewhere', () => {

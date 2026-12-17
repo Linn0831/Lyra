@@ -1,6 +1,8 @@
 // The demo page's night sky: the constellation Lyra (the lyre) drawn from the real positions of its brightest stars, simplified,
-// with strings across its parallelogram that a visitor can pluck. Also draws the demo song's cover picture.
-// LyraSky.mount(canvas, { text }) -> { setText(t), stop() }   LyraSky.cover(size) -> Promise<Uint8Array> (PNG)
+// with strings across its parallelogram that a visitor can pluck, inside a slowly turning astrolabe ring, over the Milky Way,
+// nebulae, a faint star-chart grid and the odd meteor. Also draws the page's fixed starry backdrop and the demo song's cover.
+// LyraSky.mount(canvas, { text }) -> { setText(t), stop() }   LyraSky.backdrop(canvas) -> { stop() }
+// LyraSky.cover(size) -> Promise<Uint8Array> (PNG)
 // LyraSky.STARS, LyraSky.LINES, LyraSky.STRINGS, LyraSky.layout(w, h): plain data and geometry (no DOM), also read by the tests.
 (function (root) {
   'use strict';
@@ -37,23 +39,50 @@
   function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 >>> 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
 
   // ---------- drawing ----------
-  const C = { cyan: '#12B6F0', magenta: '#F2479F', violet: '#5B49E6', violetL: '#9A8CFF' };
-  function field(w, h, seed, density) { // the background: the Milky Way's haze along a diagonal, and many small stars, drawn once
-    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), r = rng(seed);
-    const bg = g.createLinearGradient(0, 0, w * 0.3, h); bg.addColorStop(0, '#0a0b1f'); bg.addColorStop(0.55, '#07081a'); bg.addColorStop(1, '#05060f');
+  // the star look's colours (the player's look=star): night blue, ice white, old gold. (Not the default look's cyan and magenta.)
+  const C = { gold: '#F0D49C', goldRGB: '240,212,156', ice: '191,211,255', iceHex: '#BFD3FF' };
+  const SERIF = '"Cormorant Garamond", "Cormorant", "EB Garamond", "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif';
+  // the background, drawn once: the Milky Way along a diagonal (star clouds, a warm core, dark dust lanes), a few nebulae,
+  // many small stars and, unless opts.grid === false, a faint star-chart grid with the ecliptic dashed in gold
+  function field(w, h, seed, density, opts = {}) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), r = rng(seed), M = Math.max(w, h);
+    const bg = g.createLinearGradient(0, 0, w * 0.3, h); bg.addColorStop(0, '#0A1030'); bg.addColorStop(0.5, '#060A1C'); bg.addColorStop(1, '#04060F');
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
     const band = t => ({ x: w * (-0.1 + 1.2 * t), y: h * (1.05 - 1.15 * t) + Math.sin(t * 5.3) * h * 0.06 }); // bottom left to top right
+    const blob = (x, y, rad, rgb, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); };
     g.globalCompositeOperation = 'lighter';
-    for (let k = 0; k < 90; k++) {
-      const p = band(r()), rad = (0.08 + r() * 0.16) * Math.max(w, h), hue = r() < 0.5 ? '91,73,230' : r() < 0.6 ? '18,182,240' : '242,71,159';
-      const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad); gr.addColorStop(0, `rgba(${hue},0.035)`); gr.addColorStop(1, `rgba(${hue},0)`);
-      g.fillStyle = gr; g.fillRect(p.x - rad, p.y - rad, rad * 2, rad * 2);
+    for (let k = 0; k < 120; k++) { // the band's glow: mostly cool, warmer towards its core
+      const t = r(), p = band(t), core = Math.exp(-((t - 0.42) ** 2) / 0.02), rad = (0.06 + r() * 0.15) * M, d = (r() - 0.5) * 0.12 * M;
+      const rgb = r() < 0.35 + core * 0.4 ? '240,212,156' : r() < 0.7 ? '120,140,255' : '170,150,230';
+      blob(p.x + d, p.y + d, rad, rgb, 0.02 + core * 0.03);
     }
+    for (let k = 0; k < 260; k++) { // star clouds: small bright knots inside the band
+      const p = band(r()), d = (r() - 0.5) * (r() - 0.5) * 0.5 * M;
+      blob(p.x + d, p.y + d * 0.6, (0.005 + r() * 0.02) * M, r() < 0.5 ? '230,235,255' : '255,232,200', 0.05 + r() * 0.05);
+    }
+    // nebulae: a few soft coloured clouds away from the band
+    for (const [fx, fy, fr, rgb, a] of [[0.08, 0.22, 0.22, '110,90,210', 0.05], [0.16, 0.3, 0.12, '230,150,180', 0.035], [0.88, 0.86, 0.2, '70,110,220', 0.045], [0.62, 0.08, 0.14, '150,120,230', 0.03]]) {
+      for (let k = 0; k < 7; k++) blob(w * fx + (r() - 0.5) * fr * M * 0.8, h * fy + (r() - 0.5) * fr * M * 0.5, fr * M * (0.4 + r() * 0.6), rgb, a);
+    }
+    g.globalCompositeOperation = 'source-over';
+    for (let k = 0; k < 70; k++) { // dark dust lanes along the band, a little off its middle
+      const t = r(), p = band(t), rad = (0.015 + r() * 0.04) * M, d = (0.012 + (r() - 0.5) * 0.02) * M;
+      blob(p.x + d, p.y + d, rad, '3,5,14', 0.22 + r() * 0.2);
+    }
+    if (opts.grid !== false) { // the chart grid: circles of declination round a pole above the picture, hour lines from it, the ecliptic
+      const px = w * 0.16, py = -h * 0.42; g.lineWidth = Math.max(1, M / 1600);
+      g.strokeStyle = `rgba(${C.ice},0.05)`;
+      for (let k = 1; k <= 9; k++) { g.beginPath(); g.arc(px, py, k * M * 0.16, 0, TAU); g.stroke(); }
+      for (let k = 0; k < 24; k++) { const a = k / 24 * TAU; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(a) * M * 2, py + Math.sin(a) * M * 2); g.stroke(); }
+      g.strokeStyle = `rgba(${C.goldRGB},0.12)`; g.setLineDash([M / 200, M / 120]);
+      g.beginPath(); g.ellipse(w * 0.5, h * 1.6, w * 1.1, h * 1.25, -0.12, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); g.setLineDash([]);
+    }
+    g.globalCompositeOperation = 'lighter';
     const n = Math.round(w * h / 1000 * density);
     for (let k = 0; k < n; k++) {
-      let x, y; if (r() < 0.45) { const p = band(r()), d = (r() - 0.5) * (r() - 0.5) * Math.max(w, h) * 0.9; x = p.x + d * 0.7; y = p.y + d * 0.7; } else { x = r() * w; y = r() * h; }
+      let x, y; if (r() < 0.55) { const p = band(r()), d = (r() - 0.5) * (r() - 0.5) * M * 0.9; x = p.x + d * 0.7; y = p.y + d * 0.7; } else { x = r() * w; y = r() * h; }
       const m = r(), a = 0.12 + m * m * 0.55, rad = 0.35 + m * m * m * 1.1;
-      g.fillStyle = `rgba(${r() < 0.2 ? '255,226,200' : r() < 0.5 ? '200,220,255' : '255,255,255'},${a})`;
+      g.fillStyle = `rgba(${r() < 0.22 ? '255,226,190' : r() < 0.55 ? '200,215,255' : '255,255,255'},${a})`;
       g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
     }
     g.globalCompositeOperation = 'source-over';
@@ -68,12 +97,12 @@
     const b = Math.max(0.15, (5 - mag) / 5), core = (1.3 + b * 2.6) * scale, glow = core * (mag < 1 ? 13 : 5);
     const tw = still ? 1 : 0.88 + 0.12 * Math.sin(time * 1.7 + x * 0.01);
     const gr = g.createRadialGradient(x, y, 0, x, y, glow);
-    gr.addColorStop(0, `rgba(190,230,255,${0.55 * b * tw})`); gr.addColorStop(0.25, `rgba(18,182,240,${0.18 * b * tw})`); gr.addColorStop(1, 'rgba(18,182,240,0)');
+    gr.addColorStop(0, `rgba(225,235,255,${0.55 * b * tw})`); gr.addColorStop(0.25, `rgba(${C.ice},${0.18 * b * tw})`); gr.addColorStop(1, `rgba(${C.ice},0)`);
     g.fillStyle = gr; g.fillRect(x - glow, y - glow, glow * 2, glow * 2);
     if (mag < 1) { // Vega's four spikes
       g.save(); g.translate(x, y); g.rotate(Math.PI / 4 + (still ? 0 : time * 0.03)); g.globalCompositeOperation = 'lighter';
       for (let k = 0; k < 4; k++) { const len = core * (k % 2 ? 9 : 13) * tw, sg = g.createLinearGradient(0, 0, len, 0);
-        sg.addColorStop(0, 'rgba(220,240,255,0.7)'); sg.addColorStop(1, 'rgba(18,182,240,0)'); g.fillStyle = sg;
+        sg.addColorStop(0, 'rgba(235,242,255,0.75)'); sg.addColorStop(1, `rgba(${C.ice},0)`); g.fillStyle = sg;
         g.beginPath(); g.moveTo(0, -core * 0.35); g.lineTo(len, 0); g.lineTo(0, core * 0.35); g.fill(); g.rotate(Math.PI / 2); }
       g.restore();
     }
@@ -87,9 +116,9 @@
       const age = p ? time - p.t0 : 1e9, amp = p && age < 3 ? p.amp * Math.exp(-age / 0.8) : 0;
       const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len, f = 9 + s.i * 1.7;
       const lit = Math.min(1, amp / 10);
-      g.strokeStyle = inner ? `rgba(${lit ? '242,71,159' : '255,255,255'},${0.2 + 0.6 * lit})` : `rgba(18,182,240,${0.6 + 0.4 * lit})`;
+      g.strokeStyle = inner ? `rgba(${lit ? C.goldRGB : '255,255,255'},${0.2 + 0.6 * lit})` : `rgba(${C.ice},${0.55 + 0.45 * lit})`;
       g.lineWidth = (inner ? 1 : 1.4) * sc + lit * 1.5 * sc;
-      if (lit) { g.shadowColor = C.magenta; g.shadowBlur = 14 * lit * sc; }
+      if (lit) { g.shadowColor = C.gold; g.shadowBlur = 14 * lit * sc; }
       g.beginPath();
       for (let k = 0; k <= 24; k++) {
         const u = k / 24, d = amp ? amp * Math.sin(Math.PI * u) * Math.sin(TAU * f * age + u * 0.4) : 0;
@@ -97,39 +126,70 @@
       }
       g.stroke(); g.shadowBlur = 0;
     }
-    g.strokeStyle = 'rgba(18,182,240,0.55)'; g.lineWidth = 1.2 * sc;
+    g.strokeStyle = `rgba(${C.ice},0.5)`; g.lineWidth = 1.2 * sc;
     for (const [a, b] of LINES) { if ((a === 'zeta' && b === 'delta') || (a === 'gamma' && b === 'beta')) continue; // the strings' two ends: drawn below, brighter
       if ((a === 'delta' && b === 'gamma') || (a === 'beta' && b === 'zeta')) continue; // (the outer strings)
       g.beginPath(); g.moveTo(L.P[a].x, L.P[a].y); g.lineTo(L.P[b].x, L.P[b].y); g.stroke(); }
-    g.strokeStyle = 'rgba(154,140,255,0.75)'; g.lineWidth = 2.4 * sc; // the lyre's arms, top and bottom
+    g.strokeStyle = `rgba(${C.goldRGB},0.8)`; g.lineWidth = 2.4 * sc; // the lyre's arms, top and bottom
     for (const [a, b] of [['zeta', 'delta'], ['beta', 'gamma']]) { g.beginPath(); g.moveTo(L.P[a].x, L.P[a].y); g.lineTo(L.P[b].x, L.P[b].y); g.stroke(); }
     for (const st of SKY) starAt(g, L.P[st.id].x, L.P[st.id].y, st.mag, sc, time, still);
     if (opt.labels) {
       g.font = `${12 * sc}px Consolas, "SFMono-Regular", monospace`; g.textBaseline = 'middle';
-      g.fillStyle = 'rgba(167,171,190,0.75)';
+      g.fillStyle = 'rgba(169,176,200,0.75)';
       for (const st of SKY) if (st.id !== 'alpha') g.fillText(st.greek, L.P[st.id].x + 9 * sc, L.P[st.id].y - 9 * sc);
-      const v = L.P.alpha; g.fillStyle = 'rgba(220,240,255,0.92)'; g.font = `${13 * sc}px "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif`;
+      const v = L.P.alpha; g.fillStyle = 'rgba(240,212,156,0.95)'; g.font = `italic ${15 * sc}px ${SERIF}`;
       const tw = g.measureText(opt.labels.vega).width, cw = g.canvas.width / (g.getTransform ? g.getTransform().a || 1 : 1);
       g.fillText(opt.labels.vega, v.x + 16 * sc + tw > cw - 6 * sc ? v.x - 16 * sc - tw : v.x + 16 * sc, v.y + 18 * sc); // (on a narrow screen, left of the star)
     }
+  }
+
+  // the astrolabe ring round the lyre, as in the player's star look: two circles, a scale of 72 ticks, turning very slowly
+  function ring(g, L, time, still) {
+    const xs = Object.values(L.P).map(p => p.x), ys = Object.values(L.P).map(p => p.y);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const R = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 0.46, a0 = still ? 0 : time * 0.012;
+    g.save(); g.translate(cx, cy); g.lineWidth = 1;
+    g.strokeStyle = `rgba(${C.goldRGB},0.22)`; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.stroke();
+    g.strokeStyle = `rgba(${C.goldRGB},0.1)`; g.beginPath(); g.arc(0, 0, R * 1.07, 0, TAU); g.stroke();
+    g.rotate(a0); g.strokeStyle = `rgba(${C.goldRGB},0.3)`; g.beginPath();
+    for (let k = 0; k < 72; k++) { const a = k / 72 * TAU, l = k % 6 ? R * 0.025 : R * 0.06; g.moveTo(Math.cos(a) * R, Math.sin(a) * R); g.lineTo(Math.cos(a) * (R - l), Math.sin(a) * (R - l)); }
+    g.stroke();
+    g.setLineDash([2, 7]); g.strokeStyle = `rgba(${C.ice},0.16)`; g.beginPath(); g.arc(0, 0, R * 0.86, 0, TAU); g.stroke(); g.setLineDash([]);
+    g.restore();
+  }
+  function meteor(g, m, time) { // a streak with a fading tail; m: { x, y, dx, dy, t0, life, len }
+    const u = (time - m.t0) / m.life; if (u < 0 || u > 1) return false;
+    const x = m.x + m.dx * u, y = m.y + m.dy * u, d = Math.hypot(m.dx, m.dy), tx = x - m.dx / d * m.len, ty = y - m.dy / d * m.len;
+    const a = Math.sin(Math.PI * u), gr = g.createLinearGradient(x, y, tx, ty);
+    gr.addColorStop(0, `rgba(255,246,225,${0.9 * a})`); gr.addColorStop(0.3, `rgba(${C.goldRGB},${0.4 * a})`); gr.addColorStop(1, `rgba(${C.goldRGB},0)`);
+    g.strokeStyle = gr; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke();
+    return true;
   }
 
   // ---------- the hero: the animated sky; a tap starts the sound, then a sweep across the strings plucks them ----------
   function mount(canvas, options = {}) {
     const g = canvas.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let text = options.text || { vega: 'Vega' }, W = 0, H = 0, dpr = 1, L = null, bgc = null, tws = [], raf = 0, visible = true, last = null, ac = null, heard = false;
+    let meteors = [], nextMeteor = 2.5;
     const plucks = [], bufs = new Map(), t0 = performance.now();
     const now = () => (performance.now() - t0) / 1000;
     function size() {
       dpr = Math.min(2, devicePixelRatio || 1); const r = canvas.getBoundingClientRect();
       W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      L = layout(W, H); bgc = field(canvas.width, canvas.height, 17, 0.45 / dpr); tws = twinklers(W, H, 23);
+      L = layout(W, H); bgc = field(canvas.width, canvas.height, 17, 0.6 / dpr); tws = twinklers(W, H, 23);
     }
     function frame() {
       raf = 0; const time = now();
       g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bgc, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
       for (const s of tws) { const a = s.a * (still ? 0.8 : 0.55 + 0.45 * Math.sin(time * s.sp + s.ph)); g.fillStyle = `rgba(235,240,255,${a})`; g.beginPath(); g.arc(s.x, s.y, s.rad, 0, TAU); g.fill(); }
+      if (!still && time > nextMeteor) { // now and then a meteor, from the upper right towards the lower left
+        const len = (0.12 + Math.random() * 0.12) * Math.max(W, H);
+        meteors.push({ x: W * (0.35 + Math.random() * 0.65), y: H * Math.random() * 0.45, dx: -len * (0.9 + Math.random() * 0.4), dy: len * (0.45 + Math.random() * 0.3), t0: time, life: 0.7 + Math.random() * 0.5, len: len * 0.35 });
+        nextMeteor = time + 3 + Math.random() * 6;
+      }
+      meteors = meteors.filter(m => meteor(g, m, time));
+      ring(g, L, time, still);
       drawLyre(g, L, time, { plucks, labels: text, still });
       if (visible && !document.hidden && (!still || plucks.some(p => p && time - p.t0 < 3))) raf = requestAnimationFrame(frame);
     }
@@ -184,21 +244,35 @@
     };
   }
 
+  // ---------- the page's fixed backdrop behind every section: the same sky, without the grid, fainter, drawn once per size ----------
+  function backdrop(canvas) {
+    const g = canvas.getContext('2d');
+    function draw() {
+      const dpr = Math.min(2, devicePixelRatio || 1), w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr));
+      if (canvas.width === w && canvas.height === h) return;
+      canvas.width = w; canvas.height = h; g.drawImage(field(w, h, 53, 0.35 / dpr, { grid: false }), 0, 0);
+      g.fillStyle = 'rgba(6,10,28,0.45)'; g.fillRect(0, 0, w, h); // (quieter than the hero, so the text stays easy to read)
+    }
+    let t = 0; const onResize = () => { clearTimeout(t); t = setTimeout(draw, 150); };
+    addEventListener('resize', onResize); draw();
+    return { stop() { removeEventListener('resize', onResize); } };
+  }
+
   // ---------- the demo song's cover: the constellation on a dark disc (the player shows it on its spinning record) ----------
   function cover(size = 640) {
     const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
     g.drawImage(field(size, size, 41, 1.2), 0, 0);
     const vg = g.createRadialGradient(size / 2, size / 2, size * 0.1, size / 2, size / 2, size * 0.7);
-    vg.addColorStop(0, 'rgba(40,34,110,0.35)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)'); g.fillStyle = vg; g.fillRect(0, 0, size, size);
+    vg.addColorStop(0, 'rgba(30,40,110,0.3)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)'); g.fillStyle = vg; g.fillRect(0, 0, size, size);
     const L = layout(size, size, 'cover'), sc = size / 640;
-    drawLyre(g, L, 0, { scale: sc * 1.6, still: true });
-    g.fillStyle = 'rgba(244,244,250,0.85)'; g.font = `600 ${22 * sc}px "Segoe UI", sans-serif`; g.textAlign = 'center';
+    ring(g, L, 0, true); drawLyre(g, L, 0, { scale: sc * 1.6, still: true });
+    g.fillStyle = 'rgba(240,212,156,0.92)'; g.font = `500 ${26 * sc}px ${SERIF}`; g.textAlign = 'center';
     if ('letterSpacing' in g) g.letterSpacing = `${8 * sc}px`;
     g.fillText('LYRA', size / 2 + 4 * sc, size * 0.86);
     return new Promise(res => c.toBlob(b => b ? b.arrayBuffer().then(a => res(new Uint8Array(a))) : res(null), 'image/png')).catch(() => null);
   }
 
-  const api = { STARS, LINES, STRINGS, layout, mount, cover };
+  const api = { STARS, LINES, STRINGS, layout, mount, backdrop, cover };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.LyraSky = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
