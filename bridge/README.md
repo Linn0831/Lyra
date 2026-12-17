@@ -86,6 +86,13 @@ and it comes in under an Empty `LYRA_MODEL`, where the player had it:
 `camera=False` or `--no-camera` leaves the camera out). Set the render size to the export's shape to frame what the
 player framed.
 
+With the 3D layer on, the stars and the spectrum pillars are built in 3D too, in a collection `LYRA_3D` under an Empty of
+the same name, with a sun from where the page's light comes. Each pillar (`LYRA_PILLAR L01` …) is a box whose height and
+glow are drivers on `LYRA_DATA`'s bands, `kick` and `hat` and on the Empty's `sens` (change it there to make them taller);
+the stars (`LYRA_STARS`) are points that geometry nodes turn into glowing balls, twinkling and swelling on the kick as on
+the page, their size following the lens. Export 64 bands for the page's 128 pillars. Both sides follow the two channels
+averaged (the page splits left and right). Blender 4.0 or newer; `layer3d=False` (`--no-layer3d`) leaves them out.
+
 When the frames were exported with the words apart (the export panel's "words" choice, or `lyra_export` with
 `words: "apart"`), the lyrics and the text layer come in as text objects on the frames plane, under an Empty
 `LYRA_WORDS`: each where the page draws it, fading and rising as on the page (keys on the object's colour alpha), so you
@@ -201,7 +208,7 @@ These checks ran on Linux on 2026-12-13, before the new spectrum renderer. Its o
 | Part | Tested | Not tested |
 | --- | --- | --- |
 | Player export | 43 automated checks in a headless harness (the page's own code run with a canvas library): data values match the animation inputs, frame count, PNG size and alpha, WAV content, layer folders, zip fallback, URL options, all 16 languages. The earlier renderer passed 14 still comparisons | A real Chrome or Edge: the folder dialog, speed, very long exports |
-| Blender | 29 checks on Blender 4.0.2 and again on the 5.3 Python module: values on the timeline equal the file, drivers follow, the plane renders with alpha in Cycles, audio strip, markers, second import, the add-on's menu entry, the command line. On 2026-12-17, the 3D camera and model on the 5.3 module: the model's corners seen by `LYRA_CAMERA` land where the page saw them, a second import replaces the model (`test/gl3d.test.mjs` with `LYRA_BPY`). The words as text objects: text, place, size, fading in and out, a second import (`test/words.test.mjs` with `LYRA_BPY`) | The Blender window; versions between 4.0 and 5.3 (the animation API changed in 4.4); running through an MCP server |
+| Blender | 29 checks on Blender 4.0.2 and again on the 5.3 Python module: values on the timeline equal the file, drivers follow, the plane renders with alpha in Cycles, audio strip, markers, second import, the add-on's menu entry, the command line. On 2026-12-17, the 3D camera and model on the 5.3 module: the model's corners seen by `LYRA_CAMERA` land where the page saw them, a second import replaces the model (`test/gl3d.test.mjs` with `LYRA_BPY`). The words as text objects: text, place, size, fading in and out, a second import (`test/words.test.mjs` with `LYRA_BPY`). The stars and pillars: place, height, glow, the stars' size, twinkle and colour against `meta.layer3d`'s rules on several frames, the pillars following a new `sens`, a second import, a small Cycles render (`test/layer3d.test.mjs` with `LYRA_BPY`) | The Blender window; versions between 4.0 and 5.3 (the animation API changed in 4.4, the node modifier's inputs in 5.0: the stars are untested on 4.x); EEVEE; running through an MCP server |
 | After Effects | Parses as ES3 (the ExtendScript level); 24 checks against a stand-in for the object model, written from Adobe's scripting guide. On 2026-12-17, the camera against that stand-in, with a two-node camera's projection worked out by hand; the words as text layers (place, size, keys, parent, font) | **After Effects itself.** Nothing here has run in it |
 | DaVinci Resolve | 18 checks against a stand-in for the API, written from Blackmagic's scripting README | **Resolve itself**, free or Studio |
 | OBS | `?bg=clear`, `?hud=0`, `?only=` in the harness | **OBS itself**: the browser source, autoplay, audio routing |

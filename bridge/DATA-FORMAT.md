@@ -88,6 +88,25 @@ model's file `name`, the `scale` and `move` that fitted it (scale it, then move 
 `LYRA CAMERA`. Both were checked against the page's own projection: the model's corners land in the same place, to 0.001
 of the frame's half width. The model's swell on the kick is not in the camera: drive it from `kick`.
 
+### The stars and the pillars
+
+Since 2026-12-17, when the 3D layer is on, `meta.layer3d` carries what is needed to build its stars and its spectrum
+pillars in the same space as the camera: `place` (back or front), `amount`, `ink` (the theme's colour), `light` (where the
+page's light comes from), then `stars` and `pillars`, each null when it is switched off.
+
+- `stars`: `count` (2400), `palette` (five colours), `points` (`[x, y, z, palette index, seed]` each), `size` (at the lens of
+  the range's start) and the rules, in words a script can follow: `s = 0.5 + 0.5 * sin(song_time * (0.7 + 2.3 * seed) + 40 * seed)`,
+  shine `0.3 + 0.7 * s`, radius `size * (0.55 + 0.6 * s + 0.9 * kick)` with `size = 0.0374209 * tan(cam_fov / 2)`: a ball as
+  bright as the page's soft dot.
+- `pillars`: `per_side` (the export's band count: 64 gives the page's 128 pillars), `ring` (3.4), `width`, `sens`, `colors`
+  (one a band, lowest first) and the rules: pillar `j` of a side stands at angle `a = side * (j + 0.5) / per_side * 180°` (left
+  -1, right 1, 0 in front) at `(ring * sin a, 0, ring * cos a)`, turned `a` about y; height `0.04 + 2.2 * min(1.4, sens * band)`;
+  lit in `colour * 0.55`; glowing `colour * (0.15 + 0.6 * min(1.4, sens * band) * (0.45 + 0.55 * min(1, kick + 0.3 * hat)))`.
+  The page puts the left channel on the left and the right on the right; the bands here are the two averaged, so both
+  sides follow `band_NN`.
+
+`bridge/blender/lyra_blender.py` builds them under `LYRA_3D` (see the bridge README); After Effects does not build them yet.
+
 ### Events
 
 `beats` and `bars` are lists of seconds. `kicks` and `hats` are lists of `[seconds, strength 0 to 1]`. They come from

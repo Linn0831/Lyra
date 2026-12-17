@@ -10,9 +10,9 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 lyra = runpy.run_path(repo + "/bridge/blender/lyra_blender.py")
 sc = bpy.context.scene
 sc.render.resolution_x, sc.render.resolution_y = 1920, 1080
-res = lyra["lyra_import"](out, plane=False, audio=False, model=out + "/model.glb")
+res = lyra["lyra_import"](out, plane=False, audio=False, model=out + "/model.glb", layer3d=False)
 print("RESULT", json.dumps(res))
-lyra["lyra_import"](out, plane=False, audio=False, model=out + "/model.glb")    # a second time replaces the first
+lyra["lyra_import"](out, plane=False, audio=False, model=out + "/model.glb", layer3d=False)    # a second time replaces the first
 models = [o for o in bpy.data.objects["LYRA_MODEL"].children_recursive if o.type == "MESH"]
 assert len(models) == 1 and sum(1 for o in bpy.data.objects if o.type == "MESH") == 1, [o.name for o in bpy.data.objects]
 print("objects", sorted(o.name for o in bpy.data.objects))

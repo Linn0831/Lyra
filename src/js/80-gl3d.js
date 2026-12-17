@@ -236,17 +236,44 @@ function g3ModelGpu(gl) { // the model on the card, its pictures decoded on the 
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); g.tex[i] = t; }).catch(() => {}); });
   return G3M.gpu = g;
 }
-function g3Stars(gl) { // 2400 stars on a shell 14 - 40 units out, a third of them in a tilted band; the theme's ink and the three accents
-  const ink = T.fg; if (G3.stars && G3.inkOf === ink) return G3.stars;
-  const r = rng(1693), N = 2400, pos = new Float32Array(N * 3), col = new Float32Array(N * 4), pal = [g3rgb(ink), g3rgb(ink), g3rgb(A.cyan), g3rgb(A.violet), g3rgb(A.magenta)];
+function g3StarData() { // 2400 stars on a shell 14 - 40 units out, a third of them in a tilted band, the same every time (rng 1693): places,
+  // which colour of g3StarPal, and a seed 0..1 (its twinkle's speed and phase, and its colour's alpha on the GPU)
+  const r = rng(1693), N = 2400, pos = new Float32Array(N * 3), pal = new Uint8Array(N), seed = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     let x, y, z; if (i % 3 === 0) { const a = r() * TAU, d = 14 + 26 * r(); x = d * Math.cos(a); z = d * Math.sin(a); y = (r() - 0.5) * 3 + 0.35 * x; }
     else { const u = 2 * r() - 1, a = r() * TAU, d = 14 + 26 * Math.sqrt(r()); x = d * Math.sqrt(1 - u * u) * Math.cos(a); y = d * u; z = d * Math.sqrt(1 - u * u) * Math.sin(a); }
-    pos.set([x, y, z], 3 * i); const c = pal[Math.floor(r() * pal.length)]; col.set([c[0], c[1], c[2], r()], 4 * i);
+    pos.set([x, y, z], 3 * i); pal[i] = Math.floor(r() * 5); seed[i] = r();
   }
+  return { pos, pal, seed, n: N };
+}
+const g3StarPal = () => [T.fg, T.fg, A.cyan, A.violet, A.magenta]; // the theme's ink (twice as likely) and the three accents
+function g3Stars(gl) { // the stars on the GPU, made again when the theme's ink changes
+  const ink = T.fg; if (G3.stars && G3.inkOf === ink) return G3.stars;
+  const S = g3StarData(), N = S.n, pal = g3StarPal().map(c => g3rgb(c)), col = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++) { const c = pal[S.pal[i]]; col.set([c[0], c[1], c[2], S.seed[i]], 4 * i); }
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-  for (const [loc, arr, n] of [[0, pos, 3], [1, col, 4]]) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); }
+  for (const [loc, arr, n] of [[0, S.pos, 3], [1, col, 4]]) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); }
   gl.bindVertexArray(null); G3.inkOf = ink; return G3.stars = { vao, n: N };
+}
+const g3BarCol = (u, accs = [A.violet, A.magenta, A.cyan].map(c => g3rgb(c))) => { // a pillar's colour, u = 0 (lowest band) .. 1: violet, magenta, cyan
+  const c0 = accs[Math.min(1, Math.floor(u * 2))], c1 = accs[Math.min(2, Math.floor(u * 2) + 1)], f = u * 2 % 1; return [0, 1, 2].map(x => c0[x] + (c1[x] - c0[x]) * f); };
+function g3Export(nb, fov0) { // the stars and pillars for an export (meta.layer3d), as numbers and rules that bridge/blender/lyra_blender.py builds them from
+  const hex = c => '#' + c.slice(0, 3).map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase(), r3 = v => Math.round(v * 1e3) / 1e3, r4 = v => Math.round(v * 1e4) / 1e4;
+  const out = { about: 'the 3D layer\'s stars and spectrum pillars, in the camera\'s space (Blender: (x, -z, y)); song_time, kick, hat and band_NN are channels, sens a setting',
+    place: opt.g3pos, amount: +opt.g3amt, ink: hex(g3rgb(T.fg)), light: { towards: [0.4, 0.9, 0.5], lit: '0.3 + 0.7 * max(0, normal . towards)' }, stars: null, pillars: null };
+  if (+opt.g3stars) { const S = g3StarData(), pts = [];
+    for (let i = 0; i < S.n; i++) pts.push([r3(S.pos[3 * i]), r3(S.pos[3 * i + 1]), r3(S.pos[3 * i + 2]), S.pal[i], r4(S.seed[i])]);
+    out.stars = { count: S.n, palette: g3StarPal().map(c => hex(g3rgb(c))), points_are: '[x, y, z, palette index, seed]',
+      twinkle: 's = 0.5 + 0.5 * sin(song_time * (0.7 + 2.3 * seed) + 40 * seed)', shine: '0.3 + 0.7 * s',
+      radius: 'size * (0.55 + 0.6 * s + 0.9 * kick), size = 0.0374209 * tan(cam_fov / 2): a ball as bright as the page\'s soft dot (70/1080 of the view\'s height at depth 1 for tan(fov/2) = 1, its glow fading as (1 - r^2)^2)',
+      size: r4(70 / 1080 / Math.sqrt(3) * Math.tan((+fov0 || +opt.g3fov) * Math.PI / 360)), points: pts }; }
+  if (+opt.g3bars) { const per = NBAND / nb, cols = [];
+    for (let j = 0; j < nb; j++) cols.push(hex(g3BarCol((j * per + (per - 1) / 2) / (NBAND - 1))));
+    out.pillars = { per_side: nb, ring: 3.4, width: r4(0.16 * per), sens: +opt.sens, colors: cols,
+      place: 'pillar j (0 = lowest band) of a side stands at angle a = side * (j + 0.5) / per_side * 180 degrees (side -1: left, 1: right; 0 is in front, +z): at (ring * sin a, 0, ring * cos a), turned a about y',
+      height: '0.04 + 2.2 * min(1.4, sens * band)', base: 'colour * 0.55', glow: 'colour * (0.15 + 0.6 * min(1.4, sens * band) * (0.45 + 0.55 * min(1, kick + 0.3 * hat)))',
+      sides: 'the page puts the left channel on the left and the right on the right; the export\'s bands are the two averaged, so both sides here follow band_NN (export 64 bands for the page\'s 64 a side)' }; }
+  return out;
 }
 function g3Layer(pos) { // the 3D layer into the view (called by backdrop(): 'back' after the paper, 'front' after the lines)
   if (WE || opt.g3 !== 'on' || opt.g3pos !== pos || !(+opt.g3amt > 0) || !g3Init()) return;
@@ -268,8 +295,7 @@ function g3Layer(pos) { // the 3D layer into the view (called by backdrop(): 'ba
     const accs = [g3rgb(A.violet), g3rgb(A.magenta), g3rgb(A.cyan)];
     for (let i = 0; i < 2 * NBAND; i++) {
       const b = i % NBAND, side = i < NBAND ? -1 : 1, v = Math.min(1.4, +opt.sens * ((i < NBAND ? bandL : bandR)[b] || 0)), a = side * (b + 0.5) / NBAND * Math.PI; // (left on the view's left)
-      const hgt = 0.04 + 2.2 * v, u = b / (NBAND - 1), c0 = accs[Math.min(1, Math.floor(u * 2))], c1 = accs[Math.min(2, Math.floor(u * 2) + 1)], f = u * 2 % 1;
-      const col = [0, 1, 2].map(x => c0[x] + (c1[x] - c0[x]) * f), s = Math.sin(a), c = Math.cos(a);
+      const hgt = 0.04 + 2.2 * v, col = g3BarCol(b / (NBAND - 1), accs), s = Math.sin(a), c = Math.cos(a);
       const m = Float32Array.of(0.16 * c, 0, -0.16 * s, 0, 0, hgt, 0, 0, 0.16 * s, 0, 0.16 * c, 0, 3.4 * s, 0, 3.4 * c, 1);
       draw(G3.box, m, [...col.map(x => x * 0.55), 1], col.map(x => x * (0.15 + 0.6 * v * lv)), 0.5);
     }

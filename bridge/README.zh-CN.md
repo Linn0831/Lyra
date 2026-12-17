@@ -106,6 +106,12 @@ lyra["lyra_drive"]("Cube", "scale", "kick", "1 + var * 0.5")
 透明度上），文字、字体（`font=r"D:\fonts\NotoSansJP-Regular.ttf"`，命令行 `--font`）和材质都能改。`words=True` 在帧里
 已经有文字时也建，`words=False`（`--words no`）不建。
 
+3D 层开着导出时，星星和频谱柱也会在 Blender 里建成真 3D：都在集合 `LYRA_3D` 里、同名空物体下面，另加一盏和网页光线同方向的
+太阳灯。每根柱子（`LYRA_PILLAR L01` …）是一个方块，高度和发光是驱动器，跟着 `LYRA_DATA` 的频段、`kick`、`hat`，以及空物体上的
+`sens`（在那里改，柱子就变高变矮）；星星（`LYRA_STARS`）是一组点，由几何节点变成发光小球，闪烁、随鼓点变大都和网页一样，
+大小跟着镜头。导出 64 段频谱就和网页一样是 128 根柱子。两侧跟的是左右声道的平均（网页是左右分开的）。需要 Blender 4.0
+以上；`layer3d=False`（`--no-layer3d`）不建。
+
 ### After Effects
 
 AI 通过 MCP 运行（ExtendScript）：
@@ -173,7 +179,7 @@ print(lyra["lyra_resolve"](r"D:\exports\song_lyra_1080p30", resolve=resolve))
 | 部分 | 测过 | 没测 |
 | --- | --- | --- |
 | 播放器导出 | 无界面环境里 43 项自动检查：数据与动画输入值一致、帧数、PNG 尺寸和透明度、WAV 内容、分层、zip 备用方式、网址选项、16 种语言。当时的绘图版本通过了 14 张静帧对比 | 真正的 Chrome / Edge：选文件夹的对话框、速度、很长的导出 |
-| Blender | 在 Blender 4.0.2 和 5.3 的 Python 模块上各 29 项：时间线上的值等于文件、驱动器跟随、平面在 Cycles 里带透明渲染、音频、标记、重复导入、菜单项、命令行。2026-12-17 在 5.3 模块上测了 3D 相机和模型：`LYRA_CAMERA` 看到的模型角点和网页里落在同一处，重复导入会替换模型（`test/gl3d.test.mjs`，设 `LYRA_BPY`）。文字物体：内容、位置、大小、淡入淡出、重复导入（`test/words.test.mjs`，设 `LYRA_BPY`） | Blender 的窗口界面；4.0 到 5.3 之间的版本；通过 MCP 服务器运行 |
+| Blender | 在 Blender 4.0.2 和 5.3 的 Python 模块上各 29 项：时间线上的值等于文件、驱动器跟随、平面在 Cycles 里带透明渲染、音频、标记、重复导入、菜单项、命令行。2026-12-17 在 5.3 模块上测了 3D 相机和模型：`LYRA_CAMERA` 看到的模型角点和网页里落在同一处，重复导入会替换模型（`test/gl3d.test.mjs`，设 `LYRA_BPY`）。文字物体：内容、位置、大小、淡入淡出、重复导入（`test/words.test.mjs`，设 `LYRA_BPY`）。星星和频谱柱：位置、高度、发光、星星的大小闪烁和颜色在几帧上对照 `meta.layer3d` 的规则，改 `sens` 后柱子跟着变，重复导入，Cycles 小图渲染（`test/layer3d.test.mjs`，设 `LYRA_BPY`） | Blender 的窗口界面；4.0 到 5.3 之间的版本（星星在 4.x 上没测）；EEVEE；通过 MCP 服务器运行 |
 | After Effects | 语法按 ES3（ExtendScript 的水平）通过；对着一个按 Adobe 脚本文档写的替身跑过 24 项。2026-12-17 用同一个替身测了相机，双节点相机的投影是手算的；文字图层的位置、大小、关键帧、父级、字体也测了 | **真正的 AE，一次都没跑过** |
 | DaVinci Resolve | 对着一个按 Blackmagic 脚本文档写的替身跑过 18 项 | **真正的 Resolve**，免费版和 Studio 都没有 |
 | OBS | `?bg=clear`、`?hud=0`、`?only=` 在无界面环境里测过 | **真正的 OBS**：浏览器源、自动播放、音频路由 |

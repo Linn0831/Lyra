@@ -52,6 +52,10 @@ export const HELP = {
 };
 
 const r2 = v => Math.round(v * 100) / 100;
+// the stars' 2400 points are for scripts, not for reading: an assistant gets their count (they stay in the saved file)
+const slimMeta = m => m && m.layer3d && m.layer3d.stars && Array.isArray(m.layer3d.stars.points)
+  ? { ...m, layer3d: { ...m.layer3d, stars: { ...m.layer3d.stars, points: `${m.layer3d.stars.points.length} points [x, y, z, palette index, seed]: in the saved file (save), or lyraBridge.data() in the page` } } } : m;
+
 export function seconds(v, what = 'time') { // 12.5, "12.5", "1:05", "1:02:03.5"
   if (v === undefined || v === null || v === '') return undefined;
   if (typeof v === 'number' && Number.isFinite(v)) return v;
@@ -439,14 +443,14 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
           const out = folders.out(a.save, '.json', a.overwrite, 'data file');
           fs.writeFileSync(out, await player.bridge('return B.json(B.data(a));', { fps, from, to, bands, ...cm }));
           const info = await player.bridge('const d = B.data(a); return { meta: d.meta, events: { beats: d.events.beats.length, bars: d.events.bars.length, kicks: d.events.kicks.length, hats: d.events.hats.length } };', { fps, from, to, bands, ...cm });
-          return { saved: out, ...info };
+          return { saved: out, ...info, meta: slimMeta(info.meta) };
         }
         const n = Math.round((to - from) * fps);
         if (n > 600) {
           const d = await player.bridge('const d = B.data(a); return { meta: d.meta, events: d.events };', { fps, from, to, bands, ...cm });
-          return { ...d, note: `${n} frames are too many to show here: pass save to write them to a file, or ask for a shorter range or a lower fps (600 frames at most).` };
+          return { ...d, meta: slimMeta(d.meta), note: `${n} frames are too many to show here: pass save to write them to a file, or ask for a shorter range or a lower fps (600 frames at most).` };
         }
-        return player.bridge('return B.data(a);', { fps, from, to, bands, ...cm });
+        const d = await player.bridge('return B.data(a);', { fps, from, to, bands, ...cm }); return { ...d, meta: slimMeta(d.meta) };
       },
     },
     {

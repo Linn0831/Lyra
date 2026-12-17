@@ -41,7 +41,9 @@ For a 3D look, `lyra_set` `g3=on` turns on the 3D layer (stars, the spectrum as 
 `.glb` with `lyra_3d`); the camera is the settings `g3yaw`, `g3pitch`, `g3dist`, `g3fov`, `g3h`, `g3spin` (degrees a bar) and `g3push`, and
 timeline cues can move it. `lyra_3d` says whether the person's browser draws it (it needs WebGL2) and where the camera is at a time. With the 3D layer on, `lyra_export` and `lyra_data` also write that camera
 frame by frame (`cam_x` … `cam_fov`; `camera: true` asks for it with the layer off), and the Blender and After Effects scripts
-build the same camera from it; in Blender, pass the model's file as `model=` to put it where the player had it.
+build the same camera from it; in Blender, pass the model's file as `model=` to put it where the player had it. The Blender
+script also builds the layer's stars and spectrum pillars in 3D (`meta.layer3d`), driven by the data; export 64 bands for
+the page's look.
 `lyra_export` with `words: "apart"` leaves the lyrics and the text layer out of the frames; the data says where the page
 draws them (`meta.words`, `events.texts`), and the After Effects and Blender scripts set them as editable text there.
 Save the person's work for one song with `lyra_project_save` (settings, phrases, lyrics, subject, timeline cues and texts); `lyra_project_open` brings it back.
