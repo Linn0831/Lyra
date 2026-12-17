@@ -28,9 +28,9 @@ async function setup(opts) {
 test('every tool has a name, a description and an input schema', async () => {
   const s = await setup();
   try {
-    assert.equal(s.tools.length, 25);
+    assert.equal(s.tools.length, 26);
     for (const t of s.tools) {
-      assert.match(t.name, /^lyra_[a-z_]+$/); assert.ok(t.description.length > 40, t.name);
+      assert.match(t.name, /^lyra_[a-z0-9_]+$/); assert.ok(t.description.length > 40, t.name);
       assert.equal(t.inputSchema.type, 'object'); assert.equal(typeof t.annotations.readOnlyHint, 'boolean', t.name);
       for (const r of t.inputSchema.required || []) assert.ok(t.inputSchema.properties[r], `${t.name}.${r}`);
     }
@@ -289,5 +289,26 @@ test('scene: save the look, cues and texts as set now, use it again on the open 
     assert.deepEqual(i.applied, ['texts']); assert.equal(i.left.length, 1); assert.match(i.left[0].why, /outside the song/);
     await assert.rejects(s.call('lyra_scene', {}), /one of save, open or scene/);
     await assert.rejects(s.call('lyra_scene', { scene: { format: 'lyra-project' } }), /Not a Lyra scene/);
+  } finally { await s.done(); }
+});
+
+test('3d: set a .glb as the model, read the layer and the camera, clear it, errors in words', async () => {
+  const s = await setup(), album = path.join(s.music, 'album');
+  try { // a .glb of one triangle
+    const bin = Buffer.from(Float32Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0).buffer), j = Buffer.from(JSON.stringify({ asset: { version: '2.0' }, nodes: [{ mesh: 0 }], meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+      accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3' }], bufferViews: [{ buffer: 0, byteLength: 36 }], buffers: [{ byteLength: 36 }] }).padEnd(220, ' '));
+    const ch = (t, b) => { const h = Buffer.alloc(8); h.writeUInt32LE(b.length, 0); h.writeUInt32LE(t, 4); return Buffer.concat([h, b]); }, body = Buffer.concat([ch(0x4E4F534A, j), ch(0x004E4942, bin)]);
+    const head = Buffer.alloc(12); head.writeUInt32LE(0x46546C67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + body.length, 8);
+    fs.writeFileSync(path.join(album, 'Lyre.glb'), Buffer.concat([head, body]));
+    assert.equal((await s.call('lyra_3d')).model, null);
+    const r = await s.call('lyra_3d', { model: 'album/Lyre.glb' });
+    assert.deepEqual(r.model, { name: 'Lyre.glb', triangles: 1, meshes: 1, pictures: 0, left_out: 0 });
+    await s.call('lyra_set', { settings: { g3: 'on', g3yaw: 45, g3dist: 6 } });
+    const c = await s.call('lyra_3d', { at: 0 }); assert.equal(c.on, true); assert.equal(c.settings.g3yaw, 45); assert.equal(c.camera.distance, 6); assert.equal(c.camera.yaw_deg, 45);
+    assert.equal((await s.call('lyra_3d', { clear: true })).model, null);
+    await assert.rejects(s.call('lyra_3d', { model: 'album/Lyre.glb', clear: true }), /model or clear, not both/);
+    await assert.rejects(s.call('lyra_3d', { model: 'album/My Song.lrc' }), /should be a \.glb or \.gltf file/);
+    fs.writeFileSync(path.join(album, 'Bad.glb'), 'nope');
+    await assert.rejects(s.call('lyra_3d', { model: 'album/Bad.glb' }), /Could not read Bad\.glb/);
   } finally { await s.done(); }
 });

@@ -78,6 +78,7 @@ Look for "MCP" in the app's settings. Nearly all of them take the same three thi
 | `lyra_phrase_edit` | Calibrates them: add, move, delete or rename a boundary, move the downbeat, set the phrase length |
 | `lyra_phrase_import` | Brings in a Lyra phrase file or DAW markers (a cue-midi `.mid`) |
 | `lyra_subject` | Puts a picture (a logo) in the middle as the subject |
+| `lyra_3d` | Sets the 3D layer's model (a .glb or .gltf) and reads where the 3D camera is |
 | `lyra_lyrics` | The song's lyrics: the main file, its language tracks, which languages are wanted and missing, every line |
 | `lyra_lyrics_import` | Adds lyrics or a language (a file, or text from the assistant: transcribed or translated, never from the web) |
 | `lyra_lyrics_edit` | Calibrates them by seconds, beats or bars, fixes a line, notes sources and checks, exports `.lrc` / `.srt` / `.ass` |

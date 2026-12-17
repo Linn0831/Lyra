@@ -121,8 +121,8 @@ function plMatch(entries) { // FIND FILES: picked files -> the songs not open, b
   return entries.filter(x => !x.used);
 }
 async function pickFiles(kind) { // [{ file, handle }] from the browser's chooser (handles where it has them); kind: 'any' | 'audio' | 'image' | 'list'
-  const acc = { audio: ['audio/*', ['.mp3', '.wav', '.flac', '.ogg', '.opus', '.m4a', '.aac', '.aiff']], image: ['image/*', ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp']], list: ['application/json', ['.json']], lyrics: ['text/plain', ['.lrc', '.srt', '.ass', '.ssa']] };
-  const kinds = kind === 'any' ? ['audio', 'image', 'list', 'lyrics'] : [kind], many = kind !== 'image' && kind !== 'list' && kind !== 'lyrics';
+  const acc = { audio: ['audio/*', ['.mp3', '.wav', '.flac', '.ogg', '.opus', '.m4a', '.aac', '.aiff']], image: ['image/*', ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp']], list: ['application/json', ['.json']], lyrics: ['text/plain', ['.lrc', '.srt', '.ass', '.ssa']], model: ['model/gltf-binary', ['.glb', '.gltf']] };
+  const kinds = kind === 'any' ? ['audio', 'image', 'list', 'lyrics', 'model'] : [kind], many = kind !== 'image' && kind !== 'list' && kind !== 'lyrics' && kind !== 'model';
   if (window.showOpenFilePicker) {
     try { const hs = await showOpenFilePicker({ multiple: many, types: kinds.map(k => ({ description: k, accept: { [acc[k][0]]: acc[k][1] } })) });
       return Promise.all(hs.map(async h => ({ file: await h.getFile(), handle: h }))); }
@@ -132,14 +132,15 @@ async function pickFiles(kind) { // [{ file, handle }] from the browser's choose
     inp.addEventListener('change', () => res(Array.from(inp.files || []).map(file => ({ file, handle: null })))); inp.click(); });
 }
 async function takeFiles(entries, play = true) { // dropped or chosen files: songs into the list, a picture onto the disc, a .json list or project opened, .lrc lyrics to their songs
-  const au = entries.filter(e => isAudio(e.file)), im = entries.filter(e => isImage(e.file) && !isAudio(e.file)), js = entries.filter(e => isList(e.file)), ly = entries.filter(e => isLyricFile(e.file.name));
+  const au = entries.filter(e => isAudio(e.file)), im = entries.filter(e => isImage(e.file) && !isAudio(e.file)), js = entries.filter(e => isList(e.file)), ly = entries.filter(e => isLyricFile(e.file.name)), md = entries.filter(e => /\.(glb|gltf)$/i.test(e.file.name));
+  if (md.length && !WE) await g3Take(md[md.length - 1].file); // (a glTF model: the 3D layer, 80-gl3d.js)
   if (ly.length) await lyrTake(ly, au); // (before the songs: a song dropped with its .lrc shows it from its first line)
   if (im.length) await setUserPic(im[im.length - 1].file, im[im.length - 1].file.name);
   for (const e of js) { let o = null; try { o = JSON.parse((await e.file.text()).replace(/^\uFEFF/, '')); } catch (x) { /* not JSON */ }
     if (o && o.format === 'lyra-project') await prjTake(o, au); else if (o && o.format === 'lyra-scene') sceneTake(o); else await plImport(e.file); } // (a project file: 74-project.js; a scene: 79-scene.js; else a list)
   const rest = PL.items.some(it => !plHas(it)) ? plMatch(au) : au; // a song that was missing from the list is found again first
   if (rest.length) plAdd(rest, play);
-  if (!au.length && !im.length && !js.length && !ly.length && entries.length) note(() => [tr('d_fail'), `${entries[0].file.name} · ${tr('d_fail_s')}`]);
+  if (!au.length && !im.length && !js.length && !ly.length && !md.length && entries.length) note(() => [tr('d_fail'), `${entries[0].file.name} · ${tr('d_fail_s')}`]);
 }
 async function plImport(file) { // a .json list exported before -> the list (and kept under its name)
   let s = null; try { s = JSON.parse(await file.text()); } catch (e) { /* not JSON */ }

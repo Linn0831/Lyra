@@ -13,7 +13,7 @@ function paper() { // the background: the theme's colour, or nothing
   if (xp ? xp.clear : QCLEAR) ctx.clearRect(VX0, VY0, VX1 - VX0, VY1 - VY0); else { ctx.fillStyle = T.bg; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0); }
 }
 function backdrop() {
-  paper();
+  paper(); g3Layer('back'); // (the 3D layer: 80-gl3d.js)
   ctx.strokeStyle = T.faint + (guides ? '0.09)' : '0.045)'); ctx.lineWidth = 1;
   for (let x = W / 2 - Math.floor((W / 2 - VX0) / 96) * 96; x <= VX1; x += 96) { ctx.beginPath(); ctx.moveTo(x, VY0); ctx.lineTo(x, VY1); ctx.stroke(); }
   for (let y = 24 - Math.floor((24 - VY0) / 48) * 48; y < VY1; y += 48) { ctx.beginPath(); ctx.moveTo(VX0, y); ctx.lineTo(VX1, y); ctx.stroke(); }
@@ -48,6 +48,7 @@ function backdrop() {
     }
     ctx.stroke();
   }
+  g3Layer('front');
 }
 const CLIP = 30;
 const YM = () => H / 2;
