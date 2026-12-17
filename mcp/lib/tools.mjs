@@ -24,9 +24,11 @@ export const HELP = {
   xfade: 'playlist crossfade in seconds (no effect here)', xfunit: 'playlist crossfade length in s (seconds, xfade) or bar (bars, xfbars) (no effect here)',
   xfbars: 'playlist crossfade length in bars of the ending song, 1 to 32, when xfunit is bar (no effect here)', xfdip: 'how many dB each song may dip at most during the crossfade, 0 to 60 (60: a full fade) (no effect here)', subj: 'the subject (the picture set with lyra_subject): on or off', subjsize: 'the subject\'s width on the 2560 px view, 200 to 2400', subjy: 'the subject\'s centre above (-) or below (+) the middle, -400 to 400 px', subjtint: 'the subject\'s colour: fg (one colour, the theme\'s ink) or own (its own colours)', subjpulse: 'how far the kick and the phrases push the subject, 0 to 1 (a drop pushes most)', hist: 'play history (no effect here)', fx: 'picture effects (static, invert, blur, scan, glitch), such as blur@back:0.4;glitch:0.5; scope back is the background, logo the spectrum, all both (see pattern)',
   theme: 'dark (default) or light',
-  look: 'the whole look: default, or cute (a pastel sky: day with the light theme, night with the dark one; its key visual is set with lyra_look)',
+  look: 'the whole look: default, cute (a pastel sky: day with the light theme, night with the dark one; its key visual is set with lyra_look) or star (Lyra\'s own: the constellation Lyra on a night sky that turns slowly, an astrolabe spectrum and meteors on the hits; with the light theme a star chart)',
   kvfit: 'cute look: the key visual fills the view (full) or sits in a rounded card (card)', cspec: 'cute look: the spectrum: auto (a ring with no picture set, bars with one), ring, bars or off',
   csparkle: 'cute look: how many stars twinkle and burst on the hits (0 to 1)', cbubble: 'cute look: how many bubbles rise (0 to 1; 0: none)', kvmove: 'cute look: how far the key visual moves with the beat and the sections (0 to 1)',
+  sspec: 'star look: the spectrum: astrolabe (hairlines round the middle inside a graduated ring), horizon (light rising from the horizon) or off', sstars: 'star look: how many stars (0 to 1)',
+  smeteor: 'star look: how many meteors fly on the hits (0 to 1; 0: none)', sturn: 'star look: how fast the sky turns (0 to 1)',
 };
 
 const r2 = v => Math.round(v * 100) / 100;
@@ -173,8 +175,8 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
     },
     {
       name: 'lyra_look', title: 'Set the look and its key visual',
-      description: 'Switches the whole look of the visualizer (look: default, or cute: a soft pastel sky with clouds, bubbles, stars, a candy-coloured spectrum and rounded lyrics; light theme = day sky, dark theme = night sky) and sets the cute look\'s key visual: an illustration of the user\'s own (PNG, JPEG or WebP) that fills the view or sits in a card (setting kvfit) and moves gently with the beat and the sections. With no picture the look draws its own sky. The picture is kept in the page\'s browser profile. The look\'s other settings (kvfit, cspec, csparkle, cbubble, kvmove) are changed with lyra_set. Returns the look, the key visual and those settings.',
-      inputSchema: { type: 'object', properties: { look: { type: 'string', enum: ['default', 'cute'], description: 'The look to switch to (default: unchanged).' },
+      description: 'Switches the whole look of the visualizer (look: default, or cute: a soft pastel sky with clouds, bubbles, stars, a candy-coloured spectrum and rounded lyrics; light theme = day sky, dark theme = night sky) and sets the cute look\'s key visual: an illustration of the user\'s own (PNG, JPEG or WebP) that fills the view or sits in a card (setting kvfit) and moves gently with the beat and the sections. With no picture the look draws its own sky. look star is Lyra\'s own: the constellation Lyra on a turning night sky (light theme: a star chart); its settings are sspec, sstars, smeteor and sturn. The picture is kept in the page\'s browser profile. The look\'s other settings (kvfit, cspec, csparkle, cbubble, kvmove) are changed with lyra_set. Returns the look, the key visual and those settings.',
+      inputSchema: { type: 'object', properties: { look: { type: 'string', enum: ['default', 'cute', 'star'], description: 'The look to switch to (default: unchanged).' },
         file: { type: 'string', description: 'Path of the key visual (PNG, JPEG or WebP), inside an allowed folder.' }, clear: { type: 'boolean', description: 'true: remove the key visual set here.' } }, additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       async run(a) {
