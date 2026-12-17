@@ -15,8 +15,8 @@ async function load(getBuffer, name, start, item = null, quiet = false) { // ite
   } catch (err) { const msg = String(err && err.message || err); note(() => [tr('d_fail'), `${msg} · ${tr('d_fail_s')}`]); }
   busy = false; plLoading = ''; return ok;
 }
-// a song's file -> the song (decoded, tags read, analysed), not yet playing. onStage(buf): the panel's message before the analysis,
-// which then runs in one go; none (the playlist's next song, prepared while one plays): the analysis runs in slices between frames
+// a song's file -> the song (decoded, tags read, analysed: in a worker, 23-analysis-worker.js), not yet playing. onStage(buf): the panel's
+// message before the analysis; none: the playlist's next song, prepared while one plays
 async function prepSong(getBuffer, name, item, onStage, cancelled = () => false) {
   const ab = await getBuffer(), size = ab.byteLength;
   const tg = await tagsOf(bytesReader(new Uint8Array(ab)), size).catch(() => null); // (before decoding: that takes the bytes)
@@ -25,7 +25,8 @@ async function prepSong(getBuffer, name, item, onStage, cancelled = () => false)
   const buf = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(ab);
   if (cancelled()) return null;
   const t0 = performance.now(); let s;
-  if (onStage) { onStage(buf); await new Promise(r => setTimeout(r, 30)); s = analyse(buf); } else if (!(s = await analyseSliced(buf, cancelled))) return null;
+  if (onStage) { onStage(buf); await new Promise(r => setTimeout(r, 30)); } // (the worker keeps the view drawing; without one the page analyses: in one go, or in slices for the next song)
+  if (!(s = await analyseOff(buf, cancelled, () => onStage ? analyse(buf) : analyseSliced(buf, cancelled)))) return null;
   s.name = name; s.it = item; s.size = size; s.tg = tg; s.cover = cover; s.coverCrop = cover && cc || null; s.ms = performance.now() - t0;
   return { s, item };
 }
@@ -36,7 +37,7 @@ function commitSong(p, start) { // a prepared song becomes the song (the one bef
   setSong(p); offset = from !== null ? from : Math.min(startAt, song.dur);
   if (from !== null) HI.msg = tr('hi_from').replace('{t}', fmt(from));
   const s = song;
-  if (q.has('trace')) { const Lf = s.loud, nI = Lf.I.length - 1; console.log(`analysed ${s.name}: ${s.dur.toFixed(1)} s in ${s.ms.toFixed(0)} ms, ${s.auto.bpm.toFixed(2)} BPM (scan ${s.bpm0.toFixed(2)}, ${s.grid ? 'steady grid' : 'tracked'}), ${s.auto.beats.length} beats, clock ${s.map.bpm.toFixed(2)} BPM ${meter().label} first downbeat on quarter ${s.map.first}, ${s.kicks.length} kicks, ${s.hits.length} hits, first clip L ${s.clip0[0]} R ${s.clip0[1]}, I ${Lf.I[nI].toFixed(2)} LUFS, LRA ${Lf.LRA[nI].toFixed(2)} LU, TP ${Lf.tp[Lf.tp.length - 1].toFixed(2)} dBTP`); }
+  if (q.has('trace')) { const Lf = s.loud, nI = Lf.I.length - 1; console.log(`analysed ${s.name}: ${s.dur.toFixed(1)} s in ${s.ms.toFixed(0)} ms (${s.via || 'page'}), ${s.auto.bpm.toFixed(2)} BPM (scan ${s.bpm0.toFixed(2)}, ${s.grid ? 'steady grid' : 'tracked'}), ${s.auto.beats.length} beats, clock ${s.map.bpm.toFixed(2)} BPM ${meter().label} first downbeat on quarter ${s.map.first}, ${s.kicks.length} kicks, ${s.hits.length} hits, first clip L ${s.clip0[0]} R ${s.clip0[1]}, I ${Lf.I[nI].toFixed(2)} LUFS, LRA ${Lf.LRA[nI].toFixed(2)} LU, TP ${Lf.tp[Lf.tp.length - 1].toFixed(2)} dBTP`); }
   if (shot) { tlRender(); document.documentElement.dataset.ready = '1'; } else if (start) play(); else msSync(true);
 }
 function setSong(p) { // the song, its title and cover, its row in the list, its lyrics, the system's media info

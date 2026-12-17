@@ -2012,7 +2012,20 @@ async function analyseSliced(buf, cancelled = () => false, budget = 6) {
   return r.value;
 }
 function* analyseG(buf) {
-  const sr = buf.sampleRate, chL = buf.getChannelData(0), chR = buf.numberOfChannels > 1 ? buf.getChannelData(1) : chL;
+  const chL = buf.getChannelData(0), chR = buf.numberOfChannels > 1 ? buf.getChannelData(1) : chL;
+  const r = yield* analyseCoreG(chL, chR, buf.sampleRate, buf.duration);
+  yield; return analyseFrom(buf, r);
+}
+function analyseFrom(buf, r) { // the song: the core's numbers (here or from the worker: 23-analysis-worker.js) with the decoded sound and the amounts
+  // that hang on the settings (react: the sensitivity; remap: the tempo setting and the meter)
+  const chL = buf.getChannelData(0), s = Object.assign({ buf, sr: buf.sampleRate, chL, chR: buf.numberOfChannels > 1 ? buf.getChannelData(1) : chL, dur: buf.duration }, r);
+  react(s); remap(s);
+  return s;
+}
+// the whole-song analysis proper: a pure function of the samples (no page state, no settings), so the same text runs in a Web Worker
+// (23-analysis-worker.js builds the worker from these functions' own source). Uses only HOP, CLIPLVL, TAU, BRATE, NBAND, pct, runG and
+// the functions above it in this file; anything more it needs has to be added to the worker's list too (test/worker.test.mjs checks)
+function* analyseCoreG(chL, chR, sr, dur) {
   const hop = Math.round(sr * HOP), n = Math.floor(chL.length / hop);
   const pk = [new Float32Array(n), new Float32Array(n)], E = [0, 1, 2, 3, 4, 5].map(() => new Float32Array(n)); // low, mid, high, all, left, right
   const lo1 = biquad(sr, 'lp', 110), lo2 = biquad(sr, 'lp', 110), mi1 = biquad(sr, 'hp', 300), mi2 = biquad(sr, 'lp', 2500), hi1 = biquad(sr, 'hp', 5000), hi2 = biquad(sr, 'hp', 5000);
@@ -2056,7 +2069,7 @@ function* analyseG(buf) {
   const onset = Float32Array.from(fl[0], (v, i) => v + 0.7 * fl[1][i] + 0.5 * fl[2][i]);
   yield; const bpm0 = tempo(onset); yield; const grid = yield* fitGrid(onset, bpm0); yield;
   let beats;
-  if (grid) { beats = []; for (let k = 0, b0 = grid.t0 % grid.P; b0 + k * grid.P < buf.duration + grid.P; k++) beats.push(b0 + k * grid.P); }
+  if (grid) { beats = []; for (let k = 0, b0 = grid.t0 % grid.P; b0 + k * grid.P < dur + grid.P; k++) beats.push(b0 + k * grid.P); }
   else {
     beats = track(onset, 60 / HOP / bpm0);
     // the tracker follows all onsets and can sit a fraction of a beat off the kicks: pull each beat onto the
@@ -2076,10 +2089,8 @@ function* analyseG(buf) {
   for (let k = 0; k < nf; k++) { const a = k * 2 * NBAND; let l = 0, h = 0;
     for (let b = 0; b < NBAND; b++) { const v = bands[a + b] + bands[a + NBAND + b]; if (b < 14) l += v; else if (b >= 44) h += v; }
     lowE[k] = l / 28; hiE[k] = h / 40; }
-  const s = { buf, sr, chL, chR, dur: buf.duration, f, kicks, hits, grid: !!grid, onset, fl0: fl[0], lowE, hiE,
+  return { f, kicks, hits, grid: !!grid, onset, fl0: fl[0], lowE, hiE,
     auto: { beats, bpm: iv.length > 8 ? 60 / iv[iv.length >> 1] : bpm0 }, bpm0, clip0, bands, loud: yield* loudness(chL, chR, sr, hop, n, pk) };
-  yield; react(s); remap(s);
-  return s;
 }
 function react(s) { // the amounts that hang on the levels, rerun when the sensitivity changes. The levels are the song's own, in dB
   // against its 95th percentile; the sensitivity is one gain on them (x2 = +6 dB: less sound breaks the logo), the knob a live
@@ -2370,6 +2381,69 @@ function seekTo(p) { offset = Math.min(song.dur, Math.max(0, p)); if (playing) p
 // no song, or the song played out: the idle loop
 const songOn = () => !!song && (!!xp || playing || offset < song.dur - 0.05);
 
+// ---------- the whole-song analysis in a Web Worker (Linn 2026-12-16: "whole-song analysis in a Web Worker") ----------
+// The analysis (20-analysis.js, analyseCoreG) takes a few seconds of a song's samples; on the page it froze the view while a
+// song loaded, or ran in slices between frames for the playlist's next song. Here it runs on another thread: the page sends a copy
+// of the samples, the worker sends the numbers back (moved, not copied), and the page adds what hangs on the settings
+// (analyseFrom). Same functions, same numbers: the worker's script is the page's own functions, written out with String(fn).
+// Where a worker can't start (no Worker, a page opened in a way the browser won't run one from, ?noworker), or it fails, the
+// analysis runs on the page as before. One worker per song, ended when its song is done or no longer wanted (cancelled).
+const ANA_FNS = () => [biquad, follow, peaks, tempo, track, foldScan, fitGrid, fftOf, bandsOf, loudness, analyseCoreG, anaMoved];
+function anaWorkerSrc() { // the worker's script: the constants, the analysis' functions, a message handler
+  return `// Lyra: the whole-song analysis (built by the page from its own functions)
+const TAU = ${TAU}, HOP = ${HOP}, CLIPLVL = ${CLIPLVL}, BRATE = ${BRATE}, NBAND = ${NBAND};
+const pct = ${pct};
+const runG = ${runG};
+${ANA_FNS().map(String).join('\n')}
+self.onmessage = e => {
+  const { id, chL, chR, sr, dur } = e.data;
+  let r; try { r = runG(analyseCoreG(chL, chR || chL, sr, dur)); } catch (err) { self.postMessage({ id, err: String(err && err.stack || err) }); return; }
+  self.postMessage({ id, r }, anaMoved(r));
+};
+`;
+}
+function anaMoved(o, out = new Set()) { // the typed arrays' buffers in a result (each once): moved to the page, not copied
+  if (ArrayBuffer.isView(o)) out.add(o.buffer);
+  else if (o && typeof o === 'object') for (const k in o) anaMoved(o[k], out);
+  return Array.from(out);
+}
+const ANA = { url: null, bad: '', n: 0, via: '' }; // bad: why the worker is off for this page (then the page analyses); via: the last song's
+function anaWorker() { // a new worker, or null (no worker here)
+  if (ANA.bad) return null;
+  try {
+    if (WE) throw new Error('the wallpaper reads live sound');
+    if (q.has('noworker')) throw new Error('?noworker');
+    if (typeof Worker !== 'function') throw new Error('no Worker in this browser');
+    if (!ANA.url) ANA.url = URL.createObjectURL(new Blob([anaWorkerSrc()], { type: 'text/javascript' }));
+    return new Worker(ANA.url);
+  } catch (err) { ANA.bad = String(err && err.message || err); return null; }
+}
+// a song's analysis off the page: the song (as analyse() gives it, with s.via = 'worker'), null once cancelled(), or what
+// inPage() gives (the page's own analysis, s.via = 'page') when no worker can do it
+async function analyseOff(buf, cancelled = () => false, inPage = () => analyse(buf)) {
+  const w = anaWorker();
+  if (w) {
+    let r = null, stop = null;
+    try {
+      const L = buf.getChannelData(0).slice(), R = buf.numberOfChannels > 1 ? buf.getChannelData(1).slice() : null, id = ++ANA.n;
+      r = await new Promise((ok, no) => {
+        let done = false; const end = f => x => { if (!done) { done = true; f(x); } };
+        const yes = end(ok), fail = end(no);
+        w.onmessage = e => { const d = e.data || {}; if (d.id !== id) return; if (d.err) fail(new Error(d.err)); else yes(d.r); };
+        w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); ANA.bad = 'the worker would not start'; fail(new Error(ANA.bad)); };
+        w.onmessageerror = () => fail(new Error('the worker\'s answer could not be read'));
+        stop = () => yes(null);
+        const poll = () => { if (done) return; if (cancelled()) stop(); else setTimeout(poll, 200); }; setTimeout(poll, 200);
+        w.postMessage({ id, chL: L, chR: R, sr: buf.sampleRate, dur: buf.duration }, R ? [L.buffer, R.buffer] : [L.buffer]);
+      });
+    } catch (err) { r = undefined; if (q.has('trace')) console.log(`analysis worker: ${err && err.message || err}; analysing on the page`); }
+    try { w.terminate(); } catch (e) {}
+    if (r === null || cancelled()) return null;
+    if (r) { const s = analyseFrom(buf, r); ANA.via = s.via = 'worker'; return s; }
+  }
+  const s = await inPage(); if (s) ANA.via = s.via = 'page';
+  return s;
+}
 // ---------- loading: drop a file anywhere, O for the file chooser, or ?src= over http ----------
 // the panel only shows while a file is dragged over the window, while a song decodes, or to say what went wrong
 const dropEl = document.getElementById('drop'), pick = document.getElementById('pick');
@@ -2387,8 +2461,8 @@ async function load(getBuffer, name, start, item = null, quiet = false) { // ite
   } catch (err) { const msg = String(err && err.message || err); note(() => [tr('d_fail'), `${msg} · ${tr('d_fail_s')}`]); }
   busy = false; plLoading = ''; return ok;
 }
-// a song's file -> the song (decoded, tags read, analysed), not yet playing. onStage(buf): the panel's message before the analysis,
-// which then runs in one go; none (the playlist's next song, prepared while one plays): the analysis runs in slices between frames
+// a song's file -> the song (decoded, tags read, analysed: in a worker, 23-analysis-worker.js), not yet playing. onStage(buf): the panel's
+// message before the analysis; none: the playlist's next song, prepared while one plays
 async function prepSong(getBuffer, name, item, onStage, cancelled = () => false) {
   const ab = await getBuffer(), size = ab.byteLength;
   const tg = await tagsOf(bytesReader(new Uint8Array(ab)), size).catch(() => null); // (before decoding: that takes the bytes)
@@ -2397,7 +2471,8 @@ async function prepSong(getBuffer, name, item, onStage, cancelled = () => false)
   const buf = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(ab);
   if (cancelled()) return null;
   const t0 = performance.now(); let s;
-  if (onStage) { onStage(buf); await new Promise(r => setTimeout(r, 30)); s = analyse(buf); } else if (!(s = await analyseSliced(buf, cancelled))) return null;
+  if (onStage) { onStage(buf); await new Promise(r => setTimeout(r, 30)); } // (the worker keeps the view drawing; without one the page analyses: in one go, or in slices for the next song)
+  if (!(s = await analyseOff(buf, cancelled, () => onStage ? analyse(buf) : analyseSliced(buf, cancelled)))) return null;
   s.name = name; s.it = item; s.size = size; s.tg = tg; s.cover = cover; s.coverCrop = cover && cc || null; s.ms = performance.now() - t0;
   return { s, item };
 }
@@ -2408,7 +2483,7 @@ function commitSong(p, start) { // a prepared song becomes the song (the one bef
   setSong(p); offset = from !== null ? from : Math.min(startAt, song.dur);
   if (from !== null) HI.msg = tr('hi_from').replace('{t}', fmt(from));
   const s = song;
-  if (q.has('trace')) { const Lf = s.loud, nI = Lf.I.length - 1; console.log(`analysed ${s.name}: ${s.dur.toFixed(1)} s in ${s.ms.toFixed(0)} ms, ${s.auto.bpm.toFixed(2)} BPM (scan ${s.bpm0.toFixed(2)}, ${s.grid ? 'steady grid' : 'tracked'}), ${s.auto.beats.length} beats, clock ${s.map.bpm.toFixed(2)} BPM ${meter().label} first downbeat on quarter ${s.map.first}, ${s.kicks.length} kicks, ${s.hits.length} hits, first clip L ${s.clip0[0]} R ${s.clip0[1]}, I ${Lf.I[nI].toFixed(2)} LUFS, LRA ${Lf.LRA[nI].toFixed(2)} LU, TP ${Lf.tp[Lf.tp.length - 1].toFixed(2)} dBTP`); }
+  if (q.has('trace')) { const Lf = s.loud, nI = Lf.I.length - 1; console.log(`analysed ${s.name}: ${s.dur.toFixed(1)} s in ${s.ms.toFixed(0)} ms (${s.via || 'page'}), ${s.auto.bpm.toFixed(2)} BPM (scan ${s.bpm0.toFixed(2)}, ${s.grid ? 'steady grid' : 'tracked'}), ${s.auto.beats.length} beats, clock ${s.map.bpm.toFixed(2)} BPM ${meter().label} first downbeat on quarter ${s.map.first}, ${s.kicks.length} kicks, ${s.hits.length} hits, first clip L ${s.clip0[0]} R ${s.clip0[1]}, I ${Lf.I[nI].toFixed(2)} LUFS, LRA ${Lf.LRA[nI].toFixed(2)} LU, TP ${Lf.tp[Lf.tp.length - 1].toFixed(2)} dBTP`); }
   if (shot) { tlRender(); document.documentElement.dataset.ready = '1'; } else if (start) play(); else msSync(true);
 }
 function setSong(p) { // the song, its title and cover, its row in the list, its lyrics, the system's media info
