@@ -131,6 +131,7 @@ function frame(ts) {
   if (anim && !(WE ? live.st.on : songOn())) { t = (t + dt / LOOP) % 1; idleSec += dt; }
   if (!xp) { xfPump(); tlRender(); }
   phStripDraw(); // (a video export renders on its own clock; the view shows its frames meanwhile)
+  tlpHere(); // (the timeline window's playhead readout)
   requestAnimationFrame(frame);
 }
 if (!WE) addEventListener('keydown', e => {
@@ -147,6 +148,8 @@ if (!WE) addEventListener('keydown', e => {
   if (k === 'l' && !e.repeat) { lpanelEl.hidden = !lpanelEl.hidden; if (!lpanelEl.hidden && !xRun) xpanelEl.hidden = true; plSync(); }
   if (k === 'Escape' && !lpanelEl.hidden) lpanelEl.hidden = true;
   if (k === 'm' && !e.repeat) phStripToggle();
+  if (k === 'k' && !e.repeat) tlpToggle(); // (the timeline window: cues and texts as lines; 78-timeline-panel.js)
+  if (k === 'Escape' && tlPanelEl && !tlPanelEl.hidden) tlPanelEl.hidden = true;
   if (!phStripEl.hidden && phStripKey(k, e)) { e.preventDefault(); return; } // (the phrase strip: Delete, the arrows, , . A, Escape; 71-phrase-strip.js)
   if ((k === '[' || k === ']') && !e.repeat && !xRun) setInOut(k === ']' ? 1 : 0);
   if (k === 'Escape' && !xpanelEl.hidden && !xRun) xpanelEl.hidden = true;

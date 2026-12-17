@@ -89,6 +89,7 @@ Look for "MCP" in the app's settings. Nearly all of them take the same three thi
 | `lyra_data` | The numbers behind the picture, per frame (kick, energy, spectrum ...), as in `bridge/DATA-FORMAT.md` |
 | `lyra_video` | Makes an MP4 (H.264 with sound, 30 or 60 fps, 16:9, 9:16 or 1:1) of the song or a part of it, like the player's own export |
 | `lyra_timeline` | Reads or sets the timeline: cues that change the look at a bar (`"17.1.1"`) or a time, such as particles off and the waterfall on at the drop; numbers can glide over a few bars. The settings stay as they are; the cues are laid over them in playing and in every export |
+| `lyra_text` | Reads or sets the text layer: words on the picture at a bar or a time (a title, a credit, a section name), for so many bars or seconds, with a place, size, entrance (fade, rise, type, scramble), style and colour. In playing and in every export; people edit the same texts as lines in the player's timeline window (K) |
 | `lyra_xfd` | Makes an XFD (cross-fade demo) MP4: a part of each song (its loudest bars unless given), each fading into the next over a few bars |
 | `lyra_export` | Exports PNG frames (16:9, 9:16 or 1:1), the data and the sound for After Effects, Blender or Resolve |
 | `lyra_export_status` | Shows how far a running video or export is, or cancels it |

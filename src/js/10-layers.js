@@ -455,6 +455,7 @@ function typeLayer() {
   star4(ax - 360, ay, 26, A.cyan, t * TAU); star4(ax + 360, ay, 26, A.magenta, -t * TAU);
   star4(ax - 450, ay + 80, 12, T.fg); star4(ax + 450, ay + 80, 12, T.fg);
   if (narrow() && xp.shape === 'tall') tallHead();
+  txLayer(); // (the person's texts: 77-text-layer.js)
 }
 // a tall (9:16) export: the song's title and artist in the band above the composition (VY0 < 0), as the corner disc's caption is
 // in the wide picture (it moves under the composition there, without its caption)

@@ -40,7 +40,7 @@ test('initialize, list, call, resources, errors; stdout carries nothing but prot
     assert.deepEqual((await s.req('ping')).result, {});
 
     const list = (await s.req('tools/list')).result.tools;
-    assert.deepEqual(list.map(t => t.name).sort(), ['lyra_data', 'lyra_describe', 'lyra_export', 'lyra_export_status', 'lyra_files', 'lyra_import_code', 'lyra_lyrics', 'lyra_lyrics_edit', 'lyra_lyrics_import', 'lyra_obs_source', 'lyra_open', 'lyra_phrase_edit', 'lyra_phrase_import', 'lyra_phrases', 'lyra_project_open', 'lyra_project_save', 'lyra_set', 'lyra_song', 'lyra_still', 'lyra_subject', 'lyra_timeline', 'lyra_video', 'lyra_xfd']);
+    assert.deepEqual(list.map(t => t.name).sort(), ['lyra_data', 'lyra_describe', 'lyra_export', 'lyra_export_status', 'lyra_files', 'lyra_import_code', 'lyra_lyrics', 'lyra_lyrics_edit', 'lyra_lyrics_import', 'lyra_obs_source', 'lyra_open', 'lyra_phrase_edit', 'lyra_phrase_import', 'lyra_phrases', 'lyra_project_open', 'lyra_project_save', 'lyra_set', 'lyra_song', 'lyra_still', 'lyra_subject', 'lyra_text', 'lyra_timeline', 'lyra_video', 'lyra_xfd']);
 
     const files = JSON.parse(text(await s.call('lyra_files', {})));
     assert.equal(files.total_songs, 2); assert.deepEqual(files.allowed_folders, [{ folder: dir, exists: true }]);

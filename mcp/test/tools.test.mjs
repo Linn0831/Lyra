@@ -28,7 +28,7 @@ async function setup(opts) {
 test('every tool has a name, a description and an input schema', async () => {
   const s = await setup();
   try {
-    assert.equal(s.tools.length, 23);
+    assert.equal(s.tools.length, 24);
     for (const t of s.tools) {
       assert.match(t.name, /^lyra_[a-z_]+$/); assert.ok(t.description.length > 40, t.name);
       assert.equal(t.inputSchema.type, 'object'); assert.equal(typeof t.annotations.readOnlyHint, 'boolean', t.name);
@@ -242,10 +242,13 @@ test('project: save settings, phrases, lyrics, subject and timeline cues in one 
     await s.call('lyra_lyrics_import', { text: '[00:01.00]bonjour', lang: 'fr', source: 'translated', save: false });
     await s.call('lyra_lyrics_edit', { ops: [{ op: 'shift', lang: 'fr', by: 0.25 }, { op: 'wanted', langs: ['fr', 'en'] }] });
     await s.call('lyra_timeline', { add: [{ at: '2.1.1', set: { ring: 1, shatter: 1.6 }, ramp_bars: 1, label: 'Drop' }] });
+    const tx0 = await s.call('lyra_text', { add: [{ at: '2.1.1', text: 'DROP', bars: 2, place: 'center', size: 'XL', anim: 'scramble' }] });
+    assert.equal(tx0.texts[0].bar_beat, '2.1.1'); assert.equal(tx0.texts[0].size, 'XL');
+    await assert.rejects(s.call('lyra_text', { add: [{ at: 1, text: 'x', place: 'nowhere' }] }), /place is one of|must be equal to one of|enum/);
     const sv = await s.call('lyra_project_save');
-    assert.equal(sv.saved, path.join(album, 'My Song.lyra.json')); assert.deepEqual(sv.lyrics.tracks, ['fr']); assert.ok(sv.boundaries >= 2); assert.equal(sv.cues, 1);
+    assert.equal(sv.saved, path.join(album, 'My Song.lyra.json')); assert.deepEqual(sv.lyrics.tracks, ['fr']); assert.ok(sv.boundaries >= 2); assert.equal(sv.cues, 1); assert.equal(sv.texts, 1);
     const p = JSON.parse(fs.readFileSync(sv.saved, 'utf8'));
-    assert.equal(p.format, 'lyra-project'); assert.equal(p.version, 2); assert.equal(p.timeline.cues[0].label, 'Drop'); assert.equal(p.song.name, 'My Song.wav'); assert.equal(p.settings.lshow, 2); assert.equal(p.settings.lang, undefined);
+    assert.equal(p.format, 'lyra-project'); assert.equal(p.version, 2); assert.equal(p.timeline.cues[0].label, 'Drop'); assert.equal(p.timeline.texts[0].text, 'DROP'); assert.equal(p.song.name, 'My Song.wav'); assert.equal(p.settings.lshow, 2); assert.equal(p.settings.lang, undefined);
     assert.equal(p.lyrics.tracks.fr.shift_ms, 250); assert.match(p.lyrics.main.text, /hello/);
     await assert.rejects(s.call('lyra_project_save'), /already exists/);
     // another day: a fresh player; the project brings back its song and everything set on it
@@ -258,6 +261,7 @@ test('project: save settings, phrases, lyrics, subject and timeline cues in one 
     assert.ok((await s.call('lyra_phrases')).boundaries.some(b => b.label === 'Drop'));
     const tl = await s.call('lyra_timeline'); assert.equal(tl.cues.length, 1); assert.equal(tl.cues[0].bar_beat, '2.1.1'); assert.deepEqual(tl.cues[0].set, { ring: 1, shatter: 1.6 });
     await assert.rejects(s.call('lyra_timeline', { add: [{ at: 1, set: { bpm: 90 } }] }), /can't change on the timeline/);
+    const tx = await s.call('lyra_text'); assert.equal(tx.texts.length, 1); assert.equal(tx.texts[0].anim, 'scramble'); assert.equal(tx.texts[0].place, 'center');
     fs.writeFileSync(path.join(album, 'newer.json'), JSON.stringify({ ...p, version: 3, scene: { layers: [] } }));
     const n = await s.call('lyra_project_open', { file: 'album/newer.json' });
     assert.deepEqual(n.left, ['scene']); assert.match(n.notes.join(' '), /newer Lyra/);

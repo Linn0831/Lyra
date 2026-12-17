@@ -18,9 +18,9 @@ async function prjMake(o = {}) {
   let subject = null;
   if (o.subject !== false && SUBJ.from === 'own' && SUBJ.blob && SUBJ.blob.size <= 8e6) subject = { name: SUBJ.name, type: SUBJ.blob.type || 'image/png', base64: await b64of(SUBJ.blob) };
   return { format: 'lyra-project', version: PRJV, saved: new Date().toISOString(),
-    about: 'A Lyra project: the settings, phrases, lyrics, subject and timeline cues for one song. The song itself is not in it: open the song, then this file.',
+    about: 'A Lyra project: the settings, phrases, lyrics, subject, timeline cues and texts for one song. The song itself is not in it: open the song, then this file.',
     song: { name: song.name, size: song.size || 0, duration: Math.round(song.dur * 1000) / 1000, bpm: Math.round(song.map.bpm * 1000) / 1000, meter: meter().label, first_downbeat: Math.round(barStart(0) * 1000) / 1000 },
-    settings, phrases: B.phrases(), lyrics, subject, timeline: { cues: tlCues(song) } };
+    settings, phrases: B.phrases(), lyrics, subject, timeline: { cues: tlCues(song), texts: txList(song).slice() } };
 }
 async function prjApply(p) { // a project onto the open song: what it took, what it left, and whether the song looks like the one it was saved with
   if (!song) throw new Error('No song is open: open the song first, then the project.');
@@ -44,6 +44,7 @@ async function prjApply(p) { // a project onto the open song: what it took, what
     if (L.main || Object.keys(L.tracks || {}).length) took.push('lyrics');
   }
   if (p.timeline && Array.isArray(p.timeline.cues)) { try { B.timeline({ cues: p.timeline.cues }); took.push('timeline'); } catch (e) { notes.push('timeline: ' + e.message); } }
+  if (p.timeline && Array.isArray(p.timeline.texts)) { try { B.texts({ texts: p.timeline.texts }); if (!took.includes('timeline')) took.push('timeline'); } catch (e) { notes.push('texts: ' + e.message); } }
   if (p.subject && p.subject.base64) { await B.subject({ base64: p.subject.base64, name: p.subject.name || 'subject', type: p.subject.type }); took.push('subject'); }
   for (const k of Object.keys(p)) if (!['format', 'version', 'saved', 'about', 'song', 'settings', 'phrases', 'lyrics', 'subject', 'timeline'].includes(k)) left.push(k);
   if (!panelEl.hidden) panelSync(); if (!phStripEl.hidden) phStripBuild();

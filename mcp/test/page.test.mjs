@@ -100,6 +100,56 @@ test('XFD: the parts, their fades, the mixed sound, the switch halfway through a
   assert.equal(p.run('song'), keep); assert.equal(b.status().exporting, false); assert.equal(p.run('xo.shape'), 'wide');
 });
 
+test('texts: words on the picture by bar or by time, how long, the options checked, drawn into the frame, kept per song, errors in words', async () => {
+  const p = (await loadPage()).withSong(), b = B(p);
+  assert.deepEqual(plain(b.texts().texts), []);
+  const r = plain(b.texts({ add: [{ at: { bar: 2 }, text: 'Hello', bars: 1, place: 'top', anim: 'type' }, { at: 0.5, text: 'A\nB', seconds: 1, size: 'l', color: '#12B6F0', style: 'glow' }] }));
+  assert.equal(r.texts.length, 2); assert.equal(r.texts[0].index, 1); assert.equal(r.texts[0].t, 0.5); assert.equal(r.texts[0].end, 1.5);
+  assert.equal(r.texts[0].size, 'L'); assert.equal(r.texts[0].color, '#12b6f0'); assert.equal(r.texts[0].text, 'A\nB');
+  const h = r.texts[1]; assert.equal(h.bar_beat, '2.1.1'); assert.ok(Math.abs(h.t - p.run('barStart(1)')) < 1e-3, `${h.t}`); assert.ok(Math.abs(h.end - Math.min(5, p.run('barStart(2)'))) < 1e-3, `${h.end}`);
+  assert.deepEqual(plain(r.choices.place), ['lower', 'center', 'upper', 'top', 'bottom', 'left', 'right']);
+  const count = tt => +/#(\d+)/.exec(Buffer.from(b.still({ t: tt, width: 540 }).split(',')[1], 'base64').toString())[1];
+  const draws = tt => { const a = count(tt); return count(tt) - a; }; // (the drawing calls of one frame)
+  const shown = draws(1), none = draws(0.2);
+  assert.equal(p.run('delete song.tx; txList(song).length'), 2); // (kept in the browser for this song)
+  assert.throws(() => b.texts({ add: [{ at: 1, text: 'x', place: 'middle' }] }), /place is one of/);
+  assert.throws(() => b.texts({ add: [{ at: 1, text: 'x', color: 'red' }] }), /color is one of/);
+  assert.throws(() => b.texts({ add: [{ at: 99, text: 'x' }] }), /outside the song/);
+  assert.throws(() => b.texts({ add: [{ at: 1, text: '  ' }] }), /needs text/);
+  assert.throws(() => b.texts({ add: [{ at: 1, text: 'x', bars: 0 }] }), /bars is more than 0/);
+  assert.throws(() => b.texts({ remove: [5] }), /no text 5/);
+  assert.equal(b.texts().texts.length, 2); // (a refused change changes nothing)
+  assert.equal(plain(b.texts({ remove: [1] })).texts[0].text, 'Hello');
+  assert.deepEqual(plain(b.texts({ clear: true }).texts), []);
+  assert.ok(draws(1) < shown, 'the frame at 1 s is drawn with fewer calls without the text');
+  assert.equal(draws(0.2), none, 'nothing shows before a text comes in');
+  assert.equal(p.run('localStorage.getItem(txStoreKey(song))'), null);
+});
+
+test('the timeline window (K): cues and texts as lines, written and read back, typed with tabs or " | ", option words in Chinese, a wrong line named', async () => {
+  const p = (await loadPage()).withSong(), b = B(p);
+  b.timeline({ add: [{ at: { bar: 2 }, set: { shatter: 2 }, ramp_bars: 1, label: 'Up' }, { at: 0.5, set: { particles: 0 } }] });
+  b.texts({ add: [{ at: '2.1.1', text: 'Hello\nWorld', bars: 1, place: 'top', anim: 'type' }, { at: 0.5, text: 'A', seconds: 1, color: '#12b6f0' }] });
+  assert.equal(p.run("tlpText('cues', song)").split('\n').slice(1).join('\n'), '2.1.1\tshatter=2\t1\tUp\n0:00.500\tparticles=0');
+  assert.equal(p.run("tlpText('texts', song)").split('\n').slice(1).join('\n'), '2.1.1\t1\tHello\\nWorld\ttop type\n0:00.500\t1s\tA\t#12b6f0');
+  const before = JSON.stringify(plain(b.texts().texts.map(x => [x.t, x.end, x.text, x.place || '', x.color || ''])));
+  assert.equal(p.run("tlpApply('texts', song, tlpText('texts', song))"), 2); // (read back as written: the same texts)
+  assert.equal(JSON.stringify(plain(b.texts().texts.map(x => [x.t, x.end, x.text, x.place || '', x.color || '']))), before);
+  assert.equal(p.run("tlpApply('texts', song, '# a note\\n\\n1.2.1 | 2 | 你好 | 顶 大 打字 发光 品红\\n0:01.250\\t3s\\tB')"), 2);
+  assert.deepEqual(plain(p.run('txList(song)')[0]), { at: '1.2.1', text: '你好', bars: 2, place: 'top', anim: 'type', style: 'glow', size: 'L', color: 'magenta' });
+  assert.equal(p.run('txList(song)[1].seconds'), 3);
+  const err = x => { try { p.run(`tlpApply(${x})`); return ''; } catch (e) { return e.message; } };
+  assert.match(err("'texts', song, '1.1.1 | 2 | a\\n1.1.1 | 2 | b | huge'"), /^line 2: "huge" is not an option/);
+  assert.match(err("'texts', song, '1.1.1 | two | a'"), /^line 1: length "two"/);
+  assert.match(err("'cues', song, '1.1.1\\tfoo=1'"), /^line 1: foo can't change on the timeline/);
+  assert.equal(p.run('txList(song).length'), 2); // (a wrong line changes nothing)
+  assert.equal(p.run("tlpApply('cues', song, '1.1.1\\tparticles=0 shatter=1.5\\t2\\tIntro')"), 1);
+  assert.deepEqual(plain(b.timeline().cues[0].set), { particles: 0, shatter: 1.5 }); assert.equal(b.timeline().cues[0].ramp_bars, 2);
+  p.run("tlPanelEl.hidden = false; tlpBuild()");
+  assert.match(p.run('tlPanelEl.innerHTML'), /<textarea id="tlpT"[^>]*># time/);
+  assert.match(p.run("phSnap = 'beat'; tlpHerePos()"), /^0:00\.000$|^\d+\.\d+\.1$/); // (on the grid; before the first downbeat, as a clock time)
+});
+
 test('timeline: cues by bar or by time, a ramp, the frame drawn with the cues over the settings, kept per song, errors in words', async () => {
   const p = (await loadPage()).withSong(), b = B(p);
   assert.deepEqual(plain(b.timeline().cues), []);

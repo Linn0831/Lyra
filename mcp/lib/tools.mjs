@@ -17,6 +17,17 @@ const TLCUE = { type: 'object', properties: {
   set: { type: 'object', description: 'The settings this cue changes, e.g. { "particles": 0, "waterfall": 1, "shatter": 1.6 }.' },
   ramp_bars: { type: 'number', minimum: 0, maximum: 64, description: 'Glide the numbers in set over this many bars (0: change at the cue).' },
   label: { type: 'string', maxLength: 60 } }, required: ['at', 'set'], additionalProperties: false };
+// a text on the picture (lyra_text)
+const TXITEM = { type: 'object', properties: {
+  at: { type: ['number', 'string', 'object'], description: 'Where it comes in: seconds (75.5), minutes:seconds ("1:15.5"), bar.beat.sixteenth ("17.1.1") or { bar: 17 }.' },
+  text: { type: 'string', maxLength: 500, description: 'The words; up to 4 lines (\\n between them).' },
+  bars: { type: 'number', minimum: 0.1, maximum: 64, description: 'How long it stays, in bars (default 4).' },
+  seconds: { type: 'number', minimum: 0.1, maximum: 600, description: 'How long it stays, in seconds (instead of bars).' },
+  place: { type: 'string', enum: ['lower', 'center', 'upper', 'top', 'bottom', 'left', 'right'], description: 'Where on the picture (default lower).' },
+  size: { type: 'string', enum: ['S', 'M', 'L', 'XL'], description: 'Text size (default M).' },
+  anim: { type: 'string', enum: ['fade', 'rise', 'type', 'scramble'], description: 'How it comes in: fade (default), rise, type (letter by letter) or scramble (letters settle out of noise).' },
+  style: { type: 'string', enum: ['plain', 'wide', 'outline', 'glow'], description: 'plain (default), wide letter spacing, outline or glow.' },
+  color: { type: 'string', description: 'fg (the theme\'s text colour, default), cyan, magenta, violet or #rrggbb.' } }, required: ['at', 'text'], additionalProperties: false };
 const SHAPE = { type: 'string', enum: ['wide', 'tall', 'square'], description: 'wide (16:9, default), tall (9:16, for phone videos) or square (1:1). Tall and square show the middle of the picture, without the meters and readouts at the edges; in tall the cover disc (when it is in the corner) moves under it.' };
 const SHAPE_TAG = { wide: '', tall: '_9x16', square: '_1x1' };
 
@@ -260,8 +271,20 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       async run(a) { await player.needSong(); return player.bridge('return B.timeline(a);', a); },
     },
     {
+      name: 'lyra_text', title: 'Read or set the texts on the picture',
+      description: 'The open song\'s text layer: words shown on the picture at a place in the song, for a title, a credit, a section name or a line between the lyrics. Drawn into every frame (playing, lyra_still, lyra_video, lyra_export, lyra_xfd), inside the part of the picture the shape shows (wide, tall or square), with the effects over them. A text is { at, text, bars | seconds, place, size, anim, style, color }: at is a place on the beat clock ("17.1.1" or { bar: 17 }; it follows the tempo and offset when they are set again), minutes:seconds or seconds; it stays bars (default 4) or seconds, comes in by anim and fades out at its end. With no arguments it reads them; texts replaces them all, add appends, remove takes them out by index, clear removes them all. Answers each text with its start and end in seconds and its bar.beat.sixteenth, and the choices for each option. Kept per song in the browser and in the project file (lyra_project_save, as timeline.texts); people edit the same texts as lines in the player\'s timeline window (key K).',
+      inputSchema: { type: 'object', properties: {
+        texts: { type: 'array', maxItems: 200, items: TXITEM, description: 'Replace all texts with these.' },
+        add: { type: 'array', maxItems: 200, items: TXITEM, description: 'Append these texts.' },
+        remove: { type: 'array', items: { type: 'integer', minimum: 0 }, description: 'Indexes (as answered) of texts to take out.' },
+        clear: { type: 'boolean', description: 'true: remove every text.' } },
+        additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      async run(a) { await player.needSong(); return player.bridge('return B.texts(a);', a); },
+    },
+    {
       name: 'lyra_project_save', title: 'Save the project',
-      description: 'Saves the open song\'s project as one JSON file (format lyra-project, versioned): which song it is for (name, size, length, tempo; the audio is not in it), every setting, the phrases and sections set by hand, by MCP or from markers, the lyrics with all language tracks and their notes, the subject picture set with lyra_subject (subject: false leaves it out), and the timeline cues (lyra_timeline). The player saves the same file with Ctrl+S and opens it when it is dropped onto it. Default: next to the song as "My Song.lyra.json".',
+      description: 'Saves the open song\'s project as one JSON file (format lyra-project, versioned): which song it is for (name, size, length, tempo; the audio is not in it), every setting, the phrases and sections set by hand, by MCP or from markers, the lyrics with all language tracks and their notes, the subject picture set with lyra_subject (subject: false leaves it out), the timeline cues (lyra_timeline) and the texts (lyra_text). The player saves the same file with Ctrl+S and opens it when it is dropped onto it. Default: next to the song as "My Song.lyra.json".',
       inputSchema: { type: 'object', properties: { to: { type: 'string', description: 'Where to save it (a path ending in .json, inside an allowed folder). Default: next to the song.' },
         subject: { type: 'boolean', description: 'false: leave the subject picture out.' }, overwrite: { type: 'boolean' } }, additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -271,12 +294,12 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         const f = folders.out(to, '.json', !!a.overwrite, 'project file');
         const p = await player.bridge('return B.project(a);', { subject: a.subject !== false });
         fs.writeFileSync(f, JSON.stringify(p, null, 1) + '\n');
-        return { saved: f, song: p.song, settings: Object.keys(p.settings).length, boundaries: (p.phrases.boundaries || []).length, lyrics: { main: !!p.lyrics.main, tracks: Object.keys(p.lyrics.tracks) }, subject: p.subject ? p.subject.name : null, cues: p.timeline && Array.isArray(p.timeline.cues) ? p.timeline.cues.length : 0 };
+        return { saved: f, song: p.song, settings: Object.keys(p.settings).length, boundaries: (p.phrases.boundaries || []).length, lyrics: { main: !!p.lyrics.main, tracks: Object.keys(p.lyrics.tracks) }, subject: p.subject ? p.subject.name : null, cues: p.timeline && Array.isArray(p.timeline.cues) ? p.timeline.cues.length : 0, texts: p.timeline && Array.isArray(p.timeline.texts) ? p.timeline.texts.length : 0 };
       },
     },
     {
       name: 'lyra_project_open', title: 'Open a project',
-      description: 'Opens a project file saved by lyra_project_save or the player (format lyra-project) and applies it to the song: settings, phrases, lyrics and their languages, subject, timeline cues. If its song is not the open one and a file of that name is next to the project, that song is opened first. Says what it applied, what it left (parts from a newer Lyra) and whether the song looks like the one it was saved with.',
+      description: 'Opens a project file saved by lyra_project_save or the player (format lyra-project) and applies it to the song: settings, phrases, lyrics and their languages, subject, timeline cues and texts. If its song is not the open one and a file of that name is next to the project, that song is opened first. Says what it applied, what it left (parts from a newer Lyra) and whether the song looks like the one it was saved with.',
       inputSchema: { type: 'object', properties: { file: { type: 'string', description: 'Path of the .json project file, inside an allowed folder.' } }, required: ['file'], additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       async run(a, ctx) {

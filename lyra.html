@@ -73,6 +73,15 @@
   #phstrip button { cursor: pointer; color: #12B6F0; border-color: #12B6F0; }
   #phstrip button:disabled, #phstrip input:disabled, #phstrip select:disabled { opacity: 0.4; cursor: default; }
   #phstrip small { color: var(--dim); }
+  #tlpanel { position: fixed; left: 12px; top: 12px; width: min(820px, calc(100vw - 24px)); padding: 8px 10px; font: 12px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid #5B49E6; box-sizing: border-box; }
+  #tlpanel[hidden] { display: none; }
+  #tlpanel .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+  #tlpanel .sp { flex: 1; }
+  #tlpanel button { font: inherit; cursor: pointer; color: #12B6F0; background: transparent; border: 1px solid #12B6F0; padding: 1px 6px; }
+  #tlpanel button.on { color: var(--bg); background: #5B49E6; border-color: #5B49E6; }
+  #tlpanel textarea { display: block; width: 100%; box-sizing: border-box; min-height: 120px; resize: vertical; font: 12px var(--mono); color: var(--fg); background: transparent; border: 1px solid var(--line); padding: 4px; tab-size: 14; white-space: pre; }
+  #tlpanel small { color: var(--dim); line-height: 1.45; }
+  #tlpanel small.stale { color: #F2479F; }
   #phstrip button.on { color: var(--bg); background: #12B6F0; }
   #phstrip .txt { margin-top: 6px; }
   #phstrip textarea { display: block; width: 100%; box-sizing: border-box; font: 12px var(--mono); color: var(--fg); background: transparent; border: 1px solid var(--line); padding: 4px 6px; resize: vertical; tab-size: 14; white-space: pre; }
@@ -129,6 +138,7 @@
 <div id="xpanel" hidden></div>
 <div id="lpanel" hidden></div>
 <div id="phstrip" hidden></div>
+<div id="tlpanel" hidden></div>
 <div id="drop" hidden><div><span id="dropT"></span><small id="dropS"></small></div></div>
 <div id="crop" hidden><div><h4 id="cropT"></h4><canvas id="cropC" width="720" height="720"></canvas><small id="cropH"></small><label><span id="cropZL"></span><input type="range" id="cropZ" min="1" max="8" step="0.01"></label><div class="row2"><button id="cropOK"></button><button id="cropNo"></button></div></div></div>
 <input type="file" id="pick" accept="audio/*,.mp3,.wav,.flac,.ogg,.opus,.m4a,image/*,.json,.lrc" multiple hidden>
@@ -1792,6 +1802,7 @@ function typeLayer() {
   star4(ax - 360, ay, 26, A.cyan, t * TAU); star4(ax + 360, ay, 26, A.magenta, -t * TAU);
   star4(ax - 450, ay + 80, 12, T.fg); star4(ax + 450, ay + 80, 12, T.fg);
   if (narrow() && xp.shape === 'tall') tallHead();
+  txLayer(); // (the person's texts: 77-text-layer.js)
 }
 // a tall (9:16) export: the song's title and artist in the band above the composition (VY0 < 0), as the corner disc's caption is
 // in the wide picture (it moves under the composition there, without its caption)
@@ -4137,6 +4148,7 @@ function frame(ts) {
   if (anim && !(WE ? live.st.on : songOn())) { t = (t + dt / LOOP) % 1; idleSec += dt; }
   if (!xp) { xfPump(); tlRender(); }
   phStripDraw(); // (a video export renders on its own clock; the view shows its frames meanwhile)
+  tlpHere(); // (the timeline window's playhead readout)
   requestAnimationFrame(frame);
 }
 if (!WE) addEventListener('keydown', e => {
@@ -4153,6 +4165,8 @@ if (!WE) addEventListener('keydown', e => {
   if (k === 'l' && !e.repeat) { lpanelEl.hidden = !lpanelEl.hidden; if (!lpanelEl.hidden && !xRun) xpanelEl.hidden = true; plSync(); }
   if (k === 'Escape' && !lpanelEl.hidden) lpanelEl.hidden = true;
   if (k === 'm' && !e.repeat) phStripToggle();
+  if (k === 'k' && !e.repeat) tlpToggle(); // (the timeline window: cues and texts as lines; 78-timeline-panel.js)
+  if (k === 'Escape' && tlPanelEl && !tlPanelEl.hidden) tlPanelEl.hidden = true;
   if (!phStripEl.hidden && phStripKey(k, e)) { e.preventDefault(); return; } // (the phrase strip: Delete, the arrows, , . A, Escape; 71-phrase-strip.js)
   if ((k === '[' || k === ']') && !e.repeat && !xRun) setInOut(k === ']' ? 1 : 0);
   if (k === 'Escape' && !xpanelEl.hidden && !xRun) xpanelEl.hidden = true;
@@ -4281,7 +4295,7 @@ function applyLang() { // the interface in opt.lang (auto: the browser's first l
   document.documentElement.lang = LANG;
   if (WE) return; // (the wallpaper shows no interface text: its labels are WE's)
   document.getElementById('keys').innerHTML = [[tr('k_space'), 'h_play'], ['&larr; &rarr;', 'h_seek'], ['F', 'h_full'], ['S', 'h_letters'], ['G', 'h_guides'],
-    ['T', 'h_theme'], ['O', 'h_open'], ['L', 'h_list'], ['N', 'h_next'], ['P', 'h_settings'], ['B', 'h_tap'], ['E', 'h_export'], ['[ ]', 'h_inout'], ['M', 'h_phrases'], ['Ctrl+S', 'h_project']].map(([k, h]) => `<b>${k}</b> ${tr(h)}`).join(' &nbsp; ');
+    ['T', 'h_theme'], ['O', 'h_open'], ['L', 'h_list'], ['N', 'h_next'], ['P', 'h_settings'], ['B', 'h_tap'], ['E', 'h_export'], ['[ ]', 'h_inout'], ['M', 'h_phrases'], ['K', 'h_timeline'], ['Ctrl+S', 'h_project']].map(([k, h]) => `<b>${k}</b> ${tr(h)}`).join(' &nbsp; ');
   hudTxt = '';
   if (noteF && !dropEl.hidden) note(noteF);
   if (panelEl.firstChild) { panelEl.innerHTML = ''; panelSync(); }
@@ -5949,9 +5963,9 @@ async function prjMake(o = {}) {
   let subject = null;
   if (o.subject !== false && SUBJ.from === 'own' && SUBJ.blob && SUBJ.blob.size <= 8e6) subject = { name: SUBJ.name, type: SUBJ.blob.type || 'image/png', base64: await b64of(SUBJ.blob) };
   return { format: 'lyra-project', version: PRJV, saved: new Date().toISOString(),
-    about: 'A Lyra project: the settings, phrases, lyrics, subject and timeline cues for one song. The song itself is not in it: open the song, then this file.',
+    about: 'A Lyra project: the settings, phrases, lyrics, subject, timeline cues and texts for one song. The song itself is not in it: open the song, then this file.',
     song: { name: song.name, size: song.size || 0, duration: Math.round(song.dur * 1000) / 1000, bpm: Math.round(song.map.bpm * 1000) / 1000, meter: meter().label, first_downbeat: Math.round(barStart(0) * 1000) / 1000 },
-    settings, phrases: B.phrases(), lyrics, subject, timeline: { cues: tlCues(song) } };
+    settings, phrases: B.phrases(), lyrics, subject, timeline: { cues: tlCues(song), texts: txList(song).slice() } };
 }
 async function prjApply(p) { // a project onto the open song: what it took, what it left, and whether the song looks like the one it was saved with
   if (!song) throw new Error('No song is open: open the song first, then the project.');
@@ -5975,6 +5989,7 @@ async function prjApply(p) { // a project onto the open song: what it took, what
     if (L.main || Object.keys(L.tracks || {}).length) took.push('lyrics');
   }
   if (p.timeline && Array.isArray(p.timeline.cues)) { try { B.timeline({ cues: p.timeline.cues }); took.push('timeline'); } catch (e) { notes.push('timeline: ' + e.message); } }
+  if (p.timeline && Array.isArray(p.timeline.texts)) { try { B.texts({ texts: p.timeline.texts }); if (!took.includes('timeline')) took.push('timeline'); } catch (e) { notes.push('texts: ' + e.message); } }
   if (p.subject && p.subject.base64) { await B.subject({ base64: p.subject.base64, name: p.subject.name || 'subject', type: p.subject.type }); took.push('subject'); }
   for (const k of Object.keys(p)) if (!['format', 'version', 'saved', 'about', 'song', 'settings', 'phrases', 'lyrics', 'subject', 'timeline'].includes(k)) left.push(k);
   if (!panelEl.hidden) panelSync(); if (!phStripEl.hidden) phStripBuild();
@@ -6196,6 +6211,242 @@ function tlDescribe(s) {
     ...(r.c.ramp_bars ? { ramp_bars: r.c.ramp_bars, ramp_end: r3(r.t1) } : {}), ...(r.c.label ? { label: r.c.label } : {}) })), keys: TLKEYS };
 }
 if (!WE) Object.assign(window.lyraBridge, { timeline: brTimeline });
+// ---------- the text layer (2026-12-17): words on the picture at a place in the song, for titles, credits, a line between the lyrics.
+// Each text: { at, text, bars (how long; or seconds), place, size, anim, style, color }. at is a place on the beat clock ("17.1.1"),
+// minutes:seconds or seconds, kept as written (like the timeline's cues), so it stays on its bar when the tempo is set again. Drawn
+// with the picture (after the title marks, before the lyrics and the effects), in the part of the picture an export shows (wide,
+// tall or square), frame-exact in a video: the reveal and the fade are worked out from the song's time. Kept per song in the
+// browser and in the project file (in timeline.texts); bridge B.texts, MCP lyra_text; by hand in the timeline window (K) ----------
+const TX = {
+  place: ['lower', 'center', 'upper', 'top', 'bottom', 'left', 'right'], size: { S: 44, M: 72, L: 120, XL: 190 },
+  anim: ['fade', 'rise', 'type', 'scramble'], style: ['plain', 'wide', 'outline', 'glow'], color: ['fg', 'cyan', 'magenta', 'violet'],
+};
+const TXMAX = 200, txStoreKey = s => `lyra.tx:${s.name}|${s.size}`;
+function txList(s) { // the song's texts as written (from the browser's store the first time)
+  if (!s) return [];
+  if (!s.tx) { s.tx = []; if (!WE) try { const a = JSON.parse(localStorage.getItem(txStoreKey(s))); if (Array.isArray(a)) s.tx = a.slice(0, TXMAX); } catch (e) { /* none, or storage off */ } }
+  return s.tx;
+}
+function txKeep(s) { s.txR = null; if (!WE) try { if (s.tx.length) localStorage.setItem(txStoreKey(s), JSON.stringify(s.tx)); else localStorage.removeItem(txStoreKey(s)); } catch (e) { /* storage off */ } }
+function txCheck(c, s) { // a text as given -> as kept, its choices made valid (a wrong one is an error in words)
+  if (!c || typeof c !== 'object') throw new TlError('a text is an object: { at, text, bars, place, size, anim, style, color }');
+  const at = c.at !== undefined ? c.at : c.bar !== undefined ? { bar: +c.bar } : undefined;
+  if (at === undefined) throw new TlError('a text needs at: seconds (75.5), minutes:seconds ("1:15.5"), bar.beat.sixteenth ("17.1.1") or { bar: 17 }');
+  let t; try { t = songTime(at, s); } catch (e) { throw new TlError(e.message); }
+  if (!Number.isFinite(t) || t < 0 || t >= s.dur) throw new TlError(`${JSON.stringify(at)} is ${Number.isFinite(t) ? r3(t) + ' s, outside the song' : 'not a time'} (0 to ${r3(s.dur)} s)`);
+  const text = String(c.text == null ? '' : c.text).replace(/\r/g, '').split('\n').slice(0, 4).map(l => l.slice(0, 120)).join('\n');
+  if (!text.trim()) throw new TlError('a text needs text: the words to show');
+  const o = { at, text };
+  if (c.seconds !== undefined) { const v = +c.seconds; if (!(v > 0 && v <= 600)) throw new TlError('seconds is more than 0 and at most 600'); o.seconds = v; }
+  else { const v = c.bars === undefined ? 4 : +c.bars; if (!(v > 0 && v <= 64)) throw new TlError('bars is more than 0 and at most 64'); o.bars = v; }
+  for (const k of ['place', 'anim', 'style']) if (c[k] !== undefined) { const v = String(c[k]).toLowerCase(); if (!TX[k].includes(v)) throw new TlError(`${k} is one of ${TX[k].join(', ')}`); o[k] = v; }
+  if (c.size !== undefined) { const v = String(c.size).toUpperCase(); if (!TX.size[v]) throw new TlError(`size is one of ${Object.keys(TX.size).join(', ')}`); o.size = v; }
+  if (c.color !== undefined) { const v = String(c.color).toLowerCase(); if (!TX.color.includes(v) && !/^#[0-9a-f]{6}$/.test(v)) throw new TlError(`color is one of ${TX.color.join(', ')} or #rrggbb`); o.color = v; }
+  return o;
+}
+function txResolved(s) { // the texts with their times as the beat map stands now: { i, t, t1, c }, in time order
+  const list0 = txList(s), key = `${opt.meter}${opt.group}${opt.sub}${opt.bpm}${opt.offset}`;
+  if (s.txR && s.txR.key === key && s.txR.map === s.map && s.txR.n === list0) return s.txR.list;
+  const list = [];
+  list0.forEach((c, i) => { let t; try { t = songTime(c.at, s); } catch (e) { return; } if (!Number.isFinite(t)) return;
+    const t1 = c.seconds ? t + c.seconds : barStart(barOfT(t, s.map) + (c.bars || 4), s.map); list.push({ i, t, t1: Math.min(s.dur, Math.max(t + 0.1, t1)), c }); });
+  list.sort((a, b) => a.t - b.t || a.i - b.i);
+  s.txR = { key, map: s.map, n: list0, list };
+  return list;
+}
+const txHash = n => { n = (n ^ 61) ^ (n >>> 16); n = Math.imul(n, 0x27d4eb2d); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
+function txLayer() { // each frame: the texts showing now (called from typeLayer, so the effects and the export see them)
+  if (WE || !song) return;
+  const tt = xp ? xp.t : songOn() ? songT() : null; if (tt === null) return;
+  const list = txResolved(song); if (!list.length) return;
+  const w = VX1 - VX0, h = VY1 - VY0, cx = (VX0 + VX1) / 2, GL = '#%&$@*+=<>/\\?ABCDEFGHJKLMNPRSTUVWXYZ0123456789';
+  for (const r of list) {
+    if (r.t > tt) break; if (tt >= r.t1) continue;
+    const c = r.c, dur = r.t1 - r.t, fin = Math.min(0.6, dur / 4), u = (tt - r.t) / fin, out = Math.min(1, (r.t1 - tt) / fin);
+    const ein = Math.min(1, u), e = ein * ein * (3 - 2 * ein), anim = c.anim || 'fade', place = c.place || 'lower', style = c.style || 'plain';
+    const reveal = anim === 'type' || anim === 'scramble' ? Math.min(1, (tt - r.t) / Math.min(1.6, dur * 0.4)) : 1;
+    const alpha = (anim === 'type' || anim === 'scramble' ? Math.min(1, u * 2) : e) * Math.min(1, out);
+    if (alpha <= 0.002) continue;
+    const col = c.color && c.color[0] === '#' ? c.color : c.color && c.color !== 'fg' ? A[c.color] : T.fg;
+    const lines = c.text.split('\n'), px0 = TX.size[c.size || 'M'], maxW = (place === 'left' || place === 'right' ? 0.42 : 0.86) * w;
+    const y0 = place === 'center' || place === 'left' || place === 'right' ? VY0 + 0.5 * h : place === 'upper' ? VY0 + 0.3 * h : place === 'top' ? VY0 + 0.12 * h : place === 'bottom' ? VY0 + 0.88 * h : VY0 + 0.72 * h;
+    const x = place === 'left' ? VX0 + 0.07 * w : place === 'right' ? VX1 - 0.07 * w : cx, lh = px0 * 1.25;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.textAlign = place === 'left' ? 'left' : place === 'right' ? 'right' : 'center'; ctx.textBaseline = 'middle';
+    if ('letterSpacing' in ctx) ctx.letterSpacing = style === 'wide' ? `${Math.round(px0 * 0.32)}px` : '0px';
+    if (style === 'glow') { ctx.shadowColor = col; ctx.shadowBlur = px0 * 0.45; }
+    const total = lines.reduce((a, l) => a + Array.from(l).length, 0); let seen = 0;
+    lines.forEach((line, li) => {
+      const ch = Array.from(line), n = ch.length, shown = Math.max(0, Math.min(n, Math.floor(reveal * total + 1e-6) - seen)); seen += n;
+      let str = line;
+      if (anim === 'type') str = ch.slice(0, shown).join('');
+      else if (anim === 'scramble' && reveal < 1) { const tick = Math.floor(tt * 24); str = ch.map((g, k) => k < shown || /\s/.test(g) ? g : GL[Math.floor(txHash(tick * 131 + k * 17 + r.i) * GL.length)]).join(''); }
+      const [p, fit] = lyrFit(str || ' ', px0, maxW); ctx.font = lyrFont(p, fit);
+      const y = y0 + (li - (lines.length - 1) / 2) * lh + (anim === 'rise' ? (1 - e) * px0 * 0.6 : 0);
+      if (style === 'outline') { ctx.lineWidth = Math.max(2, p * 0.05); ctx.strokeStyle = col; ctx.strokeText(fit, x, y); }
+      else { ctx.fillStyle = col; ctx.fillText(fit, x, y); }
+    });
+    ctx.restore();
+  }
+}
+function brTexts(o = {}) { // read, set, add to, take from or clear the open song's texts; the answer lists them with their times
+  if (!song) throw new Error('no song is open');
+  const s = song;
+  try {
+    let next = txList(s).slice();
+    if (o.clear) next = [];
+    if (Array.isArray(o.texts)) next = o.texts.map(c => txCheck(c, s));
+    if (Array.isArray(o.remove)) { const gone = new Set(o.remove.map(Number)); for (const i of gone) if (!(i >= 0 && i < next.length)) throw new TlError(`no text ${i} (there are ${next.length})`); next = next.filter((_, i) => !gone.has(i)); }
+    if (Array.isArray(o.add)) next = next.concat(o.add.map(c => txCheck(c, s)));
+    if (next.length > TXMAX) throw new TlError(`at most ${TXMAX} texts`);
+    if (o.clear || o.texts || o.remove || o.add) { s.tx = next; txKeep(s); }
+  } catch (e) { if (e instanceof TlError) throw new Error(e.message); throw e; }
+  return txDescribe(s);
+}
+function txDescribe(s) {
+  return { song: s.name, texts: txResolved(s).map(r => ({ index: r.i, ...r.c, t: r3(r.t), end: r3(r.t1), bar_beat: barBeatOf(r.t, s) })),
+    choices: { place: TX.place, size: Object.keys(TX.size), anim: TX.anim, style: TX.style, color: TX.color.concat('#rrggbb') } };
+}
+if (!WE) Object.assign(window.lyraBridge, { texts: brTexts });
+// ---------- the timeline window (K): the timeline's cues and the text layer's texts as lines, for people to read, type, paste from a
+// spreadsheet and copy out (the same cues and texts lyra_timeline and lyra_text set). One line each; columns split by tabs (as a
+// spreadsheet copies them) or by " | ". A time is bar.beat.sixteenth ("17.1.1", on the beat clock, so it follows the tempo), m:ss.mmm
+// or seconds. "+ at playhead" writes a line where the song is, put on the phrase strip's grid (bar / beat / sixteenth / off).
+//   cues:  time | settings (key=value …) | ramp in bars | label
+//   texts: time | length (bars, or 8s) | the words (\n: a new line) | options (place, size, anim, style, colour, in any order)
+// Applying replaces them all; a wrong line is named by its number and nothing changes ----------
+const TLPT = {
+  en: { h_timeline: 'timeline & texts', tl_title: 'TIMELINE', tl_cues: 'look changes', tl_texts: 'texts', tl_apply: 'apply', tl_copy: 'copy', tl_reload: 'read again',
+    tl_add: '+ at playhead', tl_go: 'go to this line', tl_close: 'close (K)', tl_applied: 'applied: {n}', tl_line: 'line {n}', tl_copied: 'copied',
+    tl_stale: 'not applied yet', tl_nosong: 'load a song first', tl_here: 'playhead {pos} · {clock}',
+    tl_cols_c: 'time\tsettings (key=value …)\tramp bars\tlabel', tl_cols_t: 'time\tlength (bars, or 8s)\twords (\\n: new line)\toptions',
+    tl_hint_c: 'One cue per line. A cue changes the look from its time on, until the next cue changes it again; numbers can glide over the ramp bars. Keys: {keys}.',
+    tl_hint_t: 'One text per line. Options: place {place} · size {size} · anim {anim} · style {style} · colour {color} or #rrggbb. Tab or " | " between columns.' },
+  'zh-Hans': { h_timeline: '时间线和文字', tl_title: '时间线', tl_cues: '画面变化', tl_texts: '文字', tl_apply: '应用', tl_copy: '复制', tl_reload: '重新读取',
+    tl_add: '+ 在播放头加一行', tl_go: '跳到光标这一行', tl_close: '关闭（K）', tl_applied: '已应用：{n} 条', tl_line: '第 {n} 行', tl_copied: '已复制',
+    tl_stale: '还没应用', tl_nosong: '先打开一首歌', tl_here: '播放头 {pos} · {clock}',
+    tl_cols_c: '时间\t设置（键=值 …）\t渐变小节\t名字', tl_cols_t: '时间\t长度（小节，或 8s）\t文字（\\n 换行）\t选项',
+    tl_hint_c: '一行一个变化：从这个时间起改画面，直到下一个变化；数字可以在渐变小节里慢慢过去。能改的：{keys}。',
+    tl_hint_t: '一行一段文字。选项：位置 {place} · 大小 {size} · 出现 {anim} · 样式 {style} · 颜色 {color} 或 #rrggbb；中文也行：上 下 中 顶 底 左 右、小 大 特大、淡入 上浮 打字 乱码、宽 描边 发光、青 品红 紫。列之间用 Tab 或 " | "。' },
+  'zh-Hant': { h_timeline: '時間線和文字', tl_title: '時間線', tl_cues: '畫面變化', tl_texts: '文字', tl_apply: '套用', tl_copy: '複製', tl_reload: '重新讀取',
+    tl_add: '+ 在播放頭加一行', tl_go: '跳到游標這一行', tl_close: '關閉（K）', tl_applied: '已套用：{n} 條', tl_line: '第 {n} 行', tl_copied: '已複製',
+    tl_stale: '還沒套用', tl_nosong: '先打開一首歌', tl_here: '播放頭 {pos} · {clock}',
+    tl_cols_c: '時間\t設定（鍵=值 …）\t漸變小節\t名字', tl_cols_t: '時間\t長度（小節，或 8s）\t文字（\\n 換行）\t選項',
+    tl_hint_c: '一行一個變化：從這個時間起改畫面，直到下一個變化；數字可以在漸變小節裡慢慢過去。能改的：{keys}。',
+    tl_hint_t: '一行一段文字。選項：位置 {place} · 大小 {size} · 出現 {anim} · 樣式 {style} · 顏色 {color} 或 #rrggbb；中文也行：上 下 中 頂 底 左 右、小 大 特大、淡入 上浮 打字 亂碼、寬 描邊 發光、青 品紅 紫。欄之間用 Tab 或 " | "。' },
+  ja: { h_timeline: 'タイムラインと文字', tl_title: 'タイムライン', tl_cues: '画面の変化', tl_texts: '文字', tl_apply: '適用', tl_copy: 'コピー', tl_reload: '読み直す',
+    tl_add: '+ 再生位置に 1 行', tl_go: 'カーソルの行へ移動', tl_close: '閉じる（K）', tl_applied: '適用：{n} 件', tl_line: '{n} 行目', tl_copied: 'コピーしました',
+    tl_stale: '未適用', tl_nosong: '先に曲を開いてください', tl_here: '再生位置 {pos} · {clock}',
+    tl_cols_c: '時間\t設定（キー=値 …）\tランプ小節\t名前', tl_cols_t: '時間\t長さ（小節、または 8s）\t文字（\\n で改行）\tオプション',
+    tl_hint_c: '1 行に 1 つ：その時間から次の変化まで画面を変えます。数値はランプ小節で滑らかに変わります。変えられるもの：{keys}。',
+    tl_hint_t: '1 行に 1 つの文字。オプション：位置 {place} · 大きさ {size} · 登場 {anim} · スタイル {style} · 色 {color} または #rrggbb。列はタブか " | " で区切ります。' },
+};
+for (const l in TLPT) Object.assign(I18N[l], TLPT[l]);
+// the option words people may type for a text (English, and the Chinese and Japanese ones the hint names); written out in English
+const TXW = {
+  place: { center: ['center', 'middle', '中', '中间', '中間', '居中', '中央'], upper: ['upper', '上'], lower: ['lower', '下'], top: ['top', '顶', '頂', '最上'], bottom: ['bottom', '底', '最下'], left: ['left', '左'], right: ['right', '右'] },
+  size: { S: ['s', '小'], M: ['m', '中号', '中號'], L: ['l', '大'], XL: ['xl', '特大'] },
+  anim: { fade: ['fade', '淡入', 'フェード'], rise: ['rise', '上浮', '浮上'], type: ['type', '打字', 'タイプ'], scramble: ['scramble', '乱码', '亂碼', 'ノイズ'] },
+  style: { plain: ['plain', '普通', 'プレーン'], wide: ['wide', '宽', '寬', 'ワイド'], outline: ['outline', '描边', '描邊', 'アウトライン'], glow: ['glow', '发光', '發光', 'グロー'] },
+  color: { fg: ['fg', '默认色', '預設色', '既定色'], cyan: ['cyan', '青'], magenta: ['magenta', '品红', '品紅', 'マゼンタ'], violet: ['violet', '紫'] },
+};
+const TXDEF = { place: 'lower', size: 'M', anim: 'fade', style: 'plain', color: 'fg' };
+function tlpAt(at, s) { // a kept time as it is written in a line
+  if (typeof at === 'number') return fmtClock(at);
+  if (at && typeof at === 'object') { const bt = at.beat === undefined ? 1 : at.beat; return Number.isInteger(+at.bar) && Number.isInteger(+bt) ? `${at.bar}.${bt}.1` : fmtClock(songTime(at, s)); }
+  return String(at);
+}
+const tlpCols = line => (line.includes('\t') ? line.split('\t') : line.split('|')).map(c => c.trim());
+function tlpText(kind, s) { // the cues or the texts as lines (a heading line first)
+  if (kind === 'cues') return [`# ${tr('tl_cols_c')}`].concat(tlCues(s).map(c => [tlpAt(c.at, s), Object.entries(c.set).map(([k, v]) => `${k}=${v}`).join(' '), c.ramp_bars || '', c.label || ''].join('\t').replace(/\t+$/, ''))).join('\n');
+  return [`# ${tr('tl_cols_t')}`].concat(txList(s).map(c => [tlpAt(c.at, s), c.seconds ? `${c.seconds}s` : c.bars, c.text.replace(/\n/g, '\\n'),
+    ['place', 'size', 'anim', 'style', 'color'].filter(k => c[k] && c[k] !== TXDEF[k]).map(k => c[k]).join(' ')].join('\t').replace(/\t+$/, ''))).join('\n');
+}
+function tlpTime(x) { const v = x.trim(); return /^-?\d+(\.\d+)?$/.test(v) ? +v : v; } // (seconds as a number, other forms as written)
+function tlpWord(w) { // an option word -> [key, value] (null: not one)
+  const m = /^(place|size|anim|style|colou?r)=(.+)$/i.exec(w); if (m) return [m[1].toLowerCase().replace('colour', 'color'), m[2]];
+  if (/^#[0-9a-f]{6}$/i.test(w)) return ['color', w.toLowerCase()];
+  const lw = w.toLowerCase();
+  for (const [k, vals] of Object.entries(TXW)) for (const [v, words] of Object.entries(vals)) if (words.includes(lw)) return [k, v];
+  return null;
+}
+function tlpParse(kind, s, text) { // lines -> the cues or texts, each checked as the bridge checks it; a wrong line throws with its number
+  const out = [];
+  String(text).replace(/\r/g, '').split('\n').forEach((line, i) => {
+    if (!line.trim() || /^\s*#/.test(line)) return;
+    const c = tlpCols(line), at = tlpTime(c[0] || '');
+    try {
+      if (at === '') throw new TlError('no time in the first column');
+      let item;
+      if (kind === 'cues') {
+        const set = {};
+        for (const w of (c[1] || '').split(/\s+/).filter(Boolean)) { const m = /^([a-z]+)=(.*)$/i.exec(w); if (!m) throw new TlError(`"${w}" is not key=value`); set[m[1]] = /^-?\d+(\.\d+)?$/.test(m[2]) ? +m[2] : m[2]; }
+        item = { at, set }; if (c[2] && c[2] !== '-') item.ramp_bars = +c[2]; if (c[3]) item.label = c[3];
+        out.push(tlCheck(item, s));
+      } else {
+        item = { at, text: (c[2] || '').replace(/\\n/g, '\n') };
+        const len = (c[1] || '').trim(), sec = /^(\d+(?:\.\d+)?)\s*(s|sec|秒)$/i.exec(len), bars = /^(\d+(?:\.\d+)?)\s*(bars?|小节|小節)?$/i.exec(len);
+        if (sec) item.seconds = +sec[1]; else if (bars) item.bars = +bars[1]; else if (len && len !== '-') throw new TlError(`length "${len}" is a number of bars (4) or seconds (8s)`);
+        for (const w of (c[3] || '').split(/\s+/).filter(Boolean)) { const kv = tlpWord(w); if (!kv) throw new TlError(`"${w}" is not an option (place, size, anim, style, colour)`); item[kv[0]] = kv[1]; }
+        out.push(txCheck(item, s));
+      }
+    } catch (e) { if (e instanceof TlError) throw new TlError(`${tr('tl_line').replace('{n}', i + 1)}: ${e.message}`); throw e; }
+  });
+  if (out.length > (kind === 'cues' ? TLMAX : TXMAX)) throw new TlError(`at most ${kind === 'cues' ? TLMAX : TXMAX}`);
+  return out;
+}
+function tlpApply(kind, s, text) { // the lines as the song's cues or texts (all of them); answers how many
+  const list = tlpParse(kind, s, text);
+  if (kind === 'cues') { s.tl = list; tlKeep(s); } else { s.tx = list; txKeep(s); }
+  return list.length;
+}
+// the window
+const tlPanelEl = WE ? null : document.getElementById('tlpanel');
+let TLP = { tab: 'texts' }, tlpVal = null, tlpMsg = '';
+try { Object.assign(TLP, JSON.parse(localStorage.getItem('lyra.tlp')) || {}); } catch (_) {}
+function tlpToggle() { if (!tlPanelEl) return; tlPanelEl.hidden = !tlPanelEl.hidden; if (!tlPanelEl.hidden) { tlpVal = null; tlpMsg = ''; tlpBuild(); } }
+function tlpBuild() {
+  if (!tlPanelEl) return;
+  const esc = x => String(x).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), kind = TLP.tab === 'cues' ? 'cues' : 'texts';
+  const hint = kind === 'cues' ? tr('tl_hint_c').replace('{keys}', TLKEYS.join(' '))
+    : tr('tl_hint_t').replace('{place}', TX.place.join(' ')).replace('{size}', Object.keys(TX.size).join(' ')).replace('{anim}', TX.anim.join(' ')).replace('{style}', TX.style.join(' ')).replace('{color}', TX.color.join(' '));
+  tlPanelEl.innerHTML = `<div class="bar"><b>${tr('tl_title')}</b>${['texts', 'cues'].map(k => `<button data-tab="${k}"${k === kind ? ' class="on"' : ''}>${tr(k === 'cues' ? 'tl_cues' : 'tl_texts')}</button>`).join('')}<span class="sp"></span><button id="tlpX" title="${tr('tl_close')}">×</button></div>`
+    + (song ? `<textarea id="tlpT" rows="12" spellcheck="false" wrap="off">${esc(tlpVal !== null ? tlpVal : tlpText(kind, song))}</textarea>
+      <div class="bar"><button id="tlpA">${tr('tl_apply')}</button><button id="tlpC">${tr('tl_copy')}</button><button id="tlpR">${tr('tl_reload')}</button><button id="tlpN">${tr('tl_add')}</button><button id="tlpG">${tr('tl_go')}</button>
+      <small id="tlpH"></small>${tlpVal !== null ? `<small class="stale">${tr('tl_stale')}</small>` : ''}</div><small>${tlpMsg ? esc(tlpMsg) : esc(hint)}</small>`
+      : `<small>${tr('tl_nosong')}</small>`);
+  tlpHere();
+  if (!tlPanelEl.querySelector) return;
+  const $ = id => tlPanelEl.querySelector('#' + id), on = (id, ev, f) => { const el = $(id); if (el) el.addEventListener(ev, f); };
+  for (const b of tlPanelEl.querySelectorAll('[data-tab]')) b.addEventListener('click', () => { TLP.tab = b.dataset.tab; tlpVal = null; tlpMsg = ''; try { localStorage.setItem('lyra.tlp', JSON.stringify(TLP)); } catch (_) {} tlpBuild(); });
+  on('tlpX', 'click', () => { tlPanelEl.hidden = true; });
+  if (!song) return;
+  on('tlpT', 'input', e => { const was = tlpVal; tlpVal = e.target.value; if (was === null) { const n = $('tlpH'); if (n) n.insertAdjacentHTML('afterend', `<small class="stale">${tr('tl_stale')}</small>`); } });
+  on('tlpT', 'keydown', e => { if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return; // (Tab types a tab: the columns' separator)
+    e.preventDefault(); const ta = e.target; ta.setRangeText('\t', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); });
+  on('tlpA', 'click', () => { try { const n = tlpApply(kind, song, tlpVal !== null ? tlpVal : tlpText(kind, song)); tlpVal = null; tlpMsg = tr('tl_applied').replace('{n}', n); } catch (err) { tlpMsg = String(err.message || err); } tlpBuild(); });
+  on('tlpR', 'click', () => { tlpVal = null; tlpMsg = ''; tlpBuild(); });
+  on('tlpC', 'click', () => { const ta = $('tlpT'), txt = ta.value, done = () => { tlpMsg = tr('tl_copied'); tlpVal = txt === tlpText(kind, song) ? null : txt; tlpBuild(); };
+    const old = () => { ta.focus(); ta.select(); try { document.execCommand('copy'); done(); } catch (_) {} };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, old); else old(); });
+  on('tlpN', 'click', () => { const ta = $('tlpT'), at = tlpHerePos(), line = kind === 'cues' ? `${at}\tparticles=0` : `${at}\t4\t${tr('tl_texts')}\tlower fade`;
+    const p0 = ta.value.lastIndexOf('\n', Math.max(0, ta.selectionStart - 1)) + 1, start = ta.selectionStart > 0 && ta.value[ta.selectionStart - 1] !== '\n' ? ta.value.indexOf('\n', ta.selectionStart) : p0;
+    const pos = start < 0 ? ta.value.length : start, pre = pos > 0 && ta.value[pos - 1] !== '\n' ? '\n' : '';
+    ta.setRangeText(pre + line + (pos < ta.value.length && ta.value[pos] !== '\n' ? '\n' : ''), pos, pos, 'end'); ta.focus(); ta.dispatchEvent(new Event('input')); });
+  on('tlpG', 'click', () => { const ta = $('tlpT'), a = ta.value.lastIndexOf('\n', ta.selectionStart - 1) + 1, b = ta.value.indexOf('\n', ta.selectionStart), line = ta.value.slice(a, b < 0 ? undefined : b);
+    if (!line.trim() || /^\s*#/.test(line)) return;
+    try { const t = songTime(tlpTime(tlpCols(line)[0] || ''), song); if (Number.isFinite(t)) seekTo(t); } catch (err) { tlpMsg = String(err.message || err); tlpBuild(); } });
+}
+function tlpHerePos() { // the playhead put on the phrase strip's grid, written as a line's time
+  const t = typeof phrSnapT === 'function' ? phrSnapT(song, songT(), phSnap) : songT();
+  const pos = barBeatOf(t); // (before the first downbeat, bar 0 or less: as a clock time)
+  return phSnap === 'none' || !/^[1-9]/.test(pos) ? fmtClock(Math.max(0, t)) : pos;
+}
+function tlpHere() { // the playhead's place, shown in the window's row (kept current by the frame loop while the window is open)
+  if (!tlPanelEl || tlPanelEl.hidden || !song || !tlPanelEl.querySelector) return;
+  const el = tlPanelEl.querySelector('#tlpH'); if (!el) return;
+  const t = songT(), txt = tr('tl_here').replace('{pos}', barBeatOf(t)).replace('{clock}', fmtClock(t));
+  if (el.textContent !== txt) el.textContent = txt;
+}
 field.width = opt.width;
 if (WE) { // the wallpaper: WE's listeners, set at the end of the body as WE asks (not in an onload handler)
   for (const p of WEPROPS) weProp(p.key, p.value); // the defaults until WE sends the user's (all of them at load, then each change)
