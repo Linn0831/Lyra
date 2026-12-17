@@ -101,6 +101,11 @@ lyra["lyra_drive"]("Cube", "scale", "kick", "1 + var * 0.5")
 跟播放器里一样：`lyra["lyra_import"](r"D:\exports\song_lyra_1080p30", model=r"D:\models\ship.glb")`（命令行用
 `--model`；`camera=False` 或 `--no-camera` 不建相机）。渲染尺寸设成导出的比例，构图就和播放器一样。
 
+导出时选了"文字：单独给"（导出面板，或 `lyra_export` 的 `words: "apart"`），帧里就不画歌词和文字层，脚本会把它们做成
+帧平面上的文字物体，放在空物体 `LYRA_WORDS` 下面：位置、大小和播放器一样，淡入、上浮也一样（关键帧在物体颜色的
+透明度上），文字、字体（`font=r"D:\fonts\NotoSansJP-Regular.ttf"`，命令行 `--font`）和材质都能改。`words=True` 在帧里
+已经有文字时也建，`words=False`（`--words no`）不建。
+
 ### After Effects
 
 AI 通过 MCP 运行（ExtendScript）：
@@ -126,6 +131,11 @@ thisComp.layer("LYRA DATA").effect("energy")("Slider")
 导出里有 3D 层的镜头时，还会得到一个双节点摄像机 `LYRA CAMERA`，逐帧关键帧，动作和播放器一样。播放器地面的中心
 就是合成的中心，1 个单位 100 像素（`unit` 可改，`camera: false` 不建）。把图层的 3D 开关打开，它就在同一个空间里。
 3D 层上的模型不会自动导入：脚本最后的提示会写它该站在哪、原来多大。
+
+导出时选了"文字：单独给"，每行歌词、文字层的每段文字都会变成单独的文字图层（`LYRIC 3`，下面那行是 `LYRIC 3.1`，
+`TEXT 1`），位置、大小和播放器一样，进出场也一样，全都挂在空对象 `LYRA WORDS` 下面（一起移动、缩放）。`font` 设成
+字体的 PostScript 名称（`$.global.LYRA = { data: "...", font: "NotoSansJP-Regular" }`），不设就用 After Effects
+自己的字体。`words: true` 在帧里已经有文字时也建，`words: false` 不建。
 
 ### DaVinci Resolve
 
@@ -163,8 +173,8 @@ print(lyra["lyra_resolve"](r"D:\exports\song_lyra_1080p30", resolve=resolve))
 | 部分 | 测过 | 没测 |
 | --- | --- | --- |
 | 播放器导出 | 无界面环境里 43 项自动检查：数据与动画输入值一致、帧数、PNG 尺寸和透明度、WAV 内容、分层、zip 备用方式、网址选项、16 种语言。当时的绘图版本通过了 14 张静帧对比 | 真正的 Chrome / Edge：选文件夹的对话框、速度、很长的导出 |
-| Blender | 在 Blender 4.0.2 和 5.3 的 Python 模块上各 29 项：时间线上的值等于文件、驱动器跟随、平面在 Cycles 里带透明渲染、音频、标记、重复导入、菜单项、命令行。2026-12-17 在 5.3 模块上测了 3D 相机和模型：`LYRA_CAMERA` 看到的模型角点和网页里落在同一处，重复导入会替换模型（`test/gl3d.test.mjs`，设 `LYRA_BPY`） | Blender 的窗口界面；4.0 到 5.3 之间的版本；通过 MCP 服务器运行 |
-| After Effects | 语法按 ES3（ExtendScript 的水平）通过；对着一个按 Adobe 脚本文档写的替身跑过 24 项。2026-12-17 用同一个替身测了相机，双节点相机的投影是手算的 | **真正的 AE，一次都没跑过** |
+| Blender | 在 Blender 4.0.2 和 5.3 的 Python 模块上各 29 项：时间线上的值等于文件、驱动器跟随、平面在 Cycles 里带透明渲染、音频、标记、重复导入、菜单项、命令行。2026-12-17 在 5.3 模块上测了 3D 相机和模型：`LYRA_CAMERA` 看到的模型角点和网页里落在同一处，重复导入会替换模型（`test/gl3d.test.mjs`，设 `LYRA_BPY`）。文字物体：内容、位置、大小、淡入淡出、重复导入（`test/words.test.mjs`，设 `LYRA_BPY`） | Blender 的窗口界面；4.0 到 5.3 之间的版本；通过 MCP 服务器运行 |
+| After Effects | 语法按 ES3（ExtendScript 的水平）通过；对着一个按 Adobe 脚本文档写的替身跑过 24 项。2026-12-17 用同一个替身测了相机，双节点相机的投影是手算的；文字图层的位置、大小、关键帧、父级、字体也测了 | **真正的 AE，一次都没跑过** |
 | DaVinci Resolve | 对着一个按 Blackmagic 脚本文档写的替身跑过 18 项 | **真正的 Resolve**，免费版和 Studio 都没有 |
 | OBS | `?bg=clear`、`?hud=0`、`?only=` 在无界面环境里测过 | **真正的 OBS**：浏览器源、自动播放、音频路由 |
 | MCP 服务器 | 读过它们的页面和说明，核对了工具名和安装方式 | 一个都没有安装或调用过 |

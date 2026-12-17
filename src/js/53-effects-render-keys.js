@@ -113,7 +113,7 @@ function render() {
   if (fx) fxApply(fx.back);
   if (only !== 'around') logoGroup(fx);
   typeLayer();
-  if (F && LY.cur && opt.lyr && !WE && (!xp || xo.lyr !== 'off')) lyrLayer();
+  if (F && LY.cur && opt.lyr && !WE && (!xp || (xo.lyr !== 'off' && !xp.apart))) lyrLayer(); // (apart: a bridge export that leaves the words to AE or Blender)
   if (opt.scope && !WE) scopeView();
   if (fx) fxApply(fx.all);
   if (guides) drawGuides();

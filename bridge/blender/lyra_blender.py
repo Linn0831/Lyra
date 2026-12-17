@@ -316,8 +316,131 @@ def _model(scene, data, path, name="LYRA_MODEL"):
     return root, note
 
 
+def _hex(c, a=1.0):
+    c = str(c).lstrip("#")[:6]
+    try:
+        v = int(c, 16)
+    except ValueError:
+        v = 0xFFFFFF
+    return (((v >> 16) & 255) / 255.0, ((v >> 8) & 255) / 255.0, (v & 255) / 255.0, a)
+
+
+def _words_material(name="LYRA_WORDS"):
+    """One material for every word: it glows in the object's colour and is as see-through as the object colour's alpha,
+    so each text's colour and its fading are keys on its own object (Object > Viewport Display > Color)."""
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    info = nt.nodes.new("ShaderNodeObjectInfo"); info.location = (-500, 0)
+    emit = nt.nodes.new("ShaderNodeEmission"); emit.location = (-250, 80)
+    clear = nt.nodes.new("ShaderNodeBsdfTransparent"); clear.location = (-250, -80)
+    mix = nt.nodes.new("ShaderNodeMixShader"); mix.location = (-40, 0)
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); out.location = (160, 0)
+    nt.links.new(info.outputs["Color"], emit.inputs["Color"])
+    if "Alpha" in info.outputs:
+        nt.links.new(info.outputs["Alpha"], mix.inputs[0])
+    else:
+        mix.inputs[0].default_value = 1.0
+    nt.links.new(clear.outputs[0], mix.inputs[1])
+    nt.links.new(emit.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    if hasattr(mat, "surface_render_method"):
+        mat.surface_render_method = "BLENDED"
+    elif hasattr(mat, "blend_method"):
+        mat.blend_method = "BLEND"
+    return mat
+
+
+def _words(scene, data, frame_start, font=None, parent=None):
+    """The lyrics and the text layer as text objects of their own (editable, in any font), where the page draws them on the frames
+    plane (2 units high, at the origin, facing +Z), each coming in and going out as on the page (keys on its colour's alpha and its
+    height), under the Empty LYRA_WORDS. Returns (the Empty, the number of texts, notes)."""
+    meta, ev = data["meta"], data.get("events") or {}
+    wd, files = meta.get("words") or {}, meta.get("files") or {}
+    lyr, txs = ev.get("lyrics") or [], ev.get("texts") or []
+    fps, w, h = float(meta["fps"]), float(files.get("width", 1920)), float(files.get("height", 1080))
+    u = 2.0 / h                                                   # one pixel of the frames, in Blender units
+    X, Y = (lambda px: px * u - w / h), (lambda py: 1.0 - py * u)
+    F = lambda t: frame_start + t * fps
+    root = _object(scene, "LYRA_WORDS")
+    for o in [o for o in bpy.data.objects if o.name.startswith("LYRA_WORD ")]:    # (a second import replaces the first)
+        cu = o.data
+        bpy.data.objects.remove(o, do_unlink=True)
+        if cu is not None and cu.users == 0:
+            bpy.data.curves.remove(cu)
+    root.empty_display_size = 0.2
+    if parent is not None:
+        root.parent = parent
+    mat, fnt, notes, made = _words_material(), None, [], 0
+    if font:
+        try:
+            fnt = bpy.data.fonts.load(os.path.abspath(font), check_existing=True)
+        except Exception as e:
+            notes.append("font not loaded (%s): Blender's own font" % e)
+
+    def word(name, body, x, y, size, color, align, fades, moves, gap=None):
+        cu = bpy.data.curves.new(name, "FONT")
+        cu.body = body
+        cu.size = size * u
+        cu.align_x = {"left": "LEFT", "right": "RIGHT"}.get(align, "CENTER")
+        cu.align_y = "TOP_BASELINE"                               # (the first line's baseline on the object's origin)
+        if gap:
+            cu.space_line = max(0.1, gap / (size * 1.2))         # (Blender's line height is about 1.2 of the size)
+        if fnt:
+            cu.font = fnt
+        cu.materials.append(mat)
+        ob = bpy.data.objects.new(name, cu)
+        scene.collection.objects.link(ob)
+        ob.parent = root
+        ob.location = (X(x), Y(y), 0.002)
+        rgba = list(_hex(color))
+        for t, a in fades:
+            rgba[3] = a
+            ob.color = rgba
+            ob.keyframe_insert("color", frame=F(t))
+        for t, py in moves:
+            ob.location = (X(x), Y(py), 0.002)
+            ob.keyframe_insert("location", index=1, frame=F(t))
+        return ob
+
+    ly = wd.get("lyrics")
+    if ly:
+        R = float(ly.get("rise", 0.22))
+        for li, line in enumerate(lyr):
+            t0, t1 = float(line[0]), float(line[1])
+            for ri, row in enumerate(line[2:]):
+                if not row:
+                    continue
+                first = ri == 0
+                y = ly["y"] if first else ly["rows_y"] + (ri - 1) * ly["rows_gap"]
+                al = 1.0 if first else float(ly.get("rows_alpha", 0.85))
+                word("LYRA_WORD LYRIC %d%s" % (li + 1, "" if first else ".%d" % ri), str(row), ly["x"], y,
+                     ly["size"] if first else ly["rows_size"], ly["color"] if first else ly["rows_color"], "center",
+                     [(t0 - 0.5 / fps, 0), (t0, 0), (t0 + R, al), (t1, al), (t1 + R, 0)],
+                     [(t0, y + 0.3 * ly["size"]), (t0 + R, y), (t1, y), (t1 + R, y - 0.35 * ly["size"])])
+                made += 1
+    for ti, tx in enumerate(txs):
+        fr = (tx[3] or {}).get("frame") if len(tx) > 3 else None
+        if not fr:
+            continue
+        t0, t1 = float(tx[0]), float(tx[1])
+        fin = min(0.6, (t1 - t0) / 4)
+        size, y = float(fr["size"]), float(fr["y"][0]) + 0.35 * float(fr["size"])
+        lift = 0.6 * size if fr.get("anim") == "rise" else 0
+        word("LYRA_WORD TEXT %d" % (ti + 1), str(tx[2]), fr["x"], y, size, fr["color"], fr.get("align", "center"),
+             [(t0 - 0.5 / fps, 0), (t0, 0), (t0 + fin, 1), (t1 - fin, 1), (t1, 0)],
+             [(t0, y + lift), (t0 + fin, y)] if lift else [], gap=fr.get("line_gap"))
+        made += 1
+    if made:
+        notes.append("the words fade and rise as on the page, without its edge, glow, typing or letter spacing")
+        if files.get("words") != "apart":
+            notes.append("the frames have the words drawn in them too: hide LYRA_WORDS or export with words apart")
+    return root, made, notes
+
+
 def lyra_import(path, name="LYRA_DATA", frame_start=1, set_scene=True, plane=True, audio=True, markers=True,
-                channels=None, scene=None, camera=True, model=None):
+                channels=None, scene=None, camera=True, model=None, words=None, font=None):
     """Bring an export into the scene. Safe to run again: it replaces what it made before.
 
     path         the export folder, or its lyra-data.json (a data-only file works too: then no plane and no audio)
@@ -330,6 +453,9 @@ def lyra_import(path, name="LYRA_DATA", frame_start=1, set_scene=True, plane=Tru
     channels     None for all, or a list of names / patterns to keep, such as ["kick", "energy", "band_*"]
     camera       when the file has the 3D camera (cam_x ... cam_fov), make LYRA_CAMERA, keyed on every frame, and use it
     model        the .glb / .gltf that was on the 3D layer: imported under LYRA_MODEL, where the player had it
+    words        the lyrics and the text layer as text objects (editable) on the frames plane, under LYRA_WORDS: True always,
+                 False never; None (default) only when the frames were exported without them (words: apart)
+    font         a .ttf / .otf file for those text objects (default: Blender's own font)
     Returns a dict that says what was made.
     """
     scene = scene or bpy.context.scene
@@ -383,6 +509,14 @@ def lyra_import(path, name="LYRA_DATA", frame_start=1, set_scene=True, plane=Tru
                              "to that shape to see what it saw" % (r.resolution_x, r.resolution_y, asp))
         else:
             notes.append(why)
+    ev = data.get("events") or {}
+    if (words is True or (words is None and files and files.get("words") == "apart")) and (ev.get("lyrics") or ev.get("texts")):
+        if (meta.get("words") or {}).get("lyrics") is None and ev.get("lyrics"):
+            notes.append("no words: this export has no meta.words (made before 2026-12-17)")
+        else:
+            root, made, why = _words(scene, data, frame_start, font, bpy.data.objects.get(out.get("plane", "")) if out.get("plane") else None)
+            out["words"], out["word_count"] = root.name, made
+            notes.extend(why)
     if model:
         m, why = _model(scene, data, model)
         if m:
@@ -447,11 +581,14 @@ class IMPORT_OT_lyra(bpy.types.Operator, ImportHelper):
     audio: BoolProperty(name="Audio in the sequencer", default=True)
     markers: BoolProperty(name="Marker on every bar", default=True)
     camera: BoolProperty(name="3D camera (when the export has it)", default=True)
+    words: BoolProperty(name="Lyrics and texts as text objects", default=True,
+                        description="Only when the frames were exported without them (words: apart)")
 
     def execute(self, context):
         try:
             out = lyra_import(self.filepath, frame_start=self.frame_start, set_scene=self.set_scene, plane=self.plane,
-                              audio=self.audio, markers=self.markers, scene=context.scene, camera=self.camera)
+                              audio=self.audio, markers=self.markers, scene=context.scene, camera=self.camera,
+                              words=None if self.words else False)
         except Exception as e:
             self.report({"ERROR"}, str(e))
             return {"CANCELLED"}
@@ -483,12 +620,14 @@ def _cli(argv):
     ap.add_argument("--frame-start", type=int, default=1)
     ap.add_argument("--channels", nargs="*", help='names or patterns to keep, such as kick energy "band_*"')
     ap.add_argument("--model", help="the .glb / .gltf that was on the 3D layer")
+    ap.add_argument("--words", choices=["auto", "yes", "no"], default="auto", help="lyrics and texts as text objects (auto: when the frames have none)")
+    ap.add_argument("--font", help="a .ttf / .otf for them")
     for flag in ("plane", "audio", "markers", "set-scene", "camera"):
         ap.add_argument("--no-" + flag, action="store_true")
     a = ap.parse_args(argv)
     out = lyra_import(a.folder, name=a.name, frame_start=a.frame_start, set_scene=not a.no_set_scene,
                       plane=not a.no_plane, audio=not a.no_audio, markers=not a.no_markers, channels=a.channels or None,
-                      camera=not a.no_camera, model=a.model)
+                      camera=not a.no_camera, model=a.model, words={"auto": None, "yes": True, "no": False}[a.words], font=a.font)
     print("LYRA " + json.dumps(out))
     if a.save:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save))

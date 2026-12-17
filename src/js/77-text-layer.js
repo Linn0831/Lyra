@@ -45,7 +45,7 @@ function txResolved(s) { // the texts with their times as the beat map stands no
 }
 const txHash = n => { n = (n ^ 61) ^ (n >>> 16); n = Math.imul(n, 0x27d4eb2d); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
 function txLayer() { // each frame: the texts showing now (called from typeLayer, so the effects and the export see them)
-  if (WE || !song) return;
+  if (WE || !song || (xp && xp.apart)) return; // (apart: a bridge export that leaves the words to AE or Blender)
   const tt = xp ? xp.t : songOn() ? songT() : null; if (tt === null) return;
   const list = txResolved(song); if (!list.length) return;
   const w = VX1 - VX0, h = VY1 - VY0, cx = (VX0 + VX1) / 2, GL = '#%&$@*+=<>/\\?ABCDEFGHJKLMNPRSTUVWXYZ0123456789';

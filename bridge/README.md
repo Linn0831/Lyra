@@ -86,6 +86,12 @@ and it comes in under an Empty `LYRA_MODEL`, where the player had it:
 `camera=False` or `--no-camera` leaves the camera out). Set the render size to the export's shape to frame what the
 player framed.
 
+When the frames were exported with the words apart (the export panel's "words" choice, or `lyra_export` with
+`words: "apart"`), the lyrics and the text layer come in as text objects on the frames plane, under an Empty
+`LYRA_WORDS`: each where the page draws it, fading and rising as on the page (keys on the object's colour alpha), so you
+can change the words, the font (`font=r"D:\fonts\NotoSansJP-Regular.ttf"`, `--font`) or their material. `words=True`
+makes them even when the frames have the words too, `words=False` (`--words no`) never.
+
 ### After Effects
 
 With an assistant, through an After Effects MCP server that can run a script (see [MCP.md](MCP.md): today that is
@@ -127,6 +133,12 @@ When the export has the 3D layer's camera, you also get a two-node camera `LYRA 
 every frame; the player's floor middle is the composition's middle, 100 pixels a unit (`unit` changes that, `camera: false`
 leaves it out). Turn a layer's 3D switch on to put it in that space. A model that was on the 3D layer is not imported:
 the script's message says where to stand it and how big it was.
+
+When the frames were exported with the words apart, each lyric row and each text of the text layer becomes a text layer of
+its own (`LYRIC 3`, `LYRIC 3.1` for the row under it, `TEXT 1`), at the page's place and size, coming in and going out as
+on the page, all under a null `LYRA WORDS` (move or scale them together). Set `font` to a PostScript name
+(`$.global.LYRA = { data: "...", font: "NotoSansJP-Regular" }`); without it they use After Effects' own font. `words: true`
+makes them even when the frames have the words too, `words: false` never.
 
 ### DaVinci Resolve
 
@@ -189,8 +201,8 @@ These checks ran on Linux on 2026-12-13, before the new spectrum renderer. Its o
 | Part | Tested | Not tested |
 | --- | --- | --- |
 | Player export | 43 automated checks in a headless harness (the page's own code run with a canvas library): data values match the animation inputs, frame count, PNG size and alpha, WAV content, layer folders, zip fallback, URL options, all 16 languages. The earlier renderer passed 14 still comparisons | A real Chrome or Edge: the folder dialog, speed, very long exports |
-| Blender | 29 checks on Blender 4.0.2 and again on the 5.3 Python module: values on the timeline equal the file, drivers follow, the plane renders with alpha in Cycles, audio strip, markers, second import, the add-on's menu entry, the command line. On 2026-12-17, the 3D camera and model on the 5.3 module: the model's corners seen by `LYRA_CAMERA` land where the page saw them, a second import replaces the model (`test/gl3d.test.mjs` with `LYRA_BPY`) | The Blender window; versions between 4.0 and 5.3 (the animation API changed in 4.4); running through an MCP server |
-| After Effects | Parses as ES3 (the ExtendScript level); 24 checks against a stand-in for the object model, written from Adobe's scripting guide. On 2026-12-17, the camera against that stand-in, with a two-node camera's projection worked out by hand | **After Effects itself.** Nothing here has run in it |
+| Blender | 29 checks on Blender 4.0.2 and again on the 5.3 Python module: values on the timeline equal the file, drivers follow, the plane renders with alpha in Cycles, audio strip, markers, second import, the add-on's menu entry, the command line. On 2026-12-17, the 3D camera and model on the 5.3 module: the model's corners seen by `LYRA_CAMERA` land where the page saw them, a second import replaces the model (`test/gl3d.test.mjs` with `LYRA_BPY`). The words as text objects: text, place, size, fading in and out, a second import (`test/words.test.mjs` with `LYRA_BPY`) | The Blender window; versions between 4.0 and 5.3 (the animation API changed in 4.4); running through an MCP server |
+| After Effects | Parses as ES3 (the ExtendScript level); 24 checks against a stand-in for the object model, written from Adobe's scripting guide. On 2026-12-17, the camera against that stand-in, with a two-node camera's projection worked out by hand; the words as text layers (place, size, keys, parent, font) | **After Effects itself.** Nothing here has run in it |
 | DaVinci Resolve | 18 checks against a stand-in for the API, written from Blackmagic's scripting README | **Resolve itself**, free or Studio |
 | OBS | `?bg=clear`, `?hud=0`, `?only=` in the harness | **OBS itself**: the browser source, autoplay, audio routing |
 | MCP servers | Their pages and READMEs were read for tool names and setup | None was installed or called |

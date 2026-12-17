@@ -534,6 +534,7 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         background: { type: 'string', enum: ['clear', 'solid'], description: 'clear (transparent, default) or solid.' },
         bands: { type: 'integer', enum: [8, 16, 32, 64], description: 'Spectrum bands in the data (default 16).' },
         camera: { type: 'boolean', description: 'Add the 3D camera, frame by frame (cam_x … cam_fov, and meta.camera with how to turn it into Blender\'s or After Effects\' axes), so a 3D scene there can follow the same moves. Default: only when the 3D layer is on (lyra_3d, setting g3).' },
+        words: { type: 'string', enum: ['in', 'apart'], description: 'in (default): the lyrics and the text layer are drawn into the frames. apart: they are left out of the frames, and the After Effects and Blender scripts set them as text of their own (editable, in the font chosen there) where the page draws them; the data always lists them (events.lyrics, events.texts, meta.words).' },
         overwrite: { type: 'boolean', description: 'Write into a folder that already has files (files of the same names are replaced). Default false.' },
         wait: { type: 'number', minimum: 0, maximum: 55, description: 'Seconds to wait before answering (default 20).' } }, additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -541,13 +542,13 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         busy('an export');
         const st = await player.needSong(), s = st.song, { from, to } = range(a, s.duration), fps = a.fps || 30, shape = a.shape || 'wide', [w, h] = dims(a.size || 1080, shape);
         const layers = a.layers || 'all', background = a.background || 'clear';
-        const pk = await player.bridge('return B.pack(a);', { fps, from, to, w, h, only: layers, clear: background === 'clear', bands: a.bands || 16, ...(a.camera === undefined ? {} : { camera: a.camera }) });
+        const words = a.words === 'apart' ? 'apart' : 'in', pk = await player.bridge('return B.pack(a);', { fps, from, to, w, h, only: layers, clear: background === 'clear', bands: a.bands || 16, shape, words, ...(a.camera === undefined ? {} : { camera: a.camera }) });
         const dir = folders.outDir(a.folder || path.join(exportsDir(), pk.folder + SHAPE_TAG[shape]), a.overwrite);
         return startJob('frames', dir, async j => {
           j.total = pk.frames;
           fs.writeFileSync(path.join(dir, pk.names.data), pk.data); fs.writeFileSync(path.join(dir, pk.names.info), pk.info);
           j.message = 'writing the sound'; await player.audio(from, to, path.join(dir, pk.names.audio), s.sample_rate); j.message = '';
-          await player.bridge('return B.begin(a);', { width: w, shape, layers, background });
+          await player.bridge('return B.begin(a);', { width: w, shape, layers, background, words });
           try {
             for (let k = 0; k < pk.frames && !j.stop; k++) {
               fs.writeFileSync(path.join(dir, frameName(pk.names.frames, k + 1)), b64(await player.bridge('return B.next(a.t);', { t: from + k / fps })));

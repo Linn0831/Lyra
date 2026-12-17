@@ -100,6 +100,24 @@ lyric timing). Sections and phrases are the player's phrase strip (key M): detec
 start, end, bars, label, role, source (auto, manual, mcp, cue) and confidence, and `meta.phrase_bars` the phrase length.
 Cut on `phrases`, change scenes on `sections`.
 
+Since 2026-12-17 there is also `texts`: the text layer's words (`lyra_text`), each `[seconds, end seconds, text, look]`.
+Its times are its own, so less than 0 or past the end when it runs over the range; lines are split by `\n`; `look` is
+`{ place, size, anim, style, color }` as the text was set.
+
+### The words
+
+An export folder (not `lyraBridge.data()`) says where the page draws the words, in the frames' own pixels, so another
+program can set them as text of its own. `meta.words.lyrics` is the lyric block: `x` and `y` (the first row's baseline,
+centred), `size` (pixels), `rows_y`, `rows_gap` and `rows_size` for the rows under it (reading, translation), the colours,
+the dark edge round the letters (`edge`, `edge_width`) and `rise` (seconds a line takes to come in; it rises 0.3 of
+the size, and leaves upwards 0.35 of it when the next line comes). Each `events.texts` entry's `look` gets `frame`:
+`x`, `y` (the middle of each of its lines), `size`, `line_gap`, `align`, `color`, `style`, `anim` and, for the wide
+style, `tracking` (in ems). A line too wide for the page is drawn smaller there; another program gets the full size.
+
+`meta.files.words` is `in` when the frames have the words drawn in them, or `apart` when they were left out (the export
+panel's "words" choice, `lyra_export` with `words: "apart"`). With `apart`, the Blender and After Effects scripts set them
+as text objects and text layers of their own.
+
 ## lyra-info.json
 
 `{ "about", "meta", "bars": { "seconds", "frames" }, "beats": { "seconds", "frames" } }`. `frames` count from 0 at the
