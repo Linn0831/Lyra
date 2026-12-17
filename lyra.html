@@ -3165,13 +3165,13 @@ async function pickFiles(kind) { // [{ file, handle }] from the browser's choose
   return new Promise(res => { const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = many; inp.accept = kinds.map(k => [acc[k][0], ...acc[k][1]].join(',')).join(',');
     inp.addEventListener('change', () => res(Array.from(inp.files || []).map(file => ({ file, handle: null })))); inp.click(); });
 }
-async function takeFiles(entries, play = true) { // dropped or chosen files: songs into the list, a picture onto the disc, a .json list or project opened, .lrc lyrics to their songs
+async function takeFiles(entries, play = true) { // dropped or chosen files: songs into the list, a picture onto the disc, a .json list, project, scene or preset opened, .lrc lyrics to their songs
   const au = entries.filter(e => isAudio(e.file)), im = entries.filter(e => isImage(e.file) && !isAudio(e.file)), js = entries.filter(e => isList(e.file)), ly = entries.filter(e => isLyricFile(e.file.name)), md = entries.filter(e => /\.(glb|gltf)$/i.test(e.file.name));
   if (md.length && !WE) await g3Take(md[md.length - 1].file); // (a glTF model: the 3D layer, 80-gl3d.js)
   if (ly.length) await lyrTake(ly, au); // (before the songs: a song dropped with its .lrc shows it from its first line)
   if (im.length) await setUserPic(im[im.length - 1].file, im[im.length - 1].file.name);
   for (const e of js) { let o = null; try { o = JSON.parse((await e.file.text()).replace(/^\uFEFF/, '')); } catch (x) { /* not JSON */ }
-    if (o && o.format === 'lyra-project') await prjTake(o, au); else if (o && o.format === 'lyra-scene') sceneTake(o); else await plImport(e.file); } // (a project file: 74-project.js; a scene: 79-scene.js; else a list)
+    if (o && o.format === 'lyra-project') await prjTake(o, au); else if (o && o.format === 'lyra-scene') sceneTake(o); else if (o && o.format === 'lyra-preset' && !WE) presetTake(o, e.file.name); else await plImport(e.file); } // (a project file: 74-project.js; a scene: 79-scene.js; a preset: 61-panel-window.js; else a list)
   const rest = PL.items.some(it => !plHas(it)) ? plMatch(au) : au; // a song that was missing from the list is found again first
   if (rest.length) plAdd(rest, play);
   if (!au.length && !im.length && !js.length && !ly.length && !md.length && entries.length) note(() => [tr('d_fail'), `${entries[0].file.name} · ${tr('d_fail_s')}`]);
@@ -4464,6 +4464,10 @@ function presetRead(data, fallback = 'preset') { // a preset file (or a bare { s
   if (!Object.keys(keep).length) throw new Error(tr('pw_bad'));
   const name = presetName(o.name) || presetName(fallback) || 'preset', all = presetAll(); all[name] = keep; presetKeep(all); return name;
 }
+function presetTake(o, file) { // a preset file dropped onto the player: kept under its name and put on the player
+  try { const n = presetRead(o, String(file || '').replace(/(\.lyra-preset)?\.json$/i, '')); presetLoad(n); PW.cur = n; pwKeep(); pwMsg = tr('pw_loaded').replace('{name}', n);
+    note(() => [tr('pw_mine'), tr('pw_loaded').replace('{name}', n)]); } catch (e) { note(() => [tr('pw_mine'), e.message]); }
+}
 // the window
 let PW = (() => { try { return Object.assign({ tab: 'all', q: '' }, JSON.parse(!WE && localStorage.getItem('lyra.pwin') || '{}')); } catch (_) { return { tab: 'all', q: '' }; } })(), pwMsg = '';
 function pwKeep() { try { localStorage.setItem('lyra.pwin', JSON.stringify(PW)); } catch (_) {} }
@@ -4526,10 +4530,14 @@ if (!WE && typeof ResizeObserver === 'function') new ResizeObserver(() => { // t
 }).observe(panelEl);
 if (!WE) addEventListener('resize', () => { if (!panelEl.hidden) pwPlace(); });
 if (!WE) Object.assign(window.lyraBridge, { // the person's presets, for the MCP server and scripts
-  presets: (o = {}) => { let did = null;
-    if (o.save !== undefined) did = presetSave(o.save); else if (o.load !== undefined) did = presetLoad(o.load); else if (o.remove !== undefined) did = presetDelete(o.remove);
-    else if (o.read !== undefined) did = presetRead(o.read);
-    const all = presetAll(); return { did, presets: Object.keys(all).map(name => ({ name, settings: all[name] })), skipped: PRESET_SKIP };
+  // save / load / remove a name, read a preset file (name: the name when the file has none; use: put it on the player too).
+  // After a save, load or read, preset is that preset as a file (format lyra-preset) and used the settings it set
+  presets: (o = {}) => { let did = null, used = null;
+    if (o.save !== undefined) did = presetSave(o.save); else if (o.load !== undefined) { did = presetLoad(o.load); used = Object.keys(presetAll()[did]); }
+    else if (o.remove !== undefined) did = presetDelete(o.remove);
+    else if (o.read !== undefined) { did = presetRead(o.read, o.name); if (o.use) { presetLoad(did); used = Object.keys(presetAll()[did]); } }
+    const all = presetAll();
+    return { did, ...(used ? { used } : {}), ...(did && o.remove === undefined ? { preset: presetFile(did) } : {}), presets: Object.keys(all).map(name => ({ name, settings: all[name] })), skipped: PRESET_SKIP };
   },
 });
 /* cue-midi.js - reads cue scripts for audio-reactive visualizers from a Standard MIDI File (SMF 1.0) or from the

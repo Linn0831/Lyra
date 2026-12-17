@@ -46,6 +46,10 @@ function presetRead(data, fallback = 'preset') { // a preset file (or a bare { s
   if (!Object.keys(keep).length) throw new Error(tr('pw_bad'));
   const name = presetName(o.name) || presetName(fallback) || 'preset', all = presetAll(); all[name] = keep; presetKeep(all); return name;
 }
+function presetTake(o, file) { // a preset file dropped onto the player: kept under its name and put on the player
+  try { const n = presetRead(o, String(file || '').replace(/(\.lyra-preset)?\.json$/i, '')); presetLoad(n); PW.cur = n; pwKeep(); pwMsg = tr('pw_loaded').replace('{name}', n);
+    note(() => [tr('pw_mine'), tr('pw_loaded').replace('{name}', n)]); } catch (e) { note(() => [tr('pw_mine'), e.message]); }
+}
 // the window
 let PW = (() => { try { return Object.assign({ tab: 'all', q: '' }, JSON.parse(!WE && localStorage.getItem('lyra.pwin') || '{}')); } catch (_) { return { tab: 'all', q: '' }; } })(), pwMsg = '';
 function pwKeep() { try { localStorage.setItem('lyra.pwin', JSON.stringify(PW)); } catch (_) {} }
@@ -108,9 +112,13 @@ if (!WE && typeof ResizeObserver === 'function') new ResizeObserver(() => { // t
 }).observe(panelEl);
 if (!WE) addEventListener('resize', () => { if (!panelEl.hidden) pwPlace(); });
 if (!WE) Object.assign(window.lyraBridge, { // the person's presets, for the MCP server and scripts
-  presets: (o = {}) => { let did = null;
-    if (o.save !== undefined) did = presetSave(o.save); else if (o.load !== undefined) did = presetLoad(o.load); else if (o.remove !== undefined) did = presetDelete(o.remove);
-    else if (o.read !== undefined) did = presetRead(o.read);
-    const all = presetAll(); return { did, presets: Object.keys(all).map(name => ({ name, settings: all[name] })), skipped: PRESET_SKIP };
+  // save / load / remove a name, read a preset file (name: the name when the file has none; use: put it on the player too).
+  // After a save, load or read, preset is that preset as a file (format lyra-preset) and used the settings it set
+  presets: (o = {}) => { let did = null, used = null;
+    if (o.save !== undefined) did = presetSave(o.save); else if (o.load !== undefined) { did = presetLoad(o.load); used = Object.keys(presetAll()[did]); }
+    else if (o.remove !== undefined) did = presetDelete(o.remove);
+    else if (o.read !== undefined) { did = presetRead(o.read, o.name); if (o.use) { presetLoad(did); used = Object.keys(presetAll()[did]); } }
+    const all = presetAll();
+    return { did, ...(used ? { used } : {}), ...(did && o.remove === undefined ? { preset: presetFile(did) } : {}), presets: Object.keys(all).map(name => ({ name, settings: all[name] })), skipped: PRESET_SKIP };
   },
 });

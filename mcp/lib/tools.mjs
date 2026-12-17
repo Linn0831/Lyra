@@ -319,6 +319,55 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       },
     },
     {
+      name: 'lyra_preset', title: 'Save or use a look preset',
+      description: 'A preset is a look alone (format lyra-preset): every setting as set now, without the song\'s tempo, meter, offset, crossfade or the language, so it fits any song. It is the same file people write from the settings window (P, "my presets", export) and read there, or by dropping it onto the player. save writes the look as set now under a name (default: lyra-exports/presets/<name>.lyra-preset.json); open reads a preset file and puts it on the player; preset puts one given inline on it ({ format: "lyra-preset", version: 1, name, settings }, or a bare { setting: value }); list shows the preset files in a folder (default: lyra-exports/presets and the open song\'s folder). Unknown settings are left out and values out of range made valid; used names the settings that were set. A scene (lyra_scene) is a look with timeline cues and texts; a preset is the look alone.',
+      inputSchema: { type: 'object', properties: {
+        save: { type: 'string', maxLength: 40, description: 'Save the look as set now under this name.' },
+        to: { type: 'string', description: 'Where to save it (a path ending in .json, inside an allowed folder).' }, overwrite: { type: 'boolean' },
+        open: { type: 'string', description: 'Path of a .json preset file to put on the player, inside an allowed folder.' },
+        preset: { type: 'object', description: 'A preset to put on the player, given inline.' },
+        list: { type: 'boolean', description: 'true: list the preset files.' },
+        folder: { type: 'string', description: 'With list: the folder to look in (inside an allowed folder).' } },
+        additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      async run(a) {
+        const n = (a.save !== undefined) + !!a.open + !!a.preset + !!a.list;
+        if (n !== 1) throw new ToolError('Give one of save, open, preset or list.');
+        const fileName = nm => nm.replace(/[\\/:*?"<>|]+/g, '_') + '.lyra-preset.json';
+        if (a.list) {
+          const dirs = a.folder ? [folders.resolve(a.folder, 'folder')] : [path.join(exportsDir(), 'presets'), ...(opened ? [path.dirname(opened)] : [])];
+          const presets = [], bad = [];
+          for (const d of [...new Set(dirs)]) {
+            let es; try { es = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { continue; }
+            for (const e of es) {
+              if (!e.isFile() || !/\.json$/i.test(e.name)) continue;
+              const f = path.join(d, e.name); let o;
+              try { o = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch (x) { if (/\.lyra-preset\.json$/i.test(e.name)) bad.push({ file: f, why: 'not JSON' }); continue; }
+              if (!o || o.format !== 'lyra-preset') { if (/\.lyra-preset\.json$/i.test(e.name)) bad.push({ file: f, why: 'not format lyra-preset' }); continue; }
+              const st = o.settings && typeof o.settings === 'object' && !Array.isArray(o.settings) ? o.settings : {};
+              presets.push({ file: f, name: typeof o.name === 'string' ? o.name : e.name.replace(/(\.lyra-preset)?\.json$/i, ''), settings: Object.keys(st).length });
+              if (presets.length >= 200) break;
+            }
+          }
+          return { looked_in: [...new Set(dirs)], presets, ...(bad.length ? { not_read: bad } : {}) };
+        }
+        if (a.save !== undefined) {
+          const r = await player.bridge('return B.presets({ save: a.name });', { name: a.save });
+          const pr = r.preset, to = a.to || path.join(exportsDir(), 'presets', fileName(pr.name));
+          const f = folders.out(to, '.json', !!a.overwrite, 'preset file');
+          fs.writeFileSync(f, JSON.stringify(pr, null, 1) + '\n');
+          return { saved: f, name: pr.name, settings: Object.keys(pr.settings).length, left_out: r.skipped };
+        }
+        let o = a.preset, from = 'preset';
+        if (a.open) { const f = folders.file(a.open, ['.json'], 'preset file'); from = path.basename(f).replace(/(\.lyra-preset)?\.json$/i, '');
+          try { o = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { throw new ToolError(`${path.basename(f)} is not JSON: ${e.message}`); } }
+        if (!o || typeof o !== 'object' || Array.isArray(o) || (o.format && o.format !== 'lyra-preset')) throw new ToolError(`Not a Lyra preset (format lyra-preset)${o && o.format ? `: this is ${o.format}${o.format === 'lyra-scene' ? ', use lyra_scene' : o.format === 'lyra-project' ? ', use lyra_project_open' : ''}` : ''}.`);
+        const r = await player.bridge('return B.presets({ read: a.o, name: a.name, use: true });', { o, name: from });
+        const asked = Object.keys(o.format ? o.settings || {} : o), left = asked.filter(k => !r.used.includes(k));
+        return { name: r.did, used: r.used, ...(left.length ? { left_out: left, why: 'not a setting a preset keeps (the song\'s clock and the language stay out), or not a setting at all; see lyra_describe' } : {}) };
+      },
+    },
+    {
       name: 'lyra_project_save', title: 'Save the project',
       description: 'Saves the open song\'s project as one JSON file (format lyra-project, versioned): which song it is for (name, size, length, tempo; the audio is not in it), every setting, the phrases and sections set by hand, by MCP or from markers, the lyrics with all language tracks and their notes, the subject picture set with lyra_subject (subject: false leaves it out), the timeline cues (lyra_timeline) and the texts (lyra_text). The player saves the same file with Ctrl+S and opens it when it is dropped onto it. Default: next to the song as "My Song.lyra.json".',
       inputSchema: { type: 'object', properties: { to: { type: 'string', description: 'Where to save it (a path ending in .json, inside an allowed folder). Default: next to the song.' },

@@ -131,13 +131,13 @@ async function pickFiles(kind) { // [{ file, handle }] from the browser's choose
   return new Promise(res => { const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = many; inp.accept = kinds.map(k => [acc[k][0], ...acc[k][1]].join(',')).join(',');
     inp.addEventListener('change', () => res(Array.from(inp.files || []).map(file => ({ file, handle: null })))); inp.click(); });
 }
-async function takeFiles(entries, play = true) { // dropped or chosen files: songs into the list, a picture onto the disc, a .json list or project opened, .lrc lyrics to their songs
+async function takeFiles(entries, play = true) { // dropped or chosen files: songs into the list, a picture onto the disc, a .json list, project, scene or preset opened, .lrc lyrics to their songs
   const au = entries.filter(e => isAudio(e.file)), im = entries.filter(e => isImage(e.file) && !isAudio(e.file)), js = entries.filter(e => isList(e.file)), ly = entries.filter(e => isLyricFile(e.file.name)), md = entries.filter(e => /\.(glb|gltf)$/i.test(e.file.name));
   if (md.length && !WE) await g3Take(md[md.length - 1].file); // (a glTF model: the 3D layer, 80-gl3d.js)
   if (ly.length) await lyrTake(ly, au); // (before the songs: a song dropped with its .lrc shows it from its first line)
   if (im.length) await setUserPic(im[im.length - 1].file, im[im.length - 1].file.name);
   for (const e of js) { let o = null; try { o = JSON.parse((await e.file.text()).replace(/^\uFEFF/, '')); } catch (x) { /* not JSON */ }
-    if (o && o.format === 'lyra-project') await prjTake(o, au); else if (o && o.format === 'lyra-scene') sceneTake(o); else await plImport(e.file); } // (a project file: 74-project.js; a scene: 79-scene.js; else a list)
+    if (o && o.format === 'lyra-project') await prjTake(o, au); else if (o && o.format === 'lyra-scene') sceneTake(o); else if (o && o.format === 'lyra-preset' && !WE) presetTake(o, e.file.name); else await plImport(e.file); } // (a project file: 74-project.js; a scene: 79-scene.js; a preset: 61-panel-window.js; else a list)
   const rest = PL.items.some(it => !plHas(it)) ? plMatch(au) : au; // a song that was missing from the list is found again first
   if (rest.length) plAdd(rest, play);
   if (!au.length && !im.length && !js.length && !ly.length && !md.length && entries.length) note(() => [tr('d_fail'), `${entries[0].file.name} · ${tr('d_fail_s')}`]);

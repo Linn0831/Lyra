@@ -245,3 +245,17 @@ test('my presets: the look kept by name, loaded back, removed, read from a file;
   r = plain(b.presets({ remove: 'Night' })); assert.deepEqual(r.presets.map(x => x.name), ['Soft']);
   assert.equal(plain(b.presets()).presets.length, 1); // (kept in the browser)
 });
+
+test('my presets for scripts: a read put on the player at once, named from the file when it has no name; a preset file dropped onto the player is kept and used', async () => {
+  const p = (await loadPage()).withSong(), b = B(p);
+  let r = plain(b.presets({ read: { shatter: 0.3, ring: 1, bpm: 99 }, name: 'From file', use: true }));
+  assert.equal(r.did, 'From file'); assert.deepEqual(r.used.sort(), ['ring', 'shatter']); assert.equal(p.run('opt.shatter'), 0.3);
+  assert.deepEqual(r.preset, { format: 'lyra-preset', version: 1, name: 'From file', settings: { shatter: 0.3, ring: 1 } });
+  r = plain(b.presets({ save: 'Again' })); assert.equal(r.preset.name, 'Again'); assert.equal(r.used, undefined);
+  p.run(`setOpt('shatter', 1)`);
+  p.run(`presetTake({ format: 'lyra-preset', version: 1, settings: { shatter: 1.9 } }, 'Dusk.lyra-preset.json')`);
+  assert.equal(p.run('opt.shatter'), 1.9); assert.ok(plain(b.presets()).presets.some(x => x.name === 'Dusk'));
+  assert.match(p.run(`document.getElementById('dropS').textContent`), /Dusk/);
+  p.run(`presetTake({ format: 'lyra-preset', settings: { bpm: 1 } }, 'x.json')`); // (nothing to use: said, nothing kept)
+  assert.match(p.run(`document.getElementById('dropS').textContent`), /not a Lyra preset/); assert.ok(!plain(b.presets()).presets.some(x => x.name === 'x'));
+});

@@ -28,7 +28,7 @@ async function setup(opts) {
 test('every tool has a name, a description and an input schema', async () => {
   const s = await setup();
   try {
-    assert.equal(s.tools.length, 26);
+    assert.equal(s.tools.length, 27);
     for (const t of s.tools) {
       assert.match(t.name, /^lyra_[a-z0-9_]+$/); assert.ok(t.description.length > 40, t.name);
       assert.equal(t.inputSchema.type, 'object'); assert.equal(typeof t.annotations.readOnlyHint, 'boolean', t.name);
@@ -294,6 +294,37 @@ test('scene: save the look, cues and texts as set now, use it again on the open 
     assert.deepEqual(i.applied, ['texts']); assert.equal(i.left.length, 1); assert.match(i.left[0].why, /outside the song/);
     await assert.rejects(s.call('lyra_scene', {}), /one of save, open or scene/);
     await assert.rejects(s.call('lyra_scene', { scene: { format: 'lyra-project' } }), /Not a Lyra scene/);
+  } finally { await s.done(); }
+});
+
+test('preset: save the look as a file, list it, put it back from the file or inline; the song\'s clock stays out; errors in words', async () => {
+  const s = await setup(), album = path.join(s.music, 'album');
+  try {
+    await s.call('lyra_open', { song: 'album/My Song.wav' });
+    await s.call('lyra_set', { settings: { shatter: 1.8, particles: 0 } });
+    const sv = await s.call('lyra_preset', { save: '  Night  ' });
+    assert.equal(sv.name, 'Night'); assert.equal(sv.saved, path.join(s.music, 'lyra-exports', 'presets', 'Night.lyra-preset.json')); assert.ok(sv.left_out.includes('bpm'));
+    const pf = JSON.parse(fs.readFileSync(sv.saved, 'utf8'));
+    assert.equal(pf.format, 'lyra-preset'); assert.equal(pf.version, 1); assert.equal(pf.settings.shatter, 1.8); assert.equal(pf.settings.particles, 0);
+    assert.equal(pf.settings.bpm, undefined); assert.equal(pf.settings.lang, undefined); assert.equal(sv.settings, Object.keys(pf.settings).length);
+    await assert.rejects(s.call('lyra_preset', { save: 'Night' }), /already exists/);
+    fs.writeFileSync(path.join(album, 'Soft.lyra-preset.json'), JSON.stringify({ format: 'lyra-preset', version: 1, name: 'Soft', settings: { shatter: 0.6 } }));
+    fs.writeFileSync(path.join(album, 'Broken.lyra-preset.json'), '{ nope');
+    const ls = await s.call('lyra_preset', { list: true });
+    assert.deepEqual(ls.presets.map(x => x.name).sort(), ['Night', 'Soft']); assert.equal(ls.not_read.length, 1); assert.match(ls.not_read[0].why, /not JSON/);
+    await s.call('lyra_set', { settings: { shatter: 1, particles: 1 } });
+    const u = await s.call('lyra_preset', { open: 'lyra-exports/presets/Night.lyra-preset.json' });
+    assert.equal(u.name, 'Night'); assert.ok(u.used.includes('shatter')); assert.equal(u.left_out, undefined);
+    const now = async () => JSON.parse(fs.readFileSync((await s.call('lyra_preset', { save: 'now', to: 'album/now.json', overwrite: true })).saved, 'utf8')).settings;
+    assert.equal((await now()).shatter, 1.8); assert.equal((await now()).particles, 0); // (the look from the file is on the player)
+    const i = await s.call('lyra_preset', { preset: { shatter: 0.4, bpm: 200, nonsense: 1 } });
+    assert.equal(i.name, 'preset'); assert.deepEqual(i.used, ['shatter']); assert.deepEqual(i.left_out.sort(), ['bpm', 'nonsense']);
+    assert.equal((await now()).shatter, 0.4);
+    assert.equal((await s.call('lyra_preset', { preset: { shatter: 9 } })).name, 'preset'); assert.equal((await now()).shatter, 2); // (made valid)
+    await assert.rejects(s.call('lyra_preset', {}), /one of save, open, preset or list/);
+    await assert.rejects(s.call('lyra_preset', { preset: { format: 'lyra-scene' } }), /use lyra_scene/);
+    await assert.rejects(s.call('lyra_preset', { open: 'album/Broken.lyra-preset.json' }), /not JSON/);
+    await assert.rejects(s.call('lyra_preset', { preset: { bpm: 120 } }), /not a Lyra preset/i);
   } finally { await s.done(); }
 });
 
