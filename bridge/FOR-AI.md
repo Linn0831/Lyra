@@ -30,6 +30,8 @@ the middle of the picture, without the meters and readouts at the edges. For an 
 XFD: a part of each song, each fading into the next over `fade_bars` bars; a part without times is the song's loudest bars.
 To change the look during the song, set cues with `lyra_timeline`: each says at which bar (`"33.1.1"`, from `lyra_phrases`'
 sections) or time some settings change, and the numbers can glide over `ramp_bars`; the settings themselves stay as they are.
+A cue can bring its change in with a `transition` instead of a cut (`fade`, `flash` for a drop, `wipe`, `iris`, `zoom`, `stars`)
+over `transition_bars` bars; keep flashes for the biggest moments, since every one is a fade for people who ask for less motion.
 Words on the picture (a title at the start, the artist's name, a section name at the drop) go in with `lyra_text`: each at a bar
 or time, for `bars` or `seconds`, with `place`, `size`, `anim`, `style` and `color`. The person sees and edits the same cues and texts
 as lines in the player's timeline window (key K), so keep labels and words short and readable.

@@ -6328,6 +6328,12 @@ function tlCheck(c, s) { // a cue as given -> as kept: { at, set, ramp_bars?, la
   if (!(rb >= 0 && rb <= 64)) throw new TlError('ramp_bars is 0 to 64 bars');
   if (rb) o.ramp_bars = rb;
   if (c.label !== undefined) o.label = String(c.label).slice(0, 60);
+  if (c.transition !== undefined && c.transition !== null && c.transition !== '') { // (81-transition.js)
+    const ty = trWord(c.transition); if (!ty) throw new TlError(`transition is one of ${TRTYPES.join(', ')}`);
+    if (ty !== 'cut') { const tb = c.transition_bars === undefined || c.transition_bars === null || c.transition_bars === '' ? TRDEF[ty] : +c.transition_bars;
+      if (!(tb >= 0.0625 && tb <= 16)) throw new TlError('transition_bars is 1/16 to 16 bars');
+      o.transition = ty; o.transition_bars = tb; }
+  } else if (c.transition_bars !== undefined) throw new TlError(`transition_bars goes with a transition (${TRTYPES.join(', ')})`);
   return o;
 }
 function tlResolved(s) { // the cues with their times on the song as the beat map stands now, in time order
@@ -6336,25 +6342,25 @@ function tlResolved(s) { // the cues with their times on the song as the beat ma
   const list = [];
   cues.forEach((c, i) => { let ts; try { ts = tlTimes(c.at, s); } catch (e) { return; }
     for (const t of ts) { if (!Number.isFinite(t)) continue;
-      const t1 = c.ramp_bars ? barStart(barOfT(t, s.map) + c.ramp_bars, s.map) : t; list.push({ i, t, t1: Math.max(t, t1), c }); } });
+      const t1 = c.ramp_bars ? barStart(barOfT(t, s.map) + c.ramp_bars, s.map) : t, t2 = c.transition ? barStart(barOfT(t, s.map) + c.transition_bars, s.map) : t;
+      list.push({ i, t, t1: Math.max(t, t1), t2: Math.max(t, t2), c }); } });
   list.sort((a, b) => a.t - b.t || a.i - b.i);
   s.tlR = { key, map: s.map, n: cues, list };
   return list;
 }
-function tlAt(s, tt) { // the settings the cues hold at time tt (null: none yet)
-  const list = s ? tlResolved(s) : []; if (!list.length || !(list[0].t <= tt)) return null;
+function tlAt(s, tt, before = Infinity) { // the settings the cues hold at time tt (null: none yet); before: only the cues before that time
+  const list = s ? tlResolved(s) : []; if (!list.length || !(list[0].t <= tt) || !(list[0].t < before)) return null;
   const o = {};
-  for (const r of list) { if (r.t > tt) break;
+  for (const r of list) { if (r.t > tt || r.t >= before) break;
     for (const [k, v] of Object.entries(r.c.set)) {
       if (r.t1 > r.t && tt < r.t1 && typeof v === 'number' && PNUM[k]) { const from = k in o ? o[k] : opt[k], u = (tt - r.t) / (r.t1 - r.t), e = u * u * (3 - 2 * u);
         o[k] = pFix(k, from + (v - from) * e); } else o[k] = v; } }
   return o;
 }
-function tlRender() { // render() with the cues laid over the settings for this frame
-  const tt = !WE && song ? (xp ? xp.t : songOn() ? songT() : null) : null, o = tt === null ? null : tlAt(song, tt);
-  if (!o) return render();
-  const keep = {}; for (const k in o) { keep[k] = opt[k]; opt[k] = o[k]; }
-  try { render(); } finally { Object.assign(opt, keep); }
+function tlRender() { // render() with the cues laid over the settings for this frame (during a cue's transition, both looks: 81-transition.js)
+  const tt = !WE && song ? (xp ? xp.t : songOn() ? songT() : null) : null, o = tt === null ? null : tlAt(song, tt), x = tt === null ? null : tlTrans(song, tt);
+  if (x) return trDraw(x, tt, o);
+  tlWith(o, render);
 }
 function brTimeline(o = {}) { // read, set, add to, take from or clear the open song's cues; the answer lists them with their times
   if (!song) throw new Error('no song is open');
@@ -6372,7 +6378,8 @@ function brTimeline(o = {}) { // read, set, add to, take from or clear the open 
 }
 function tlDescribe(s) {
   return { song: s.name, cues: tlResolved(s).map(r => ({ index: r.i, at: r.c.at, t: r3(r.t), bar_beat: barBeatOf(r.t, s), set: r.c.set,
-    ...(r.c.ramp_bars ? { ramp_bars: r.c.ramp_bars, ramp_end: r3(r.t1) } : {}), ...(r.c.label ? { label: r.c.label } : {}) })), keys: TLKEYS };
+    ...(r.c.ramp_bars ? { ramp_bars: r.c.ramp_bars, ramp_end: r3(r.t1) } : {}), ...(r.c.transition ? { transition: r.c.transition, transition_bars: r.c.transition_bars, transition_end: r3(r.t2) } : {}),
+    ...(r.c.label ? { label: r.c.label } : {}) })), keys: TLKEYS, transitions: TRTYPES };
 }
 if (!WE) Object.assign(window.lyraBridge, { timeline: brTimeline });
 // ---------- the text layer (2026-12-17): words on the picture at a place in the song, for titles, credits, a line between the lyrics.
@@ -6477,33 +6484,33 @@ if (!WE) Object.assign(window.lyraBridge, { texts: brTexts });
 // spreadsheet and copy out (the same cues and texts lyra_timeline and lyra_text set). One line each; columns split by tabs (as a
 // spreadsheet copies them) or by " | ". A time is bar.beat.sixteenth ("17.1.1", on the beat clock, so it follows the tempo), m:ss.mmm
 // or seconds. "+ at playhead" writes a line where the song is, put on the phrase strip's grid (bar / beat / sixteenth / off).
-//   cues:  time | settings (key=value …) | ramp in bars | label
+//   cues:  time | settings (key=value …) | ramp in bars | label | transition (fade 1, stars 2 …: 81-transition.js)
 //   texts: time | length (bars, or 8s) | the words (\n: a new line) | options (place, size, anim, style, colour, in any order)
 // Applying replaces them all; a wrong line is named by its number and nothing changes ----------
 const TLPT = {
   en: { h_timeline: 'timeline & texts', tl_title: 'TIMELINE', tl_cues: 'look changes', tl_texts: 'texts', tl_apply: 'apply', tl_copy: 'copy', tl_reload: 'read again',
     tl_add: '+ at playhead', tl_go: 'go to this line', tl_close: 'close (K)', tl_applied: 'applied: {n}', tl_line: 'line {n}', tl_copied: 'copied',
     tl_stale: 'not applied yet', tl_nosong: 'load a song first', tl_here: 'playhead {pos} · {clock}',
-    tl_cols_c: 'time\tsettings (key=value …)\tramp bars\tlabel', tl_cols_t: 'time\tlength (bars, or 8s)\twords (\\n: new line)\toptions',
-    tl_hint_c: 'One cue per line. A cue changes the look from its time on, until the next cue changes it again; numbers can glide over the ramp bars. Keys: {keys}.',
+    tl_cols_c: 'time\tsettings (key=value …)\tramp bars\tlabel\ttransition (type bars)', tl_cols_t: 'time\tlength (bars, or 8s)\twords (\\n: new line)\toptions',
+    tl_hint_c: 'One cue per line. A cue changes the look from its time on, until the next cue changes it again; numbers can glide over the ramp bars. Keys: {keys}. Transition (fifth column, a type and its length in bars): {trans}; without one the look cuts.',
     tl_hint_t: 'One text per line. Options: place {place} · size {size} · anim {anim} · style {style} · colour {color} or #rrggbb. Tab or " | " between columns.' },
   'zh-Hans': { h_timeline: '时间线和文字', tl_title: '时间线', tl_cues: '画面变化', tl_texts: '文字', tl_apply: '应用', tl_copy: '复制', tl_reload: '重新读取',
     tl_add: '+ 在播放头加一行', tl_go: '跳到光标这一行', tl_close: '关闭（K）', tl_applied: '已应用：{n} 条', tl_line: '第 {n} 行', tl_copied: '已复制',
     tl_stale: '还没应用', tl_nosong: '先打开一首歌', tl_here: '播放头 {pos} · {clock}',
-    tl_cols_c: '时间\t设置（键=值 …）\t渐变小节\t名字', tl_cols_t: '时间\t长度（小节，或 8s）\t文字（\\n 换行）\t选项',
-    tl_hint_c: '一行一个变化：从这个时间起改画面，直到下一个变化；数字可以在渐变小节里慢慢过去。能改的：{keys}。',
+    tl_cols_c: '时间\t设置（键=值 …）\t渐变小节\t名字\t转场（方式 小节）', tl_cols_t: '时间\t长度（小节，或 8s）\t文字（\\n 换行）\t选项',
+    tl_hint_c: '一行一个变化：从这个时间起改画面，直到下一个变化；数字可以在渐变小节里慢慢过去。能改的：{keys}。转场写在第五列，方式加小节数，比如「星散 2」：{trans}；不写就是直接切。',
     tl_hint_t: '一行一段文字。选项：位置 {place} · 大小 {size} · 出现 {anim} · 样式 {style} · 颜色 {color} 或 #rrggbb；中文也行：上 下 中 顶 底 左 右、小 大 特大、淡入 上浮 打字 乱码、宽 描边 发光、青 品红 紫。列之间用 Tab 或 " | "。' },
   'zh-Hant': { h_timeline: '時間線和文字', tl_title: '時間線', tl_cues: '畫面變化', tl_texts: '文字', tl_apply: '套用', tl_copy: '複製', tl_reload: '重新讀取',
     tl_add: '+ 在播放頭加一行', tl_go: '跳到游標這一行', tl_close: '關閉（K）', tl_applied: '已套用：{n} 條', tl_line: '第 {n} 行', tl_copied: '已複製',
     tl_stale: '還沒套用', tl_nosong: '先打開一首歌', tl_here: '播放頭 {pos} · {clock}',
-    tl_cols_c: '時間\t設定（鍵=值 …）\t漸變小節\t名字', tl_cols_t: '時間\t長度（小節，或 8s）\t文字（\\n 換行）\t選項',
-    tl_hint_c: '一行一個變化：從這個時間起改畫面，直到下一個變化；數字可以在漸變小節裡慢慢過去。能改的：{keys}。',
+    tl_cols_c: '時間\t設定（鍵=值 …）\t漸變小節\t名字\t轉場（方式 小節）', tl_cols_t: '時間\t長度（小節，或 8s）\t文字（\\n 換行）\t選項',
+    tl_hint_c: '一行一個變化：從這個時間起改畫面，直到下一個變化；數字可以在漸變小節裡慢慢過去。能改的：{keys}。轉場寫在第五欄，方式加小節數，比如「星散 2」：{trans}；不寫就是直接切。',
     tl_hint_t: '一行一段文字。選項：位置 {place} · 大小 {size} · 出現 {anim} · 樣式 {style} · 顏色 {color} 或 #rrggbb；中文也行：上 下 中 頂 底 左 右、小 大 特大、淡入 上浮 打字 亂碼、寬 描邊 發光、青 品紅 紫。欄之間用 Tab 或 " | "。' },
   ja: { h_timeline: 'タイムラインと文字', tl_title: 'タイムライン', tl_cues: '画面の変化', tl_texts: '文字', tl_apply: '適用', tl_copy: 'コピー', tl_reload: '読み直す',
     tl_add: '+ 再生位置に 1 行', tl_go: 'カーソルの行へ移動', tl_close: '閉じる（K）', tl_applied: '適用：{n} 件', tl_line: '{n} 行目', tl_copied: 'コピーしました',
     tl_stale: '未適用', tl_nosong: '先に曲を開いてください', tl_here: '再生位置 {pos} · {clock}',
-    tl_cols_c: '時間\t設定（キー=値 …）\tランプ小節\t名前', tl_cols_t: '時間\t長さ（小節、または 8s）\t文字（\\n で改行）\tオプション',
-    tl_hint_c: '1 行に 1 つ：その時間から次の変化まで画面を変えます。数値はランプ小節で滑らかに変わります。変えられるもの：{keys}。',
+    tl_cols_c: '時間\t設定（キー=値 …）\tランプ小節\t名前\tトランジション（種類 小節）', tl_cols_t: '時間\t長さ（小節、または 8s）\t文字（\\n で改行）\tオプション',
+    tl_hint_c: '1 行に 1 つ：その時間から次の変化まで画面を変えます。数値はランプ小節で滑らかに変わります。変えられるもの：{keys}。トランジションは 5 列目に種類と小節数（例「スター 2」）：{trans}。書かなければカットです。',
     tl_hint_t: '1 行に 1 つの文字。オプション：位置 {place} · 大きさ {size} · 登場 {anim} · スタイル {style} · 色 {color} または #rrggbb。列はタブか " | " で区切ります。' },
 };
 for (const l in TLPT) Object.assign(I18N[l], TLPT[l]);
@@ -6524,7 +6531,8 @@ function tlpAt(at, s) { // a kept time as it is written in a line
 }
 const tlpCols = line => (line.includes('\t') ? line.split('\t') : line.split('|')).map(c => c.trim());
 function tlpText(kind, s) { // the cues or the texts as lines (a heading line first)
-  if (kind === 'cues') return [`# ${tr('tl_cols_c')}`].concat(tlCues(s).map(c => [tlpAt(c.at, s), Object.entries(c.set).map(([k, v]) => `${k}=${v}`).join(' '), c.ramp_bars || '', c.label || ''].join('\t').replace(/\t+$/, ''))).join('\n');
+  if (kind === 'cues') return [`# ${tr('tl_cols_c')}`].concat(tlCues(s).map(c => [tlpAt(c.at, s), Object.entries(c.set).map(([k, v]) => `${k}=${v}`).join(' '), c.ramp_bars || '', c.label || '',
+    c.transition ? `${c.transition} ${c.transition_bars}` : ''].join('\t').replace(/\t+$/, ''))).join('\n');
   return [`# ${tr('tl_cols_t')}`].concat(txList(s).map(c => [tlpAt(c.at, s), c.seconds ? `${c.seconds}s` : c.bars, c.text.replace(/\n/g, '\\n'),
     ['place', 'size', 'anim', 'style', 'color'].filter(k => c[k] && c[k] !== TXDEF[k]).map(k => c[k]).join(' ')].join('\t').replace(/\t+$/, ''))).join('\n');
 }
@@ -6547,7 +6555,10 @@ function tlpParse(kind, s, text) { // lines -> the cues or texts, each checked a
       if (kind === 'cues') {
         const set = {};
         for (const w of (c[1] || '').split(/\s+/).filter(Boolean)) { const m = /^([a-z]+)=(.*)$/i.exec(w); if (!m) throw new TlError(`"${w}" is not key=value`); set[m[1]] = /^-?\d+(\.\d+)?$/.test(m[2]) ? +m[2] : m[2]; }
-        item = { at, set }; if (c[2] && c[2] !== '-') item.ramp_bars = +c[2]; if (c[3]) item.label = c[3];
+        item = { at, set }; if (c[2] && c[2] !== '-') item.ramp_bars = +c[2]; if (c[3] && c[3] !== '-') item.label = c[3];
+        if (c[4] && c[4] !== '-') { const m = /^(\S+?)(?:[\s:：]+(\d+(?:\.\d+)?|\d+\/\d+))?\s*(?:bars?|小节|小節|小節)?$/i.exec(c[4]); // ("fade 1", "fade:1", "星散 2", "flash 1/2")
+          if (!m) throw new TlError(`"${c[4]}" is a transition and its bars, such as "fade 1"`);
+          item.transition = trWord(m[1]) || m[1]; if (m[2]) item.transition_bars = m[2].includes('/') ? m[2].split('/')[0] / m[2].split('/')[1] : +m[2]; }
         out.push(tlCheck(item, s));
       } else {
         item = { at, text: (c[2] || '').replace(/\\n/g, '\n') };
@@ -6574,7 +6585,7 @@ function tlpToggle() { if (!tlPanelEl) return; tlPanelEl.hidden = !tlPanelEl.hid
 function tlpBuild() {
   if (!tlPanelEl) return;
   const esc = x => String(x).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), kind = TLP.tab === 'cues' ? 'cues' : 'texts';
-  const hint = kind === 'cues' ? tr('tl_hint_c').replace('{keys}', TLKEYS.join(' '))
+  const hint = kind === 'cues' ? tr('tl_hint_c').replace('{keys}', TLKEYS.join(' ')).replace('{trans}', TRTYPES.filter(k => k !== 'cut').map(trShow).join(' '))
     : tr('tl_hint_t').replace('{place}', TX.place.join(' ')).replace('{size}', Object.keys(TX.size).join(' ')).replace('{anim}', TX.anim.join(' ')).replace('{style}', TX.style.join(' ')).replace('{color}', TX.color.join(' '));
   tlPanelEl.innerHTML = `<div class="bar"><b>${tr('tl_title')}</b>${['texts', 'cues'].map(k => `<button data-tab="${k}"${k === kind ? ' class="on"' : ''}>${tr(k === 'cues' ? 'tl_cues' : 'tl_texts')}</button>`).join('')}<span class="sp"></span><button id="tlpX" title="${tr('tl_close')}">×</button></div>`
     + (song ? `<textarea id="tlpT" rows="12" spellcheck="false" wrap="off">${esc(tlpVal !== null ? tlpVal : tlpText(kind, song))}</textarea>
@@ -7003,6 +7014,86 @@ if (!WE) Object.assign(window.lyraBridge, {
     return g3Describe(a.at);
   } });
 g3Boot();
+// ---------- transitions (2026-12-17): a timeline cue can change the look with a transition instead of a cut. For transition_bars
+// bars from the cue, the frame is drawn twice: once as it was before the cue (the cues before it, their numbers still gliding) into a
+// canvas of its own, once as it is now; the old one is then laid over the new one and taken away by the transition's shape. Every
+// transition is a function of the song time, like the rest of the picture, so the view, lyra_still, the video and the PNG export all show
+// the same frame. With "reduce motion" asked for by the system, every transition is a plain fade (no flash, no movement) ----------
+const TRTYPES = ['cut', 'fade', 'flash', 'wipe', 'iris', 'zoom', 'stars'];
+const TRDEF = { fade: 1, flash: 0.5, wipe: 1, iris: 1, zoom: 0.5, stars: 2 }; // (bars, when the cue gives none)
+const TRWORDS = { // the words people may type in the timeline window (English, and the Chinese and Japanese ones its hint names)
+  cut: ['cut', '切', '硬切', 'カット'], fade: ['fade', '淡入淡出', '叠化', '疊化', 'フェード'], flash: ['flash', '闪白', '閃白', 'フラッシュ'],
+  wipe: ['wipe', '擦除', 'ワイプ'], iris: ['iris', '光圈', 'アイリス'], zoom: ['zoom', '推近', 'ズーム'], stars: ['stars', '星散', '星屑', 'スター'] };
+const TRSHOW = { 'zh-Hans': { fade: '淡入淡出', flash: '闪白', wipe: '擦除', iris: '光圈', zoom: '推近', stars: '星散' }, // (the names the timeline window's hint shows)
+  'zh-Hant': { fade: '淡入淡出', flash: '閃白', wipe: '擦除', iris: '光圈', zoom: '推近', stars: '星散' }, ja: { fade: 'フェード', flash: 'フラッシュ', wipe: 'ワイプ', iris: 'アイリス', zoom: 'ズーム', stars: 'スター' } };
+const trShow = k => (TRSHOW[LANG] || {})[k] || k;
+function trWord(w) { const lw = String(w).trim().toLowerCase(); for (const [k, ws] of Object.entries(TRWORDS)) if (ws.includes(lw)) return k; return null; }
+const TR = { cv: null, ctx: null };
+function tlWith(o, fn) { // fn() with the settings o laid over opt (null: as they are)
+  if (!o) return fn();
+  const keep = {}; for (const k in o) { keep[k] = opt[k]; opt[k] = o[k]; }
+  try { return fn(); } finally { Object.assign(opt, keep); }
+}
+function tlTrans(s, tt) { // the transition running at time tt: { type, u (0 to 1), t (the cue's time), i (the cue), bars } or null
+  let hit = null;
+  for (const r of s ? tlResolved(s) : []) { if (r.t > tt) break; if (r.c.transition && tt < r.t2) hit = r; }
+  if (!hit) return null;
+  return { type: RMQ && RMQ.matches ? 'fade' : hit.c.transition, u: Math.min(1, Math.max(0, (tt - hit.t) / (hit.t2 - hit.t))), t: hit.t, i: hit.i, bars: hit.c.transition_bars };
+}
+function trDraw(x, tt, oNew) { // one frame of the transition x at time tt, oNew: the cues' settings now (the picture as it becomes)
+  const e = x.u * x.u * (3 - 2 * x.u), w = cv.width, h = cv.height;
+  if (x.type === 'flash') { // the new look at once, under a light that fades
+    tlWith(oNew, render);
+    const a = 0.85 * (1 - x.u) ** 2; if (a < 0.003) return;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-atop'; // (on a transparent export, only where there is picture)
+    ctx.fillStyle = light ? `rgba(255,255,255,${a})` : `rgba(238,232,255,${a})`; ctx.fillRect(0, 0, w, h); ctx.restore();
+    return;
+  }
+  if (!TR.cv || TR.cv.width !== w || TR.cv.height !== h) { TR.cv = mk(w, h); TR.ctx = TR.cv.getContext('2d'); }
+  const oOld = tlAt(song, tt, x.t), keep = { cv, ctx };
+  cv = TR.cv; ctx = TR.ctx;
+  try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, w, h); tlWith(oOld, render); }
+  finally { cv = keep.cv; ctx = keep.ctx; }
+  tlWith(oNew, render);
+  const c2 = TR.ctx, vw = VX1 - VX0, vh = VY1 - VY0;
+  c2.save(); c2.setTransform(VS, 0, 0, VS, VOX, VOY); c2.globalCompositeOperation = 'destination-out'; // (what is drawn now takes the old picture away)
+  let alpha = 1, zoom = 1;
+  if (x.type === 'fade') alpha = 1 - e;
+  else if (x.type === 'zoom') { alpha = (1 - e) ** 1.5; zoom = 1 + 0.6 * e * e; }
+  else if (x.type === 'wipe') { // a soft diagonal edge from the bottom left to the top right
+    const soft = 0.12, p = -soft + (1 + 2 * soft) * e, g = c2.createLinearGradient(VX0, VY1, VX1, VY0);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(Math.min(1, Math.max(0, p - soft)), 'rgba(0,0,0,1)'); g.addColorStop(Math.min(1, Math.max(0, p + soft)), 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c2.fillStyle = g; c2.fillRect(VX0, VY0, vw, vh);
+  } else if (x.type === 'iris') { // a circle that opens from the middle (where the logo is)
+    const R = (Math.hypot(vw, vh) / 2 + 80) * e, soft = 60;
+    if (R > 0.5) { const g = c2.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, R + soft);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(R / (R + soft), 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c2.fillStyle = g; c2.fillRect(VX0, VY0, vw, vh); }
+  } else if (x.type === 'stars') { // four-pointed stars open here and there (the same places every time) until the new picture shows through
+    const rnd = rng(1709 + x.i), N = 70, cover = Math.hypot(vw, vh) / Math.sqrt(N) * 1.6, glints = [];
+    for (let k = 0; k < N; k++) {
+      const sx = VX0 + rnd() * vw, sy = VY0 + rnd() * vh, d = rnd() * 0.55, rot = rnd() * Math.PI, uk = Math.min(1, Math.max(0, (e - d) / 0.45));
+      if (uk <= 0) continue; const r = cover * uk ** 1.4;
+      c2.fillStyle = '#000'; c2.beginPath(); for (let j = 0; j < 8; j++) { const a = rot + j * Math.PI / 4, rr = j % 2 ? r * 0.42 : r; c2.lineTo(sx + rr * Math.cos(a), sy + rr * Math.sin(a)); } c2.fill();
+      if (uk < 1) glints.push([sx, sy, r, rot, Math.sin(Math.PI * uk)]);
+    }
+    alpha = 1 - Math.max(0, (e - 0.8) / 0.2); // (and the last of it fades, so nothing is left at the end)
+    trGlints = glints;
+  }
+  c2.restore();
+  if (alpha > 0.002) {
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = alpha;
+    if (zoom !== 1) { const cx = VOX + VS * W / 2, cy = VOY + VS * H / 2; ctx.translate(cx, cy); ctx.scale(zoom, zoom); ctx.translate(-cx, -cy); }
+    ctx.drawImage(TR.cv, 0, 0); ctx.restore();
+  }
+  if (x.type === 'stars' && trGlints.length) { // a small light at each star while it opens
+    ctx.save(); ctx.setTransform(VS, 0, 0, VS, VOX, VOY); ctx.globalCompositeOperation = light ? 'source-atop' : 'lighter';
+    for (const [sx, sy, r, rot, a] of trGlints) { const s2 = Math.max(6, 0.22 * r); ctx.globalAlpha = 0.7 * a; ctx.strokeStyle = light ? A.violet : '#EDE8FF'; ctx.lineWidth = 2;
+      ctx.beginPath(); for (let j = 0; j < 4; j++) { const an = rot + j * Math.PI / 2; ctx.moveTo(sx, sy); ctx.lineTo(sx + s2 * Math.cos(an), sy + s2 * Math.sin(an)); } ctx.stroke(); }
+    ctx.restore(); trGlints = [];
+  }
+}
+let trGlints = [];
 field.width = opt.width;
 if (WE) { // the wallpaper: WE's listeners, set at the end of the body as WE asks (not in an onload handler)
   for (const p of WEPROPS) weProp(p.key, p.value); // the defaults until WE sends the user's (all of them at load, then each change)

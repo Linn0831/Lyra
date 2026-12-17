@@ -50,6 +50,12 @@ function tlCheck(c, s) { // a cue as given -> as kept: { at, set, ramp_bars?, la
   if (!(rb >= 0 && rb <= 64)) throw new TlError('ramp_bars is 0 to 64 bars');
   if (rb) o.ramp_bars = rb;
   if (c.label !== undefined) o.label = String(c.label).slice(0, 60);
+  if (c.transition !== undefined && c.transition !== null && c.transition !== '') { // (81-transition.js)
+    const ty = trWord(c.transition); if (!ty) throw new TlError(`transition is one of ${TRTYPES.join(', ')}`);
+    if (ty !== 'cut') { const tb = c.transition_bars === undefined || c.transition_bars === null || c.transition_bars === '' ? TRDEF[ty] : +c.transition_bars;
+      if (!(tb >= 0.0625 && tb <= 16)) throw new TlError('transition_bars is 1/16 to 16 bars');
+      o.transition = ty; o.transition_bars = tb; }
+  } else if (c.transition_bars !== undefined) throw new TlError(`transition_bars goes with a transition (${TRTYPES.join(', ')})`);
   return o;
 }
 function tlResolved(s) { // the cues with their times on the song as the beat map stands now, in time order
@@ -58,25 +64,25 @@ function tlResolved(s) { // the cues with their times on the song as the beat ma
   const list = [];
   cues.forEach((c, i) => { let ts; try { ts = tlTimes(c.at, s); } catch (e) { return; }
     for (const t of ts) { if (!Number.isFinite(t)) continue;
-      const t1 = c.ramp_bars ? barStart(barOfT(t, s.map) + c.ramp_bars, s.map) : t; list.push({ i, t, t1: Math.max(t, t1), c }); } });
+      const t1 = c.ramp_bars ? barStart(barOfT(t, s.map) + c.ramp_bars, s.map) : t, t2 = c.transition ? barStart(barOfT(t, s.map) + c.transition_bars, s.map) : t;
+      list.push({ i, t, t1: Math.max(t, t1), t2: Math.max(t, t2), c }); } });
   list.sort((a, b) => a.t - b.t || a.i - b.i);
   s.tlR = { key, map: s.map, n: cues, list };
   return list;
 }
-function tlAt(s, tt) { // the settings the cues hold at time tt (null: none yet)
-  const list = s ? tlResolved(s) : []; if (!list.length || !(list[0].t <= tt)) return null;
+function tlAt(s, tt, before = Infinity) { // the settings the cues hold at time tt (null: none yet); before: only the cues before that time
+  const list = s ? tlResolved(s) : []; if (!list.length || !(list[0].t <= tt) || !(list[0].t < before)) return null;
   const o = {};
-  for (const r of list) { if (r.t > tt) break;
+  for (const r of list) { if (r.t > tt || r.t >= before) break;
     for (const [k, v] of Object.entries(r.c.set)) {
       if (r.t1 > r.t && tt < r.t1 && typeof v === 'number' && PNUM[k]) { const from = k in o ? o[k] : opt[k], u = (tt - r.t) / (r.t1 - r.t), e = u * u * (3 - 2 * u);
         o[k] = pFix(k, from + (v - from) * e); } else o[k] = v; } }
   return o;
 }
-function tlRender() { // render() with the cues laid over the settings for this frame
-  const tt = !WE && song ? (xp ? xp.t : songOn() ? songT() : null) : null, o = tt === null ? null : tlAt(song, tt);
-  if (!o) return render();
-  const keep = {}; for (const k in o) { keep[k] = opt[k]; opt[k] = o[k]; }
-  try { render(); } finally { Object.assign(opt, keep); }
+function tlRender() { // render() with the cues laid over the settings for this frame (during a cue's transition, both looks: 81-transition.js)
+  const tt = !WE && song ? (xp ? xp.t : songOn() ? songT() : null) : null, o = tt === null ? null : tlAt(song, tt), x = tt === null ? null : tlTrans(song, tt);
+  if (x) return trDraw(x, tt, o);
+  tlWith(o, render);
 }
 function brTimeline(o = {}) { // read, set, add to, take from or clear the open song's cues; the answer lists them with their times
   if (!song) throw new Error('no song is open');
@@ -94,6 +100,7 @@ function brTimeline(o = {}) { // read, set, add to, take from or clear the open 
 }
 function tlDescribe(s) {
   return { song: s.name, cues: tlResolved(s).map(r => ({ index: r.i, at: r.c.at, t: r3(r.t), bar_beat: barBeatOf(r.t, s), set: r.c.set,
-    ...(r.c.ramp_bars ? { ramp_bars: r.c.ramp_bars, ramp_end: r3(r.t1) } : {}), ...(r.c.label ? { label: r.c.label } : {}) })), keys: TLKEYS };
+    ...(r.c.ramp_bars ? { ramp_bars: r.c.ramp_bars, ramp_end: r3(r.t1) } : {}), ...(r.c.transition ? { transition: r.c.transition, transition_bars: r.c.transition_bars, transition_end: r3(r.t2) } : {}),
+    ...(r.c.label ? { label: r.c.label } : {}) })), keys: TLKEYS, transitions: TRTYPES };
 }
 if (!WE) Object.assign(window.lyraBridge, { timeline: brTimeline });
