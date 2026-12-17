@@ -33,6 +33,8 @@ sections) or time some settings change, and the numbers can glide over `ramp_bar
 Words on the picture (a title at the start, the artist's name, a section name at the drop) go in with `lyra_text`: each at a bar
 or time, for `bars` or `seconds`, with `place`, `size`, `anim`, `style` and `color`. The person sees and edits the same cues and texts
 as lines in the player's timeline window (key K), so keep labels and words short and readable.
+A cue's or text's `at` can also name a section role from `lyra_phrases`: `"drop"` (every drop), `"drop#2"`, `"build#1-1"` (a bar before
+the first build). Such a timeline fits any song, and `lyra_scene` saves it with the look as a scene file to use on the next song.
 Save the person's work for one song with `lyra_project_save` (settings, phrases, lyrics, subject, timeline cues and texts); `lyra_project_open` brings it back.
 Paths must be inside the folders the server was given; `lyra_files` lists them. For OBS, `lyra_obs_source` gives the
 `CreateInput` settings for the OBS server. The person may not see a still in their app, so say in words what it shows.

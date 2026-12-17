@@ -15,27 +15,49 @@ function tlCues(s) { // the song's cues as written (from the browser's store the
   return s.tl;
 }
 function tlKeep(s) { s.tlR = null; if (!WE) try { if (s.tl.length) localStorage.setItem(tlStoreKey(s), JSON.stringify(s.tl)); else localStorage.removeItem(tlStoreKey(s)); } catch (e) { /* storage off */ } }
+// a time by section role (scenes for any song): { role: 'drop', n: 2, bars: -1 } or written "drop#2-1": the start of every section with
+// that role (n: only the n-th), moved by bars; with the phrase strip's sections, so it follows the person's edits there
+function tlRoleAt(at) { // -> { role, n?, bars? } (null: not a section form; a wrong one throws)
+  let role, n, bars;
+  if (at && typeof at === 'object' && at.role !== undefined) ({ role, n, bars } = at);
+  else if (typeof at === 'string') { const m = /^(.+?)(?:#(\d+))?([+-]\d+(?:\.\d+)?)?$/.exec(at.trim()); if (!m || !phrWord(m[1], 'role')) return null; role = m[1]; n = m[2]; bars = m[3]; }
+  else return null;
+  const r = phrWord(role, 'role'); if (!r) throw new TlError(`role is one of ${PHR_ROLES.join(', ')}`);
+  const o = { role: r };
+  if (n !== undefined && n !== null && n !== '') { n = +n; if (!(Number.isInteger(n) && n >= 1)) throw new TlError('n is the 1st, 2nd … section with that role (1 or more)'); o.n = n; }
+  if (bars !== undefined && bars !== null && bars !== '') { bars = +bars; if (!(bars >= -64 && bars <= 64)) throw new TlError('bars (from the section\'s start) is -64 to 64'); if (bars) o.bars = bars; }
+  return o;
+}
+function tlSections(s) { const v = phrNow(0, s); return v ? v.view.sections : []; }
+function tlTimes(at, s) { // a kept time -> the song times it stands for (a section role: every match)
+  const ro = tlRoleAt(at); if (!ro) return [songTime(at, s)];
+  let secs = tlSections(s).filter(c => c.role === ro.role); if (ro.n) secs = secs.slice(ro.n - 1, ro.n);
+  return secs.map(c => ro.bars ? barStart(barOfT(c.t, s.map) + ro.bars, s.map) : c.t).filter(t => Number.isFinite(t) && t >= 0 && t < s.dur);
+}
+const tlRoleKey = (list, s) => list.some(c => tlRoleAt(c.at)) ? (tlSections(s), `${(s.phrAutoC || {}).key}#${(s.phrEd || {}).n}`) : '';
 function tlCheck(c, s) { // a cue as given -> as kept: { at, set, ramp_bars?, label? }, with its settings made valid
   if (!c || typeof c !== 'object') throw new TlError('a cue is an object: { at, set, ramp_bars, label }');
   const at = c.at !== undefined ? c.at : c.bar !== undefined ? { bar: +c.bar, ...(c.beat !== undefined ? { beat: +c.beat } : {}) } : undefined;
   if (at === undefined) throw new TlError('a cue needs at: seconds (75.5), minutes:seconds ("1:15.5"), bar.beat.sixteenth ("17.1.1") or { bar: 17 }');
-  let t; try { t = songTime(at, s); } catch (e) { throw new TlError(e.message); }
-  if (!Number.isFinite(t) || t < 0 || t > s.dur) throw new TlError(`${JSON.stringify(at)} is ${Number.isFinite(t) ? r3(t) + ' s, outside the song' : 'not a time'} (0 to ${r3(s.dur)} s)`);
+  const ro = tlRoleAt(at);
+  if (!ro) { let t; try { t = songTime(at, s); } catch (e) { throw new TlError(e.message); }
+    if (!Number.isFinite(t) || t < 0 || t > s.dur) throw new TlError(`${JSON.stringify(at)} is ${Number.isFinite(t) ? r3(t) + ' s, outside the song' : 'not a time'} (0 to ${r3(s.dur)} s)`); }
   if (!c.set || typeof c.set !== 'object' || !Object.keys(c.set).length) throw new TlError('a cue needs set: the settings it changes, such as { particles: 0, shatter: 1.6 }');
   const set = {};
   for (const [k, v] of Object.entries(c.set)) { if (!TLKEYS.includes(k)) throw new TlError(`${k} can't change on the timeline; these can: ${TLKEYS.join(', ')}`); set[k] = pFix(k, v); }
-  const o = { at, set }, rb = c.ramp_bars === undefined ? 0 : +c.ramp_bars;
+  const o = { at: ro || at, set }, rb = c.ramp_bars === undefined ? 0 : +c.ramp_bars;
   if (!(rb >= 0 && rb <= 64)) throw new TlError('ramp_bars is 0 to 64 bars');
   if (rb) o.ramp_bars = rb;
   if (c.label !== undefined) o.label = String(c.label).slice(0, 60);
   return o;
 }
 function tlResolved(s) { // the cues with their times on the song as the beat map stands now, in time order
-  const cues = tlCues(s), key = `${opt.meter}${opt.group}${opt.sub}${opt.bpm}${opt.offset}`;
+  const cues = tlCues(s), key = `${opt.meter}${opt.group}${opt.sub}${opt.bpm}${opt.offset}${tlRoleKey(cues, s)}`;
   if (s.tlR && s.tlR.key === key && s.tlR.map === s.map && s.tlR.n === cues) return s.tlR.list;
   const list = [];
-  cues.forEach((c, i) => { let t; try { t = songTime(c.at, s); } catch (e) { return; } if (!Number.isFinite(t)) return;
-    const t1 = c.ramp_bars ? barStart(barOfT(t, s.map) + c.ramp_bars, s.map) : t; list.push({ i, t, t1: Math.max(t, t1), c }); });
+  cues.forEach((c, i) => { let ts; try { ts = tlTimes(c.at, s); } catch (e) { return; }
+    for (const t of ts) { if (!Number.isFinite(t)) continue;
+      const t1 = c.ramp_bars ? barStart(barOfT(t, s.map) + c.ramp_bars, s.map) : t; list.push({ i, t, t1: Math.max(t, t1), c }); } });
   list.sort((a, b) => a.t - b.t || a.i - b.i);
   s.tlR = { key, map: s.map, n: cues, list };
   return list;

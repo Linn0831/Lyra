@@ -150,6 +150,37 @@ test('the timeline window (K): cues and texts as lines, written and read back, t
   assert.match(p.run("phSnap = 'beat'; tlpHerePos()"), /^0:00\.000$|^\d+\.\d+\.1$/); // (on the grid; before the first downbeat, as a clock time)
 });
 
+test('scenes: cues and texts by section role follow the phrase strip; a scene saved from one song is used on the open song, what does not fit named', async () => {
+  const p = (await loadPage()).withSong(), b = B(p);
+  b.phraseEdit({ ops: [{ op: 'set', id: 'start', role: 'intro' }, { op: 'add', t: '2.1.1', kind: 'section', role: 'drop', label: 'Drop' }] });
+  const r = plain(b.timeline({ add: [{ at: 'drop', set: { ring: 1 } }, { at: '高潮-1', set: { particles: 0 } }, { at: { role: 'outro', n: 3 }, set: { scope: 1 } }] }));
+  assert.deepEqual(plain(p.run('tlCues(song).map(c => c.at)')), [{ role: 'drop' }, { role: 'drop', bars: -1 }, { role: 'outro', n: 3 }]);
+  assert.equal(r.cues.length, 2); // (no third outro in this song: kept, and placed nowhere)
+  assert.ok(Math.abs(r.cues[1].t - p.run('barStart(1)')) < 1e-3 && Math.abs(r.cues[0].t - p.run('barStart(0)')) < 1e-3, JSON.stringify(r.cues));
+  assert.equal(p.run("tlpText('cues', song)").split('\n').slice(1).join('|'), 'drop\tring=1|drop-1\tparticles=0|outro#3\tscope=1');
+  const tx = plain(b.texts({ add: [{ at: 'drop#1', text: 'DROP', bars: 1 }] })); assert.equal(tx.texts[0].bar_beat, '2.1.1');
+  assert.throws(() => b.timeline({ add: [{ at: 'drop#0', set: { ring: 1 } }] }), /n is the 1st/);
+  assert.throws(() => b.timeline({ add: [{ at: { role: 'chorus' }, set: { ring: 1 } }] }), /role is one of/);
+  const id = plain(b.phrases()).boundaries.find(x => x.role === 'drop').id;
+  b.phraseEdit({ ops: [{ op: 'delete', id }] }); // (the drop taken off the strip: the cues placed by it go with it)
+  assert.equal(b.timeline().cues.length, 0); assert.equal(b.texts().texts.length, 0);
+  b.phraseEdit({ ops: [{ op: 'add', t: '2.1.1', kind: 'section', role: 'drop' }] });
+  assert.equal(b.timeline().cues.length, 2);
+  // a scene: the look, the cues and the texts; the song's clock stays out of it
+  p.run("setOpt('particles', 0); setOpt('shatter', 1.7)");
+  const sc = plain(b.scene({ name: '  Night  ' }));
+  assert.equal(sc.format, 'lyra-scene'); assert.equal(sc.name, 'Night'); assert.equal(sc.look.shatter, 1.7); assert.equal(sc.look.bpm, undefined); assert.equal(sc.cues.length, 3); assert.equal(sc.texts.length, 1);
+  b.timeline({ clear: true }); b.texts({ clear: true }); p.run("setOpt('particles', 1); setOpt('shatter', 1)");
+  sc.cues.push({ at: 99, set: { ring: 0 } });
+  const u = plain(b.scene({ use: sc }));
+  assert.deepEqual(u.applied, ['look', 'cues', 'texts']); assert.equal(u.cues, 3); assert.equal(u.texts, 1);
+  assert.equal(u.left.length, 1); assert.equal(u.left[0].part, 'cues'); assert.equal(u.left[0].index, 3); assert.match(u.left[0].why, /outside the song/);
+  assert.equal(p.run('opt.shatter'), 1.7); assert.equal(p.run('opt.particles'), 0);
+  p.run("setOpt('shatter', 1)"); b.texts({ clear: true });
+  const t2 = plain(b.scene({ use: sc, parts: ['texts'] })); assert.deepEqual(t2.applied, ['texts']); assert.equal(t2.cues, null); assert.equal(p.run('opt.shatter'), 1);
+  assert.throws(() => b.scene({ use: { format: 'lyra-preset' } }), /not a Lyra scene/);
+});
+
 test('timeline: cues by bar or by time, a ramp, the frame drawn with the cues over the settings, kept per song, errors in words', async () => {
   const p = (await loadPage()).withSong(), b = B(p);
   assert.deepEqual(plain(b.timeline().cues), []);

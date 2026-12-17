@@ -136,7 +136,7 @@ async function takeFiles(entries, play = true) { // dropped or chosen files: son
   if (ly.length) await lyrTake(ly, au); // (before the songs: a song dropped with its .lrc shows it from its first line)
   if (im.length) await setUserPic(im[im.length - 1].file, im[im.length - 1].file.name);
   for (const e of js) { let o = null; try { o = JSON.parse((await e.file.text()).replace(/^\uFEFF/, '')); } catch (x) { /* not JSON */ }
-    if (o && o.format === 'lyra-project') await prjTake(o, au); else await plImport(e.file); } // (a project file: 74-project.js; else a list)
+    if (o && o.format === 'lyra-project') await prjTake(o, au); else if (o && o.format === 'lyra-scene') sceneTake(o); else await plImport(e.file); } // (a project file: 74-project.js; a scene: 79-scene.js; else a list)
   const rest = PL.items.some(it => !plHas(it)) ? plMatch(au) : au; // a song that was missing from the list is found again first
   if (rest.length) plAdd(rest, play);
   if (!au.length && !im.length && !js.length && !ly.length && entries.length) note(() => [tr('d_fail'), `${entries[0].file.name} · ${tr('d_fail_s')}`]);

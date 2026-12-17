@@ -28,7 +28,7 @@ async function setup(opts) {
 test('every tool has a name, a description and an input schema', async () => {
   const s = await setup();
   try {
-    assert.equal(s.tools.length, 24);
+    assert.equal(s.tools.length, 25);
     for (const t of s.tools) {
       assert.match(t.name, /^lyra_[a-z_]+$/); assert.ok(t.description.length > 40, t.name);
       assert.equal(t.inputSchema.type, 'object'); assert.equal(typeof t.annotations.readOnlyHint, 'boolean', t.name);
@@ -267,5 +267,27 @@ test('project: save settings, phrases, lyrics, subject and timeline cues in one 
     assert.deepEqual(n.left, ['scene']); assert.match(n.notes.join(' '), /newer Lyra/);
     fs.writeFileSync(path.join(album, 'list.json'), '{"format":"lyra-playlist"}');
     await assert.rejects(s.call('lyra_project_open', { file: 'album/list.json' }), /not a Lyra project/);
+  } finally { await s.done(); }
+});
+
+test('scene: save the look, cues and texts as set now, use it again on the open song, inline or from the file, errors in words', async () => {
+  const s = await setup(), album = path.join(s.music, 'album');
+  try {
+    await s.call('lyra_open', { song: 'album/My Song.wav' });
+    await s.call('lyra_set', { settings: { shatter: 1.8, particles: 0 } });
+    await s.call('lyra_timeline', { add: [{ at: '2.1.1', set: { ring: 1 } }] });
+    await s.call('lyra_text', { add: [{ at: 0.5, text: 'Night', seconds: 1 }] });
+    const sv = await s.call('lyra_scene', { save: true, name: 'Night' });
+    assert.equal(sv.saved, path.join(album, 'Night.lyra-scene.json')); assert.equal(sv.cues, 1); assert.equal(sv.texts, 1);
+    const sc = JSON.parse(fs.readFileSync(sv.saved, 'utf8')); assert.equal(sc.format, 'lyra-scene'); assert.equal(sc.look.shatter, 1.8); assert.equal(sc.look.bpm, undefined);
+    await assert.rejects(s.call('lyra_scene', { save: true, name: 'Night' }), /already exists/);
+    await s.call('lyra_set', { settings: { shatter: 1 } }); await s.call('lyra_timeline', { clear: true }); await s.call('lyra_text', { clear: true });
+    const u = await s.call('lyra_scene', { open: 'album/Night.lyra-scene.json' });
+    assert.deepEqual(u.applied, ['look', 'cues', 'texts']); assert.equal(u.cues, 1); assert.equal(u.texts, 1); assert.deepEqual(u.left, []);
+    assert.equal((await s.call('lyra_timeline')).cues[0].bar_beat, '2.1.1');
+    const i = await s.call('lyra_scene', { scene: { format: 'lyra-scene', version: 1, name: 'Drop words', cues: [], texts: [{ at: 'drop', text: 'DROP' }, { at: 120, text: 'late' }] }, parts: ['texts'] });
+    assert.deepEqual(i.applied, ['texts']); assert.equal(i.left.length, 1); assert.match(i.left[0].why, /outside the song/);
+    await assert.rejects(s.call('lyra_scene', {}), /one of save, open or scene/);
+    await assert.rejects(s.call('lyra_scene', { scene: { format: 'lyra-project' } }), /Not a Lyra scene/);
   } finally { await s.done(); }
 });

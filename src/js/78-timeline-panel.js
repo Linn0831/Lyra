@@ -43,6 +43,7 @@ const TXW = {
 const TXDEF = { place: 'lower', size: 'M', anim: 'fade', style: 'plain', color: 'fg' };
 function tlpAt(at, s) { // a kept time as it is written in a line
   if (typeof at === 'number') return fmtClock(at);
+  if (at && typeof at === 'object' && at.role) return `${at.role}${at.n ? '#' + at.n : ''}${at.bars ? (at.bars > 0 ? '+' : '') + at.bars : ''}`;
   if (at && typeof at === 'object') { const bt = at.beat === undefined ? 1 : at.beat; return Number.isInteger(+at.bar) && Number.isInteger(+bt) ? `${at.bar}.${bt}.1` : fmtClock(songTime(at, s)); }
   return String(at);
 }
@@ -102,7 +103,7 @@ function tlpBuild() {
     : tr('tl_hint_t').replace('{place}', TX.place.join(' ')).replace('{size}', Object.keys(TX.size).join(' ')).replace('{anim}', TX.anim.join(' ')).replace('{style}', TX.style.join(' ')).replace('{color}', TX.color.join(' '));
   tlPanelEl.innerHTML = `<div class="bar"><b>${tr('tl_title')}</b>${['texts', 'cues'].map(k => `<button data-tab="${k}"${k === kind ? ' class="on"' : ''}>${tr(k === 'cues' ? 'tl_cues' : 'tl_texts')}</button>`).join('')}<span class="sp"></span><button id="tlpX" title="${tr('tl_close')}">×</button></div>`
     + (song ? `<textarea id="tlpT" rows="12" spellcheck="false" wrap="off">${esc(tlpVal !== null ? tlpVal : tlpText(kind, song))}</textarea>
-      <div class="bar"><button id="tlpA">${tr('tl_apply')}</button><button id="tlpC">${tr('tl_copy')}</button><button id="tlpR">${tr('tl_reload')}</button><button id="tlpN">${tr('tl_add')}</button><button id="tlpG">${tr('tl_go')}</button>
+      <div class="bar"><button id="tlpA">${tr('tl_apply')}</button><button id="tlpC">${tr('tl_copy')}</button><button id="tlpR">${tr('tl_reload')}</button><button id="tlpN">${tr('tl_add')}</button><button id="tlpG">${tr('tl_go')}</button><button id="tlpS">${tr('sc_save')}</button><button id="tlpU">${tr('sc_use')}</button>
       <small id="tlpH"></small>${tlpVal !== null ? `<small class="stale">${tr('tl_stale')}</small>` : ''}</div><small>${tlpMsg ? esc(tlpMsg) : esc(hint)}</small>`
       : `<small>${tr('tl_nosong')}</small>`);
   tlpHere();
@@ -123,6 +124,10 @@ function tlpBuild() {
     const p0 = ta.value.lastIndexOf('\n', Math.max(0, ta.selectionStart - 1)) + 1, start = ta.selectionStart > 0 && ta.value[ta.selectionStart - 1] !== '\n' ? ta.value.indexOf('\n', ta.selectionStart) : p0;
     const pos = start < 0 ? ta.value.length : start, pre = pos > 0 && ta.value[pos - 1] !== '\n' ? '\n' : '';
     ta.setRangeText(pre + line + (pos < ta.value.length && ta.value[pos] !== '\n' ? '\n' : ''), pos, pos, 'end'); ta.focus(); ta.dispatchEvent(new Event('input')); });
+  on('tlpS', 'click', () => { const sc = sceneMake(); saveBlob(new Blob([JSON.stringify(sc, null, 1)], { type: 'application/json' }), `${sc.name}.lyra-scene.json`); });
+  on('tlpU', 'click', () => { const f = document.createElement('input'); f.type = 'file'; f.accept = '.json';
+    f.onchange = async () => { const file = f.files[0]; if (!file) return; let o = null; try { o = JSON.parse((await file.text()).replace(/^\uFEFF/, '')); } catch (_) { /* not JSON */ }
+      try { const r = sceneUse(o); tlpMsg = sceneSay(r).join(' · '); } catch (err) { tlpMsg = String(err.message || err); } tlpVal = null; tlpBuild(); }; f.click(); });
   on('tlpG', 'click', () => { const ta = $('tlpT'), a = ta.value.lastIndexOf('\n', ta.selectionStart - 1) + 1, b = ta.value.indexOf('\n', ta.selectionStart), line = ta.value.slice(a, b < 0 ? undefined : b);
     if (!line.trim() || /^\s*#/.test(line)) return;
     try { const t = songTime(tlpTime(tlpCols(line)[0] || ''), song); if (Number.isFinite(t)) seekTo(t); } catch (err) { tlpMsg = String(err.message || err); tlpBuild(); } });

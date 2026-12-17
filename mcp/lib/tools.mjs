@@ -283,6 +283,36 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
       async run(a) { await player.needSong(); return player.bridge('return B.texts(a);', a); },
     },
     {
+      name: 'lyra_scene', title: 'Save or use a scene',
+      description: 'A scene is a look and a timeline to use on any song (format lyra-scene): the look (the settings, without the song\'s tempo, meter, offset or the language), the timeline cues (lyra_timeline) and the texts (lyra_text). Give cues and texts an at by section role so the scene fits other songs: "drop" (every drop), "drop#2" (the second), "build#1-1" (a bar before the first build), "outro+2"; the roles are the sections\' roles from lyra_phrases (detected, or set with lyra_phrase_edit). Bars ("17.1.1") fit songs of a like shape; seconds fit only the song it was made on. save writes the scene as set now to a .json file (default: next to the song, "<name>.lyra-scene.json"); open reads one and uses it on the open song; scene uses one given inline. parts chooses what to use (look, cues, texts; default all): each part used replaces what the song had. A cue or text that does not fit the song (past its end) is left out and named in left. People save and use scenes from the player\'s timeline window (K) or by dropping the file on it.',
+      inputSchema: { type: 'object', properties: {
+        save: { type: 'boolean', description: 'true: save the scene as set now.' },
+        name: { type: 'string', maxLength: 40, description: 'The scene\'s name (saving; default: the song\'s name).' },
+        to: { type: 'string', description: 'Where to save it (a path ending in .json, inside an allowed folder).' }, overwrite: { type: 'boolean' },
+        open: { type: 'string', description: 'Path of a .json scene file to use on the open song, inside an allowed folder.' },
+        scene: { type: 'object', description: 'A scene to use, given inline: { format: "lyra-scene", version: 1, name, look, cues, texts }.' },
+        parts: { type: 'array', items: { type: 'string', enum: ['look', 'cues', 'texts'] }, description: 'What to use (default all).' } },
+        additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      async run(a) {
+        const n = !!a.save + !!a.open + !!a.scene;
+        if (n !== 1) throw new ToolError('Give one of save, open or scene.');
+        const st = await player.needSong();
+        if (a.save) {
+          const sc = await player.bridge('return B.scene(a);', { name: a.name || '' });
+          const to = a.to || path.join(opened ? path.dirname(opened) : exportsDir(), sc.name.replace(/[\\/:*?"<>|]+/g, '_') + '.lyra-scene.json');
+          const f = folders.out(to, '.json', !!a.overwrite, 'scene file');
+          fs.writeFileSync(f, JSON.stringify(sc, null, 1) + '\n');
+          return { saved: f, name: sc.name, look: Object.keys(sc.look).length, cues: sc.cues.length, texts: sc.texts.length, song: st.song.file };
+        }
+        let sc = a.scene;
+        if (a.open) { const f = folders.file(a.open, ['.json'], 'scene file');
+          try { sc = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { throw new ToolError(`${path.basename(f)} is not JSON: ${e.message}`); } }
+        if (!sc || sc.format !== 'lyra-scene') throw new ToolError('Not a Lyra scene (format lyra-scene).');
+        return player.bridge('return B.scene(a);', { use: sc, parts: a.parts });
+      },
+    },
+    {
       name: 'lyra_project_save', title: 'Save the project',
       description: 'Saves the open song\'s project as one JSON file (format lyra-project, versioned): which song it is for (name, size, length, tempo; the audio is not in it), every setting, the phrases and sections set by hand, by MCP or from markers, the lyrics with all language tracks and their notes, the subject picture set with lyra_subject (subject: false leaves it out), the timeline cues (lyra_timeline) and the texts (lyra_text). The player saves the same file with Ctrl+S and opens it when it is dropped onto it. Default: next to the song as "My Song.lyra.json".',
       inputSchema: { type: 'object', properties: { to: { type: 'string', description: 'Where to save it (a path ending in .json, inside an allowed folder). Default: next to the song.' },

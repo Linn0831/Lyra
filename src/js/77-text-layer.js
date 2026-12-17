@@ -19,11 +19,12 @@ function txCheck(c, s) { // a text as given -> as kept, its choices made valid (
   if (!c || typeof c !== 'object') throw new TlError('a text is an object: { at, text, bars, place, size, anim, style, color }');
   const at = c.at !== undefined ? c.at : c.bar !== undefined ? { bar: +c.bar } : undefined;
   if (at === undefined) throw new TlError('a text needs at: seconds (75.5), minutes:seconds ("1:15.5"), bar.beat.sixteenth ("17.1.1") or { bar: 17 }');
-  let t; try { t = songTime(at, s); } catch (e) { throw new TlError(e.message); }
-  if (!Number.isFinite(t) || t < 0 || t >= s.dur) throw new TlError(`${JSON.stringify(at)} is ${Number.isFinite(t) ? r3(t) + ' s, outside the song' : 'not a time'} (0 to ${r3(s.dur)} s)`);
+  const ro = tlRoleAt(at);
+  if (!ro) { let t; try { t = songTime(at, s); } catch (e) { throw new TlError(e.message); }
+    if (!Number.isFinite(t) || t < 0 || t >= s.dur) throw new TlError(`${JSON.stringify(at)} is ${Number.isFinite(t) ? r3(t) + ' s, outside the song' : 'not a time'} (0 to ${r3(s.dur)} s)`); }
   const text = String(c.text == null ? '' : c.text).replace(/\r/g, '').split('\n').slice(0, 4).map(l => l.slice(0, 120)).join('\n');
   if (!text.trim()) throw new TlError('a text needs text: the words to show');
-  const o = { at, text };
+  const o = { at: ro || at, text };
   if (c.seconds !== undefined) { const v = +c.seconds; if (!(v > 0 && v <= 600)) throw new TlError('seconds is more than 0 and at most 600'); o.seconds = v; }
   else { const v = c.bars === undefined ? 4 : +c.bars; if (!(v > 0 && v <= 64)) throw new TlError('bars is more than 0 and at most 64'); o.bars = v; }
   for (const k of ['place', 'anim', 'style']) if (c[k] !== undefined) { const v = String(c[k]).toLowerCase(); if (!TX[k].includes(v)) throw new TlError(`${k} is one of ${TX[k].join(', ')}`); o[k] = v; }
@@ -32,11 +33,12 @@ function txCheck(c, s) { // a text as given -> as kept, its choices made valid (
   return o;
 }
 function txResolved(s) { // the texts with their times as the beat map stands now: { i, t, t1, c }, in time order
-  const list0 = txList(s), key = `${opt.meter}${opt.group}${opt.sub}${opt.bpm}${opt.offset}`;
+  const list0 = txList(s), key = `${opt.meter}${opt.group}${opt.sub}${opt.bpm}${opt.offset}${tlRoleKey(list0, s)}`;
   if (s.txR && s.txR.key === key && s.txR.map === s.map && s.txR.n === list0) return s.txR.list;
   const list = [];
-  list0.forEach((c, i) => { let t; try { t = songTime(c.at, s); } catch (e) { return; } if (!Number.isFinite(t)) return;
-    const t1 = c.seconds ? t + c.seconds : barStart(barOfT(t, s.map) + (c.bars || 4), s.map); list.push({ i, t, t1: Math.min(s.dur, Math.max(t + 0.1, t1)), c }); });
+  list0.forEach((c, i) => { let ts; try { ts = tlTimes(c.at, s); } catch (e) { return; }
+    for (const t of ts) { if (!Number.isFinite(t)) continue;
+      const t1 = c.seconds ? t + c.seconds : barStart(barOfT(t, s.map) + (c.bars || 4), s.map); list.push({ i, t, t1: Math.min(s.dur, Math.max(t + 0.1, t1)), c }); } });
   list.sort((a, b) => a.t - b.t || a.i - b.i);
   s.txR = { key, map: s.map, n: list0, list };
   return list;

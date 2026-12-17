@@ -3092,7 +3092,7 @@ async function takeFiles(entries, play = true) { // dropped or chosen files: son
   if (ly.length) await lyrTake(ly, au); // (before the songs: a song dropped with its .lrc shows it from its first line)
   if (im.length) await setUserPic(im[im.length - 1].file, im[im.length - 1].file.name);
   for (const e of js) { let o = null; try { o = JSON.parse((await e.file.text()).replace(/^\uFEFF/, '')); } catch (x) { /* not JSON */ }
-    if (o && o.format === 'lyra-project') await prjTake(o, au); else await plImport(e.file); } // (a project file: 74-project.js; else a list)
+    if (o && o.format === 'lyra-project') await prjTake(o, au); else if (o && o.format === 'lyra-scene') sceneTake(o); else await plImport(e.file); } // (a project file: 74-project.js; a scene: 79-scene.js; else a list)
   const rest = PL.items.some(it => !plHas(it)) ? plMatch(au) : au; // a song that was missing from the list is found again first
   if (rest.length) plAdd(rest, play);
   if (!au.length && !im.length && !js.length && !ly.length && entries.length) note(() => [tr('d_fail'), `${entries[0].file.name} · ${tr('d_fail_s')}`]);
@@ -6152,27 +6152,49 @@ function tlCues(s) { // the song's cues as written (from the browser's store the
   return s.tl;
 }
 function tlKeep(s) { s.tlR = null; if (!WE) try { if (s.tl.length) localStorage.setItem(tlStoreKey(s), JSON.stringify(s.tl)); else localStorage.removeItem(tlStoreKey(s)); } catch (e) { /* storage off */ } }
+// a time by section role (scenes for any song): { role: 'drop', n: 2, bars: -1 } or written "drop#2-1": the start of every section with
+// that role (n: only the n-th), moved by bars; with the phrase strip's sections, so it follows the person's edits there
+function tlRoleAt(at) { // -> { role, n?, bars? } (null: not a section form; a wrong one throws)
+  let role, n, bars;
+  if (at && typeof at === 'object' && at.role !== undefined) ({ role, n, bars } = at);
+  else if (typeof at === 'string') { const m = /^(.+?)(?:#(\d+))?([+-]\d+(?:\.\d+)?)?$/.exec(at.trim()); if (!m || !phrWord(m[1], 'role')) return null; role = m[1]; n = m[2]; bars = m[3]; }
+  else return null;
+  const r = phrWord(role, 'role'); if (!r) throw new TlError(`role is one of ${PHR_ROLES.join(', ')}`);
+  const o = { role: r };
+  if (n !== undefined && n !== null && n !== '') { n = +n; if (!(Number.isInteger(n) && n >= 1)) throw new TlError('n is the 1st, 2nd … section with that role (1 or more)'); o.n = n; }
+  if (bars !== undefined && bars !== null && bars !== '') { bars = +bars; if (!(bars >= -64 && bars <= 64)) throw new TlError('bars (from the section\'s start) is -64 to 64'); if (bars) o.bars = bars; }
+  return o;
+}
+function tlSections(s) { const v = phrNow(0, s); return v ? v.view.sections : []; }
+function tlTimes(at, s) { // a kept time -> the song times it stands for (a section role: every match)
+  const ro = tlRoleAt(at); if (!ro) return [songTime(at, s)];
+  let secs = tlSections(s).filter(c => c.role === ro.role); if (ro.n) secs = secs.slice(ro.n - 1, ro.n);
+  return secs.map(c => ro.bars ? barStart(barOfT(c.t, s.map) + ro.bars, s.map) : c.t).filter(t => Number.isFinite(t) && t >= 0 && t < s.dur);
+}
+const tlRoleKey = (list, s) => list.some(c => tlRoleAt(c.at)) ? (tlSections(s), `${(s.phrAutoC || {}).key}#${(s.phrEd || {}).n}`) : '';
 function tlCheck(c, s) { // a cue as given -> as kept: { at, set, ramp_bars?, label? }, with its settings made valid
   if (!c || typeof c !== 'object') throw new TlError('a cue is an object: { at, set, ramp_bars, label }');
   const at = c.at !== undefined ? c.at : c.bar !== undefined ? { bar: +c.bar, ...(c.beat !== undefined ? { beat: +c.beat } : {}) } : undefined;
   if (at === undefined) throw new TlError('a cue needs at: seconds (75.5), minutes:seconds ("1:15.5"), bar.beat.sixteenth ("17.1.1") or { bar: 17 }');
-  let t; try { t = songTime(at, s); } catch (e) { throw new TlError(e.message); }
-  if (!Number.isFinite(t) || t < 0 || t > s.dur) throw new TlError(`${JSON.stringify(at)} is ${Number.isFinite(t) ? r3(t) + ' s, outside the song' : 'not a time'} (0 to ${r3(s.dur)} s)`);
+  const ro = tlRoleAt(at);
+  if (!ro) { let t; try { t = songTime(at, s); } catch (e) { throw new TlError(e.message); }
+    if (!Number.isFinite(t) || t < 0 || t > s.dur) throw new TlError(`${JSON.stringify(at)} is ${Number.isFinite(t) ? r3(t) + ' s, outside the song' : 'not a time'} (0 to ${r3(s.dur)} s)`); }
   if (!c.set || typeof c.set !== 'object' || !Object.keys(c.set).length) throw new TlError('a cue needs set: the settings it changes, such as { particles: 0, shatter: 1.6 }');
   const set = {};
   for (const [k, v] of Object.entries(c.set)) { if (!TLKEYS.includes(k)) throw new TlError(`${k} can't change on the timeline; these can: ${TLKEYS.join(', ')}`); set[k] = pFix(k, v); }
-  const o = { at, set }, rb = c.ramp_bars === undefined ? 0 : +c.ramp_bars;
+  const o = { at: ro || at, set }, rb = c.ramp_bars === undefined ? 0 : +c.ramp_bars;
   if (!(rb >= 0 && rb <= 64)) throw new TlError('ramp_bars is 0 to 64 bars');
   if (rb) o.ramp_bars = rb;
   if (c.label !== undefined) o.label = String(c.label).slice(0, 60);
   return o;
 }
 function tlResolved(s) { // the cues with their times on the song as the beat map stands now, in time order
-  const cues = tlCues(s), key = `${opt.meter}${opt.group}${opt.sub}${opt.bpm}${opt.offset}`;
+  const cues = tlCues(s), key = `${opt.meter}${opt.group}${opt.sub}${opt.bpm}${opt.offset}${tlRoleKey(cues, s)}`;
   if (s.tlR && s.tlR.key === key && s.tlR.map === s.map && s.tlR.n === cues) return s.tlR.list;
   const list = [];
-  cues.forEach((c, i) => { let t; try { t = songTime(c.at, s); } catch (e) { return; } if (!Number.isFinite(t)) return;
-    const t1 = c.ramp_bars ? barStart(barOfT(t, s.map) + c.ramp_bars, s.map) : t; list.push({ i, t, t1: Math.max(t, t1), c }); });
+  cues.forEach((c, i) => { let ts; try { ts = tlTimes(c.at, s); } catch (e) { return; }
+    for (const t of ts) { if (!Number.isFinite(t)) continue;
+      const t1 = c.ramp_bars ? barStart(barOfT(t, s.map) + c.ramp_bars, s.map) : t; list.push({ i, t, t1: Math.max(t, t1), c }); } });
   list.sort((a, b) => a.t - b.t || a.i - b.i);
   s.tlR = { key, map: s.map, n: cues, list };
   return list;
@@ -6232,11 +6254,12 @@ function txCheck(c, s) { // a text as given -> as kept, its choices made valid (
   if (!c || typeof c !== 'object') throw new TlError('a text is an object: { at, text, bars, place, size, anim, style, color }');
   const at = c.at !== undefined ? c.at : c.bar !== undefined ? { bar: +c.bar } : undefined;
   if (at === undefined) throw new TlError('a text needs at: seconds (75.5), minutes:seconds ("1:15.5"), bar.beat.sixteenth ("17.1.1") or { bar: 17 }');
-  let t; try { t = songTime(at, s); } catch (e) { throw new TlError(e.message); }
-  if (!Number.isFinite(t) || t < 0 || t >= s.dur) throw new TlError(`${JSON.stringify(at)} is ${Number.isFinite(t) ? r3(t) + ' s, outside the song' : 'not a time'} (0 to ${r3(s.dur)} s)`);
+  const ro = tlRoleAt(at);
+  if (!ro) { let t; try { t = songTime(at, s); } catch (e) { throw new TlError(e.message); }
+    if (!Number.isFinite(t) || t < 0 || t >= s.dur) throw new TlError(`${JSON.stringify(at)} is ${Number.isFinite(t) ? r3(t) + ' s, outside the song' : 'not a time'} (0 to ${r3(s.dur)} s)`); }
   const text = String(c.text == null ? '' : c.text).replace(/\r/g, '').split('\n').slice(0, 4).map(l => l.slice(0, 120)).join('\n');
   if (!text.trim()) throw new TlError('a text needs text: the words to show');
-  const o = { at, text };
+  const o = { at: ro || at, text };
   if (c.seconds !== undefined) { const v = +c.seconds; if (!(v > 0 && v <= 600)) throw new TlError('seconds is more than 0 and at most 600'); o.seconds = v; }
   else { const v = c.bars === undefined ? 4 : +c.bars; if (!(v > 0 && v <= 64)) throw new TlError('bars is more than 0 and at most 64'); o.bars = v; }
   for (const k of ['place', 'anim', 'style']) if (c[k] !== undefined) { const v = String(c[k]).toLowerCase(); if (!TX[k].includes(v)) throw new TlError(`${k} is one of ${TX[k].join(', ')}`); o[k] = v; }
@@ -6245,11 +6268,12 @@ function txCheck(c, s) { // a text as given -> as kept, its choices made valid (
   return o;
 }
 function txResolved(s) { // the texts with their times as the beat map stands now: { i, t, t1, c }, in time order
-  const list0 = txList(s), key = `${opt.meter}${opt.group}${opt.sub}${opt.bpm}${opt.offset}`;
+  const list0 = txList(s), key = `${opt.meter}${opt.group}${opt.sub}${opt.bpm}${opt.offset}${tlRoleKey(list0, s)}`;
   if (s.txR && s.txR.key === key && s.txR.map === s.map && s.txR.n === list0) return s.txR.list;
   const list = [];
-  list0.forEach((c, i) => { let t; try { t = songTime(c.at, s); } catch (e) { return; } if (!Number.isFinite(t)) return;
-    const t1 = c.seconds ? t + c.seconds : barStart(barOfT(t, s.map) + (c.bars || 4), s.map); list.push({ i, t, t1: Math.min(s.dur, Math.max(t + 0.1, t1)), c }); });
+  list0.forEach((c, i) => { let ts; try { ts = tlTimes(c.at, s); } catch (e) { return; }
+    for (const t of ts) { if (!Number.isFinite(t)) continue;
+      const t1 = c.seconds ? t + c.seconds : barStart(barOfT(t, s.map) + (c.bars || 4), s.map); list.push({ i, t, t1: Math.min(s.dur, Math.max(t + 0.1, t1)), c }); } });
   list.sort((a, b) => a.t - b.t || a.i - b.i);
   s.txR = { key, map: s.map, n: list0, list };
   return list;
@@ -6352,6 +6376,7 @@ const TXW = {
 const TXDEF = { place: 'lower', size: 'M', anim: 'fade', style: 'plain', color: 'fg' };
 function tlpAt(at, s) { // a kept time as it is written in a line
   if (typeof at === 'number') return fmtClock(at);
+  if (at && typeof at === 'object' && at.role) return `${at.role}${at.n ? '#' + at.n : ''}${at.bars ? (at.bars > 0 ? '+' : '') + at.bars : ''}`;
   if (at && typeof at === 'object') { const bt = at.beat === undefined ? 1 : at.beat; return Number.isInteger(+at.bar) && Number.isInteger(+bt) ? `${at.bar}.${bt}.1` : fmtClock(songTime(at, s)); }
   return String(at);
 }
@@ -6411,7 +6436,7 @@ function tlpBuild() {
     : tr('tl_hint_t').replace('{place}', TX.place.join(' ')).replace('{size}', Object.keys(TX.size).join(' ')).replace('{anim}', TX.anim.join(' ')).replace('{style}', TX.style.join(' ')).replace('{color}', TX.color.join(' '));
   tlPanelEl.innerHTML = `<div class="bar"><b>${tr('tl_title')}</b>${['texts', 'cues'].map(k => `<button data-tab="${k}"${k === kind ? ' class="on"' : ''}>${tr(k === 'cues' ? 'tl_cues' : 'tl_texts')}</button>`).join('')}<span class="sp"></span><button id="tlpX" title="${tr('tl_close')}">×</button></div>`
     + (song ? `<textarea id="tlpT" rows="12" spellcheck="false" wrap="off">${esc(tlpVal !== null ? tlpVal : tlpText(kind, song))}</textarea>
-      <div class="bar"><button id="tlpA">${tr('tl_apply')}</button><button id="tlpC">${tr('tl_copy')}</button><button id="tlpR">${tr('tl_reload')}</button><button id="tlpN">${tr('tl_add')}</button><button id="tlpG">${tr('tl_go')}</button>
+      <div class="bar"><button id="tlpA">${tr('tl_apply')}</button><button id="tlpC">${tr('tl_copy')}</button><button id="tlpR">${tr('tl_reload')}</button><button id="tlpN">${tr('tl_add')}</button><button id="tlpG">${tr('tl_go')}</button><button id="tlpS">${tr('sc_save')}</button><button id="tlpU">${tr('sc_use')}</button>
       <small id="tlpH"></small>${tlpVal !== null ? `<small class="stale">${tr('tl_stale')}</small>` : ''}</div><small>${tlpMsg ? esc(tlpMsg) : esc(hint)}</small>`
       : `<small>${tr('tl_nosong')}</small>`);
   tlpHere();
@@ -6432,6 +6457,10 @@ function tlpBuild() {
     const p0 = ta.value.lastIndexOf('\n', Math.max(0, ta.selectionStart - 1)) + 1, start = ta.selectionStart > 0 && ta.value[ta.selectionStart - 1] !== '\n' ? ta.value.indexOf('\n', ta.selectionStart) : p0;
     const pos = start < 0 ? ta.value.length : start, pre = pos > 0 && ta.value[pos - 1] !== '\n' ? '\n' : '';
     ta.setRangeText(pre + line + (pos < ta.value.length && ta.value[pos] !== '\n' ? '\n' : ''), pos, pos, 'end'); ta.focus(); ta.dispatchEvent(new Event('input')); });
+  on('tlpS', 'click', () => { const sc = sceneMake(); saveBlob(new Blob([JSON.stringify(sc, null, 1)], { type: 'application/json' }), `${sc.name}.lyra-scene.json`); });
+  on('tlpU', 'click', () => { const f = document.createElement('input'); f.type = 'file'; f.accept = '.json';
+    f.onchange = async () => { const file = f.files[0]; if (!file) return; let o = null; try { o = JSON.parse((await file.text()).replace(/^\uFEFF/, '')); } catch (_) { /* not JSON */ }
+      try { const r = sceneUse(o); tlpMsg = sceneSay(r).join(' · '); } catch (err) { tlpMsg = String(err.message || err); } tlpVal = null; tlpBuild(); }; f.click(); });
   on('tlpG', 'click', () => { const ta = $('tlpT'), a = ta.value.lastIndexOf('\n', ta.selectionStart - 1) + 1, b = ta.value.indexOf('\n', ta.selectionStart), line = ta.value.slice(a, b < 0 ? undefined : b);
     if (!line.trim() || /^\s*#/.test(line)) return;
     try { const t = songTime(tlpTime(tlpCols(line)[0] || ''), song); if (Number.isFinite(t)) seekTo(t); } catch (err) { tlpMsg = String(err.message || err); tlpBuild(); } });
@@ -6447,6 +6476,55 @@ function tlpHere() { // the playhead's place, shown in the window's row (kept cu
   const t = songT(), txt = tr('tl_here').replace('{pos}', barBeatOf(t)).replace('{clock}', fmtClock(t));
   if (el.textContent !== txt) el.textContent = txt;
 }
+// ---------- scenes (2026-12-17): a look and a timeline to use on any song. A scene file (format lyra-scene, versioned) holds the look
+// (the settings a preset keeps: not the song's clock or the language), the timeline's cues and the texts. Cues and texts placed by
+// section role ("drop", "build#1-1": a bar before the first build, "高潮") or by bar fit any song: the roles come from the phrase
+// strip's sections, detected or set by hand; ones placed in seconds fit the song they were made on. Using a scene sets the parts
+// chosen (look, cues, texts) and replaces what the song had there; a cue or text that does not fit the song (past its end) is left out
+// and named. Saved and used from the timeline window (K), dropped onto the player, or over MCP (lyra_scene) ----------
+const SCENEV = 1, SCENE_PARTS = ['look', 'cues', 'texts'];
+const SCT = {
+  en: { sc_save: 'save as scene', sc_use: 'use a scene…', sc_title: 'SCENE', sc_used: '“{name}”: {parts}', sc_left: '{n} left out (they do not fit this song): {why}', sc_bad: 'not a Lyra scene file', sc_nosong: 'open a song first, then the scene' },
+  'zh-Hans': { sc_save: '存成场景', sc_use: '用一个场景…', sc_title: '场景', sc_used: '“{name}”：{parts}', sc_left: '{n} 条没用上（这首歌放不下）：{why}', sc_bad: '不是 Lyra 的场景文件', sc_nosong: '先打开一首歌，再用场景' },
+  'zh-Hant': { sc_save: '存成場景', sc_use: '用一個場景…', sc_title: '場景', sc_used: '「{name}」：{parts}', sc_left: '{n} 條沒用上（這首歌放不下）：{why}', sc_bad: '不是 Lyra 的場景檔', sc_nosong: '先打開一首歌，再用場景' },
+  ja: { sc_save: 'シーンとして保存', sc_use: 'シーンを使う…', sc_title: 'シーン', sc_used: '「{name}」：{parts}', sc_left: '{n} 件は使えませんでした（この曲に収まらない）：{why}', sc_bad: 'Lyra のシーンファイルではありません', sc_nosong: '先に曲を開いてからシーンを使ってください' },
+};
+for (const l in SCT) Object.assign(I18N[l], SCT[l]);
+function sceneMake(name) { // the look, cues and texts as set now, as a scene
+  if (!song) throw new Error('no song is open');
+  const nm = presetName(name) || stripExt(song.name);
+  return { format: 'lyra-scene', version: SCENEV, name: nm,
+    about: 'A Lyra scene: a look (settings), timeline cues and texts to use on any song. Times by section role ("drop", "build#1-1") or bar ("17.1.1") fit other songs; times in seconds fit the song it was made on.',
+    made_on: { name: song.name, duration: r3(song.dur) }, look: Object.fromEntries(presetKeys().map(k => [k, opt[k]])),
+    cues: tlCues(song).map(c => ({ ...c })), texts: txList(song).map(c => ({ ...c })) };
+}
+function sceneUse(sc, parts = SCENE_PARTS) { // a scene onto the open song: { name, applied, cues, texts, left: [{ part, index, why }] }
+  if (!song) throw new Error(tr('sc_nosong'));
+  if (!sc || sc.format !== 'lyra-scene') throw new Error(tr('sc_bad'));
+  parts = (Array.isArray(parts) && parts.length ? parts : SCENE_PARTS).filter(p => SCENE_PARTS.includes(p));
+  const s = song, applied = [], left = [], fit = (list, check, part) => (Array.isArray(list) ? list : []).flatMap((c, index) => {
+    try { return [check(c, s)]; } catch (e) { if (e instanceof TlError) { left.push({ part, index, why: e.message }); return []; } throw e; } });
+  const cues = parts.includes('cues') ? fit(sc.cues, tlCheck, 'cues').slice(0, TLMAX) : null, texts = parts.includes('texts') ? fit(sc.texts, txCheck, 'texts').slice(0, TXMAX) : null;
+  if (parts.includes('look') && sc.look && typeof sc.look === 'object') { presetUse(sc.look); applied.push('look'); }
+  if (cues) { s.tl = cues; tlKeep(s); applied.push('cues'); }
+  if (texts) { s.tx = texts; txKeep(s); applied.push('texts'); }
+  if (+sc.version > SCENEV) left.push({ part: 'file', index: 0, why: `made by a newer Lyra (version ${sc.version}); read as far as this one goes` });
+  if (typeof tlpBuild === 'function' && tlPanelEl && !tlPanelEl.hidden) { tlpVal = null; tlpBuild(); }
+  return { name: String(sc.name || ''), applied, cues: cues ? cues.length : null, texts: texts ? texts.length : null, left };
+}
+function sceneSay(r) { // what using a scene did, in a line or two for a note
+  const parts = r.applied.map(p => p === 'look' ? tr('pw_title').toLowerCase() : p === 'cues' ? `${tr('tl_cues')} ${r.cues}` : `${tr('tl_texts')} ${r.texts}`).join(' · ');
+  return [tr('sc_title'), tr('sc_used').replace('{name}', r.name).replace('{parts}', parts) + (r.left.length ? ' · ' + tr('sc_left').replace('{n}', r.left.length).replace('{why}', r.left.slice(0, 2).map(x => x.why).join('; ')) : '')];
+}
+function sceneTake(o) { // a scene file dropped onto the player
+  if (!song) { note(() => [tr('sc_title'), tr('sc_nosong')]); return; }
+  try { const r = sceneUse(o); note(() => sceneSay(r)); } catch (e) { note(() => [tr('sc_title'), e.message]); }
+}
+function brScene(o = {}) { // make: { name } -> the scene as set now; use: a scene, parts -> what it did
+  if (o.use) { try { return sceneUse(o.use, o.parts); } catch (e) { throw new Error(e.message); } }
+  return sceneMake(o.name);
+}
+if (!WE) Object.assign(window.lyraBridge, { scene: brScene });
 field.width = opt.width;
 if (WE) { // the wallpaper: WE's listeners, set at the end of the body as WE asks (not in an onload handler)
   for (const p of WEPROPS) weProp(p.key, p.value); // the defaults until WE sends the user's (all of them at load, then each change)
