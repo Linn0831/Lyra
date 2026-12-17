@@ -66,6 +66,8 @@ One array per channel, `meta.frames` numbers long, rounded to four decimals.
 | `cam_x`, `cam_y`, `cam_z` | units | where the 3D layer's camera is (only with the camera, see below; since 2026-12-17) |
 | `cam_aim_x`, `cam_aim_y`, `cam_aim_z` | units | the point it looks at |
 | `cam_fov` | degrees | its vertical field of view |
+| `model_clip` | whole number | the model's own animation playing: its `number` in `meta.camera.model.animations`, 0 = none (the model stands as it is) (only with the camera and a model that has animations) |
+| `model_t` | seconds | how far into that animation |
 
 All bands share one scale (1 = the song's 99th percentile over every band), so the high bands read much lower than the
 low ones: multiply them up, or compare a band with itself, rather than expecting each to reach 1. `kick`, `hat`,
@@ -87,6 +89,14 @@ model's file `name`, the `scale` and `move` that fitted it (scale it, then move 
 `LYRA_AIM`) and, given the model's file, the model in its place; `bridge/ae/lyra_ae.jsx` builds a two-node camera
 `LYRA CAMERA`. Both were checked against the page's own projection: the model's corners land in the same place, to 0.001
 of the frame's half width. The model's swell on the kick is not in the camera: drive it from `kick`.
+
+When the model has its own glTF animations (since 2026-12-17), `model.animations` lists them: `number` (what
+`model_clip` holds), `name`, `gltf_index` (its place in the file's `animations`) and `seconds`; `model_clip` and `model_t`
+say on each frame which one plays and how far in (the player's setting `g3anim`: at its own speed, one loop over
+`g3abars` bars, or still; `g3clip`: which one; cues can change both). Given the model's file, the Blender script keys every
+moving part on every frame from them, turns going along the arc as in the player, and puts each part's own place back
+where none plays; the file's animations stay as muted NLA tracks. Checked against the page: the moving box's corners
+land within 0.001 units, at keys and between them. Skins and morph targets are not played.
 
 ### The stars and the pillars
 

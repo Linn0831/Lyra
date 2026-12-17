@@ -10,30 +10,8 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
+import { boxGltf } from './box-gltf.mjs';
 
-// ---- a glTF made here: a box (12 triangles, 24 corners, positions and normals interleaved, 16-bit indices) under a moved, scaled parent ----
-function boxGltf({ glb = true, extra = {}, mode } = {}) {
-  const pos = [], idx = [];
-  for (const [n, u, v] of [[[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]]]) {
-    const k = pos.length / 6;
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pos.push(...[0, 1, 2].map(c => n[c] + a * u[c] + b * v[c]), ...n);
-    idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
-  }
-  const vb = Buffer.from(Float32Array.from(pos).buffer), ib = Buffer.from(Uint16Array.from(idx).buffer), bin = Buffer.concat([vb, ib]);
-  const j = { asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }],
-    nodes: [{ translation: [10, 0, 0], scale: [2, 2, 2], children: [1] }, { mesh: 0, rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2] }],
-    meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1 }, indices: 2, material: 0, ...(mode !== undefined ? { mode } : {}) }] }],
-    materials: [{ pbrMetallicRoughness: { baseColorFactor: [0.2, 0.4, 0.6, 1] }, emissiveFactor: [0.5, 0, 0] }],
-    bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: vb.length, byteStride: 24 }, { buffer: 0, byteOffset: vb.length, byteLength: ib.length }],
-    accessors: [{ bufferView: 0, componentType: 5126, count: 24, type: 'VEC3', min: [-1, -1, -1], max: [1, 1, 1] }, { bufferView: 0, byteOffset: 12, componentType: 5126, count: 24, type: 'VEC3' },
-      { bufferView: 1, componentType: 5123, count: 36, type: 'SCALAR' }],
-    buffers: [{ byteLength: bin.length }], ...extra };
-  if (!glb) { j.buffers[0].uri = 'data:application/octet-stream;base64,' + bin.toString('base64'); return JSON.stringify(j); }
-  const js = Buffer.from(JSON.stringify(j).padEnd(Math.ceil(JSON.stringify(j).length / 4) * 4, ' ')), bp = Buffer.concat([bin, Buffer.alloc((4 - bin.length % 4) % 4)]);
-  const head = Buffer.alloc(12); head.writeUInt32LE(0x46546C67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + js.length + 8 + bp.length, 8);
-  const ch = (type, b) => { const h = Buffer.alloc(8); h.writeUInt32LE(b.length, 0); h.writeUInt32LE(type, 4); return Buffer.concat([h, b]); };
-  return new Uint8Array(Buffer.concat([head, ch(0x4E4F534A, js), ch(0x004E4942, bp)]));
-}
 const near = (a, b, e = 1e-4) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
 
 test('the camera looks at its point from g3dist away, turns g3spin degrees a bar and is pushed in on the kick', async () => {
@@ -84,6 +62,44 @@ test('glTF: a .glb and a .gltf with its data inside read the same; interleaved d
   // fitted: 2.4 units round, centred, standing on the floor
   p.world.__m = a; const lo = p.run('m4.pt(m4.mul(g3Fit(__m, 1), __m.prims[0].m), [-1, -1, -1])'), hi = p.run('m4.pt(m4.mul(g3Fit(__m, 1), __m.prims[0].m), [1, 1, 1])');
   near(lo[1], 0); near((lo[0] + hi[0]) / 2, 0); near(Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, 2.4);
+});
+
+test('glTF animation: its clips read, the three ways between keys, the node tree posed, and the clip played with the song', async () => {
+  const p = (await loadPage('g3=on')).withSong(); p.world.__glb = boxGltf({ anim: true });
+  const m = p.run('G3M.mod = g3Parse(__glb, "dance.glb")');
+  assert.deepEqual([...m.clips].map(c => [c.name, c.index, c.len, c.ch.length]), [['Dance', 0, 2, 3], ['Spin', 1, 2, 1]]); assert.equal(m.animLeft, 1); // (the weights channel)
+  assert.equal(m.prims[0].node, 1);
+  const smp = (c, t) => [...p.run(`g3Sample(G3M.mod.clips[0].ch[${c}], ${t})`)];
+  const q = smp(0, 0.5), h = Math.PI / 8; near(q[0], 0); near(q[1], Math.sin(h)); near(q[2], 0); near(q[3], Math.cos(h)); // LINEAR on a turn: the short way, 45 degrees
+  near(smp(0, 1.5)[1], Math.sin(3 * h)); near(smp(0, 1.5)[3], Math.cos(3 * h));
+  assert.deepEqual(smp(1, 0.99), [10, 0, 0]); assert.deepEqual(smp(1, 1), [10, 3, 0]); // STEP: the key until the next
+  near(smp(2, 0.5)[0], 3); near(smp(2, 1)[0], 4); near(smp(2, 0.25)[0], 2 + 2 * (3 * 0.0625 - 2 * 0.015625)); // CUBICSPLINE with flat tangents: 2 + 2 (3u^2 - 2u^3)
+  assert.deepEqual(smp(1, -1), [10, 0, 0]); assert.deepEqual(smp(0, 9).map(Math.round), [0, 1, 0, 0]); // (before the first key and after the last)
+  // the tree posed at 1 s: the parent at y 3 and 4 times as large, the box turned 90 degrees round y
+  const w = [...p.run('g3Pose(G3M.mod, G3M.mod.clips[0], 1)[1]')], wp = [...p.run('m4.mul(m4.trs([10, 3, 0], [0, 0, 0, 1], [4, 4, 4]), m4.trs([0, 0, 0], [0, Math.SQRT1_2, 0, Math.SQRT1_2], [1, 1, 1]))')];
+  wp.forEach((v, i) => near(w[i], v));
+  const rest = [...p.run('g3Pose(G3M.mod, G3M.mod.clips[1], 0)[0]')], rm = [...p.run('m4.trs([10, 0, 0], [0, 0, 0, 1], [2, 2, 2])')]; rest.forEach((v, i) => near(v, rm[i])); // (Spin leaves the parent alone)
+  // with the song: loop at its own speed, or one loop over g3abars bars; off, reduced motion or no model: it stands
+  const ca = t => p.run(`(c => c && [c.ci, c.t])(g3ClipAt(${t}))`);
+  near(ca(5.3)[1], 1.3); assert.equal(ca(5.3)[0], 0);
+  p.run("setOpt('g3clip', 2)"); assert.equal(ca(1)[0], 1); p.run("setOpt('g3clip', 9)"); assert.equal(ca(1)[0], 1); // (past the last: the last)
+  p.run("setOpt('g3anim', 'bars'); setOpt('g3abars', 4)"); const bar = p.run('60 / song.map.bpm * meter().qBar');
+  const b5 = p.run(`barOfT(${5 * bar}, song.map)`); near(ca(5 * bar)[1], (b5 / 4 * 2) % 2);
+  near(ca(p.run('qTime(song.map.first + 2 * meter().qBar, song.map) + opt.offset / 1000'))[1], 1); // (the third bar's downbeat: half way round a 4-bar loop)
+  near(ca(p.run('qTime(song.map.first + 4 * meter().qBar, song.map) + opt.offset / 1000'))[1], 0);
+  p.run("setOpt('g3anim', 'off')"); assert.equal(ca(1), null);
+  p.run("setOpt('g3anim', 'loop'); RMQ.matches = true"); assert.equal(ca(1), null); p.run('RMQ.matches = false');
+  const d = await p.run('window.lyraBridge.g3({ at: 0.5 })');
+  assert.deepEqual([...d.model.animations].map(a => [a.number, a.name, a.seconds, a.channels]), [[1, 'Dance', 2, 3], [2, 'Spin', 2, 1]]);
+  assert.equal(d.model.animation_channels_left_out, 1); assert.deepEqual({ ...d.model.animation_now }, { number: 2, name: 'Spin', t: 0.5 });
+  // the export: which clip and how far in, frame by frame, with the cues laid over (a cue at 1 s stops it)
+  p.run("setOpt('g3clip', 1)"); p.run(`window.lyraBridge.timeline({ cues: [{ at: 1, set: { g3anim: 'off' } }] })`);
+  const x = p.run('brData({ fps: 10, from: 0, to: 2, bands: 8 })');
+  assert.deepEqual([...x.channels.model_clip.slice(0, 12)], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0]); near(x.channels.model_t[7], 0.7); assert.equal(x.channels.model_t[15], 0);
+  assert.deepEqual([...x.meta.camera.model.animations].map(a => ({ ...a })), [{ number: 1, name: 'Dance', gltf_index: 0, seconds: 2 }, { number: 2, name: 'Spin', gltf_index: 1, seconds: 2 }]);
+  assert.match(x.meta.channels.model_t, /seconds into/);
+  p.run('window.lyraBridge.timeline({ cues: [] })'); p.world.__still = boxGltf(); p.run('G3M.mod = g3Parse(__still, "box.glb")');
+  assert.equal(p.run('g3ClipAt(1)'), null); assert.equal(p.run('brData({ fps: 10, from: 0, to: 1, bands: 8 })').channels.model_t, undefined); // (no animation: no channels)
 });
 
 test('glTF: the files it can\'t read are turned away with a reason', async () => {
@@ -163,6 +179,13 @@ test('a frame with the 3D layer on: stars, 128 pillars and the model drawn throu
   // the bridge's account
   p.run("setOpt('g3', 'on');"); const d = await p.run('window.lyraBridge.g3({ at: 3 })');
   assert.equal(d.on, true); assert.equal(d.webgl2, true); assert.equal(d.model.name, 'box.glb'); assert.equal(d.model.triangles, 12); assert.equal(d.camera.t, 3);
+  // a model with its own animation: drawn where the clip has its node at the frame's time
+  p.world.__anim = boxGltf({ anim: true }); await p.run('g3SetModel(new Blob([__anim]), "dance.glb", false)');
+  calls.length = 0; p.run('F = features(4.5); render();');
+  const ms = calls.filter(c => c[0] === 'uniformMatrix4fv' && c[1][0] && c[1][0].n === 'm'), last = [...ms[ms.length - 1][1][2]];
+  const want = [...p.run(`(() => { const b = 1 + 0.04 * +opt.g3push * F.kick, mb = m4.mul(Float32Array.of(b, 0, 0, 0, 0, b, 0, 0, 0, 0, b, 0, 0, 0, 0, 1), g3Fit(G3M.mod, +opt.g3msize));
+    return m4.mul(mb, g3Pose(G3M.mod, G3M.mod.clips[0], ${p.run('F.tt')} % 2)[1]); })()`)];
+  want.forEach((v, i) => near(last[i], v)); assert.ok(Math.abs(last[0] - p.run('m4.mul(g3Fit(G3M.mod, 1), G3M.mod.prims[0].m)')[0]) > 1e-3, 'posed, not as it stands');
   const cleared = await p.run('window.lyraBridge.g3({ clear_model: true })'); assert.equal(cleared.model, null);
 });
 
@@ -261,5 +284,32 @@ test('After Effects: the script builds a two-node camera that sees the model whe
 test('Blender: the script builds a camera and the model that the page\'s view matches (needs LYRA_BPY)', { skip: !process.env.LYRA_BPY && 'set LYRA_BPY to a Python with bpy' }, async () => {
   const { dir } = await cameraExport();
   const r = spawnSync(process.env.LYRA_BPY, [path.join(ROOT, 'tools/check-blender-camera.py'), ROOT, dir], { encoding: 'utf8', cwd: os.tmpdir(), timeout: 120000 });
+
+  assert.match(r.stdout, /CHECK OK/, r.stdout + r.stderr);
+});
+
+// ---- the model's own animation in Blender: one export (the box dancing, then spinning from a cue at 2 s, then still from a cue at 3 s), the box's
+// corners where the page draws them on some frames, against the corners of the model that bridge/blender/lyra_blender.py keys (tools/check-blender-anim.py) ----
+test('Blender: the model\'s own animation is keyed frame by frame as the page played it, each part\'s own place put back where none plays (needs LYRA_BPY)', { skip: !process.env.LYRA_BPY && 'set LYRA_BPY to a Python with bpy' }, async () => {
+  const S = structuredSong(), p = await loadPage(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyra-anim-'));
+  p.world.sound = { getChannelData: () => S.samples, sampleRate: S.sr, numberOfChannels: 1, duration: S.duration }; p.withSong('made-up.wav');
+  const glb = boxGltf({ anim: true, weights: false }); fs.writeFileSync(path.join(dir, 'dance.glb'), glb); p.world.__glb = glb;
+  const j = JSON.parse(boxGltf({ glb: false, anim: true, weights: false })); // (the same model as a .gltf that reads its data from dance.bin beside it)
+  fs.writeFileSync(path.join(dir, 'dance.bin'), Buffer.from(j.buffers[0].uri.split(',')[1], 'base64')); j.buffers[0].uri = 'dance.bin';
+  fs.writeFileSync(path.join(dir, 'dance.gltf'), JSON.stringify(j));
+  await p.run('g3SetModel(new Blob([__glb]), "dance.glb", false)');
+  p.run(`opt.g3 = 'on'`); p.run(`window.lyraBridge.timeline({ cues: [{ at: 2, set: { g3clip: 2 } }, { at: 3, set: { g3anim: 'off' } }] })`);
+  const pk = p.run('brPack({ fps: 10, from: 0, to: 4, w: 640, h: 360, bands: 8, camera: true })'), d = JSON.parse(pk.data), checks = [];
+  fs.writeFileSync(path.join(dir, 'lyra-data.json'), pk.data);
+  assert.deepEqual([5, 25, 35].map(k => d.channels.model_clip[k]), [1, 2, 0]);
+  for (const k of [0, 5, 9, 10, 12, 15, 19, 20, 25, 30, 35]) { // (at keys, half way and in between: the turns go along the arc in both)
+    const tt = d.channels.song_time[k];
+    checks.push({ frame: k, clip: d.channels.model_clip[k], pts: p.run(`(() => { const o3 = Object.assign({}, opt, tlAt(song, ${tt}) || {}), ca = g3ClipAt(${tt}, o3), pr = G3M.mod.prims[0];
+      const pose = ca ? g3Pose(G3M.mod, ca.clip, ca.t) : null, M = m4.mul(g3Fit(G3M.mod, +opt.g3msize), pose && pose[pr.node] ? pose[pr.node] : pr.m), pts = [];
+      for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) pts.push(Array.from(m4.pt(M, [x, y, z])));
+      return JSON.parse(JSON.stringify(pts)); })()`) });
+  }
+  fs.writeFileSync(path.join(dir, 'page-anim.json'), JSON.stringify({ checks }));
+  const r = spawnSync(process.env.LYRA_BPY, [path.join(ROOT, 'tools/check-blender-anim.py'), ROOT, dir], { encoding: 'utf8', cwd: os.tmpdir(), timeout: 180000 });
   assert.match(r.stdout, /CHECK OK/, r.stdout + r.stderr);
 });

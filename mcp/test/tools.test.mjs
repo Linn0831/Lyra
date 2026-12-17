@@ -338,7 +338,7 @@ test('3d: set a .glb as the model, read the layer and the camera, clear it, erro
     fs.writeFileSync(path.join(album, 'Lyre.glb'), Buffer.concat([head, body]));
     assert.equal((await s.call('lyra_3d')).model, null);
     const r = await s.call('lyra_3d', { model: 'album/Lyre.glb' });
-    assert.deepEqual(r.model, { name: 'Lyre.glb', triangles: 1, meshes: 1, pictures: 0, left_out: 0 });
+    assert.deepEqual(r.model, { name: 'Lyre.glb', triangles: 1, meshes: 1, pictures: 0, left_out: 0, animations: [], animation_now: null });
     await s.call('lyra_set', { settings: { g3: 'on', g3yaw: 45, g3dist: 6 } });
     const c = await s.call('lyra_3d', { at: 0 }); assert.equal(c.on, true); assert.equal(c.settings.g3yaw, 45); assert.equal(c.camera.distance, 6); assert.equal(c.camera.yaw_deg, 45);
     assert.equal((await s.call('lyra_3d', { clear: true })).model, null);

@@ -75,7 +75,7 @@ claude mcp add lyra -- node /path/to/Lyra/mcp/server.mjs /path/to/your/music
 | `lyra_phrase_edit` | 校准乐句：加、移、删、改名分界，挪第一拍，设乐句长度 |
 | `lyra_phrase_import` | 导入 Lyra 的乐句文件或宿主软件的标记（cue-midi 的 `.mid`） |
 | `lyra_subject` | 把一张图（logo）放在中间当主体 |
-| `lyra_3d` | 设 3D 层的模型（.glb 或 .gltf），读 3D 镜头在哪里 |
+| `lyra_3d` | 设 3D 层的模型（.glb 或 .gltf，模型自带的动画会跟着歌播），读 3D 镜头在哪里 |
 | `lyra_lyrics` | 歌词：主歌词、各语言轨、想要和缺少的语言、每一行 |
 | `lyra_lyrics_import` | 加歌词或一种语言（文件，或助手写的文字：听写或翻译，不从网上抓） |
 | `lyra_lyrics_edit` | 按秒、拍、小节对准时间，改某一行，记来源和核对，导出 `.lrc` / `.srt` / `.ass` |

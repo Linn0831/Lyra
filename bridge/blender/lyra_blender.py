@@ -33,6 +33,7 @@ bl_info = {
     "category": "Import-Export",
 }
 
+import bisect
 import fnmatch
 import json
 import math
@@ -287,18 +288,211 @@ def _camera(scene, data, frame_start, name="LYRA_CAMERA", aim="LYRA_AIM"):
     return cam, ""
 
 
-def _model(scene, data, path, name="LYRA_MODEL"):
+def _gltf_json(path):
+    """The glTF's JSON (and for a .glb its binary chunk): (json, bin or None)."""
+    with open(path, "rb") as f:
+        raw = f.read()
+    if raw[:4] == b"glTF":
+        n = int.from_bytes(raw[12:16], "little")
+        if raw[16:20] != b"JSON":
+            raise ValueError("no JSON chunk first")
+        return json.loads(raw[20:20 + n].decode("utf-8")), raw[20 + n:]
+    return json.loads(raw.decode("utf-8-sig")), None
+
+
+def _gltf_marked(path, gltf, rest):
+    """A copy of the model whose nodes carry {"lyra_node": index} in their extras, so that each imported object can be
+    matched to its glTF node (the importer copies a node's extras onto its object). Written beside the model when the
+    model reads other files by name (they are found from there), else in a temporary folder. Returns the copy's path."""
+    import copy, tempfile
+    g = copy.deepcopy(gltf)
+    for i, node in enumerate(g.get("nodes") or []):
+        ex = node.get("extras")
+        node["extras"] = dict(ex, lyra_node=i) if isinstance(ex, dict) else {"lyra_node": i}
+    uses_files = any(isinstance(x, dict) and x.get("uri") and not str(x["uri"]).startswith("data:")
+                     for x in (g.get("buffers") or []) + (g.get("images") or []))
+    ext = ".glb" if rest is not None else ".gltf"
+    if uses_files:
+        fd, out = tempfile.mkstemp(prefix=".lyra-model-", suffix=ext, dir=os.path.dirname(path))
+    else:
+        fd, out = tempfile.mkstemp(prefix="lyra-model-", suffix=ext)
+    body = json.dumps(g, separators=(",", ":")).encode("utf-8")
+    with os.fdopen(fd, "wb") as f:
+        if rest is None:
+            f.write(body)
+        else:
+            body += b" " * (-len(body) % 4)
+            total = 12 + 8 + len(body) + len(rest)
+            f.write(b"glTF" + (2).to_bytes(4, "little") + total.to_bytes(4, "little"))
+            f.write(len(body).to_bytes(4, "little") + b"JSON" + body + rest)
+    return out
+
+
+def _node_rest(node, u):
+    """A glTF node's own place, turn and size in Blender's axes, the way the glTF importer turns them
+    (y up to z up: (x, y, z) -> (x, -z, y), lengths by 1 / the scene's unit scale)."""
+    from mathutils import Matrix
+    if "matrix" in node:
+        m = node["matrix"]
+        t, q, s = Matrix([m[0:16:4], m[1:16:4], m[2:16:4], m[3:16:4]]).decompose()
+        t, r, s = list(t), [q.x, q.y, q.z, q.w], list(s)
+    else:
+        t, r, s = node.get("translation", [0, 0, 0]), node.get("rotation", [0, 0, 0, 1]), node.get("scale", [1, 1, 1])
+    return {"location": (t[0] * u, -t[2] * u, t[1] * u), "rotation_quaternion": (r[3], r[0], -r[2], r[1]),
+            "scale": (s[0], s[2], s[1])}
+
+
+def _track_names(gltf):
+    """The NLA track (and action) name the glTF importer gives each animation: its name or Anim_<index>,
+    made unique with .001, .002 ... and cut to Blender's 63 bytes."""
+    names, taken = [], set()
+    for i, a in enumerate(gltf.get("animations") or []):
+        stem, suffix, k = (a.get("name") or "Anim_%d" % i)[:63], "", 1
+        while True:
+            nm = stem + suffix
+            if len(nm.encode("utf-8")) > 63:
+                stem = stem[:-1]
+                continue
+            if nm not in taken:
+                break
+            suffix, k = ".%03d" % k, k + 1
+        taken.add(nm)
+        names.append(nm)
+    return names
+
+
+def _slot_curves(action, slot):
+    """The f-curves of one slot of an action (Blender 4.4+), or all of the action's (before)."""
+    try:
+        from bpy_extras import anim_utils
+        if slot is not None and hasattr(anim_utils, "action_get_channelbag_for_slot"):
+            bag = anim_utils.action_get_channelbag_for_slot(action, slot)
+            return list(bag.fcurves) if bag else []
+    except ImportError:
+        pass
+    return list(getattr(action, "fcurves", []))
+
+
+MODEL_PATHS = (("location", 3), ("rotation_quaternion", 4), ("scale", 3))
+
+
+def _turn_at(fcs, f):
+    """A turn (w, x, y, z) from its four f-curves at action frame f. Between two LINEAR keys it goes along the arc
+    (slerp), as glTF and the player turn, where Blender's own curves would go component by component."""
+    kp = fcs[0].keyframe_points
+    xs = [p.co[0] for p in kp]
+    if len(xs) >= 2 and xs[0] < f < xs[-1] and all(len(fc.keyframe_points) == len(xs) for fc in fcs):
+        i = max(0, min(len(xs) - 2, bisect.bisect_right(xs, f) - 1))
+        if kp[i].interpolation == "LINEAR" and xs[i + 1] > xs[i]:
+            a = [fc.keyframe_points[i].co[1] for fc in fcs]
+            b = [fc.keyframe_points[i + 1].co[1] for fc in fcs]
+            u, d = (f - xs[i]) / (xs[i + 1] - xs[i]), sum(x * y for x, y in zip(a, b))
+            if d < 0:
+                b, d = [-v for v in b], -d
+            if d > 0.9995:
+                return [x + (y - x) * u for x, y in zip(a, b)]
+            th = math.acos(min(1.0, d))
+            sa, sb = math.sin((1 - u) * th) / math.sin(th), math.sin(u * th) / math.sin(th)
+            return [sa * x + sb * y for x, y in zip(a, b)]
+    return [fc.evaluate(f) for fc in fcs]
+
+
+def _model_anim(data, nodes, gltf, rate, frame_start, name):
+    """The model's own animation as the player played it: a key a frame on every animated part, from the clip in
+    model_clip at model_t seconds (0: none, the model as it stands). The importer's clips stay as muted NLA tracks."""
+    ch, n = data["channels"], int(data["meta"]["frames"])
+    info = (((data["meta"].get("camera") or {}).get("model")) or {}).get("animations") or []
+    if not gltf.get("animations"):
+        return ""
+    if "model_clip" not in ch or "model_t" not in ch or not info:
+        return ("the export does not say which of the model's animations played (export it again from this player): "
+                "the model keeps the glTF importer's first animation")
+    clips, times, tracks = ch["model_clip"][:n], ch["model_t"][:n], _track_names(gltf)
+    gidx = [int(a.get("gltf_index", a.get("number", 1) - 1)) for a in info]
+    baked = 0
+    for i, o in nodes.items():
+        ad = o.animation_data
+        if ad is None or o.type not in ("MESH", "EMPTY"):
+            continue
+        by_name = {t.name: t for t in ad.nla_tracks}
+        curves = {}                                    # clip number -> {(path, index): f-curve}
+        for num, g in enumerate(gidx, 1):
+            t = by_name.get(tracks[g]) if 0 <= g < len(tracks) else None
+            if t is None or not len(t.strips) or t.strips[0].action is None:
+                continue
+            st = t.strips[0]
+            curves[num] = {(fc.data_path, fc.array_index): fc for fc in _slot_curves(st.action, getattr(st, "action_slot", None))
+                           if fc.data_path in dict(MODEL_PATHS)}
+        used = sorted({key for c in curves.values() for key in c})
+        if not used:
+            continue
+        rest = _node_rest(gltf["nodes"][i], 1.0 / (bpy.context.scene.unit_settings.scale_length or 1.0))
+        vals = {key: [0.0] * n for key in used}
+        last = None
+        for k in range(n):
+            c = curves.get(int(round(clips[k]))) if clips[k] else None
+            f = float(times[k]) * rate
+            for key in used:
+                fc = c.get(key) if c else None
+                vals[key][k] = fc.evaluate(f) if fc else rest[key[0]][key[1]]
+            turn = [c.get(("rotation_quaternion", j)) for j in range(4)] if c else []
+            if turn and all(turn):
+                for j, v in enumerate(_turn_at(turn, f)):
+                    vals[("rotation_quaternion", j)][k] = v
+            if any(key[0] == "rotation_quaternion" for key in used):  # one turn the short way round from the frame before
+                q = [vals[("rotation_quaternion", j)][k] if ("rotation_quaternion", j) in vals else rest["rotation_quaternion"][j] for j in range(4)]
+                ln = math.sqrt(sum(v * v for v in q)) or 1.0
+                q = [v / ln for v in q]
+                if last is not None and sum(a * b for a, b in zip(q, last)) < 0:
+                    q = [-v for v in q]
+                last = q
+                for j in range(4):
+                    if ("rotation_quaternion", j) in vals:
+                        vals[("rotation_quaternion", j)][k] = q[j]
+        ad.action = None
+        o.rotation_mode = "QUATERNION"
+        for path, _ in MODEL_PATHS:
+            setattr(o, path, rest[path])
+        action = _fresh_action(o, name + "_" + o.name)
+        for (path, j), v in vals.items():
+            _keys(o, action, path, j, frame_start, v)
+        baked += 1
+    if not baked:
+        return ""
+    return ("the model's animation is keyed on every frame of %d part%s, as the player played it (model_clip, model_t); "
+            "its clips stay as muted NLA tracks" % (baked, "" if baked == 1 else "s"))
+
+
+def _model(scene, data, path, name="LYRA_MODEL", frame_start=1):
     """The glTF / .glb that the player showed, under an Empty that scales and moves it as the player fitted it
-    (meta.camera.model: scale, then move, in the player's axes). The glTF importer turns y up into z up itself."""
+    (meta.camera.model: scale, then move, in the player's axes). The glTF importer turns y up into z up itself.
+    Parts the model's own animations move are keyed on every frame from model_clip / model_t (each part's own
+    place put back where the export plays none)."""
     fit = ((data["meta"].get("camera") or {}).get("model")) or {}
     path = os.path.abspath(os.path.expanduser(path))
     if not os.path.isfile(path):
         return None, "no model file at " + path
+    notes, gltf, marked = [], None, None
+    try:
+        gltf, rest = _gltf_json(path)
+        marked = _gltf_marked(path, gltf, rest)
+    except (OSError, ValueError) as e:
+        notes.append("could not read the model's parts (%s): its own animation is left as the glTF importer made it" % e)
+    rate = bpy.context.scene.render.fps * bpy.context.scene.render.fps_base   # seconds to frames, as the importer counts
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=path)
+    try:
+        bpy.ops.import_scene.gltf(filepath=marked or path)
+    finally:
+        if marked and os.path.exists(marked):
+            os.remove(marked)
     new = [o for o in bpy.data.objects if o not in before]
     if not new:
         return None, "the glTF importer brought nothing in from " + os.path.basename(path)
+    nodes = {}
+    for o in new:
+        if "lyra_node" in o.keys():
+            nodes[int(o["lyra_node"])] = o
+            del o["lyra_node"]
     old = bpy.data.objects.get(name)
     if old is not None:                                        # a second import replaces the first model
         for o in [c for c in old.children_recursive]:
@@ -313,8 +507,13 @@ def _model(scene, data, path, name="LYRA_MODEL"):
     m = fit.get("move") or [0.0, 0.0, 0.0]
     root.scale = (k, k, k)
     root.location = (float(m[0]), -float(m[2]), float(m[1]))
-    note = "" if fit else "the export has no model fit (it was made with no model on the 3D layer): the model is at its own size"
-    return root, note
+    if not fit:
+        notes.append("the export has no model fit (it was made with no model on the 3D layer): the model is at its own size")
+    if gltf is not None and nodes:
+        why = _model_anim(data, nodes, gltf, rate, frame_start, name)
+        if why:
+            notes.append(why)
+    return root, "; ".join(notes)
 
 
 def _hex(c, a=1.0):
@@ -767,7 +966,7 @@ def lyra_import(path, name="LYRA_DATA", frame_start=1, set_scene=True, plane=Tru
     elif layer3d:
         notes.append("no stars or pillars: this export has no meta.layer3d (export it with the 3D layer on)")
     if model:
-        m, why = _model(scene, data, model)
+        m, why = _model(scene, data, model, frame_start=frame_start)
         if m:
             out["model"] = m.name
         if why:
