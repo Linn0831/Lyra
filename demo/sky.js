@@ -2,7 +2,7 @@
 // with strings across its parallelogram that a visitor can pluck, inside a slowly turning astrolabe ring, over the Milky Way,
 // nebulae, a faint star-chart grid and the odd meteor. Also draws the page's fixed starry backdrop and the demo song's cover.
 // LyraSky.mount(canvas, { text }) -> { setText(t), stop() }   LyraSky.backdrop(canvas) -> { stop() }
-// LyraSky.cover(size) -> Promise<Uint8Array> (PNG)
+// LyraSky.cover(size, base) -> Promise<Uint8Array> (PNG): the demo song's cover, with Lyra's logo from base (brand/star-lyre/)
 // LyraSky.STARS, LyraSky.LINES, LyraSky.STRINGS, LyraSky.layout(w, h): plain data and geometry (no DOM), also read by the tests.
 (function (root) {
   'use strict';
@@ -258,17 +258,27 @@
     return { stop() { removeEventListener('resize', onResize); } };
   }
 
-  // ---------- the demo song's cover: the constellation on a dark disc (the player shows it on its spinning record) ----------
-  function cover(size = 640) {
+  // ---------- the demo song's cover: Lyra's logo, 星琴 (brand/star-lyre/), on the night sky inside the astrolabe ring (the player shows it on its
+  // spinning record); where the logo's files can't be loaded, the constellation and the name drawn here ----------
+  const picture = src => new Promise(res => { if (typeof Image === 'undefined') return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  async function cover(size = 640, base = 'brand/star-lyre/') {
     const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
     g.drawImage(field(size, size, 41, 1.2), 0, 0);
     const vg = g.createRadialGradient(size / 2, size / 2, size * 0.1, size / 2, size / 2, size * 0.7);
     vg.addColorStop(0, 'rgba(30,40,110,0.3)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)'); g.fillStyle = vg; g.fillRect(0, 0, size, size);
-    const L = layout(size, size, 'cover'), sc = size / 640;
-    ring(g, L, 0, true); drawLyre(g, L, 0, { scale: sc * 1.6, still: true });
-    g.fillStyle = 'rgba(240,212,156,0.92)'; g.font = `500 ${26 * sc}px ${SERIF}`; g.textAlign = 'center';
-    if ('letterSpacing' in g) g.letterSpacing = `${8 * sc}px`;
-    g.fillText('LYRA', size / 2 + 4 * sc, size * 0.86);
+    const L = layout(size, size, 'cover'), sc = size / 640, [mark, word] = await Promise.all([picture(base + 'mark-on-dark.svg'), picture(base + 'wordmark-on-dark.svg')]);
+    ring(g, L, 0, true);
+    if (mark && word) {
+      const glow = g.createRadialGradient(size / 2, size * 0.44, 0, size / 2, size * 0.44, size * 0.3);
+      glow.addColorStop(0, 'rgba(247,231,196,0.16)'); glow.addColorStop(1, 'rgba(247,231,196,0)'); g.fillStyle = glow; g.fillRect(0, 0, size, size);
+      const m = size * 0.56; g.drawImage(mark, (size - m) / 2, size * 0.44 - m * 131 / 256, m, m); // (the mark's stars are centred on 128, 131 in its 256 box)
+      const ww = size * 0.3, wh = ww * (word.naturalHeight || 112) / (word.naturalWidth || 400); g.drawImage(word, (size - ww) / 2, size * 0.8, ww, wh);
+    } else {
+      drawLyre(g, L, 0, { scale: sc * 1.6, still: true });
+      g.fillStyle = 'rgba(240,212,156,0.92)'; g.font = `500 ${26 * sc}px ${SERIF}`; g.textAlign = 'center';
+      if ('letterSpacing' in g) g.letterSpacing = `${8 * sc}px`;
+      g.fillText('LYRA', size / 2 + 4 * sc, size * 0.86);
+    }
     return new Promise(res => c.toBlob(b => b ? b.arrayBuffer().then(a => res(new Uint8Array(a))) : res(null), 'image/png')).catch(() => null);
   }
 

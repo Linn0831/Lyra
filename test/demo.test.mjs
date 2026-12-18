@@ -122,3 +122,11 @@ test('the page links only to its own files and to the project on GitHub, and loa
   }
   for (const f of ['demo/song.js', 'demo/sky.js', 'demo/page.js']) assert.doesNotMatch(read(f), /https?:\/\/(?!github\.com\/Linn0831\/Lyra)/, f);
 });
+
+test('the page wears Lyra\'s own logo, 星琴 (brand/star-lyre/): the tab icon, the bar on top, the title; 星星糖 beside the cute look', () => {
+  assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="brand\/star-lyre\/icon-dark-small\.svg">/);
+  assert.match(html, /<a class="mark" href="#top" aria-label="Lyra"><img class="m" src="brand\/star-lyre\/mark-on-dark-small\.svg"/);
+  assert.match(html, /<h1><img src="brand\/star-lyre\/wordmark-on-dark\.svg" alt="Lyra"/);
+  assert.match(html, /data-look="cute"[^>]*><img class="lg" src="brand\/star-candy\/icon-day-small\.svg"/);
+  assert.match(read('demo/sky.js'), /base = 'brand\/star-lyre\/'/); // (the demo song's cover)
+});
