@@ -534,11 +534,12 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
     },
     {
       name: 'lyra_xfd', title: 'Make an XFD (cross-fade medley)',
-      description: 'Makes an XFD, the cross-fade demo that previews an album or a set, as one MP4: a part of each song in turn, each fading into the next over a few bars, the picture following each song (its tempo, cover, title and lyrics) and switching halfway through each fade. Each song is opened first, as lyra_open does (it joins the player\'s playlist; its lyrics come with it). A part without from and to is the song\'s loudest stretch of `bars` bars, usually its hook; with only from it runs `bars` bars from there. It runs on by itself like lyra_video: this waits up to `wait` seconds and then reports progress; check later with lyra_export_status.',
+      description: 'Makes an XFD, the cross-fade demo that previews an album or a set, as one MP4: a part of each song in turn, each fading into the next over a few bars, the picture following each song (its tempo, cover, title and lyrics) and switching halfway through each fade. Each song is opened first, as lyra_open does (it joins the player\'s playlist; its lyrics come with it). A part without from and to is the song\'s loudest stretch of `bars` bars, usually its hook; with only from (or at, a bar such as 17) it runs `bars` bars from there. People make the same XFD in the player\'s export panel (E). It runs on by itself like lyra_video: this waits up to `wait` seconds and then reports progress; check later with lyra_export_status.',
       inputSchema: { type: 'object', properties: {
         songs: { type: 'array', minItems: 2, maxItems: 16, description: 'The parts in order (a song may come more than once).', items: { type: 'object', properties: {
           song: { type: 'string', description: 'Path of the song file, inside an allowed folder.' },
           from: { type: ['number', 'string'], description: 'Start of the part in the song (seconds or m:ss). Default: the loudest stretch.' },
+          at: { type: ['integer', 'string'], description: 'Instead of from: where the part starts on the song\'s beat clock, a bar (17: its downbeat) or bar.beat.sixteenth ("17.1.1"); m:ss works too. The part lasts bars bars from there.' },
           to: { type: ['number', 'string'], description: 'End of the part in the song.' },
           bars: { type: 'integer', minimum: 1, maximum: 64, description: 'Length in bars when from or to is not given (default 8).' } }, required: ['song'], additionalProperties: false } },
         fade_bars: { type: 'number', minimum: 0, maximum: 16, description: 'Bars each part fades into the next over (default 2; never more than a third of a part). 0: a cut.' },
@@ -561,7 +562,7 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         const out = folders.out(a.file || path.join(exportsDir(), `${stem(path.basename(files[0]))}_XFD_${size}p${fps}${SHAPE_TAG[shape]}.mp4`), '.mp4', a.overwrite, 'video file');
         const open = tools.find(t => t.name === 'lyra_open');
         for (const f of [...new Set(files)].reverse()) await open.run({ song: f }, ctx); // (each joins the playlist; the first part's song is the one open at the end)
-        const parts = list.map((x, k) => ({ name: path.basename(files[k]), ...(x.from !== undefined ? { from: seconds(x.from) } : {}), ...(x.to !== undefined ? { to: seconds(x.to) } : {}), ...(x.bars ? { bars: x.bars } : {}) }));
+        const parts = list.map((x, k) => ({ name: path.basename(files[k]), ...(x.from !== undefined ? { from: seconds(x.from) } : x.at !== undefined ? { at: String(x.at) } : {}), ...(x.to !== undefined ? { to: seconds(x.to) } : {}), ...(x.bars ? { bars: x.bars } : {}) }));
         return startJob('video', out, async j => {
           const watch = setInterval(() => player.status().then(st => { if (st.video_message) j.message = st.video_message; const m = /(\d+)\s*\/\s*(\d+)/.exec(st.video_message || ''); if (m) { j.done = +m[1]; j.total = +m[2]; } }).catch(() => {}), 1000);
           let r; try { r = await player.bridge('return await B.xfd(a);', { parts, fade_bars: a.fade_bars ?? 2, size, shape, fps, quality: a.quality ?? 1, lyrics: a.lyrics === false ? 'off' : 'on' }); } finally { clearInterval(watch); }

@@ -100,6 +100,30 @@ test('XFD: the parts, their fades, the mixed sound, the switch halfway through a
   assert.equal(p.run('song'), keep); assert.equal(b.status().exporting, false); assert.equal(p.run('xo.shape'), 'wide');
 });
 
+test('XFD for people: a part from a bar or a time, the parts it got, the list as lines, busy and errors', async () => {
+  const p = (await loadPage()).withSong(), b = B(p);
+  const r = plain(await p.run(`xfdMake({ parts: [{ name: 'test-song.wav', at: '2', bars: 1 }, { name: 'test-song.wav', at: '0:01', bars: 1 }, { name: 'test-song.wav', at: '1.3.1' }], fade_bars: 0 }, false)`));
+  const bar2 = p.run(`songTime('2.1.1')`), b13 = p.run(`songTime('1.3.1')`); // (120 BPM in 4/4: a bar is 2 s)
+  assert.ok(Math.abs(r.parts[0].from - bar2) < 1e-3 && Math.abs(r.parts[0].to - r.parts[0].from - 2) < 0.01, JSON.stringify(r));
+  assert.ok(Math.abs(r.parts[1].from - 1) < 1e-3 && Math.abs(r.parts[1].to - 3) < 0.01, JSON.stringify(r));
+  assert.ok(Math.abs(r.parts[2].from - b13) < 1e-3 && r.parts[2].to <= 5, JSON.stringify(r)); // (8 bars asked; the song ends first)
+  assert.equal(r.parts[0].bar, '2.1.1'); assert.equal(r.parts[2].bar, '1.3.1');
+  assert.equal(p.run('XD.busy'), false); assert.equal(p.run('xRun'), null);
+  await assert.rejects(p.run(`xfdMake({ parts: [{ name: 'test-song.wav', at: 'soon' }, { name: 'test-song.wav' }] }, false)`), /part 1: a time is/);
+  await assert.rejects(p.run(`xfdMake({ parts: [{ name: 'test-song.wav' }, { name: 'test-song.wav', at: '40' }] }, false)`), /part 2: 40 is outside/);
+  p.run('XD.busy = true'); await assert.rejects(b.xfd({ parts: [{ name: 'test-song.wav' }, { name: 'test-song.wav' }] }), /busy/); p.run('XD.busy = false');
+  p.run('XD.stop = true'); await assert.rejects(p.run(`xfdRun({ parts: [{ name: 'test-song.wav' }, { name: 'test-song.wav' }] }, false)`), /cancelled/); p.run('XD.stop = false');
+  // the panel's list: songs new to it are ticked; the parts got, as lines in the list's order
+  const lines = plain(p.run(`(() => { PL.items.push({ id: 901, name: 'a.wav', file: {} }, { id: 902, name: 'b.flac', file: {} }, { id: 903, name: 'c.mp3' });
+    XD.on.set(902, false); const ticked = xdTicked().map(it => it.id);
+    XD.got.set(903, { from: 61.25, to: 77.5, bar: '33.1.1' }); XD.got.set(901, { from: 2, to: 18, bar: '2.1.1' });
+    const out = { ticked, lines: xdLines() }; PL.items.length = 0; XD.got.clear(); XD.on.clear(); return out; })()`));
+  assert.deepEqual(lines.ticked, [901, 903]);
+  assert.deepEqual(lines.lines, ['a.wav\t0:02.000\t0:18.000\t2.1.1', 'c.mp3\t1:01.250\t1:17.500\t33.1.1']);
+  await assert.rejects(b.xfd({ parts: [{ name: 'test-song.wav', at: 2, bars: 1 }, { name: 'test-song.wav', from: 1, to: 3 }] }), /H\.264/); // (the bridge's: in memory, so no encoder is an error)
+  assert.equal(p.run('XD.busy'), false);
+});
+
 test('texts: words on the picture by bar or by time, how long, the options checked, drawn into the frame, kept per song, errors in words', async () => {
   const p = (await loadPage()).withSong(), b = B(p);
   assert.deepEqual(plain(b.texts().texts), []);

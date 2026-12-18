@@ -27,7 +27,7 @@ look, `lyra_still` to see it before anything long, then `lyra_video` for an MP4 
 Videos and exports run on by themselves: check them with `lyra_export_status` rather than starting them again.
 For phone videos pass `shape: "tall"` (9:16) or `"square"` (1:1) to `lyra_still`, `lyra_video` and `lyra_export`: they show
 the middle of the picture, without the meters and readouts at the edges. For an album or set preview, `lyra_xfd` makes an
-XFD: a part of each song, each fading into the next over `fade_bars` bars; a part without times is the song's loudest bars.
+XFD: a part of each song, each fading into the next over `fade_bars` bars; a part starts at `from` (a time) or `at` (a bar: 17, or 17.1.1), and without either it is the song's loudest bars. The person can make the same XFD in the player's export panel (E): tick the songs, type where each starts, and copy the parts it got as lines (name, from, to, bar).
 To change the look during the song, set cues with `lyra_timeline`: each says at which bar (`"33.1.1"`, from `lyra_phrases`'
 sections) or time some settings change, and the numbers can glide over `ramp_bars`; the settings themselves stay as they are.
 A cue can bring its change in with a `transition` instead of a cut (`fade`, `flash` for a drop, `wipe`, `iris`, `zoom`, `stars`)

@@ -363,7 +363,7 @@ function brBuild() { // the bridge's part of the export panel, under the video's
 function brSync() { // the bridge's controls show their choices (and CANCEL while its frames render)
   const $ = id => document.getElementById('br_' + id); if (!$('go')) return;
   for (const k of ['only', 'bg', 'bands', 'words']) { $(k).value = brO[k]; $(k).disabled = !!xRun; }
-  const mine = !!xRun && !!xRun.br; $('go').textContent = mine ? tr('x_cancel') : tr('br_go'); $('go').disabled = !song || (!!xRun && !mine); $('data').disabled = !song || !!xRun;
+  const mine = !!xRun && !!xRun.br; $('go').textContent = mine ? tr('x_cancel') : tr('br_go'); $('go').disabled = !song || (!!xRun && !mine) || XD.busy; $('data').disabled = !song || !!xRun || XD.busy;
 }
 if (!WE) window.lyraBridge = { version: BRV, data: brData, json: brJson, saveData: brSaveData, exportFrames: brFrames, options: brO, fxDescribe,
   status: brStatus, describe: brDescribe, set: brSet, pack: brPack, audio: o => brWav(Math.max(0, +o.from || 0), Math.min(song.dur, +o.to || song.dur)),
