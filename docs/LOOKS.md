@@ -5,7 +5,7 @@ A look restyles the whole view of the player. There are two:
 - `default`: the player as it has always been (the studio around the stereo spectrum). Choosing it changes nothing.
 - `cute`: a soft, pastel look for gentle songs. A sky fills the view (a day sky with the light theme, a night sky with the dark
   one; press T to switch), with drifting clouds, rising bubbles and twinkling stars. The spectrum becomes candy-coloured capsules
-  round a badge (a small sun by day, a crescent moon by night), or a row of rounded bars. A title card sits at the top left, one dot per beat at the top right, and the
+  round a badge (holding Lyra's cute logo, 星星糖), or a row of rounded bars. A title card sits at the top left, one dot per beat at the top right, and the
   lyrics use a rounded face.
 
 Switch in the settings panel (P > look, at the top), with `?look=cute` in the address, or through the MCP server (`lyra_look`,
@@ -41,7 +41,8 @@ The record disc still works in the cute look (`disc` corner or behind; `dial` pu
 Behind and dial, the picture is a solid round print in a white rim, never see-through: the sky and the far clouds stay behind
 it, the near clouds and the hills of the waterfall in front of it. `behind` puts a pale veil over it so the spectrum and the
 lyrics read.
-The subject (P > subject, or a page's own logo) shows inside the badge in the cute look, in place of the sun or the crescent, in the
+With no subject, the badge holds Lyra's cute logo, 星星糖 (star-candy, `brand/star-candy/`), by day and by night.
+The subject (P > subject, or a page's own logo) shows inside the badge in the cute look, in place of the logo, in the
 theme's ink or its own colours (`subjtint`); `subjsize` and `subjy` are for the default look.
 The audio parts follow the same switches as in the default look (P > show and P > extras), drawn in the look's own way:
 

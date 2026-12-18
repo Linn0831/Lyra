@@ -26,7 +26,7 @@ test('lyra_look switches the look, and lyra_describe and lyra_set know its setti
   const s = await setup();
   try {
     let r = await s.call('lyra_look', {});
-    assert.equal(r.look, 'default'); assert.deepEqual(r.looks, ['default', 'cute']); assert.equal(r.keyVisual, null);
+    assert.equal(r.look, 'default'); assert.deepEqual(r.looks, ['default', 'cute', 'star']); assert.equal(r.keyVisual, null);
     r = await s.call('lyra_look', { look: 'cute' });
     assert.equal(r.look, 'cute'); assert.equal(r.palette, 'night'); assert.equal(r.spectrum, 'ring');
     const d = await s.call('lyra_describe');
@@ -34,6 +34,8 @@ test('lyra_look switches the look, and lyra_describe and lyra_set know its setti
     const set = await s.call('lyra_set', { settings: { theme: 'light', kvfit: 'card', cspec: 'bars', csparkle: 0.3, cbubble: false } });
     assert.deepEqual(set.set, { theme: 'light', kvfit: 'card', cspec: 'bars', csparkle: 0.3, cbubble: 0 });
     r = await s.call('lyra_look', {}); assert.equal(r.palette, 'day'); assert.equal(r.spectrum, 'bars');
+    r = await s.call('lyra_look', { look: 'star' }); assert.equal(r.palette, 'chart'); assert.equal(r.spectrum, 'astrolabe'); // (the star look, with the light theme: the star chart)
+    for (const k of ['sspec', 'sstars', 'smeteor', 'sturn']) assert.ok(d.options[k] && d.options[k].about, k);
     r = await s.call('lyra_look', { look: 'default' }); assert.equal(r.look, 'default'); assert.equal(r.palette, null);
   } finally { await s.done(); }
 });

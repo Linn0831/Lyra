@@ -127,7 +127,7 @@ test('the look\'s settings are ordinary settings: checked, described and set thr
   const { run } = await draw(page, 'look=CUTE&kvfit=card&cspec=nope&csparkle=7&kvmove=-1');
   assert.deepEqual(JSON.parse(run('JSON.stringify([opt.look, opt.kvfit, opt.cspec, opt.csparkle, opt.kvmove, opt.cbubble])')), ['cute', 'card', 'auto', 1, 0, 0.6]);
   const d = JSON.parse(run('JSON.stringify(lyraBridge.describe().options)'));
-  assert.deepEqual(d.look.choices, ['default', 'cute']); assert.equal(d.look.value, 'cute'); assert.equal(d.look.default, 'default');
+  assert.deepEqual(d.look.choices, ['default', 'cute', 'star']); assert.equal(d.look.value, 'cute'); assert.equal(d.look.default, 'default');
   const face = run("lyrFont(46, 'ほし')"); assert.match(face, /^700 46px "M PLUS Rounded 1c"/);
   assert.deepEqual(JSON.parse(run("JSON.stringify(lyraBridge.set({ look: 'default', cbubble: 0 }))")).set, { look: 'default', cbubble: 0 });
   run('render()'); assert.doesNotMatch(run("lyrFont(46, 'ほし')"), /Rounded/);
