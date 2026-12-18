@@ -94,7 +94,7 @@ async function draw(script, query='', time, pre=''){
   }
   const fxTrace=current.map((r,i)=>[i,...r]).filter(r=>r[2]==='set filter'||(r[2]==='set globalCompositeOperation' && r[3]==='source-atop'));
   const slices=current.filter(r=>r[1]==='drawImage'&&r.length===11&&r[3]===0&&r[5]===2560&&r[9]===2560&&r[4]===r[8]&&r[6]===r[10]).map(r=>[r[4],r[6],r[7]]);
-  const output={run,sha:hash(JSON.stringify(current)),n:current.length,layers:markers,fxTrace,slices,tiles,brk:run('BRK'),fx:run('opt.fx'),song:run('!!F')};
+  const output={run,trace:current,sha:hash(JSON.stringify(current)),n:current.length,layers:markers,fxTrace,slices,tiles,brk:run('BRK'),fx:run('opt.fx'),song:run('!!F')};
 
   assert(current.length>10);
   if(time!==undefined)assert.equal(output.song,true);
@@ -151,4 +151,19 @@ test('the audio parts in the cute look follow the default look\'s switches, draw
   }
   assert.equal(seen.size, 9);
   const idle = await draw(page, 'look=cute&waterfall=1&ring=1&scope=1'); assert.equal(idle.sha, (await draw(page, 'look=cute&waterfall=1&ring=1&scope=1')).sha);
+});
+test('a disc picture in the cute look is a solid print between the far clouds and the near ones, never mixed with them', async () => {
+  const pre = "userPic = { pic: mk(400, 400), name: 'test', blob: null, crop: null, kept: false };";
+  for (const q of ['disc=behind', 'disc=behind&theme=light', 'disc=dial', 'disc=dial&theme=light', 'disc=behind&waterfall=1']) {
+    const a = await draw(page, 'look=cute&' + q, 0.52, pre);
+    assert.equal(a.sha, (await draw(page, 'look=cute&' + q, 0.52, pre)).sha, q);
+    const id = a.run('userPic.pic.traceID'), clouds = JSON.parse(a.run('JSON.stringify(lkClouds(LOOK.on).map(c => c.traceID))')), badges = JSON.parse(a.run('JSON.stringify([lkBadge(LOOK.on), lkBadge(LOOK.on, true)].map(c => c.traceID))'));
+    const rows = a.trace.map((r, i) => [i, ...r]).filter(r => r[2] === 'drawImage');
+    const at = rows.filter(r => r[3] === id).map(r => r[0]), far = rows.filter(r => clouds.includes(r[3]) && r[5] < 700).map(r => r[0]), near = rows.filter(r => clouds.includes(r[3]) && r[5] >= 700).map(r => r[0]);
+    assert.equal(at.length, 1, q); assert.ok(near.length > 0, q);
+    if (q.includes('behind')) { assert.ok(far.length > 0 && Math.max(...far) < at[0], q); assert.ok(at[0] < Math.min(...near), q); } // (in front of the sky and the far clouds, behind the near clouds)
+    else assert.ok(Math.max(...near, ...far) < at[0], q);
+    assert.equal(rows.some(r => badges.includes(r[3])), q.includes('behind'), q); // (dial: in the badge's place)
+  }
+  assert.notEqual((await draw(page, 'look=cute&disc=behind', 0.52, pre)).sha, (await draw(page, 'look=cute&disc=behind', 0.52, 'mk(400, 400);')).sha);
 });
