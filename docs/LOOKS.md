@@ -38,7 +38,8 @@ Only use pictures you may use. Nothing is uploaded: the picture stays in the bro
 | `kvmove` | 0 to 1 | 0.5 | how far the key visual moves with the beat and the sections |
 
 The record disc still works in the cute look (`disc` corner or behind; `dial` puts it in the middle in place of the moon badge).
-The subject (P > subject, or a page's own logo) shows inside the moon badge in the cute look, in place of the crescent, in the
+With no subject, the moon badge holds Lyra's cute logo, 星星糖 (star-candy, `brand/star-candy/`).
+The subject (P > subject, or a page's own logo) shows inside the moon badge in the cute look, in place of the logo, in the
 theme's ink or its own colours (`subjtint`); `subjsize` and `subjy` are for the default look.
 The audio parts follow the same switches as in the default look (P > show and P > extras), drawn in the look's own way:
 
