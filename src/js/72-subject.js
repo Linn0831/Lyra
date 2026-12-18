@@ -75,6 +75,7 @@ function subjPush(tt) { // how far the phrases push the subject in at song time 
 }
 function subject() {
   if (!SUBJ.pic || opt.subj === 'off') return;
+  if (typeof lookSubj === 'function' && lookSubj()) return; // (a look other than the default puts it in its own place: 74-look.js)
   const still = RMQ && RMQ.matches, p = SUBJ.pic, w = +opt.subjsize, h = w * p.height / p.width;
   const k = 1 + (still || !F ? 0 : +opt.subjpulse * (0.05 * F.kick + subjPush(F.tt)));
   ctx.save(); ctx.translate(W / 2, H / 2 + +opt.subjy); ctx.scale(k, k);

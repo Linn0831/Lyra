@@ -28,7 +28,7 @@ async function setup(opts) {
 test('every tool has a name, a description and an input schema', async () => {
   const s = await setup();
   try {
-    assert.equal(s.tools.length, 27);
+    assert.equal(s.tools.length, 28);
     for (const t of s.tools) {
       assert.match(t.name, /^lyra_[a-z0-9_]+$/); assert.ok(t.description.length > 40, t.name);
       assert.equal(t.inputSchema.type, 'object'); assert.equal(typeof t.annotations.readOnlyHint, 'boolean', t.name);

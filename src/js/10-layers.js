@@ -216,6 +216,7 @@ function ring() {
 // With no song: a slow Lissajous figure
 function scopeView() {
   if (narrow()) return; // (a tall or square export: it stands outside the middle)
+  if (LOOK.on) return lookScope();
   const cx = 420, cy = 280, hd = 92;
   ctx.save(); ctx.translate(cx, cy);
   ctx.strokeStyle = T.faint + '0.35)'; ctx.lineWidth = 1.5;
@@ -265,6 +266,7 @@ function idleBRK(sec) {
 // A 64-band stereo instrument. The middle stays open for the optional record.
 // Use the same spectrum as the ring, sampled at the render clock, including during export.
 function logo() {
+  if (LOOK.on) return lookFront(); // (the look's spectrum: 74-look.js)
   const still = RMQ && RMQ.matches, hit = F ? F.kick : 0, motion = still ? 0 : BRK * opt.shatter;
   if (!specAt(specNow(), spectrumLeft, spectrumRight)) { spectrumLeft.fill(0); spectrumRight.fill(0); }
   const turn = still ? 0 : TAU * (F ? F.dial : t), gap = motion * opt.travel * (F ? F.push : 0.8);
@@ -310,6 +312,7 @@ function logo() {
 // Onset sparks use song time and a stable event seed for scrubbing and offline renders.
 const LIFE = 0.75;
 function bursts() {
+  if (LOOK.on) return lookBursts();
   if (!F || BRK < 0.02 || !opt.shatter || (RMQ && RMQ.matches)) return;
   ctx.save(); ctx.translate(W / 2, H / 2);
   if (WE) { for (const e of live.hits) if (e.t <= F.tt && F.tt - e.t < LIFE) burst(e, e.id); }
@@ -438,6 +441,7 @@ function loudPanel() {
 }
 
 function typeLayer() {
+  if (LOOK.on) return lookType();
   const strip = (x, dir) => { // mirrored code strips, top corners
     ctx.save(); ctx.translate(x, 0); ctx.scale(dir, 1);
     ctx.strokeStyle = T.fg; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 90); ctx.lineTo(0, 200); ctx.stroke();

@@ -96,7 +96,7 @@ function logoGroup(fx) {
 }
 
 function render() {
-  T = light ? themes.light : themes.dark;
+  T = light ? themes.light : themes.dark; const LK = typeof lookOn === 'function' ? lookOn() : null; // (a look other than the default sets its own theme: 74-look.js)
   if (WE) { F = live.st.on ? live.feats(FL) : null; if (F) t = F.P % 1; } // the wallpaper: the live input while it sounds
   else if (songOn()) { F = features(songT()); t = F.P % 1; } else F = null; // the idle loop picks up at the song's last phase
   BRK = F ? F.brk : idleBRK();
@@ -109,7 +109,7 @@ function render() {
   if (solo || only === 'logo') { paper(); logoGroup(fx); if (fx) fxApply(fx.all); hud(); return; }
   field.amount = F ? 1 : 0.3;
   if (F) field.advance(F.tt, WE ? 'live' : 'song', WE ? live.feed : songBands); else field.advance(idleSec, 'idle', idleBands);
-  backdrop(); if (opt.waterfall) waterfall(); disc('behind'); if (opt.particles) field.draw(); disc('dial'); dial(); if (opt.ring) ring(); hardware(); disc('corner');
+  if (LK) lookBack(); else { backdrop(); if (opt.waterfall) waterfall(); disc('behind'); if (opt.particles) field.draw(); disc('dial'); dial(); if (opt.ring) ring(); hardware(); disc('corner'); }
   if (fx) fxApply(fx.back);
   if (only !== 'around') logoGroup(fx);
   typeLayer();

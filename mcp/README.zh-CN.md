@@ -83,6 +83,7 @@ claude mcp add lyra -- node /path/to/Lyra/mcp/server.mjs /path/to/your/music
 | `lyra_project_open` | 打开项目文件；歌曲在它旁边时一起打开 |
 | `lyra_describe` | 列出每个设置的当前值、能填什么、管什么 |
 | `lyra_set` | 按名字改设置：主题、反应强度、唱盘、歌词、特效…… |
+| `lyra_look` | 切换外观（默认，或可爱：粉彩天空），并用一个图片文件设置可爱外观的主视觉（`docs/LOOKS.zh-CN.md`） |
 | `lyra_still` | 画出某一刻给助手看；也能存成 PNG；横屏 16:9、竖屏 9:16 或方形 1:1 |
 | `lyra_data` | 画面背后的数字，每帧一组（kick、能量、频谱……），格式见 `bridge/DATA-FORMAT.md` |
 | `lyra_video` | 把整首或一段做成 MP4（H.264，带声音，30 或 60 帧，16:9、9:16 或 1:1），和播放器自己的视频导出一样 |
