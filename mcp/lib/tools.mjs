@@ -212,20 +212,25 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
     },
     {
       name: 'lyra_lyrics_import', title: 'Add lyrics or a language',
-      description: 'Adds lyrics to the open song, as its main lyrics (lang "main") or as a language track (lang: a tag such as ja, zh-Hans, en, ko, or ja-Latn for romaji, ja-Hrkt for kana): from a file (.lrc, .srt, .ass) or from text in .lrc form ("[01:02.50]a line", one per line). Say where it came from with source: user (the user\'s own file), transcribed (speech to text, or typed from the audio) or translated (an AI translation). A line goes under the main line nearest in time. Text is also saved beside the song as "My Song.<lang>.lrc" (save: false to skip; overwrite: true to replace a file of that name), and the song\'s "My Song.lyrics.json" records the language and source, so lyra_open brings it back. Never fetch lyrics from the web for this: use the user\'s files, or transcribe or translate yourself, and keep a translation of someone else\'s song for the user\'s own viewing unless its author agreed.',
+      description: 'Adds lyrics to the open song, as its main lyrics (lang "main") or as a language track (lang: a tag such as ja, zh-Hans, en, ko, or ja-Latn for romaji, ja-Hrkt for kana): from a file (.lrc, .srt, .ass) or from text in .lrc form ("[01:02.50]a line", one per line). Lyrics you have only as words, without times: give them as text with draft: true, and the player\'s lyrics-timing tab (K) opens with them, where the person presses Enter as each line starts and applies (lyra_lyrics then shows the times). Say where it came from with source: user (the user\'s own file), transcribed (speech to text, or typed from the audio) or translated (an AI translation). A line goes under the main line nearest in time. Text is also saved beside the song as "My Song.<lang>.lrc" (save: false to skip; overwrite: true to replace a file of that name), and the song\'s "My Song.lyrics.json" records the language and source, so lyra_open brings it back. Never fetch lyrics from the web for this: use the user\'s files, or transcribe or translate yourself, and keep a translation of someone else\'s song for the user\'s own viewing unless its author agreed.',
       inputSchema: { type: 'object', properties: {
         file: { type: 'string', description: 'Path of the lyrics file (.lrc, .srt, .ass), inside an allowed folder.' },
         text: { type: 'string', maxLength: 400000, description: 'The lyrics in .lrc form, instead of a file.' },
         lang: { type: 'string', description: 'main, or a language tag (ja, zh-Hans, en, ja-Latn ...). Default for a file: the tag in its name ("Song.en.srt" -> en), else main.' },
         source: { type: 'string', enum: SOURCES }, checked: { type: 'boolean', description: 'true: a person has checked it.' },
         main_lang: { type: 'string', description: 'The main lyrics\' language (a tag), so missing languages are reckoned right.' },
-        save: { type: 'boolean', description: 'With text: save it beside the song (default true).' }, overwrite: { type: 'boolean' } }, additionalProperties: false },
+        save: { type: 'boolean', description: 'With text: save it beside the song (default true).' }, overwrite: { type: 'boolean' },
+        draft: { type: 'boolean', description: 'With text: lyrics without times (one lyric line per line; "m:ss<Tab>words" or .lrc lines may carry times already) wait in the player\'s lyrics-timing tab (K) for the person to tap the times while the song plays; nothing is saved until they apply it.' } }, additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       async run(a) {
         await player.needSong();
         if (!a.file === (a.text === undefined)) throw new ToolError('Give file or text (one of them).');
         const lang = a.lang === undefined ? undefined : a.lang === 'main' || a.lang === '' ? 'main' : langTag(a.lang);
         if (lang && lang !== 'main' && !isTag(lang)) throw new ToolError(`Not a language tag: ${a.lang} (like ja, zh-Hans, en, ko, ja-Latn).`);
+        if (a.draft) { // (for a person to time: nothing saved, no source recorded yet)
+          if (a.text === undefined) throw new ToolError('draft takes text (the lyric lines), not a file.');
+          return await player.bridge('return B.lyricsDraft(a);', { text: a.text, lang: lang === 'main' || !lang ? '' : lang });
+        }
         const extra = { ...(lang ? { lang } : {}), ...(a.source ? { source: a.source } : {}), checked: !!a.checked, ...(a.main_lang ? { main_lang: langTag(a.main_lang) } : {}) };
         let ly, saved = null;
         if (a.file) ly = await lyrIn(folders.file(a.file, LYR_EXT, 'lyrics file'), extra);

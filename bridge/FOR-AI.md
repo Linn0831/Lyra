@@ -50,6 +50,8 @@ Effects script (3D layers under a null `LYRA 3D`, moved by expressions; 800 of t
 export 64 bands for the page's look, and the logo only (`layers: "logo"`) so the frames do not draw them twice.
 `lyra_export` with `words: "apart"` leaves the lyrics and the text layer out of the frames; the data says where the page
 draws them (`meta.words`, `events.texts`), and the After Effects and Blender scripts set them as editable text there.
+Lyrics are in `LYRICS.md`; words you wrote that have no times yet go in with `lyra_lyrics_import` `draft: true`, and the person
+times them by ear in the player (K, the lyrics tab).
 Save the person's work for one song with `lyra_project_save` (settings, phrases, lyrics, subject, timeline cues and texts); `lyra_project_open` brings it back.
 Paths must be inside the folders the server was given; `lyra_files` lists them. For OBS, `lyra_obs_source` gives the
 `CreateInput` settings for the OBS server. The person may not see a still in their app, so say in words what it shows.

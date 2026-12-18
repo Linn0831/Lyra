@@ -218,6 +218,10 @@ test('lyrics: language files beside the song, read, add a translation, calibrate
     await assert.rejects(s.call('lyra_lyrics_import', { text: '[00:01.00]x', lang: 'zh-Hans' }), /already exists/);
     await assert.rejects(s.call('lyra_lyrics_import', { text: '[00:01.00]x', lang: 'klingon' }), /Not a language tag/);
     await assert.rejects(s.call('lyra_lyrics_import', {}), /file or text/);
+    const d = await s.call('lyra_lyrics_import', { text: '星を見た\n\n光を集めて\n', draft: true }); // (words only: they wait for a person to tap the times; nothing saved)
+    assert.deepEqual(d.draft, { lang: 'main', lines: 2, timed: 0 }); assert.match(d.how, /lyrics tab/);
+    await assert.rejects(s.call('lyra_lyrics_import', { file: 'album/My Song.lrc', draft: true }), /draft takes text/);
+    await assert.rejects(s.call('lyra_lyrics_import', { text: 'x', lang: 'ko', draft: true }), /no ko lyrics yet/);
     ly = await s.call('lyra_lyrics_edit', { ops: [{ op: 'shift', lang: 'ja-Latn', beats: 1 }, { op: 'checked', lang: 'zh-Hans', value: true }, { op: 'export', lang: 'zh-Hans', format: 'srt' }] });
     const bpm = (await s.call('lyra_song')).bpm;
     assert.equal(ly.tracks.find(t => t.lang === 'ja-Latn').shift_ms, Math.round(60000 / bpm));

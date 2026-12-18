@@ -77,7 +77,7 @@ claude mcp add lyra -- node /path/to/Lyra/mcp/server.mjs /path/to/your/music
 | `lyra_subject` | 把一张图（logo）放在中间当主体 |
 | `lyra_3d` | 设 3D 层的模型（.glb 或 .gltf，模型自带的动画，包括骨骼动画，会跟着歌播），读 3D 镜头在哪里 |
 | `lyra_lyrics` | 歌词：主歌词、各语言轨、想要和缺少的语言、每一行 |
-| `lyra_lyrics_import` | 加歌词或一种语言（文件，或助手写的文字：听写或翻译，不从网上抓） |
+| `lyra_lyrics_import` | 加歌词或一种语言（文件，或助手写的文字：听写或翻译，不从网上抓）；`draft: true` 把没时间的歌词放进对时页，让用户边听边按 |
 | `lyra_lyrics_edit` | 按秒、拍、小节对准时间，改某一行，记来源和核对，导出 `.lrc` / `.srt` / `.ass` |
 | `lyra_project_save` | 保存这首歌的项目文件（`My Song.lyra.json`：设置、乐句、各语言歌词、主体图、时间线提示点） |
 | `lyra_project_open` | 打开项目文件；歌曲在它旁边时一起打开 |

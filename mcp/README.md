@@ -80,7 +80,7 @@ Look for "MCP" in the app's settings. Nearly all of them take the same three thi
 | `lyra_subject` | Puts a picture (a logo) in the middle as the subject |
 | `lyra_3d` | Sets the 3D layer's model (a .glb or .gltf; its own animation, a skeleton's included, plays with the song) and reads where the 3D camera is |
 | `lyra_lyrics` | The song's lyrics: the main file, its language tracks, which languages are wanted and missing, every line |
-| `lyra_lyrics_import` | Adds lyrics or a language (a file, or text from the assistant: transcribed or translated, never from the web) |
+| `lyra_lyrics_import` | Adds lyrics or a language (a file, or text from the assistant: transcribed or translated, never from the web); `draft: true` opens untimed words for the user to time by ear |
 | `lyra_lyrics_edit` | Calibrates them by seconds, beats or bars, fixes a line, notes sources and checks, exports `.lrc` / `.srt` / `.ass` |
 | `lyra_project_save` | Saves the song's project file (`My Song.lyra.json`: settings, phrases, lyrics with their languages, the subject, the timeline cues) |
 | `lyra_project_open` | Opens a project file, and its song when it is beside it |
