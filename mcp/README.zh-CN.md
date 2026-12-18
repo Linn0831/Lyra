@@ -75,9 +75,9 @@ claude mcp add lyra -- node /path/to/Lyra/mcp/server.mjs /path/to/your/music
 | `lyra_phrase_edit` | 校准乐句：加、移、删、改名分界，挪第一拍，设乐句长度 |
 | `lyra_phrase_import` | 导入 Lyra 的乐句文件或宿主软件的标记（cue-midi 的 `.mid`） |
 | `lyra_subject` | 把一张图（logo）放在中间当主体 |
-| `lyra_3d` | 设 3D 层的模型（.glb 或 .gltf，模型自带的动画会跟着歌播），读 3D 镜头在哪里 |
+| `lyra_3d` | 设 3D 层的模型（.glb 或 .gltf，模型自带的动画，包括骨骼动画，会跟着歌播），读 3D 镜头在哪里 |
 | `lyra_lyrics` | 歌词：主歌词、各语言轨、想要和缺少的语言、每一行 |
-| `lyra_lyrics_import` | 加歌词或一种语言（文件，或助手写的文字：听写或翻译，不从网上抓） |
+| `lyra_lyrics_import` | 加歌词或一种语言（文件，或助手写的文字：听写或翻译，不从网上抓）；`draft: true` 把没时间的歌词放进对时页，让用户边听边按 |
 | `lyra_lyrics_edit` | 按秒、拍、小节对准时间，改某一行，记来源和核对，导出 `.lrc` / `.srt` / `.ass` |
 | `lyra_project_save` | 保存这首歌的项目文件（`My Song.lyra.json`：设置、乐句、各语言歌词、主体图、时间线提示点） |
 | `lyra_project_open` | 打开项目文件；歌曲在它旁边时一起打开 |
@@ -90,7 +90,7 @@ claude mcp add lyra -- node /path/to/Lyra/mcp/server.mjs /path/to/your/music
 | `lyra_text` | 读取或设置文字层：在某个小节或时间点把文字放到画面上（标题、署名、段落名），停几小节或几秒，可选位置、大小、出现方式（淡入、上浮、打字、乱码）、样式和颜色。播放和每种导出都有；人在播放器的时间线窗口（K）里按行编辑同一份文字 |
 | `lyra_scene` | 存或用一个场景：一套画面设置、时间线变化和文字，可以用在任何歌上。按段落角色放的（`"drop"`、`"build#1-1"`：第一个铺垫前一小节）换一首歌也对得上；这首歌放不下的会跳过并说明。人在时间线窗口（K）里存和用，或者把文件拖到播放器上 |
 | `lyra_preset` | 存或用一个画面方案：现在的全部设置，不含歌的速度、拍号、偏移、淡入淡出和语言，存成 `.lyra-preset.json`（默认在 `lyra-exports/presets`）。`list` 列出方案文件；`open` 或直接给 `preset` 就换上，并说明改了哪些设置。和人在设置窗口（P，我的方案）里导出导入的是同一种文件，也能直接拖到播放器上 |
-| `lyra_xfd` | 做 XFD（串烧试听）MP4：每首取一段（没给时间就取最响的几小节），一段按小节淡入下一段 |
+| `lyra_xfd` | 做 XFD（串烧试听）MP4：每首取一段（从某个时间或某个小节起，没给就取最响的几小节），一段按小节淡入下一段；人在导出面板（E）里也能做 |
 | `lyra_export` | 给 After Effects、Blender、Resolve 导出 PNG 帧（16:9、9:16 或 1:1）、数据和声音 |
 | `lyra_export_status` | 看正在做的视频或导出进行到哪了，或者取消 |
 | `lyra_import_code` | 给出把导出导进 Blender、After Effects 或 Resolve 的代码，交给那个软件的 MCP 服务器运行 |

@@ -85,7 +85,8 @@ and it comes in under an Empty `LYRA_MODEL`, where the player had it:
 `lyra["lyra_import"](r"D:\exports\song_lyra_1080p30", model=r"D:\models\ship.glb")` (on the command line `--model`;
 `camera=False` or `--no-camera` leaves the camera out). Set the render size to the export's shape to frame what the
 player framed. When the model has its own animation, the parts it moves are keyed on every frame as the player played
-it (`model_clip`, `model_t`); the file's animations stay as muted NLA tracks.
+it (`model_clip`, `model_t`); the file's animations stay as muted NLA tracks. A skinned model's bones are keyed the same
+way and bend the mesh as the player did.
 
 With the 3D layer on, the stars and the spectrum pillars are built in 3D too, in a collection `LYRA_3D` under an Empty of
 the same name, with a sun from where the page's light comes. Each pillar (`LYRA_PILLAR L01` …) is a box whose height and
@@ -141,6 +142,16 @@ When the export has the 3D layer's camera, you also get a two-node camera `LYRA 
 every frame; the player's floor middle is the composition's middle, 100 pixels a unit (`unit` changes that, `camera: false`
 leaves it out). Turn a layer's 3D switch on to put it in that space. A model that was on the 3D layer is not imported:
 the script's message says where to stand it and how big it was.
+
+With the 3D layer on, its spectrum pillars and stars come in too, as 3D layers in the camera's space under a 3D null
+`LYRA 3D` at the floor's middle (move or scale them together with it; turn them with the camera, not by rotating the null).
+They are shy: the timeline's Shy switch hides them. Each pillar (`LYRA PILLAR L01` …) is a flat card standing on the
+ring that keeps facing the camera (turned about its height only); expressions make it as high as its band, `sens` on
+`LYRA 3D` (change it there) and the page's rule say, and colour it as the page lights the face towards the camera, glowing
+on the kick. Each star (`LYRA STAR 1` …) is a soft dot facing the camera, as wide on screen as the page draws it,
+twinkling and swelling on the kick. Each star is a layer, so 800 of the 2400 are built, spread evenly: `stars: 2400`
+builds all, `stars: 0` none; `layer3d: false` leaves both out. Export the logo only (export panel "layers") so the frames
+do not have the page's own stars and pillars in them too. Export 64 bands for the page's 128 pillars.
 
 When the frames were exported with the words apart, each lyric row and each text of the text layer becomes a text layer of
 its own (`LYRIC 3`, `LYRIC 3.1` for the row under it, `TEXT 1`), at the page's place and size, coming in and going out as

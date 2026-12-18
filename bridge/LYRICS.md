@@ -49,7 +49,23 @@ line shows dimmed below.
    (`[01:02.50]a line`, one per line), with `lang` and `source`. Keep the main file's timestamps for a translation, so
    each translated line sits under its original. Text is saved next to the song as `My Song.<lang>.lrc` (not over an
    existing file unless `overwrite: true`).
+   Words with no times yet (a transcription, a translation of an untimed text): give them with `draft: true` instead.
+   Nothing is saved; they open in the lyrics tab of the timeline window for the user to time by ear (below).
 6. Check it: `lyra_still` at a few lines' times shows how they look.
+
+## Timing by hand
+
+The timeline window (K) has a **lyrics** tab. Pick the track, and its lines show one per row as `time<Tab>words<Tab>reading`;
+type over them, or paste lines from anywhere (plain lines, `.lrc`, `.srt`, `.ass`, or `1:02.50<Tab>words`).
+A time on a line of its own is a gap: the words above it end there.
+
+To time lines by ear, press **tap the times**, play the song and press **Enter** as each line starts. Backspace takes the last tap
+back, `,` and `.` move the line just tapped by 0.05 s (0.01 s with Shift), ↑/↓ choose the line, ←/→ skip 2 s, R plays
+the line again from 2 s before, Esc stops tapping. "Snap" puts each tap on the nearest beat or sixteenth, and "press early"
+takes a little off each tap for the time it takes to press. A tap is never earlier than the line above it.
+
+**apply** writes the lines to the track, and the browser keeps them for next time; **download** saves them as a file,
+`.lrc`, `.srt` or `.ass`, to put next to the song. Lines left without a time stay in the box until they get one.
 
 ## Getting the timing right
 

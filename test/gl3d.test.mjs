@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
-import { boxGltf } from './box-gltf.mjs';
+import { boxGltf, skinGltf, skinCorners, RIG } from './box-gltf.mjs';
 
 const near = (a, b, e = 1e-4) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
 
@@ -132,7 +132,7 @@ test('the 3D settings: valid values, and the timeline\'s cues can move the camer
 function fakeGl(calls) {
   const C = { VERTEX_SHADER: 35633, FRAGMENT_SHADER: 35632, COMPILE_STATUS: 35713, LINK_STATUS: 35714, ACTIVE_UNIFORMS: 35718, ARRAY_BUFFER: 34962, ELEMENT_ARRAY_BUFFER: 34963, STATIC_DRAW: 35044,
     FLOAT: 5126, TRIANGLES: 4, POINTS: 0, UNSIGNED_INT: 5125, BLEND: 3042, ONE: 1, ONE_MINUS_SRC_ALPHA: 771, DEPTH_TEST: 2929, LEQUAL: 515, CULL_FACE: 2884, BACK: 1029,
-    COLOR_BUFFER_BIT: 16384, DEPTH_BUFFER_BIT: 256, TEXTURE0: 33984, TEXTURE_2D: 3553 };
+    COLOR_BUFFER_BIT: 16384, DEPTH_BUFFER_BIT: 256, TEXTURE0: 33984, TEXTURE_2D: 3553, DYNAMIC_DRAW: 35048 };
   const uniforms = new Map(); let prog = null, vao = null, src = {};
   const want = { // name: [arguments, check]
     uniformMatrix4fv: (l, t, v) => l && t === false && v.length === 16 && Array.from(v).every(Number.isFinite), uniformMatrix3fv: (l, t, v) => l && t === false && v.length === 9 && Array.from(v).every(Number.isFinite),
@@ -140,7 +140,8 @@ function fakeGl(calls) {
     uniform1f: (l, x) => l && Number.isFinite(x), uniform1i: (l, x) => l && Number.isInteger(x),
     drawElements: (m, n, t, o) => vao && prog && m === 4 && n > 0 && t === C.UNSIGNED_INT && o === 0, drawArrays: (m, f, n) => vao && prog && [0, 4].includes(m) && n > 0,
     vertexAttribPointer: (loc, n, t) => [0, 1, 2].includes(loc) && n >= 2 && n <= 4 && t === C.FLOAT,
-    bufferData: (t, d, u) => [C.ARRAY_BUFFER, C.ELEMENT_ARRAY_BUFFER].includes(t) && ArrayBuffer.isView(d) && d.length > 0 && u === C.STATIC_DRAW,
+    bufferData: (t, d, u) => [C.ARRAY_BUFFER, C.ELEMENT_ARRAY_BUFFER].includes(t) && ArrayBuffer.isView(d) && d.length > 0 && (u === C.STATIC_DRAW || u === C.DYNAMIC_DRAW && t === C.ARRAY_BUFFER),
+    bufferSubData: (t, o, d) => t === C.ARRAY_BUFFER && o === 0 && ArrayBuffer.isView(d) && d.length > 0 && Array.from(d).every(Number.isFinite),
     viewport: (x, y, w, h) => x === 0 && y === 0 && w >= 16 && h >= 16,
   };
   class WebGL2RenderingContext {}
@@ -187,6 +188,45 @@ test('a frame with the 3D layer on: stars, 128 pillars and the model drawn throu
     return m4.mul(mb, g3Pose(G3M.mod, G3M.mod.clips[0], ${p.run('F.tt')} % 2)[1]); })()`)];
   want.forEach((v, i) => near(last[i], v)); assert.ok(Math.abs(last[0] - p.run('m4.mul(g3Fit(G3M.mod, 1), G3M.mod.prims[0].m)')[0]) > 1e-3, 'posed, not as it stands');
   const cleared = await p.run('window.lyraBridge.g3({ clear_model: true })'); assert.equal(cleared.model, null);
+});
+
+// ---- glTF skins: a column on two joints (test/box-gltf.mjs), its corners by hand against the page's, then drawn ----
+test('glTF skins: a skinned mesh is bent by its joints as the clip plays, its own node left out, and its points sent to the card again only when the pose changes', async () => {
+  const p = (await loadPage('g3=on&g3pos=front')).withSong(), calls = [], f = fakeGl(calls), S45 = Math.SQRT1_2;
+  const close = (got, want, tol = 1e-5) => { const g = Array.from(got), w = want.flat(); assert.equal(g.length, w.length); g.forEach((v, i) => assert.ok(Math.abs(v - w[i]) < tol, `point ${Math.floor(i / 3)}: ${v} against ${w[i]}`)); };
+  p.world.__g = skinGltf({ meshMove: [0, 0, 5] }); p.run('__m = g3Parse(__g, "rig.glb")');
+  assert.equal(p.run('JSON.stringify(__m.skins.map(s => [...s.joints]))'), '[[1,2]]');
+  assert.equal(p.run('__m.prims[0].inf.length'), 1); assert.deepEqual([...p.run('__m.prims[0].m')], [...p.run('m4.id()')]); // (the mesh node moved 5: left out)
+  close(p.run('__m.prims[0].rest.pos'), skinCorners()); // (its joints where the nodes stand: the bind pose, so the points as they are)
+  assert.deepEqual([...p.run('__m.bounds.min')].map(v => Math.round(v * 1e4) / 1e4), [1.317, 0, -0.683]); assert.equal(p.run('__m.bounds.max[1]'), 2);
+  const at = (ci, t) => p.run(`g3Skin(__m.prims[0], __m.skins[0], g3Pose(__m, __m.clips[${ci}], ${t})).pos`);
+  close(at(0, 1), skinCorners([0, 0.5, 0, Math.sqrt(3) / 2], [0, 0, S45, S45])); // Bend at 1 s: Hip 60 degrees round y, Knee 90 round z
+  close(at(0, 0.5), skinCorners([0, Math.sin(Math.PI / 12), 0, Math.cos(Math.PI / 12)], [0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)])); // (half way: along the arc)
+  close(at(1, 1.5), skinCorners([0, 0, 0, 1], [Math.sin(Math.PI / 16), 0, 0, Math.cos(Math.PI / 16)], [0, 0.5, 0])); // Lift: Hip stepped up, Knee half way to 45 round x
+  // the weights made to add up to 1, and a point with none left where it is
+  p.run('__w = { pos: Float32Array.of(1, 2, 3, 4, 5, 6), nrm: Float32Array.of(0, 1, 0, 0, 1, 0), inf: [[Uint32Array.of(0, 0, 0, 0, 0, 0, 0, 0), Float32Array.of(2, 0, 0, 0, 0, 0, 0, 0)]] }');
+  close(p.run('g3Skin(__w, { joints: [0], ibm: [m4.id()] }, [m4.trs([10, 0, 0])]).pos'), [[11, 2, 3], [4, 5, 6]]);
+  p.world.__bad = JSON.stringify(Object.assign(JSON.parse(skinGltf({ glb: false })), { skins: [{ joints: [9] }] }));
+  assert.throws(() => p.run('g3Parse(__bad)'), /skin 0 names a joint that is not there/);
+  // drawn: the points posed for the frame, sent again only when the pose changes; the mesh's matrix the fit alone
+  p.world.WebGL2RenderingContext = f.WebGL2RenderingContext;
+  const mkCanvas = p.doc.createElement; p.doc.createElement = n => { const c = mkCanvas(n); if (n === 'canvas') { const g2 = c.getContext; c.getContext = (t, o) => t === 'webgl2' ? f.gl : g2(t, o); } return c; };
+  p.run("G3.bad = '';"); await p.run('g3SetModel(new Blob([__g]), "rig.glb", false)');
+  const subs = () => calls.filter(c => c[0] === 'bufferSubData').map(c => Array.from(c[1][2]));
+  calls.length = 0; p.run('F = features(4.5); frameView(1920, 1080); render();');
+  assert.ok(calls.some(c => c[0] === 'bufferData' && c[1][2] === 35048), 'its points kept where they can change');
+  const ca = p.run('g3ClipAt(F.tt)'); assert.equal(ca.ci, 0); const want = p.run(`g3Skin(G3M.mod.prims[0], G3M.mod.skins[0], g3Pose(G3M.mod, G3M.mod.clips[0], ${ca.t}))`);
+  const sent = subs(); assert.equal(sent.length, 2); close(sent[0], [...want.pos].reduce((a, v, i) => (i % 3 ? a[a.length - 1].push(v) : a.push([v]), a), []), 1e-6);
+  const ms = calls.filter(c => c[0] === 'uniformMatrix4fv' && c[1][0] && c[1][0].n === 'm'), last = [...ms[ms.length - 1][1][2]];
+  const mb = [...p.run('(() => { const b = 1 + 0.04 * +opt.g3push * F.kick; return m4.mul(Float32Array.of(b, 0, 0, 0, 0, b, 0, 0, 0, 0, b, 0, 0, 0, 0, 1), g3Fit(G3M.mod, +opt.g3msize)); })()')];
+  mb.forEach((v, i) => assert.ok(Math.abs(last[i] - v) < 1e-6, `matrix ${i}`));
+  calls.length = 0; p.run('render();'); assert.equal(subs().length, 0, 'the same pose: nothing sent again');
+  calls.length = 0; p.run("setOpt('g3anim', 'off'); render();"); close(subs()[0], skinCorners(), 1e-5); // (no clip: back as it stands)
+  p.world.__r = skinGltf({ restPose: true }); p.run('__m = g3Parse(__r, "rig.glb")'); // joints standing turned: as they stand, and a clip that leaves Hip's turn alone keeps it
+  close(p.run('__m.prims[0].rest.pos'), skinCorners(RIG.hipRest, RIG.kneeRest)); close(at(1, 1.5), skinCorners(RIG.hipRest, [Math.sin(Math.PI / 16), 0, 0, Math.cos(Math.PI / 16)], [0, 0.5, 0]));
+  const d = await p.run('window.lyraBridge.g3({})'); assert.equal(d.model.skins, 1); assert.equal(d.model.skinned_meshes, 1);
+  assert.deepEqual([...d.model.animations].map(a => a.name), ['Bend', 'Lift']);
+  p.world.__b = boxGltf(); await p.run('g3SetModel(new Blob([__b]), "box.glb", false)'); assert.equal((await p.run('window.lyraBridge.g3({})')).model.skins, undefined);
 });
 
 test('no WebGL2 here: the layer is left out with a reason, and the frame is drawn as before', async () => {
@@ -310,6 +350,32 @@ test('Blender: the model\'s own animation is keyed frame by frame as the page pl
       return JSON.parse(JSON.stringify(pts)); })()`) });
   }
   fs.writeFileSync(path.join(dir, 'page-anim.json'), JSON.stringify({ checks }));
+  const r = spawnSync(process.env.LYRA_BPY, [path.join(ROOT, 'tools/check-blender-anim.py'), ROOT, dir], { encoding: 'utf8', cwd: os.tmpdir(), timeout: 180000 });
+  assert.match(r.stdout, /CHECK OK/, r.stdout + r.stderr);
+});
+
+// ---- a skinned model in Blender: one export (the column bending, then lifting from a cue at 2 s, then still from a cue at 3 s), the column's
+// points where the page bends them on some frames, against the points of the mesh that the bones bridge/blender/lyra_blender.py keys bend ----
+test('Blender: a skinned model\'s bones are keyed frame by frame as the page played them, and bend the mesh where the page bent it (needs LYRA_BPY)', { skip: !process.env.LYRA_BPY && 'set LYRA_BPY to a Python with bpy' }, async () => {
+  const S = structuredSong(), p = await loadPage(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyra-skin-')), how = { meshMove: [0, 0, 5], restPose: true };
+  p.world.sound = { getChannelData: () => S.samples, sampleRate: S.sr, numberOfChannels: 1, duration: S.duration }; p.withSong('made-up.wav');
+  const glb = skinGltf(how); fs.writeFileSync(path.join(dir, 'rig.glb'), glb); p.world.__glb = glb; // (the mesh's node moved, the joints standing turned)
+  const j = JSON.parse(skinGltf({ glb: false, ...how })); // (the same model as a .gltf that reads its data from rig.bin beside it)
+  fs.writeFileSync(path.join(dir, 'rig.bin'), Buffer.from(j.buffers[0].uri.split(',')[1], 'base64')); j.buffers[0].uri = 'rig.bin';
+  fs.writeFileSync(path.join(dir, 'rig.gltf'), JSON.stringify(j));
+  await p.run('g3SetModel(new Blob([__glb]), "rig.glb", false)');
+  p.run(`opt.g3 = 'on'`); p.run(`window.lyraBridge.timeline({ cues: [{ at: 2, set: { g3clip: 2 } }, { at: 3, set: { g3anim: 'off' } }] })`);
+  const pk = p.run('brPack({ fps: 10, from: 0, to: 4, w: 640, h: 360, bands: 8, camera: true })'), d = JSON.parse(pk.data), checks = [];
+  fs.writeFileSync(path.join(dir, 'lyra-data.json'), pk.data);
+  assert.deepEqual([5, 25, 35].map(k => d.channels.model_clip[k]), [1, 2, 0]);
+  for (const k of [0, 3, 5, 9, 10, 12, 15, 19, 20, 22, 25, 29, 30, 35]) {
+    const tt = d.channels.song_time[k];
+    checks.push({ frame: k, clip: d.channels.model_clip[k], pts: p.run(`(() => { const o3 = Object.assign({}, opt, tlAt(song, ${tt}) || {}), ca = g3ClipAt(${tt}, o3), pr = G3M.mod.prims[0];
+      const P = ca ? g3Skin(pr, G3M.mod.skins[pr.skin], g3Pose(G3M.mod, ca.clip, ca.t)).pos : pr.rest.pos, M = m4.mul(g3Fit(G3M.mod, +opt.g3msize), pr.m), pts = [];
+      for (let i = 0; i < P.length; i += 3) pts.push(Array.from(m4.pt(M, [P[i], P[i + 1], P[i + 2]])));
+      return JSON.parse(JSON.stringify(pts)); })()`) });
+  }
+  fs.writeFileSync(path.join(dir, 'page-anim.json'), JSON.stringify({ models: ['rig.glb', 'rig.gltf'], note: 'keyed on every frame of 2 bones', both_ways: true, checks }));
   const r = spawnSync(process.env.LYRA_BPY, [path.join(ROOT, 'tools/check-blender-anim.py'), ROOT, dir], { encoding: 'utf8', cwd: os.tmpdir(), timeout: 180000 });
   assert.match(r.stdout, /CHECK OK/, r.stdout + r.stderr);
 });
