@@ -12,6 +12,9 @@ const xDims = o => { const [w, h] = XRES[o.res] || XRES[1080]; return o.shape ==
 const XSHAPE_TAG = { wide: '', tall: '_9x16', square: '_1x1' };
 const xpanelEl = document.getElementById('xpanel');
 let xRun = null, xLast = null; // the export running (its cancel flag, progress); the last file (memory: to save again)
+// an XFD being made (75-xfd.js; busy while its songs are prepared and its frames render; stop: its CANCEL), and the panel's choices for it:
+// the songs ticked and their starts (by playlist id), the parts the last one got
+const XD = { busy: false, stop: false, on: new Map(), at: new Map(), got: new Map(), sig: '' };
 const xBitrate = o => { const [w, h] = xDims(o); return Math.min(160e6, Math.round(XBPP[+o.q] * w * h * +o.fps)); };
 function xRange() { const a = xo.range === 'inout' && xpIn !== null ? xpIn : 0, b = xo.range === 'inout' && xpOut !== null ? xpOut : song.dur; return [Math.min(a, b), Math.max(a, b)]; }
 function avcCodecs(w, h, fps) { // H.264 High, then Main, at the smallest level that holds the frame size and rate, then the higher ones
@@ -189,7 +192,7 @@ function xpBuild() {
   $('hout').addEventListener('click', e => { setInOut(1); e.target.blur(); });
   $('go').addEventListener('click', e => { e.target.blur(); if (xRun) xRun.stop = true; else exportVideo(); });
   $('again').addEventListener('click', e => { e.target.blur(); xSave(); });
-  brBuild();
+  xdBuild(); brBuild(); // (the XFD's part: 75-xfd.js; the bridge's: 52-bridge.js)
 }
 function setInOut(which) { if (!song) return; const t0 = Math.round(songT() * 10) / 10; if (which) xpOut = t0; else xpIn = t0; xo.range = 'inout'; if (!xpanelEl.hidden) panelXSync(); }
 function panelXSync() {
@@ -197,14 +200,14 @@ function panelXSync() {
   if (!xpanelEl.firstChild) xpBuild();
   const $ = id => document.getElementById('x_' + id);
   for (const k of ['res', 'shape', 'fps', 'range', 'q', 'audio', 'lyr']) $(k).value = xo[k];
-  for (const k of ['res', 'shape', 'fps', 'range', 'q', 'audio', 'lyr', 'in', 'out', 'hin', 'hout']) $(k).disabled = !!xRun;
+  for (const k of ['res', 'shape', 'fps', 'range', 'q', 'audio', 'lyr', 'in', 'out', 'hin', 'hout']) $(k).disabled = !!xRun || XD.busy;
   document.getElementById('xv_shape').textContent = xDims(xo).join('×');
   if (document.activeElement !== $('in')) $('in').value = xpIn === null ? '' : fmt2(xpIn);
   if (document.activeElement !== $('out')) $('out').value = xpOut === null ? '' : fmt2(xpOut);
   document.getElementById('xv_q').textContent = `${(xBitrate(xo) / 1e6).toFixed(0)} Mb/s`;
   $('again').hidden = !xLast || !!xRun; $('again').textContent = tr('x_save');
-  const go = $('go'); go.textContent = xRun ? tr('x_cancel') : tr('x_go'); go.disabled = !song && !xRun;
-  brSync();
+  const go = $('go'); go.textContent = xRun ? tr('x_cancel') : tr('x_go'); go.disabled = !song && !xRun || XD.busy && !xRun;
+  brSync(); xdSync();
   if (!song) { $('info').textContent = tr('x_nosong'); return; }
   const [a, b] = xRange(), n = Math.round((b - a) * +xo.fps);
   $('info').textContent = `${xDims(xo).join('×')} · ${xo.fps} fps · ` + tr('x_info').replace('{dur}', `${fmt2(a)} → ${fmt2(b)}`).replace('{n}', n).replace('{mb}', Math.round((b - a) * (xBitrate(xo) + 256000) / 8 / 1048576));

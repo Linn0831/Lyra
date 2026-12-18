@@ -1,0 +1,54 @@
+# The star look (`look=star`)
+
+Lyra's own look, named after the constellation Lyra (the lyre). It is a third choice beside `default` and `cute` (see
+[LOOKS.md](LOOKS.md)); choosing it changes nothing in the other two.
+
+- **The sky**: a night sky that turns slowly round a pole above the view, with a Milky Way, faint nebulae, a few thousand stars
+  that twinkle with the highs, and two ranges of dark hills with a glow over them.
+- **Lyra**: the constellation's six stars, from their real positions (J2000), with the lyre's body holding three strings. The
+  lines light up one by one on the beat and brighten at the start of a section; the strings sway with the bands; Vega, the
+  brightest star, breathes with the kick.
+- **The spectrum** (`sspec`): `astrolabe` (hairlines out from the middle, the low bands at the top, inside a graduated ring that
+  turns slowly, as on an astrolabe), `horizon` (pillars of light rising from the foot of the hills) or `off`.
+- **Meteors** on the song's hits, each flying out from Vega's side of the sky, as the Lyrids do.
+- **The middle**: your own subject picture (the subject slot), or Lyra's own logo, 星琴 (star-lyre, `brand/star-lyre/`): Vega breathes
+  with the kick and the two strings bow with the lows.
+- **The record disc** (P > DISC): `behind` and `dial` draw the picture as a solid round plate in a dark rim with a gold hairline (ink on
+  paper in the chart), never see-through. Behind, it sits in front of the sky and its faint stars and behind Lyra, the hills and the
+  sound parts, under a dark veil (a pale one in the chart) so the astrolabe and the lyrics read; `dial` puts it in the middle of the
+  astrolabe in place of the logo. `corner` is the default look's record.
+- **Type**: the title and the artist at the top left in a spaced serif with a hairline and a small star; the beat as a row of
+  small stars at the top right; the lyrics in a serif.
+- **The default look's switches** work here too, in this look's style: the waterfall (the last 2.4 s of the spectrum as rows of
+  stars going back to the hills), the waves (thin lines of light at mid-height), the meters (graduated scales at the edges with a
+  star for the peak) and the vectorscope (a small star chart under the title).
+- **The light theme** turns it into a star chart: ink on paper, with a grid round the pole (press T to switch).
+
+Switch in the settings panel (P > look), with `?look=star` in the address, or through the MCP server (`lyra_look` with
+`{"look": "star"}`, or `lyra_set`).
+
+## Settings
+
+| Setting | Values | What it does |
+| --- | --- | --- |
+| `sspec` | `astrolabe` (default), `horizon`, `off` | the spectrum |
+| `sstars` | 0 to 1 (0.7) | how many stars |
+| `smeteor` | 0 to 1 (0.5) | how many meteors fly on the hits (0: none) |
+| `sturn` | 0 to 1 (0.4) | how fast the sky turns |
+
+Everything moves from the song's time, so a video export draws the same frame every time. With reduced motion turned on in the
+system, it holds still. It is not in the Wallpaper Engine version.
+
+The 3D layer (P > 3D) works in the star look too, in the night sky's or the star chart's colours, `back` over the sky and the
+Milky Way, behind the stars, Lyra and the hills, `front` over the hills. The star look does not use `bar`, `loud`, `ring` or the
+default look's broken blocks, particles, corner marks and subject placing; the settings window greys them (see [LOOKS.md](LOOKS.md)).
+
+## Fonts
+
+The look names fonts and uses them only if they are installed: Cormorant Garamond, EB Garamond, Noto Serif / Noto Serif CJK and
+Source Serif 4 (all under the SIL Open Font License), then the system's serif, Mincho or Song faces. No font files are shipped.
+
+## Code
+
+`src/js/75-look-star.js`. It adds `star` to the looks and wraps the look functions of `src/js/74-look.js`, so it can be read and
+changed on its own. Tests: `test/look-star.test.mjs`.

@@ -1,5 +1,6 @@
 // ---------- the 3D layer (Linn 2026-12-16: "a 3D scene with a camera that can turn and move"; the plan: WebGL2, glTF / .glb) ----------
-// A WebGL2 scene drawn into the 2D view: behind the backdrop's lines (g3pos back) or over them, under the spectrum. In it: stars all round
+// A WebGL2 scene drawn into the 2D view: behind the backdrop's lines (g3pos back) or over them, under the spectrum (in the cute and star looks:
+// over their sky, or over their scenery, in their colours: g3Pal). In it: stars all round
 // (g3stars), the spectrum as a ring of pillars on the floor, left channel on one side and right on the other (g3bars), and a model of His
 // own (g3model: glTF 2.0, a .glb or a .gltf with its data inside; fitted to the middle, g3msize times). The camera looks at the middle from
 // g3dist away, g3yaw round and g3pitch up, g3h above the floor, with a g3fov lens; it turns g3spin degrees a bar, is pushed in on each kick
@@ -7,8 +8,8 @@
 // shows, and the timeline's cues can move the camera (the numbers glide over ramp_bars). g3amt: how strongly the layer shows.
 // No WebGL2 (an old browser, the wallpaper, a test page): the layer is left out and P > 3D says why. Models: meshes of triangles with their
 // base colour, colour texture and glow (emissive); a node tree; the model's own animations of its nodes (move, turn, scale), played with the
-// song (g3anim: loop at their own speed, or one loop over g3abars bars; g3clip picks one); no skins or morphs yet (drawn as they stand), no
-// compressed meshes.
+// song (g3anim: loop at their own speed, or one loop over g3abars bars; g3clip picks one); skins (a skeleton's joints bend the mesh: worked
+// out here each time the pose changes, then sent to the card); no morph targets yet (drawn as they stand), no compressed meshes.
 const G3T = {
   en: { s_g3: '3D', c_g3: 'show the 3D layer', l_g3pos: 'place', o_g3_back: 'behind the backdrop’s lines', o_g3_front: 'over the backdrop', c_g3stars: 'stars',
     c_g3bars: 'spectrum pillars', c_g3model: 'model', l_g3yaw: 'turn', l_g3pitch: 'height angle', l_g3dist: 'distance', l_g3fov: 'lens', l_g3h: 'look-at height',
@@ -106,6 +107,10 @@ function g3Parse(data, name = 'model') {
     for (let k = 0; k < a.count; k++) for (let c = 0; c < nc; c++) { let v = dv[get](k * stride + c * sz, true); if (a.normalized && max) v = Math.max(v / max, -1); out[k * nc + c] = v; }
     return out;
   };
+  const skins = (j.skins || []).map((sk, si) => { // a skin's joints (nodes) and each one's inverse bind matrix (none given: the identity)
+    const jt = (sk.joints || []).map(Number); if (jt.some(x => !Number.isInteger(x) || !j.nodes || !j.nodes[x])) throw new Error(`skin ${si} names a joint that is not there`);
+    const ib = sk.inverseBindMatrices !== undefined ? acc(sk.inverseBindMatrices) : null;
+    return { joints: jt, ibm: jt.map((_, k) => ib && ib.length >= 16 * (k + 1) ? ib.slice(16 * k, 16 * k + 16) : m4.id()) }; });
   const prims = [], kids = new Set(); (j.nodes || []).forEach(n => (n.children || []).forEach(c => kids.add(c)));
   const sc = j.scenes && j.scenes[j.scene || 0], roots = sc ? sc.nodes || [] : (j.nodes || []).map((_, i) => i).filter(i => !kids.has(i));
   let nv = 0, skipped = 0;
@@ -122,8 +127,12 @@ function g3Parse(data, name = 'model') {
       const mat = (j.materials || [])[p.material] || {}, pbr = mat.pbrMetallicRoughness || {}, ext = mat.extensions || {};
       const es = ext.KHR_materials_emissive_strength ? +ext.KHR_materials_emissive_strength.emissiveStrength || 1 : 1;
       const ti = pbr.baseColorTexture && j.textures && j.textures[pbr.baseColorTexture.index], tex = ti && ti.source !== undefined ? ti.source : null;
-      prims.push({ node: ni, pos, nrm, uv: tex !== null ? uv : null, idx, m, base: (pbr.baseColorFactor || [1, 1, 1, 1]).slice(0, 4).map(Number),
-        emis: (mat.emissiveFactor || [0, 0, 0]).map(v => +v * es), tex: uv ? tex : null, blend: mat.alphaMode === 'BLEND' });
+      const inf = []; // a skinned mesh: its joints and weights (four a set, JOINTS_0 / WEIGHTS_0, then _1 ...)
+      if (n.skin !== undefined && skins[n.skin]) for (let s = 0; p.attributes['JOINTS_' + s] !== undefined && p.attributes['WEIGHTS_' + s] !== undefined; s++) {
+        const jn = acc(p.attributes['JOINTS_' + s], true), wt = acc(p.attributes['WEIGHTS_' + s]);
+        if (jn.length !== pos.length / 3 * 4 || wt.length !== jn.length) throw new Error('its joints or weights are not four to a point'); inf.push([jn, wt]); }
+      prims.push({ node: ni, pos, nrm, uv: tex !== null ? uv : null, idx, m: inf.length ? m4.id() : m, base: (pbr.baseColorFactor || [1, 1, 1, 1]).slice(0, 4).map(Number), // (a skinned mesh: its node's own place left out, as glTF says)
+        emis: (mat.emissiveFactor || [0, 0, 0]).map(v => +v * es), tex: uv ? tex : null, blend: mat.alphaMode === 'BLEND', ...(inf.length ? { skin: n.skin, inf } : {}) });
     }
     for (const c of n.children || []) walk(c, m, depth + 1);
   };
@@ -145,11 +154,13 @@ function g3Parse(data, name = 'model') {
   const images = (j.images || []).map(im => { // the pictures' bytes (one in another file: left out, the colour alone is drawn)
     if (im.bufferView !== undefined) { const bv = j.bufferViews[im.bufferView], b = bufs[bv.buffer]; return { mime: im.mimeType || 'image/png', bytes: b.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength) }; }
     const d = im.uri ? b64(im.uri) : null; return d ? { mime: (/^data:([^;,]+)/.exec(im.uri) || [])[1] || 'image/png', bytes: d } : null; });
+  const restW = g3Pose({ nodes, roots }, { ch: [] }, 0); // the joints where the nodes stand: each skinned mesh in that pose, kept (and measured below)
+  for (const p of prims) if (p.inf) p.rest = g3Skin(p, skins[p.skin], restW);
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; let tris = 0;
-  for (const p of prims) { tris += (p.idx ? p.idx.length : p.pos.length / 3) / 3;
-    for (let k = 0; k < p.pos.length; k += 3) { const w = m4.pt(p.m, [p.pos[k], p.pos[k + 1], p.pos[k + 2]]); for (let c = 0; c < 3; c++) { if (w[c] < lo[c]) lo[c] = w[c]; if (w[c] > hi[c]) hi[c] = w[c]; } } }
+  for (const p of prims) { tris += (p.idx ? p.idx.length : p.pos.length / 3) / 3; const P = p.rest ? p.rest.pos : p.pos;
+    for (let k = 0; k < P.length; k += 3) { const w = m4.pt(p.m, [P[k], P[k + 1], P[k + 2]]); for (let c = 0; c < 3; c++) { if (w[c] < lo[c]) lo[c] = w[c]; if (w[c] > hi[c]) hi[c] = w[c]; } } }
   const center = lo.map((v, c) => (v + hi[c]) / 2), radius = Math.max(1e-6, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2);
-  return { name, prims, images, bounds: { min: lo, max: hi, center, radius }, tris: Math.round(tris), skipped, nodes, roots, clips, animLeft };
+  return { name, prims, images, bounds: { min: lo, max: hi, center, radius }, tris: Math.round(tris), skipped, nodes, roots, clips, animLeft, skins };
 }
 // ---- the model's animation: a channel's value at t seconds (glTF's three ways between keys), every node's world matrix at t ----
 function g3Slerp(a, b, u) { // quaternions, the short way round
@@ -178,6 +189,22 @@ function g3Pose(mod, clip, t) { // the nodes' world matrices with the clip at t 
     world[ni] = m4.mul(parent, n.mat || m4.trs(loc[ni].t, loc[ni].r, loc[ni].s)); for (const k of n.kids) walk(k, world[ni], depth + 1); };
   for (const r of mod.roots) walk(r, m4.id(), 0);
   return world;
+}
+function g3Skin(p, sk, world, out) { // a skinned mesh's points and normals with its joints where world has them: each point by the sum of
+  // weight x (joint's world matrix x its inverse bind matrix), the weights made to add up to 1 (as Blender's armature does); no weight: left where it is
+  const J = sk.joints.map((ni, k) => m4.mul(world[ni] || m4.id(), sk.ibm[k])), P = p.pos, N = p.nrm, nv = P.length / 3;
+  const pos = out ? out.pos : new Float32Array(P.length), nrm = out ? out.nrm : new Float32Array(P.length), M = new Float64Array(12);
+  for (let v = 0; v < nv; v++) {
+    M.fill(0); let sum = 0;
+    for (const [jn, wt] of p.inf) for (let c = 0; c < 4; c++) { const w = wt[4 * v + c], m = J[jn[4 * v + c]]; if (!(w > 0) || !m) continue; sum += w;
+      for (let col = 0; col < 4; col++) for (let r = 0; r < 3; r++) M[col * 3 + r] += w * m[col * 4 + r]; }
+    const x = P[3 * v], y = P[3 * v + 1], z = P[3 * v + 2], a = N[3 * v], b = N[3 * v + 1], c = N[3 * v + 2];
+    if (!(sum > 0)) { pos.set([x, y, z], 3 * v); nrm.set([a, b, c], 3 * v); continue; }
+    for (let i = 0; i < 12; i++) M[i] /= sum;
+    for (let r = 0; r < 3; r++) { pos[3 * v + r] = M[r] * x + M[3 + r] * y + M[6 + r] * z + M[9 + r]; nrm[3 * v + r] = M[r] * a + M[3 + r] * b + M[6 + r] * c; }
+    const l = Math.hypot(nrm[3 * v], nrm[3 * v + 1], nrm[3 * v + 2]) || 1; nrm[3 * v] /= l; nrm[3 * v + 1] /= l; nrm[3 * v + 2] /= l;
+  }
+  return { pos, nrm };
 }
 function g3ClipAt(tt, o = opt) { // the clip and how far into it (seconds) at song time tt; null: the model stands as it is
   const mod = G3M.mod; if (!mod || !mod.clips || !mod.clips.length || o.g3anim === 'off' || RMQ && RMQ.matches) return null;
@@ -266,13 +293,18 @@ function g3Box() { // a unit box standing on the floor (x, z -0.5..0.5, y 0..1):
   }
   return { pos: Float32Array.from(pos), nrm: Float32Array.from(nrm), idx: Uint32Array.from(idx) };
 }
-function g3Upload(gl, d) { // a mesh's arrays -> a vertex array (flat normals where it has none)
-  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-  const put = (loc, arr, n) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); };
-  put(0, d.pos, 3); put(1, d.nrm || g3Normals(d.pos, d.idx), 3);
+function g3Upload(gl, d) { // a mesh's arrays -> a vertex array (flat normals where it has none); a skinned mesh's points and normals change each frame
+  const vao = gl.createVertexArray(), use = d.inf ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW; gl.bindVertexArray(vao);
+  const put = (loc, arr, n) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, use); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); return b; };
+  const pb = put(0, d.rest ? d.rest.pos : d.pos, 3), nb = put(1, d.rest ? d.rest.nrm : d.nrm || g3Normals(d.pos, d.idx), 3);
   if (d.uv) put(2, d.uv, 2); else { gl.disableVertexAttribArray(2); gl.vertexAttrib2f(2, 0, 0); }
   let n = d.pos.length / 3; if (d.idx) { const b = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, d.idx, gl.STATIC_DRAW); n = d.idx.length; }
-  gl.bindVertexArray(null); return { vao, n, idx: !!d.idx };
+  gl.bindVertexArray(null); return { vao, n, idx: !!d.idx, pb, nb, pose: 'rest' };
+}
+function g3SkinGpu(gl, mod, v, p, ca, pose) { // a skinned mesh's points on the card for this frame's pose (sent again only when the pose changed)
+  const key = ca ? ca.ci + ':' + ca.t : 'rest'; if (v.pose === key) return;
+  const r = ca ? g3Skin(p, mod.skins[p.skin], pose, v.buf || (v.buf = { pos: new Float32Array(p.pos.length), nrm: new Float32Array(p.pos.length) })) : p.rest;
+  gl.bindBuffer(gl.ARRAY_BUFFER, v.pb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, r.pos); gl.bindBuffer(gl.ARRAY_BUFFER, v.nb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, r.nrm); v.pose = key;
 }
 function g3Free() { const gl = G3.gl; if (gl && G3M.gpu) for (const t of G3M.gpu.tex) if (t) gl.deleteTexture(t); G3M.gpu = null; }
 function g3ModelGpu(gl) { // the model on the card, its pictures decoded on the side (drawn without them until they are)
@@ -295,17 +327,21 @@ function g3StarData() { // 2400 stars on a shell 14 - 40 units out, a third of t
   }
   return { pos, pal, seed, n: N };
 }
-const g3StarPal = () => [T.fg, T.fg, A.cyan, A.violet, A.magenta]; // the theme's ink (twice as likely) and the three accents
-function g3Stars(gl) { // the stars on the GPU, made again when the theme's ink changes
-  const ink = T.fg; if (G3.stars && G3.inkOf === ink) return G3.stars;
-  const S = g3StarData(), N = S.n, pal = g3StarPal().map(c => g3rgb(c)), col = new Float32Array(N * 4);
+function g3Pal() { // the 3D layer's colours: the pillars' gradient (lowest band first) and the stars' five; a look other than the default gives its own (P.g3: 74-look.js, 75-look-star.js)
+  const P = typeof LOOK === 'object' && LOOK.on; if (P && P.g3) return P.g3;
+  return { bars: [A.violet, A.magenta, A.cyan], stars: [T.fg, T.fg, A.cyan, A.violet, A.magenta] }; // (the default: the theme's ink, twice as likely, and the three accents)
+}
+const g3StarPal = () => g3Pal().stars;
+function g3Stars(gl) { // the stars on the GPU, made again when their colours change (the theme's ink, a look)
+  const pal0 = g3StarPal(), ink = pal0.join(); if (G3.stars && G3.inkOf === ink) return G3.stars;
+  const S = g3StarData(), N = S.n, pal = pal0.map(c => g3rgb(c)), col = new Float32Array(N * 4);
   for (let i = 0; i < N; i++) { const c = pal[S.pal[i]]; col.set([c[0], c[1], c[2], S.seed[i]], 4 * i); }
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   for (const [loc, arr, n] of [[0, S.pos, 3], [1, col, 4]]) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); }
   gl.bindVertexArray(null); G3.inkOf = ink; return G3.stars = { vao, n: N };
 }
-const g3BarCol = (u, accs = [A.violet, A.magenta, A.cyan].map(c => g3rgb(c))) => { // a pillar's colour, u = 0 (lowest band) .. 1: violet, magenta, cyan
-  const c0 = accs[Math.min(1, Math.floor(u * 2))], c1 = accs[Math.min(2, Math.floor(u * 2) + 1)], f = u * 2 % 1; return [0, 1, 2].map(x => c0[x] + (c1[x] - c0[x]) * f); };
+const g3BarCol = (u, accs = g3Pal().bars.map(c => g3rgb(c))) => { // a pillar's colour, u = 0 (lowest band) .. 1, along the gradient (the default: violet, magenta, cyan)
+  const k = accs.length - 1, c0 = accs[Math.min(k - 1, Math.floor(u * k))], c1 = accs[Math.min(k, Math.floor(u * k) + 1)], f = u * k % 1; return [0, 1, 2].map(x => c0[x] + (c1[x] - c0[x]) * f); };
 function g3Export(nb, fov0) { // the stars and pillars for an export (meta.layer3d), as numbers and rules that bridge/blender/lyra_blender.py builds them from
   const hex = c => '#' + c.slice(0, 3).map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase(), r3 = v => Math.round(v * 1e3) / 1e3, r4 = v => Math.round(v * 1e4) / 1e4;
   const out = { about: 'the 3D layer\'s stars and spectrum pillars, in the camera\'s space (Blender: (x, -z, y)); song_time, kick, hat and band_NN are channels, sens a setting',
@@ -341,7 +377,7 @@ function g3Layer(pos) { // the 3D layer into the view (called by backdrop(): 'ba
     gl.bindVertexArray(v.vao); if (v.idx) gl.drawElements(gl.TRIANGLES, v.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, v.n);
   };
   if (+opt.g3bars) { // 128 pillars on a ring 3.4 units round: the left channel's 64 bands round one side, the right's round the other, low at the front
-    const accs = [g3rgb(A.violet), g3rgb(A.magenta), g3rgb(A.cyan)];
+    const accs = g3Pal().bars.map(c => g3rgb(c));
     for (let i = 0; i < 2 * NBAND; i++) {
       const b = i % NBAND, side = i < NBAND ? -1 : 1, v = Math.min(1.4, +opt.sens * ((i < NBAND ? bandL : bandR)[b] || 0)), a = side * (b + 0.5) / NBAND * Math.PI; // (left on the view's left)
       const hgt = 0.04 + 2.2 * v, col = g3BarCol(b / (NBAND - 1), accs), s = Math.sin(a), c = Math.cos(a);
@@ -351,7 +387,8 @@ function g3Layer(pos) { // the 3D layer into the view (called by backdrop(): 'ba
   }
   if (+opt.g3model && G3M.mod) { const g = g3ModelGpu(gl), fit = g3Fit(G3M.mod, +opt.g3msize), still = RMQ && RMQ.matches, ca = g3ClipAt(tt), pose = ca ? g3Pose(G3M.mod, ca.clip, ca.t) : null;
     const bump = still ? 1 : 1 + 0.04 * +opt.g3push * kick, mb = m4.mul(Float32Array.of(bump, 0, 0, 0, 0, bump, 0, 0, 0, 0, bump, 0, 0, 0, 0, 1), fit);
-    const pm = p => pose && pose[p.node] ? pose[p.node] : p.m; // (the node where the clip has it now)
+    const pm = p => !p.inf && pose && pose[p.node] ? pose[p.node] : p.m; // (the node where the clip has it now; a skinned mesh is moved by its joints instead)
+    for (const { p, v } of g.prims) if (p.inf) g3SkinGpu(gl, G3M.mod, v, p, ca, pose);
     for (const { p, v } of g.prims) { if (p.blend) continue; draw(v, m4.mul(mb, pm(p)), p.base, p.emis.map(x => x * (0.6 + 0.6 * lv)), 0.35, p.tex !== null ? g.tex[p.tex] : null, true); } // (both sides: a mirrored node turns its faces round)
     gl.depthMask(false); for (const { p, v } of g.prims) if (p.blend) draw(v, m4.mul(mb, pm(p)), p.base, p.emis, 0.35, p.tex !== null ? g.tex[p.tex] : null, true); gl.depthMask(true); }
   if (+opt.g3stars) { const S = g3Stars(gl), P = G3.pts; gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.vp, false, vp);
@@ -402,6 +439,7 @@ function g3Describe(tt) { // the layer for the bridge: is it on, can it draw, th
     model: G3M.mod ? { name: G3M.name, triangles: G3M.mod.tris, meshes: G3M.mod.prims.length, pictures: G3M.mod.images.filter(Boolean).length, left_out: G3M.mod.skipped,
       animations: (G3M.mod.clips || []).map((c, i) => ({ number: i + 1, name: c.name, seconds: Math.round(c.len * 1000) / 1000, channels: c.ch.length })),
       ...(G3M.mod.animLeft ? { animation_channels_left_out: G3M.mod.animLeft } : {}),
+      ...((G3M.mod.skins || []).length ? { skins: G3M.mod.skins.length, skinned_meshes: G3M.mod.prims.filter(p => p.inf).length } : {}),
       animation_now: (ca => ca ? { number: ca.ci + 1, name: ca.clip.name, t: Math.round(ca.t * 1000) / 1000 } : null)(g3ClipAt(t1)) } : null,
     camera: { t: Math.round(t1 * 1000) / 1000, eye: c.eye.map(v => Math.round(v * 1000) / 1000), look_at: c.at, fov_deg: +opt.g3fov, yaw_deg: c.yaw, pitch_deg: c.pitch, distance: c.dist },
     settings: Object.fromEntries(Object.keys(PDEF).filter(k => k.startsWith('g3')).map(k => [k, opt[k]])) };

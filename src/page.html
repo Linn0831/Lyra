@@ -49,7 +49,16 @@
   #panel .chk input, #xpanel .chk input, #lpanel .chk input { margin: 0; accent-color: #12B6F0; }
   #panel button, #xpanel button, #lpanel button { margin-top: 10px; padding: 3px; cursor: pointer; color: #F2479F; border-color: #F2479F; letter-spacing: 0.12em; }
   #panel small, #xpanel small, #lpanel small { display: block; margin-top: 8px; color: var(--dim); line-height: 1.45; }
+  #panel label.lkoff { opacity: 0.38; } #panel small.lknote { margin: 2px 0 8px; font-style: italic; } /* the settings the look does not use (74-look.js > lkGrey) */
   #xpanel { right: auto; left: 12px; width: 340px; border-color: #F2479F; }
+  #xd_list { max-height: 210px; overflow: auto; margin-top: 2px; }
+  #xpanel .xdrow { display: grid; grid-template-columns: 16px 1fr 74px 26px; gap: 4px; align-items: center; margin: 2px 0; color: var(--dim); }
+  #xpanel .xdrow input[type=checkbox] { margin: 0; accent-color: #12B6F0; }
+  #xpanel .xdrow span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--fg); }
+  #xpanel .xdrow button { margin-top: 0; padding: 0; letter-spacing: 0; }
+  #xpanel .xdrow small { grid-column: 2 / -1; margin-top: 0; }
+  #xpanel .xdrow small:empty { display: none; }
+  #xpanel .xdsmall { margin-top: 4px; color: var(--dim); border-color: var(--line); letter-spacing: 0.04em; }
   #panel { display: flex; flex-direction: column; overflow: hidden; resize: both; padding: 0; min-width: 260px; min-height: 160px; max-width: calc(100vw - 8px); max-height: calc(100vh - 8px); }
   #panel .pwhead { flex: none; padding: 8px 12px 6px; border-bottom: 1px solid var(--line); }
   #panel .pwtitle { display: flex; align-items: center; gap: 8px; cursor: move; user-select: none; touch-action: none; }
@@ -82,6 +91,10 @@
   #tlpanel textarea { display: block; width: 100%; box-sizing: border-box; min-height: 120px; resize: vertical; font: 12px var(--mono); color: var(--fg); background: transparent; border: 1px solid var(--line); padding: 4px; tab-size: 14; white-space: pre; }
   #tlpanel small { color: var(--dim); line-height: 1.45; }
   #tlpanel small.stale { color: #F2479F; }
+  #tlpanel select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); }
+  #tlpanel textarea.tap { border-color: #F2479F; }
+  #tlpanel .lyt { font-size: 15px; line-height: 1.5; margin: 4px 0; }
+  #tlpanel .lyt div:first-child { color: #12B6F0; }
   #phstrip button.on { color: var(--bg); background: #12B6F0; }
   #phstrip .txt { margin-top: 6px; }
   #phstrip textarea { display: block; width: 100%; box-sizing: border-box; font: 12px var(--mono); color: var(--fg); background: transparent; border: 1px solid var(--line); padding: 4px 6px; resize: vertical; tab-size: 14; white-space: pre; }

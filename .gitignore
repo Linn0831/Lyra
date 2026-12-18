@@ -23,3 +23,6 @@
 /cue/test/shots/
 node_modules/
 __pycache__/
+
+# Lyra's own logos, drawn from code by brand/gen.mjs (MIT, as the code)
+!/brand/*/*.svg

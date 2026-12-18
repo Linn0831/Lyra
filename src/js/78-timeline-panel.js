@@ -4,7 +4,7 @@
 // or seconds. "+ at playhead" writes a line where the song is, put on the phrase strip's grid (bar / beat / sixteenth / off).
 //   cues:  time | settings (key=value …) | ramp in bars | label | transition (fade 1, stars 2 …: 81-transition.js)
 //   texts: time | length (bars, or 8s) | the words (\n: a new line) | options (place, size, anim, style, colour, in any order)
-// Applying replaces them all; a wrong line is named by its number and nothing changes ----------
+// Applying replaces them all; a wrong line is named by its number and nothing changes. A third tab times the lyrics by hand (82-lyrics-tap.js) ----------
 const TLPT = {
   en: { h_timeline: 'timeline & texts', tl_title: 'TIMELINE', tl_cues: 'look changes', tl_texts: 'texts', tl_apply: 'apply', tl_copy: 'copy', tl_reload: 'read again',
     tl_add: '+ at playhead', tl_go: 'go to this line', tl_close: 'close (K)', tl_applied: 'applied: {n}', tl_line: 'line {n}', tl_copied: 'copied',
@@ -102,10 +102,17 @@ try { Object.assign(TLP, JSON.parse(localStorage.getItem('lyra.tlp')) || {}); } 
 function tlpToggle() { if (!tlPanelEl) return; tlPanelEl.hidden = !tlPanelEl.hidden; if (!tlPanelEl.hidden) { tlpVal = null; tlpMsg = ''; tlpBuild(); } }
 function tlpBuild() {
   if (!tlPanelEl) return;
-  const esc = x => String(x).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), kind = TLP.tab === 'cues' ? 'cues' : 'texts';
+  const esc = x => String(x).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), kind = TLP.tab === 'cues' || TLP.tab === 'lyrics' ? TLP.tab : 'texts';
+  const tabs = `<div class="bar"><b>${tr('tl_title')}</b>${['texts', 'cues', 'lyrics'].map(k => `<button data-tab="${k}"${k === kind ? ' class="on"' : ''}>${tr(k === 'cues' ? 'tl_cues' : k === 'lyrics' ? 'tl_lyrics' : 'tl_texts')}</button>`).join('')}<span class="sp"></span><button id="tlpX" title="${tr('tl_close')}">×</button></div>`;
+  const tabsWire = () => { for (const b of tlPanelEl.querySelectorAll('[data-tab]')) b.addEventListener('click', () => { TLP.tab = b.dataset.tab; tlpVal = null; tlpMsg = ''; try { localStorage.setItem('lyra.tlp', JSON.stringify(TLP)); } catch (_) {} tlpBuild(); });
+    const x = tlPanelEl.querySelector('#tlpX'); if (x) x.addEventListener('click', () => { tlPanelEl.hidden = true; }); };
+  if (kind === 'lyrics') { // (the lyrics tab: 82-lyrics-tap.js)
+    tlPanelEl.innerHTML = tabs + lytBuild(); tlpHere(); if (!tlPanelEl.querySelector) return;
+    tabsWire(); if (song) lytWire(sel => tlPanelEl.querySelector(sel), tlpBuild); return;
+  }
   const hint = kind === 'cues' ? tr('tl_hint_c').replace('{keys}', TLKEYS.join(' ')).replace('{trans}', TRTYPES.filter(k => k !== 'cut').map(trShow).join(' '))
     : tr('tl_hint_t').replace('{place}', TX.place.join(' ')).replace('{size}', Object.keys(TX.size).join(' ')).replace('{anim}', TX.anim.join(' ')).replace('{style}', TX.style.join(' ')).replace('{color}', TX.color.join(' '));
-  tlPanelEl.innerHTML = `<div class="bar"><b>${tr('tl_title')}</b>${['texts', 'cues'].map(k => `<button data-tab="${k}"${k === kind ? ' class="on"' : ''}>${tr(k === 'cues' ? 'tl_cues' : 'tl_texts')}</button>`).join('')}<span class="sp"></span><button id="tlpX" title="${tr('tl_close')}">×</button></div>`
+  tlPanelEl.innerHTML = tabs
     + (song ? `<textarea id="tlpT" rows="12" spellcheck="false" wrap="off">${esc(tlpVal !== null ? tlpVal : tlpText(kind, song))}</textarea>
       <div class="bar"><button id="tlpA">${tr('tl_apply')}</button><button id="tlpC">${tr('tl_copy')}</button><button id="tlpR">${tr('tl_reload')}</button><button id="tlpN">${tr('tl_add')}</button><button id="tlpG">${tr('tl_go')}</button><button id="tlpS">${tr('sc_save')}</button><button id="tlpU">${tr('sc_use')}</button>
       <small id="tlpH"></small>${tlpVal !== null ? `<small class="stale">${tr('tl_stale')}</small>` : ''}</div><small>${tlpMsg ? esc(tlpMsg) : esc(hint)}</small>`
@@ -113,8 +120,7 @@ function tlpBuild() {
   tlpHere();
   if (!tlPanelEl.querySelector) return;
   const $ = id => tlPanelEl.querySelector('#' + id), on = (id, ev, f) => { const el = $(id); if (el) el.addEventListener(ev, f); };
-  for (const b of tlPanelEl.querySelectorAll('[data-tab]')) b.addEventListener('click', () => { TLP.tab = b.dataset.tab; tlpVal = null; tlpMsg = ''; try { localStorage.setItem('lyra.tlp', JSON.stringify(TLP)); } catch (_) {} tlpBuild(); });
-  on('tlpX', 'click', () => { tlPanelEl.hidden = true; });
+  tabsWire();
   if (!song) return;
   on('tlpT', 'input', e => { const was = tlpVal; tlpVal = e.target.value; if (was === null) { const n = $('tlpH'); if (n) n.insertAdjacentHTML('afterend', `<small class="stale">${tr('tl_stale')}</small>`); } });
   on('tlpT', 'keydown', e => { if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return; // (Tab types a tab: the columns' separator)

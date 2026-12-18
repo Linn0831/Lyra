@@ -78,6 +78,9 @@ function pFix(k, v) { // a stored, typed or URL value -> a valid one (else the d
   const x = parseFloat(v); if (isNaN(x)) return d;
   const y = Math.min(PNUM[k][1], Math.max(PNUM[k][0], x)); return ['xfade', 'xfbars', 'xfdip', 'subjsize', 'subjy', 'lshow', 'lscale', 'g3clip'].includes(k) ? Math.round(y) : k === 'rpm' ? Math.round(y * 10) / 10 : k.startsWith('g3') ? Math.round(y * 1000) / 1000 : y;
 }
+// the looks (74-look.js): look default | cute, and the cute look's own settings
+Object.assign(PDEF, { look: 'default', kvfit: 'full', cspec: 'auto', csparkle: 0.6, cbubble: 0.6, kvmove: 0.5 }); Object.assign(PNUM, { csparkle: [0, 1], cbubble: [0, 1], kvmove: [0, 1] });
+Object.assign(PCHO, { look: ['default', 'cute'], kvfit: ['full', 'card'], cspec: ['auto', 'ring', 'bars', 'off'] });
 let savedFx = '';
 const opt = (() => { let s = {}; if (!WE) try { s = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { /* none yet, or storage off */ }
   if (s.rpm === undefined && String(s.xfade) === '4') delete s.xfade; // (settings kept before round 9: round 8's default crossfade, 4 s, follows the new one)

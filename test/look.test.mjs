@@ -1,0 +1,169 @@
+// The looks (74-look.js): the default look draws exactly as before, the cute look draws from the song's time alone (the same frame twice),
+// follows the theme, and hands back the accents when it is switched off. Same recording canvas as player.test.mjs (no browser, no pixels).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {createHash} from 'node:crypto';
+const hash = value => createHash('sha256').update(value).digest('hex');
+function compile(file) {
+  const html = fs.readFileSync(new URL('../'+file, import.meta.url),'utf8');
+  const source = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), m => m[1]).join('\n');
+  return new vm.Script(source,{filename:file});
+}
+const pulse = new Float32Array(48000 * 5);
+for(let i=0;i<pulse.length;i++){
+  const sec = i/48000, u = sec % .5;
+  pulse[i]=.77*Math.exp(-u*35)*Math.sin(u*2*Math.PI*65)+.17*Math.sin(sec*2*Math.PI*340)*Math.exp(-(sec%.25)*14);
+}
+async function draw(script, query='', time, pre=''){
+  let id=0, current=[], markers=[], tiles=[];
+  const key = v => v && v.traceID !== undefined ? v.traceID : v;
+  const log = (label,op,...args) => {
+    for (const arg of args) if (typeof arg === 'number') assert.ok(Number.isFinite(arg), op);
+    current.push([label,op,...args.map(key)]);
+  };
+  function named(tag){return {traceID:tag+'#'+(++id)};}
+  const events={};
+  function tag(name){
+    const o={...named(name),hidden:true,style:{setProperty(){}},dataset:{},classList:{add(){},toggle(){},remove(){}},
+      addEventListener(type,fn){events[name+'-'+type]=fn},setAttribute(){},getBoundingClientRect(){return {width:1000,height:56,left:0}},
+      appendChild(){},replaceChildren(){},querySelectorAll(){return []}};
+    Object.defineProperty(o,'innerHTML',{set(v){this.firstChild=v?{}:null;this.html=v},get(){return this.html}});
+    return o;
+  }
+  function track(kind){
+    const target=named(kind);
+    return new Proxy(target,{get(o,k){return k in o?o[k]:(...args)=>{log(o.traceID,k,...args); return target;}}});
+  }
+  function surface(name){
+    const cv=tag(name), label=cv.traceID;
+    let target={canvas:cv,filter:'none',globalAlpha:1,globalCompositeOperation:'source-over'}, stack=[];
+    const g=new Proxy(target,{
+      set(obj,k,v){log(label,'set '+k,v); obj[k]=v; return true;},
+      get(obj,k){
+        if(k in obj) return obj[k];
+        return (...args)=>{
+          if(k==='putImageData'){
+            const data=args[0].data;
+            const digest=hash(data); tiles.push(digest); args[0]=digest;
+          }
+          log(label,k,...args);
+          if(k==='save') stack.push({...obj});
+          else if(k==='restore'){assert(stack.length>0);for(const prop of Object.keys(obj))delete obj[prop]; Object.assign(obj,stack.pop());}
+          else if(k==='createImageData')return {width:args[0],height:args[1],data:new Uint8ClampedArray(args[0]*args[1]*4)};
+          else if(k==='createPattern'||k.endsWith('Gradient'))return track(k);
+          else if(k==='measureText')return {width:String(args[0]).length*10};
+          else if(k==='getImageData')throw Error('readback requested');
+        };
+      }
+    });
+    cv.getContext=()=>g;
+    cv.width=2560; cv.height=1440;
+    return cv;
+  }
+  const els = new Map();
+  const doc={...tag('document'),body:tag('body'),documentElement:tag('html'),
+    createElement:n=>n==='canvas'?surface(n):tag(n),getElementById(n){
+      if(!els.has(n))els.set(n,['c','seek','cropC'].includes(n)?surface(n):tag(n));return els.get(n);
+    }};
+  const world={document:doc,innerWidth:2560,innerHeight:1440,devicePixelRatio:1,events,console,URL,URLSearchParams,TextEncoder,TextDecoder,Blob,
+    navigator:{language:'en'},location:{search:'?shot=1&hud=0&'+query+'&t=0.3',protocol:'file:'},
+    matchMedia:()=>({matches:false}), localStorage:{getItem(){return null},setItem(){}},
+    addEventListener(){}, setInterval(){}, setTimeout(){}, clearTimeout(){}, performance:{now:()=>0}, requestAnimationFrame(){throw Error('unexpected animation')},
+    Path2D:class {constructor(){return track('path')}},DOMMatrix:class{constructor(){return track('matrix')}},
+    Image:class {constructor(){throw Error('Unexpected image dependency')}} ,
+    sound:{getChannelData:()=>pulse,sampleRate:48000,numberOfChannels:1,duration:pulse.length/48000},
+    noteLayer:(layer,ctx)=>markers.push([layer,ctx.canvas.traceID,current.length])
+  };
+  world.window=world;
+  const realm=vm.createContext(world), run=src=>vm.runInContext(src,realm);
+  await script.runInContext(realm);
+  assert.equal(doc.documentElement.dataset.ready, '1');
+  if(pre) run(pre);
+  current=[]; markers=[]; tiles=[];
+  for(const name of ['paper','backdrop','waterfall','disc','dial','hardware','logo','bursts','typeLayer','lyrLayer','scopeView','drawGuides','hud']){
+    run('((f)=>{'+name+'=function(...a){noteLayer("'+name+'",ctx);return f(...a)}})('+name+')');
+  }
+
+  if(time!==undefined){
+    run('song=analyse(sound);xp={t:'+time+',clear:false,only:QONLY};render();');
+  } else {
+    run('render()');
+    assert.equal(doc.documentElement.dataset.ready,'1');
+  }
+  const fxTrace=current.map((r,i)=>[i,...r]).filter(r=>r[2]==='set filter'||(r[2]==='set globalCompositeOperation' && r[3]==='source-atop'));
+  const slices=current.filter(r=>r[1]==='drawImage'&&r.length===11&&r[3]===0&&r[5]===2560&&r[9]===2560&&r[4]===r[8]&&r[6]===r[10]).map(r=>[r[4],r[6],r[7]]);
+  const output={run,trace:current,sha:hash(JSON.stringify(current)),n:current.length,layers:markers,fxTrace,slices,tiles,brk:run('BRK'),fx:run('opt.fx'),song:run('!!F')};
+
+  assert(current.length>10);
+  if(time!==undefined)assert.equal(output.song,true);
+  return output;
+}
+
+const page = compile('lyra.html'), wall = compile('wallpaper/index.html');
+test('the default look is the player as it was: look=default changes nothing, and nothing is left behind after the cute look', async () => {
+  for (const q of ['', 'theme=light', 'only=logo&bg=clear', 'ring=1&disc=behind', 'ring=1&waterfall=1&scope=1']) {
+    const plain = await draw(page, q, 0.52);
+    assert.equal(plain.sha, (await draw(page, q + '&look=default', 0.52)).sha, q);
+    // (switched back after a cute frame: the same picture; the waterfall and the vectorscope keep a trail of past frames, so they sit this out)
+    if (!q.includes('scope')) assert.equal((await draw(page, q, 0.52, 'render();')).sha, (await draw(page, q + '&look=cute', 0.52, "render(); setOpt('look', 'default');")).sha, q);
+  }
+  assert.equal((await draw(page, 'we=1')).sha, (await draw(page, 'we=1&look=cute')).sha); // (not in the wallpaper)
+  assert.equal((await draw(wall)).sha, (await draw(wall, 'look=cute')).sha);
+});
+test('the cute look: the same frame twice, a new one as the song moves, day and night, ring and bars', async () => {
+  const seen = new Set();
+  for (const q of ['look=cute', 'look=cute&theme=light', 'look=cute&cspec=bars', 'look=cute&kvfit=card&cbubble=0&csparkle=0', 'look=cute&only=logo&bg=clear', 'look=cute&only=around']) {
+    const a = await draw(page, q, 0.52), b = await draw(page, q, 0.52), c = await draw(page, q, 2.04);
+    assert.equal(a.sha, b.sha, q); assert.notEqual(a.sha, c.sha, q); seen.add(a.sha);
+    assert.ok(!a.layers.some(([l]) => ['backdrop', 'hardware', 'dial'].includes(l)), q); // (its own background in place of the studio's)
+  }
+  assert.equal(seen.size, 6);
+  assert.notEqual((await draw(page, 'look=cute', 0.52)).sha, (await draw(page, '', 0.52)).sha);
+  const idle = await draw(page, 'look=cute'); assert.equal(idle.sha, (await draw(page, 'look=cute')).sha);
+});
+test('the look\'s settings are ordinary settings: checked, described and set through the bridge', async () => {
+  const { run } = await draw(page, 'look=CUTE&kvfit=card&cspec=nope&csparkle=7&kvmove=-1');
+  assert.deepEqual(JSON.parse(run('JSON.stringify([opt.look, opt.kvfit, opt.cspec, opt.csparkle, opt.kvmove, opt.cbubble])')), ['cute', 'card', 'auto', 1, 0, 0.6]);
+  const d = JSON.parse(run('JSON.stringify(lyraBridge.describe().options)'));
+  assert.deepEqual(d.look.choices, ['default', 'cute', 'star']); assert.equal(d.look.value, 'cute'); assert.equal(d.look.default, 'default');
+  const face = run("lyrFont(46, 'ほし')"); assert.match(face, /^700 46px "M PLUS Rounded 1c"/);
+  assert.deepEqual(JSON.parse(run("JSON.stringify(lyraBridge.set({ look: 'default', cbubble: 0 }))")).set, { look: 'default', cbubble: 0 });
+  run('render()'); assert.doesNotMatch(run("lyrFont(46, 'ほし')"), /Rounded/);
+  assert.equal(run('A.cyan'), '#12B6F0'); // (the accents back as they were)
+});
+test('a subject in the cute look goes in the moon badge (in place of the crescent), not over the view', async () => {
+  const pre = "subjUse(mk(400, 300), 'test', 'own');", none = 'mk(400, 300);'; // (the same canvases made either way, so the traces line up)
+  const a = await draw(page, 'look=cute', 0.52, pre), b = await draw(page, 'look=cute', 0.52, none);
+  assert.notEqual(a.sha, b.sha);
+  assert.equal(a.run('lookSubj()'), true);
+  assert.equal(a.run("const n = ctx.save; let k = 0; ctx.save = () => { k++; }; subject(); ctx.save = n; k"), 0); // (subject() hands over to the look)
+  assert.notEqual((await draw(page, '', 0.52, pre)).sha, (await draw(page, '', 0.52, none)).sha); // (the default look still draws it as before)
+  assert.equal((await draw(page, 'look=cute&subj=off', 0.52, pre)).sha, (await draw(page, 'look=cute&subj=off', 0.52, none)).sha);
+});
+test('the audio parts in the cute look follow the default look\'s switches, drawn in the look\'s own way', async () => {
+  const base = (await draw(page, 'look=cute', 0.52)).sha, seen = new Set([base]);
+  for (const q of ['waterfall=1', 'ring=1', 'ring=1&cspec=bars', 'scope=1', 'meters=0', 'waves=0', 'loud=0', 'bar=0']) {
+    const a = await draw(page, 'look=cute&' + q, 0.52);
+    assert.equal(a.sha, (await draw(page, 'look=cute&' + q, 0.52)).sha, q); seen.add(a.sha);
+    assert.ok(!a.layers.some(([l]) => ['backdrop', 'waterfall', 'hardware', 'dial'].includes(l)), q); // (not the default look's own)
+  }
+  assert.equal(seen.size, 9);
+  const idle = await draw(page, 'look=cute&waterfall=1&ring=1&scope=1'); assert.equal(idle.sha, (await draw(page, 'look=cute&waterfall=1&ring=1&scope=1')).sha);
+});
+test('a disc picture in the cute look is a solid print between the far clouds and the near ones, never mixed with them', async () => {
+  const pre = "userPic = { pic: mk(400, 400), name: 'test', blob: null, crop: null, kept: false };";
+  for (const q of ['disc=behind', 'disc=behind&theme=light', 'disc=dial', 'disc=dial&theme=light', 'disc=behind&waterfall=1']) {
+    const a = await draw(page, 'look=cute&' + q, 0.52, pre);
+    assert.equal(a.sha, (await draw(page, 'look=cute&' + q, 0.52, pre)).sha, q);
+    const id = a.run('userPic.pic.traceID'), clouds = JSON.parse(a.run('JSON.stringify(lkClouds(LOOK.on).map(c => c.traceID))')), badges = JSON.parse(a.run('JSON.stringify([lkBadge(LOOK.on), lkBadge(LOOK.on, true)].map(c => c.traceID))'));
+    const rows = a.trace.map((r, i) => [i, ...r]).filter(r => r[2] === 'drawImage');
+    const at = rows.filter(r => r[3] === id).map(r => r[0]), far = rows.filter(r => clouds.includes(r[3]) && r[5] < 700).map(r => r[0]), near = rows.filter(r => clouds.includes(r[3]) && r[5] >= 700).map(r => r[0]);
+    assert.equal(at.length, 1, q); assert.ok(near.length > 0, q);
+    if (q.includes('behind')) { assert.ok(far.length > 0 && Math.max(...far) < at[0], q); assert.ok(at[0] < Math.min(...near), q); } // (in front of the sky and the far clouds, behind the near clouds)
+    else assert.ok(Math.max(...near, ...far) < at[0], q);
+    assert.equal(rows.some(r => badges.includes(r[3])), q.includes('behind'), q); // (dial: in the badge's place)
+  }
+  assert.notEqual((await draw(page, 'look=cute&disc=behind', 0.52, pre)).sha, (await draw(page, 'look=cute&disc=behind', 0.52, 'mk(400, 400);')).sha);
+});

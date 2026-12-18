@@ -49,6 +49,11 @@ export const HELP = {
   xfade: 'playlist crossfade in seconds (no effect here)', xfunit: 'playlist crossfade length in s (seconds, xfade) or bar (bars, xfbars) (no effect here)',
   xfbars: 'playlist crossfade length in bars of the ending song, 1 to 32, when xfunit is bar (no effect here)', xfdip: 'how many dB each song may dip at most during the crossfade, 0 to 60 (60: a full fade) (no effect here)', subj: 'the subject (the picture set with lyra_subject): on or off', subjsize: 'the subject\'s width on the 2560 px view, 200 to 2400', subjy: 'the subject\'s centre above (-) or below (+) the middle, -400 to 400 px', subjtint: 'the subject\'s colour: fg (one colour, the theme\'s ink) or own (its own colours)', subjpulse: 'how far the kick and the phrases push the subject, 0 to 1 (a drop pushes most)', g3: 'the 3D layer (WebGL2): on or off; stars, the spectrum as a ring of pillars, and a glTF model set with lyra_3d', g3pos: 'where the 3D layer is drawn: back (behind the backdrop\'s lines) or front (over them, under the spectrum)', g3stars: 'stars in the 3D layer, 1 or 0', g3bars: 'the spectrum as a ring of pillars in the 3D layer (left channel on one side, right on the other), 1 or 0', g3model: 'the model set with lyra_3d in the 3D layer, 1 or 0', g3yaw: 'the 3D camera\'s turn round the middle, -360 to 360 degrees', g3pitch: 'the 3D camera\'s height angle, -80 (from below) to 80 (from above) degrees', g3dist: 'the 3D camera\'s distance from the point it looks at, 2 to 60 units (the model is fitted to about 2.4 units round)', g3fov: 'the 3D camera\'s lens: the vertical field of view, 15 (long) to 110 (wide) degrees', g3h: 'the height of the point the 3D camera looks at, -10 to 10 units (the floor is 0)', g3spin: 'how far the 3D camera turns each bar, -45 to 45 degrees (0: still; follows the tempo)', g3push: 'how far the kick and each section\'s start push the 3D camera in, 0 to 2', g3amt: 'how strongly the 3D layer shows, 0 to 1', g3msize: 'the model\'s size, 0.1 to 10 times its fitted size', hist: 'play history (no effect here)', fx: 'picture effects (static, invert, blur, scan, glitch), such as blur@back:0.4;glitch:0.5; scope back is the background, logo the spectrum, all both (see pattern)',
   theme: 'dark (default) or light',
+  look: 'the whole look: default, cute (a pastel sky: day with the light theme, night with the dark one; its key visual is set with lyra_look) or star (Lyra\'s own: the constellation Lyra on a night sky that turns slowly, an astrolabe spectrum and meteors on the hits; with the light theme a star chart)',
+  kvfit: 'cute look: the key visual fills the view (full) or sits in a rounded card (card)', cspec: 'cute look: the spectrum: auto (a ring with no picture set, bars with one), ring, bars or off',
+  csparkle: 'cute look: how many stars twinkle and burst on the hits (0 to 1)', cbubble: 'cute look: how many bubbles rise (0 to 1; 0: none)', kvmove: 'cute look: how far the key visual moves with the beat and the sections (0 to 1)',
+  sspec: 'star look: the spectrum: astrolabe (hairlines round the middle inside a graduated ring), horizon (light rising from the horizon) or off', sstars: 'star look: how many stars (0 to 1)',
+  smeteor: 'star look: how many meteors fly on the hits (0 to 1; 0: none)', sturn: 'star look: how fast the sky turns (0 to 1)',
 };
 
 const r2 = v => Math.round(v * 100) / 100;
@@ -212,20 +217,25 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
     },
     {
       name: 'lyra_lyrics_import', title: 'Add lyrics or a language',
-      description: 'Adds lyrics to the open song, as its main lyrics (lang "main") or as a language track (lang: a tag such as ja, zh-Hans, en, ko, or ja-Latn for romaji, ja-Hrkt for kana): from a file (.lrc, .srt, .ass) or from text in .lrc form ("[01:02.50]a line", one per line). Say where it came from with source: user (the user\'s own file), transcribed (speech to text, or typed from the audio) or translated (an AI translation). A line goes under the main line nearest in time. Text is also saved beside the song as "My Song.<lang>.lrc" (save: false to skip; overwrite: true to replace a file of that name), and the song\'s "My Song.lyrics.json" records the language and source, so lyra_open brings it back. Never fetch lyrics from the web for this: use the user\'s files, or transcribe or translate yourself, and keep a translation of someone else\'s song for the user\'s own viewing unless its author agreed.',
+      description: 'Adds lyrics to the open song, as its main lyrics (lang "main") or as a language track (lang: a tag such as ja, zh-Hans, en, ko, or ja-Latn for romaji, ja-Hrkt for kana): from a file (.lrc, .srt, .ass) or from text in .lrc form ("[01:02.50]a line", one per line). Lyrics you have only as words, without times: give them as text with draft: true, and the player\'s lyrics-timing tab (K) opens with them, where the person presses Enter as each line starts and applies (lyra_lyrics then shows the times). Say where it came from with source: user (the user\'s own file), transcribed (speech to text, or typed from the audio) or translated (an AI translation). A line goes under the main line nearest in time. Text is also saved beside the song as "My Song.<lang>.lrc" (save: false to skip; overwrite: true to replace a file of that name), and the song\'s "My Song.lyrics.json" records the language and source, so lyra_open brings it back. Never fetch lyrics from the web for this: use the user\'s files, or transcribe or translate yourself, and keep a translation of someone else\'s song for the user\'s own viewing unless its author agreed.',
       inputSchema: { type: 'object', properties: {
         file: { type: 'string', description: 'Path of the lyrics file (.lrc, .srt, .ass), inside an allowed folder.' },
         text: { type: 'string', maxLength: 400000, description: 'The lyrics in .lrc form, instead of a file.' },
         lang: { type: 'string', description: 'main, or a language tag (ja, zh-Hans, en, ja-Latn ...). Default for a file: the tag in its name ("Song.en.srt" -> en), else main.' },
         source: { type: 'string', enum: SOURCES }, checked: { type: 'boolean', description: 'true: a person has checked it.' },
         main_lang: { type: 'string', description: 'The main lyrics\' language (a tag), so missing languages are reckoned right.' },
-        save: { type: 'boolean', description: 'With text: save it beside the song (default true).' }, overwrite: { type: 'boolean' } }, additionalProperties: false },
+        save: { type: 'boolean', description: 'With text: save it beside the song (default true).' }, overwrite: { type: 'boolean' },
+        draft: { type: 'boolean', description: 'With text: lyrics without times (one lyric line per line; "m:ss<Tab>words" or .lrc lines may carry times already) wait in the player\'s lyrics-timing tab (K) for the person to tap the times while the song plays; nothing is saved until they apply it.' } }, additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       async run(a) {
         await player.needSong();
         if (!a.file === (a.text === undefined)) throw new ToolError('Give file or text (one of them).');
         const lang = a.lang === undefined ? undefined : a.lang === 'main' || a.lang === '' ? 'main' : langTag(a.lang);
         if (lang && lang !== 'main' && !isTag(lang)) throw new ToolError(`Not a language tag: ${a.lang} (like ja, zh-Hans, en, ko, ja-Latn).`);
+        if (a.draft) { // (for a person to time: nothing saved, no source recorded yet)
+          if (a.text === undefined) throw new ToolError('draft takes text (the lyric lines), not a file.');
+          return await player.bridge('return B.lyricsDraft(a);', { text: a.text, lang: lang === 'main' || !lang ? '' : lang });
+        }
         const extra = { ...(lang ? { lang } : {}), ...(a.source ? { source: a.source } : {}), checked: !!a.checked, ...(a.main_lang ? { main_lang: langTag(a.main_lang) } : {}) };
         let ly, saved = null;
         if (a.file) ly = await lyrIn(folders.file(a.file, LYR_EXT, 'lyrics file'), extra);
@@ -414,7 +424,7 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
     },
     {
       name: 'lyra_3d', title: 'Set the 3D model, read the 3D camera',
-      description: 'The 3D layer (WebGL2; turn it on with lyra_set g3=on): stars, the spectrum as a ring of pillars, and a model. Give model to set the model (glTF 2.0: a .glb, or a .gltf with its data inside; meshes of triangles with their base colour, colour texture and glow; its own node animations play with the song, without skins or morph targets; no compressed meshes), fitted to the middle and standing on the floor (size: setting g3msize). clear removes it. at (seconds) reads where the camera is at that time of the open song. Always answers whether the layer is on, whether this browser draws it (and why not), the model (name, triangles, meshes, pictures, its animations by number and which one plays at that time) and the camera (eye, the point it looks at, lens, turn, height angle, distance). The camera is moved with the settings g3yaw, g3pitch, g3dist, g3fov, g3h, g3spin and g3push (lyra_set), and over the song with lyra_timeline cues (numbers glide over ramp_bars). The model\'s animation: g3anim loop (at its own speed), bars (one loop over g3abars bars) or off (still), g3clip the animation\'s number.',
+      description: 'The 3D layer (WebGL2; turn it on with lyra_set g3=on): stars, the spectrum as a ring of pillars, and a model. Give model to set the model (glTF 2.0: a .glb, or a .gltf with its data inside; meshes of triangles with their base colour, colour texture and glow; its own node animations play with the song, skeletons (skins) included, without morph targets; no compressed meshes), fitted to the middle and standing on the floor (size: setting g3msize). clear removes it. at (seconds) reads where the camera is at that time of the open song. Always answers whether the layer is on, whether this browser draws it (and why not), the model (name, triangles, meshes, pictures, its skins if any, its animations by number and which one plays at that time) and the camera (eye, the point it looks at, lens, turn, height angle, distance). The camera is moved with the settings g3yaw, g3pitch, g3dist, g3fov, g3h, g3spin and g3push (lyra_set), and over the song with lyra_timeline cues (numbers glide over ramp_bars). The model\'s animation: g3anim loop (at its own speed), bars (one loop over g3abars bars) or off (still), g3clip the animation\'s number.',
       inputSchema: { type: 'object', properties: { model: { type: 'string', description: 'Path of a .glb or .gltf file, inside an allowed folder.' }, clear: { type: 'boolean', description: 'true: remove the model.' },
         at: { type: 'number', description: 'Read the camera at this time of the open song, in seconds.' } }, additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -423,6 +433,22 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         const arg = { clear_model: !!a.clear, ...(a.at !== undefined ? { at: a.at } : {}) };
         if (a.model) { const f = folders.file(a.model, ['.glb', '.gltf'], 'model'); arg.model = { base64: fs.readFileSync(f).toString('base64'), name: path.basename(f) }; }
         return player.bridge('return B.g3(a);', arg);
+      },
+    },
+    {
+      name: 'lyra_look', title: 'Set the look and its key visual',
+      description: 'Switches the whole look of the visualizer (look: default, or cute: a soft pastel sky with clouds, bubbles, stars, a candy-coloured spectrum and rounded lyrics; light theme = day sky, dark theme = night sky) and sets the cute look\'s key visual: an illustration of the user\'s own (PNG, JPEG or WebP) that fills the view or sits in a card (setting kvfit) and moves gently with the beat and the sections. With no picture the look draws its own sky. look star is Lyra\'s own: the constellation Lyra on a turning night sky (light theme: a star chart); its settings are sspec, sstars, smeteor and sturn. The picture is kept in the page\'s browser profile. The look\'s other settings (kvfit, cspec, csparkle, cbubble, kvmove) are changed with lyra_set. Returns the look, the key visual and those settings.',
+      inputSchema: { type: 'object', properties: { look: { type: 'string', enum: ['default', 'cute', 'star'], description: 'The look to switch to (default: unchanged).' },
+        file: { type: 'string', description: 'Path of the key visual (PNG, JPEG or WebP), inside an allowed folder.' }, clear: { type: 'boolean', description: 'true: remove the key visual set here.' } }, additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      async run(a) {
+        if (a.file && a.clear) throw new ToolError('Give file or clear, not both.');
+        const o = { clear: !!a.clear }; if (a.look !== undefined) o.look = a.look;
+        if (a.file) {
+          const f = folders.file(a.file, ['.png', '.webp', '.jpg', '.jpeg'], 'picture'), ext = path.extname(f).toLowerCase().slice(1);
+          Object.assign(o, { base64: fs.readFileSync(f).toString('base64'), name: path.basename(f), type: { png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg' }[ext] });
+        }
+        return player.bridge('return B.look(a);', o);
       },
     },
     {
@@ -534,11 +560,12 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
     },
     {
       name: 'lyra_xfd', title: 'Make an XFD (cross-fade medley)',
-      description: 'Makes an XFD, the cross-fade demo that previews an album or a set, as one MP4: a part of each song in turn, each fading into the next over a few bars, the picture following each song (its tempo, cover, title and lyrics) and switching halfway through each fade. Each song is opened first, as lyra_open does (it joins the player\'s playlist; its lyrics come with it). A part without from and to is the song\'s loudest stretch of `bars` bars, usually its hook; with only from it runs `bars` bars from there. It runs on by itself like lyra_video: this waits up to `wait` seconds and then reports progress; check later with lyra_export_status.',
+      description: 'Makes an XFD, the cross-fade demo that previews an album or a set, as one MP4: a part of each song in turn, each fading into the next over a few bars, the picture following each song (its tempo, cover, title and lyrics) and switching halfway through each fade. Each song is opened first, as lyra_open does (it joins the player\'s playlist; its lyrics come with it). A part without from and to is the song\'s loudest stretch of `bars` bars, usually its hook; with only from (or at, a bar such as 17) it runs `bars` bars from there. People make the same XFD in the player\'s export panel (E). It runs on by itself like lyra_video: this waits up to `wait` seconds and then reports progress; check later with lyra_export_status.',
       inputSchema: { type: 'object', properties: {
         songs: { type: 'array', minItems: 2, maxItems: 16, description: 'The parts in order (a song may come more than once).', items: { type: 'object', properties: {
           song: { type: 'string', description: 'Path of the song file, inside an allowed folder.' },
           from: { type: ['number', 'string'], description: 'Start of the part in the song (seconds or m:ss). Default: the loudest stretch.' },
+          at: { type: ['integer', 'string'], description: 'Instead of from: where the part starts on the song\'s beat clock, a bar (17: its downbeat) or bar.beat.sixteenth ("17.1.1"); m:ss works too. The part lasts bars bars from there.' },
           to: { type: ['number', 'string'], description: 'End of the part in the song.' },
           bars: { type: 'integer', minimum: 1, maximum: 64, description: 'Length in bars when from or to is not given (default 8).' } }, required: ['song'], additionalProperties: false } },
         fade_bars: { type: 'number', minimum: 0, maximum: 16, description: 'Bars each part fades into the next over (default 2; never more than a third of a part). 0: a cut.' },
@@ -561,7 +588,7 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         const out = folders.out(a.file || path.join(exportsDir(), `${stem(path.basename(files[0]))}_XFD_${size}p${fps}${SHAPE_TAG[shape]}.mp4`), '.mp4', a.overwrite, 'video file');
         const open = tools.find(t => t.name === 'lyra_open');
         for (const f of [...new Set(files)].reverse()) await open.run({ song: f }, ctx); // (each joins the playlist; the first part's song is the one open at the end)
-        const parts = list.map((x, k) => ({ name: path.basename(files[k]), ...(x.from !== undefined ? { from: seconds(x.from) } : {}), ...(x.to !== undefined ? { to: seconds(x.to) } : {}), ...(x.bars ? { bars: x.bars } : {}) }));
+        const parts = list.map((x, k) => ({ name: path.basename(files[k]), ...(x.from !== undefined ? { from: seconds(x.from) } : x.at !== undefined ? { at: String(x.at) } : {}), ...(x.to !== undefined ? { to: seconds(x.to) } : {}), ...(x.bars ? { bars: x.bars } : {}) }));
         return startJob('video', out, async j => {
           const watch = setInterval(() => player.status().then(st => { if (st.video_message) j.message = st.video_message; const m = /(\d+)\s*\/\s*(\d+)/.exec(st.video_message || ''); if (m) { j.done = +m[1]; j.total = +m[2]; } }).catch(() => {}), 1000);
           let r; try { r = await player.bridge('return await B.xfd(a);', { parts, fade_bars: a.fade_bars ?? 2, size, shape, fps, quality: a.quality ?? 1, lyrics: a.lyrics === false ? 'off' : 'on' }); } finally { clearInterval(watch); }

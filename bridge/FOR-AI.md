@@ -27,7 +27,7 @@ look, `lyra_still` to see it before anything long, then `lyra_video` for an MP4 
 Videos and exports run on by themselves: check them with `lyra_export_status` rather than starting them again.
 For phone videos pass `shape: "tall"` (9:16) or `"square"` (1:1) to `lyra_still`, `lyra_video` and `lyra_export`: they show
 the middle of the picture, without the meters and readouts at the edges. For an album or set preview, `lyra_xfd` makes an
-XFD: a part of each song, each fading into the next over `fade_bars` bars; a part without times is the song's loudest bars.
+XFD: a part of each song, each fading into the next over `fade_bars` bars; a part starts at `from` (a time) or `at` (a bar: 17, or 17.1.1), and without either it is the song's loudest bars. The person can make the same XFD in the player's export panel (E): tick the songs, type where each starts, and copy the parts it got as lines (name, from, to, bar).
 To change the look during the song, set cues with `lyra_timeline`: each says at which bar (`"33.1.1"`, from `lyra_phrases`'
 sections) or time some settings change, and the numbers can glide over `ramp_bars`; the settings themselves stay as they are.
 A cue can bring its change in with a `transition` instead of a cut (`fade`, `flash` for a drop, `wipe`, `iris`, `zoom`, `stars`)
@@ -43,12 +43,15 @@ For a 3D look, `lyra_set` `g3=on` turns on the 3D layer (stars, the spectrum as 
 `.glb` with `lyra_3d`); the camera is the settings `g3yaw`, `g3pitch`, `g3dist`, `g3fov`, `g3h`, `g3spin` (degrees a bar) and `g3push`, and
 timeline cues can move it. `lyra_3d` says whether the person's browser draws it (it needs WebGL2) and where the camera is at a time. With the 3D layer on, `lyra_export` and `lyra_data` also write that camera
 frame by frame (`cam_x` … `cam_fov`; `camera: true` asks for it with the layer off), and the Blender and After Effects scripts
-build the same camera from it; in Blender, pass the model's file as `model=` to put it where the player had it (its own glTF animation, set with `g3anim`,
+build the same camera from it; in Blender, pass the model's file as `model=` to put it where the player had it (its own glTF animation, skeletons included, set with `g3anim`,
 `g3abars` and `g3clip`, is keyed there frame by frame from `model_clip` / `model_t`). The Blender
-script also builds the layer's stars and spectrum pillars in 3D (`meta.layer3d`), driven by the data; export 64 bands for
-the page's look.
+script also builds the layer's stars and spectrum pillars in 3D (`meta.layer3d`), driven by the data, and so does the After
+Effects script (3D layers under a null `LYRA 3D`, moved by expressions; 800 of the 2400 stars unless `stars` says more);
+export 64 bands for the page's look, and the logo only (`layers: "logo"`) so the frames do not draw them twice.
 `lyra_export` with `words: "apart"` leaves the lyrics and the text layer out of the frames; the data says where the page
 draws them (`meta.words`, `events.texts`), and the After Effects and Blender scripts set them as editable text there.
+Lyrics are in `LYRICS.md`; words you wrote that have no times yet go in with `lyra_lyrics_import` `draft: true`, and the person
+times them by ear in the player (K, the lyrics tab).
 Save the person's work for one song with `lyra_project_save` (settings, phrases, lyrics, subject, timeline cues and texts); `lyra_project_open` brings it back.
 Paths must be inside the folders the server was given; `lyra_files` lists them. For OBS, `lyra_obs_source` gives the
 `CreateInput` settings for the OBS server. The person may not see a still in their app, so say in words what it shows.
