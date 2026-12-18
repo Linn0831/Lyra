@@ -5,7 +5,7 @@ A look restyles the whole view of the player. There are two:
 - `default`: the player as it has always been (the studio around the stereo spectrum). Choosing it changes nothing.
 - `cute`: a soft, pastel look for gentle songs. A sky fills the view (a day sky with the light theme, a night sky with the dark
   one; press T to switch), with drifting clouds, rising bubbles and twinkling stars. The spectrum becomes candy-coloured capsules
-  round a moon badge, or a row of rounded bars. A title card sits at the top left, one dot per beat at the top right, and the
+  round a badge (a small sun by day, a crescent moon by night), or a row of rounded bars. A title card sits at the top left, one dot per beat at the top right, and the
   lyrics use a rounded face.
 
 Switch in the settings panel (P > look, at the top), with `?look=cute` in the address, or through the MCP server (`lyra_look`,
@@ -21,7 +21,7 @@ It is kept in this browser until you remove it.
   bounces slightly on the kick and sways. `kvmove` sets how far (0: it holds still).
 - `kvfit` `full`: the picture covers the view, with a light wash at the foot so the lyrics stay readable. `card`: the picture
   sits in a rounded white card in the drawn sky.
-- With no picture of your own, the look draws its own sky (a pale moon, a faint rainbow and a sea of clouds by day; a moon,
+- With no picture of your own, the look draws its own sky (a soft sun, a faint rainbow and a sea of clouds by day; a moon,
   stars and lavender clouds by night). It holds no figure or character.
 
 Only use pictures you may use. Nothing is uploaded: the picture stays in the browser.
@@ -37,8 +37,11 @@ Only use pictures you may use. Nothing is uploaded: the picture stays in the bro
 | `cbubble` | 0 to 1 | 0.6 | how many bubbles rise (0: none) |
 | `kvmove` | 0 to 1 | 0.5 | how far the key visual moves with the beat and the sections |
 
-The record disc still works in the cute look (`disc` corner or behind; `dial` puts it in the middle in place of the moon badge).
-The subject (P > subject, or a page's own logo) shows inside the moon badge in the cute look, in place of the crescent, in the
+The record disc still works in the cute look (`disc` corner or behind; `dial` puts it in the middle in place of the badge).
+Behind and dial, the picture is a solid round print in a white rim, never see-through: the sky and the far clouds stay behind
+it, the near clouds and the hills of the waterfall in front of it. `behind` puts a pale veil over it so the spectrum and the
+lyrics read.
+The subject (P > subject, or a page's own logo) shows inside the badge in the cute look, in place of the sun or the crescent, in the
 theme's ink or its own colours (`subjtint`); `subjsize` and `subjy` are for the default look.
 The audio parts follow the same switches as in the default look (P > show and P > extras), drawn in the look's own way:
 
