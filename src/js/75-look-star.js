@@ -18,12 +18,14 @@ const STAR = {
     acc: { violet: '#7E86D8', violetL: '#B4BCF0', magenta: '#F0D49C', cyan: '#9CC6FF' },
     sky: ['#02040C', '#070C22', '#111843', '#251F4F'], ink: '#E9EDF8', soft: '#8C9BCB', gold: '#F2D7A0', glow: 'rgba(247,231,196,', dim: 'rgba(233,237,248,',
     haze: 'rgba(150,165,230,', neb: ['rgba(80,105,220,', 'rgba(128,84,196,', 'rgba(52,150,196,'], dust: 'rgba(3,5,14,', ground: ['#0A0F27', '#03040B'],
-    tint: ['#FFFFFF', '#CFE0FF', '#FFE9C7', '#E6EAFF'], spec: ['#7F90C8', '#B9C6EE', '#F2D7A0'] },
+    tint: ['#FFFFFF', '#CFE0FF', '#FFE9C7', '#E6EAFF'], spec: ['#7F90C8', '#B9C6EE', '#F2D7A0'],
+    g3: { bars: ['#7F90C8', '#B9C6EE', '#F2D7A0'], stars: ['#FFFFFF', '#CFE0FF', '#FFE9C7', '#E6EAFF', '#F2D7A0'] } }, // (g3: the 3D layer's pillars and stars, 80-gl3d.js)
   chart: { name: 'chart', theme: { bg: '#F2EEE4', fg: '#18203F', faint: 'rgba(24,32,63,', axis: '#E2DCCB' },
     acc: { violet: '#4A5596', violetL: '#7D87C2', magenta: '#A8752A', cyan: '#3C6FA8' },
     sky: ['#F6F2E9', '#F1ECE0', '#EBE4D4', '#E4DBC6'], ink: '#18203F', soft: '#6B7497', gold: '#A8752A', glow: 'rgba(200,150,70,', dim: 'rgba(24,32,63,',
     haze: 'rgba(70,90,150,', neb: ['rgba(70,90,160,', 'rgba(120,96,160,', 'rgba(70,130,150,'], dust: 'rgba(246,242,233,', ground: null,
-    tint: ['#18203F', '#18203F', '#2A3358', '#18203F'], spec: ['#6B7497', '#2E3866', '#A8752A'] } };
+    tint: ['#18203F', '#18203F', '#2A3358', '#18203F'], spec: ['#6B7497', '#2E3866', '#A8752A'],
+    g3: { bars: ['#6B7497', '#2E3866', '#A8752A'], stars: ['#18203F', '#18203F', '#2A3358', '#6B7497', '#A8752A'] } } };
 const SKT = {
   en: { o_lk_star: 'star (Lyra, the night sky)', l_sspec: 'spectrum', o_ss_astrolabe: 'astrolabe', o_ss_horizon: 'from the horizon', o_ss_off: 'off',
     l_sstars: 'stars', l_smeteor: 'meteors', l_sturn: 'sky turning', x_star: 'The star look follows the theme: dark = the night sky, light = a star chart (key T).' },
@@ -34,6 +36,7 @@ const SKT = {
   ja: { o_lk_star: '星空（こと座）', l_sspec: 'スペクトラム', o_ss_astrolabe: 'アストロラーベ', o_ss_horizon: '地平線から', o_ss_off: 'オフ',
     l_sstars: '星', l_smeteor: '流れ星', l_sturn: '星空の回転', x_star: '星空はテーマに合わせて変わります：ダーク = 夜空、ライト = 星図（T キー）。' } };
 for (const l in SKT) if (I18N[l]) Object.assign(I18N[l], SKT[l]);
+LKOFF.star = [...LKOFF.cute, 'bar', 'loud', 'ring']; // (the star look's own type layer has no beat clock or loudness, its spectrum is its own: 74-look.js > LKOFF)
 // a serif for the titles and the lyrics: Cormorant Garamond / EB Garamond / Noto Serif if installed, then the system's Mincho or Song faces
 const SERIF = '"Cormorant Garamond", "EB Garamond", "Noto Serif", "Source Serif 4", Georgia, "Times New Roman"';
 const SERIFF = { '': SERIF + ', serif', ja: SERIF + ', "Noto Serif JP", "Yu Mincho", YuMincho, "Hiragino Mincho ProN", serif',
@@ -159,6 +162,7 @@ function skBack() {
       for (let i = 0; i < 24; i++) { const an = a + i * TAU / 24; ctx.moveTo(SKP[0] + Math.cos(an) * 380, SKP[1] + Math.sin(an) * 380); ctx.lineTo(SKP[0] + Math.cos(an) * 3600, SKP[1] + Math.sin(an) * 3600); }
       ctx.stroke(); ctx.restore(); }
     const mw = skMilky(P); ctx.save(); ctx.translate(...SKP); ctx.rotate(a); ctx.translate(-SKP[0], -SKP[1]); ctx.drawImage(mw, -W * 0.3, -H * 0.3, W * 1.6, H * 1.6); ctx.restore(); }
+  g3Layer('back'); // (the 3D layer, 80-gl3d.js: 'back' over the sky and the Milky Way, behind the stars, Lyra and the hills)
   // the stars that turn with the sky
   const fs = skField(), n = Math.round(fs.length * (0.2 + 0.8 * +opt.sstars)), hi = F && !skStill() ? Math.min(1, F.hi) : 0, c = Math.cos(a), s = Math.sin(a);
   for (let i = 0; i < n; i++) { const st = fs[i], dx = st.x - SKP[0], dy = st.y - SKP[1], x = SKP[0] + dx * c - dy * s, y = SKP[1] + dx * s + dy * c;
@@ -176,6 +180,7 @@ function skBack() {
     g.addColorStop(1, P.haze + '0.06)'); ctx.fillStyle = g; ctx.fillRect(VX0, top - 260, VX1 - VX0, VY1 - top + 260); // (down to the foot: no edge where the hills dip)
     const hl = skHills(P); for (let x = Math.floor((VX0) / W) * W; x < VX1; x += W) ctx.drawImage(hl, x, VY1 - 460);
   }
+  g3Layer('front'); // ('front': over the hills, under the sound parts)
   if (opt.waterfall) skWaterfall(P); if (opt.waves) skWaves(P); if (opt.meters) skMeters(P); // (the default look's switches)
   const g2 = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 760); // a soft light in the middle that breathes with the kick
   g2.addColorStop(0, P.glow + ((chart ? 0.05 : 0.07) + 0.1 * kick).toFixed(3) + ')'); g2.addColorStop(1, P.glow + '0)'); ctx.fillStyle = g2; ctx.fillRect(W / 2 - 760, H / 2 - 760, 1520, 1520);

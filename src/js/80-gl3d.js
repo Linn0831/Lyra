@@ -1,5 +1,6 @@
 // ---------- the 3D layer (Linn 2026-12-16: "a 3D scene with a camera that can turn and move"; the plan: WebGL2, glTF / .glb) ----------
-// A WebGL2 scene drawn into the 2D view: behind the backdrop's lines (g3pos back) or over them, under the spectrum. In it: stars all round
+// A WebGL2 scene drawn into the 2D view: behind the backdrop's lines (g3pos back) or over them, under the spectrum (in the cute and star looks:
+// over their sky, or over their scenery, in their colours: g3Pal). In it: stars all round
 // (g3stars), the spectrum as a ring of pillars on the floor, left channel on one side and right on the other (g3bars), and a model of His
 // own (g3model: glTF 2.0, a .glb or a .gltf with its data inside; fitted to the middle, g3msize times). The camera looks at the middle from
 // g3dist away, g3yaw round and g3pitch up, g3h above the floor, with a g3fov lens; it turns g3spin degrees a bar, is pushed in on each kick
@@ -326,17 +327,21 @@ function g3StarData() { // 2400 stars on a shell 14 - 40 units out, a third of t
   }
   return { pos, pal, seed, n: N };
 }
-const g3StarPal = () => [T.fg, T.fg, A.cyan, A.violet, A.magenta]; // the theme's ink (twice as likely) and the three accents
-function g3Stars(gl) { // the stars on the GPU, made again when the theme's ink changes
-  const ink = T.fg; if (G3.stars && G3.inkOf === ink) return G3.stars;
-  const S = g3StarData(), N = S.n, pal = g3StarPal().map(c => g3rgb(c)), col = new Float32Array(N * 4);
+function g3Pal() { // the 3D layer's colours: the pillars' gradient (lowest band first) and the stars' five; a look other than the default gives its own (P.g3: 74-look.js, 75-look-star.js)
+  const P = typeof LOOK === 'object' && LOOK.on; if (P && P.g3) return P.g3;
+  return { bars: [A.violet, A.magenta, A.cyan], stars: [T.fg, T.fg, A.cyan, A.violet, A.magenta] }; // (the default: the theme's ink, twice as likely, and the three accents)
+}
+const g3StarPal = () => g3Pal().stars;
+function g3Stars(gl) { // the stars on the GPU, made again when their colours change (the theme's ink, a look)
+  const pal0 = g3StarPal(), ink = pal0.join(); if (G3.stars && G3.inkOf === ink) return G3.stars;
+  const S = g3StarData(), N = S.n, pal = pal0.map(c => g3rgb(c)), col = new Float32Array(N * 4);
   for (let i = 0; i < N; i++) { const c = pal[S.pal[i]]; col.set([c[0], c[1], c[2], S.seed[i]], 4 * i); }
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   for (const [loc, arr, n] of [[0, S.pos, 3], [1, col, 4]]) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); }
   gl.bindVertexArray(null); G3.inkOf = ink; return G3.stars = { vao, n: N };
 }
-const g3BarCol = (u, accs = [A.violet, A.magenta, A.cyan].map(c => g3rgb(c))) => { // a pillar's colour, u = 0 (lowest band) .. 1: violet, magenta, cyan
-  const c0 = accs[Math.min(1, Math.floor(u * 2))], c1 = accs[Math.min(2, Math.floor(u * 2) + 1)], f = u * 2 % 1; return [0, 1, 2].map(x => c0[x] + (c1[x] - c0[x]) * f); };
+const g3BarCol = (u, accs = g3Pal().bars.map(c => g3rgb(c))) => { // a pillar's colour, u = 0 (lowest band) .. 1, along the gradient (the default: violet, magenta, cyan)
+  const k = accs.length - 1, c0 = accs[Math.min(k - 1, Math.floor(u * k))], c1 = accs[Math.min(k, Math.floor(u * k) + 1)], f = u * k % 1; return [0, 1, 2].map(x => c0[x] + (c1[x] - c0[x]) * f); };
 function g3Export(nb, fov0) { // the stars and pillars for an export (meta.layer3d), as numbers and rules that bridge/blender/lyra_blender.py builds them from
   const hex = c => '#' + c.slice(0, 3).map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase(), r3 = v => Math.round(v * 1e3) / 1e3, r4 = v => Math.round(v * 1e4) / 1e4;
   const out = { about: 'the 3D layer\'s stars and spectrum pillars, in the camera\'s space (Blender: (x, -z, y)); song_time, kick, hat and band_NN are channels, sens a setting',
@@ -372,7 +377,7 @@ function g3Layer(pos) { // the 3D layer into the view (called by backdrop(): 'ba
     gl.bindVertexArray(v.vao); if (v.idx) gl.drawElements(gl.TRIANGLES, v.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, v.n);
   };
   if (+opt.g3bars) { // 128 pillars on a ring 3.4 units round: the left channel's 64 bands round one side, the right's round the other, low at the front
-    const accs = [g3rgb(A.violet), g3rgb(A.magenta), g3rgb(A.cyan)];
+    const accs = g3Pal().bars.map(c => g3rgb(c));
     for (let i = 0; i < 2 * NBAND; i++) {
       const b = i % NBAND, side = i < NBAND ? -1 : 1, v = Math.min(1.4, +opt.sens * ((i < NBAND ? bandL : bandR)[b] || 0)), a = side * (b + 0.5) / NBAND * Math.PI; // (left on the view's left)
       const hgt = 0.04 + 2.2 * v, col = g3BarCol(b / (NBAND - 1), accs), s = Math.sin(a), c = Math.cos(a);

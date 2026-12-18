@@ -58,6 +58,18 @@ The audio parts follow the same switches as in the default look (P > show and P 
 
 The corner marks and the particles have no part in the cute look (its stars and bubbles have their own settings).
 
+The 3D layer (P > 3D, `g3=on`) works in the cute and star looks as in the default look: its stars, pillars and model, `g3pos`
+`back` (over the sky, behind the clouds or the hills) or `front` (over them, under the audio parts), and the camera. Its colours
+follow the look: the cute look's candy and sky colours by day and by night, the star look's night sky or star chart. A data
+export (`meta.layer3d`) carries those colours, so After Effects and Blender build the stars and pillars in them. It is still off
+by default.
+
+The settings a look does not use are greyed in the settings window under that look, with a note after them. The cute look does
+not use `shatter`, `travel`, `frame`, `width`, `idle`, `particles`, `marks`, `subjsize`, `subjy` or `subjpulse` (the default
+look's broken blocks, particles, corner marks and subject placing); the star look does not use those, nor `bar`, `loud` or
+`ring`. They stay saved and work again in the default look. The list is `LKOFF` in `src/js/74-look.js` (the star look adds
+its own in `src/js/75-look-star.js`).
+
 Everything moves from the song's own time, so a video or frame export draws exactly what the player shows. With reduced motion
 set in the system, the cute look holds still. The Wallpaper Engine build always uses the default look.
 

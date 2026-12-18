@@ -28,6 +28,9 @@ Lyra 自己的外观，名字来自天琴座（Lyra）。它是 `default`、`cut
 
 所有动作都跟着歌曲时间走，所以导出视频每次画出来都一样。系统里打开“减少动态效果”时画面静止。Wallpaper Engine 版里没有这个外观。
 
+3D 层（P > 3D）在星空外观里也能用，颜色用夜空或星图的颜色；`back` 在天空和银河前面、星星、天琴和山后面，`front` 在山前面。星空外观
+用不到 `bar`、`loud`、`ring`，以及默认外观的碎块、粒子、角标和主体位置，设置窗口里会把它们标灰（见 [LOOKS.zh-CN.md](LOOKS.zh-CN.md)）。
+
 ## 字体
 
 只在已经安装时使用这些字体：Cormorant Garamond、EB Garamond、Noto Serif / Noto Serif CJK、Source Serif 4（都是 SIL Open Font License），

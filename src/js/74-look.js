@@ -13,11 +13,13 @@ const CUTE = {
   day: { name: 'day', theme: { bg: '#FFFFFF', fg: '#3B4A85', faint: 'rgba(59,74,133,', axis: '#DCEFFF' },
     acc: { violet: '#8C7CF0', violetL: '#B9ADFF', magenta: '#FF7FB6', cyan: '#4DB8F0' },
     sky: ['#8ED2FF', '#C6E9FF', '#FFE4F1'], glow: 'rgba(255,255,255,', blush: 'rgba(255,170,205,', cloud: '#FFFFFF', shade: '#D4EBFF',
-    card: 'rgba(255,255,255,', frame: '#FFFFFF', ink2: '#7C89C4', candy: ['#5CC3F5', '#8FB8FF', '#B9A8FF', '#E3A2F2', '#FF8FC1'], star: '#FFFFFF', moon: '#FFF7E6' },
+    card: 'rgba(255,255,255,', frame: '#FFFFFF', ink2: '#7C89C4', candy: ['#5CC3F5', '#8FB8FF', '#B9A8FF', '#E3A2F2', '#FF8FC1'], star: '#FFFFFF', moon: '#FFF7E6',
+    g3: { bars: ['#5CC3F5', '#8FB8FF', '#B9A8FF', '#E3A2F2', '#FF8FC1'], stars: ['#FFFFFF', '#FFFFFF', '#FF8FC1', '#B9A8FF', '#5CC3F5'] } }, // (g3: the 3D layer's pillars and stars, 80-gl3d.js)
   night: { name: 'night', theme: { bg: '#2A2D6B', fg: '#FFF6FB', faint: 'rgba(255,246,251,', axis: '#3A3C86' },
     acc: { violet: '#B8A8FF', violetL: '#D7CCFF', magenta: '#FF9ECF', cyan: '#8FDCFF' },
     sky: ['#1E2462', '#4A4A9E', '#C98BC4'], glow: 'rgba(255,233,246,', blush: 'rgba(255,158,207,', cloud: '#ECE6FF', shade: '#A9A1E8',
-    card: 'rgba(58,60,134,', frame: '#F4EFFF', ink2: '#CFC7FF', candy: ['#8FDCFF', '#A9C4FF', '#C6B6FF', '#EBB0F2', '#FFA6D2'], star: '#FFF6D8', moon: '#FFF4DC' } };
+    card: 'rgba(58,60,134,', frame: '#F4EFFF', ink2: '#CFC7FF', candy: ['#8FDCFF', '#A9C4FF', '#C6B6FF', '#EBB0F2', '#FFA6D2'], star: '#FFF6D8', moon: '#FFF4DC',
+    g3: { bars: ['#8FDCFF', '#A9C4FF', '#C6B6FF', '#EBB0F2', '#FFA6D2'], stars: ['#FFF6D8', '#FFF6D8', '#FFA6D2', '#C6B6FF', '#8FDCFF'] } } };
 // the rounded faces: Japanese and Chinese rounded Gothics where the system has one (macOS: Hiragino Maru Gothic; Windows with Office: HG丸ｺﾞｼｯｸM-PRO;
 // Chinese Windows: YouYuan), the free M PLUS Rounded 1c / Zen Maru Gothic / Varela Round / Nunito if installed, else the usual sans
 const ROUND = '"M PLUS Rounded 1c", "Zen Maru Gothic", "Varela Round", Nunito, "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "HG丸ｺﾞｼｯｸM-PRO", HGMaruGothicMPRO';
@@ -43,6 +45,28 @@ const LKT = {
     b_kv_pick: 'キービジュアルを選ぶ…', b_kv_clear: '外す', kv_none: 'キービジュアル：描いた空（自分のイラストに替えられます：PNG・JPEG・WebP）', kv_on: 'キービジュアル：{name}',
     kv_bad: '{name} を画像として読めませんでした。', x_look: 'キュートはテーマに合わせて変わります：ライト = 昼の空、ダーク = 夜空（T キー）。' } };
 for (const l in LKT) if (I18N[l]) Object.assign(I18N[l], LKT[l]);
+// the settings a look leaves unused (render() draws the look's own picture in place of backdrop() .. disc('corner'), 53-effects-render-keys.js;
+// the subject goes in the badge, 72-subject.js): greyed in the settings window under that look, a note after them. The default look uses them all.
+// cute: the broken blocks, the particles, the corner marks, the idle breaking and the subject's own size, place and pulse; star: those and the beat
+// clock, the loudness and the spectrum ring (its own type layer and spectrum). The 3D layer works in every look (80-gl3d.js)
+const LKOFF = { cute: ['shatter', 'travel', 'frame', 'width', 'idle', 'particles', 'marks', 'subjsize', 'subjy', 'subjpulse'] };
+const LKOFFT = { en: { x_lkoff_cute: 'Greyed: the cute look does not use these.', x_lkoff_star: 'Greyed: the star look does not use these.' },
+  'zh-Hans': { x_lkoff_cute: '标灰的几项可爱外观用不到。', x_lkoff_star: '标灰的几项星空外观用不到。' },
+  'zh-Hant': { x_lkoff_cute: '標灰的幾項可愛外觀用不到。', x_lkoff_star: '標灰的幾項星空外觀用不到。' },
+  ja: { x_lkoff_cute: 'グレーの項目はキュートでは使いません。', x_lkoff_star: 'グレーの項目は星空では使いません。' } };
+for (const l in LKOFFT) if (I18N[l]) Object.assign(I18N[l], LKOFFT[l]);
+function lkGrey() { // (from lookSync, after the other sections' syncs): grey what the look does not use, one note after each run of greyed rows
+  if (WE || !panelEl.querySelectorAll) return;
+  const off = new Set(LKOFF[opt.look] || []), all = new Set(Object.values(LKOFF).flat()), note = tr('x_lkoff_' + opt.look), runs = [];
+  for (const n of Array.from(panelEl.querySelectorAll('.lknote'))) n.remove();
+  for (const k of all) {
+    const el = document.getElementById('o_' + k); if (!el) continue; const lab = el.closest ? el.closest('label') : null, no = off.has(k);
+    if (no) { el.disabled = true; el.dataset.lkoff = '1'; } else if (el.dataset.lkoff) { el.disabled = false; delete el.dataset.lkoff; } // (only what this greyed)
+    if (!lab) continue; lab.classList.toggle('lkoff', no); if (no) { lab.title = note; lab.dataset.lkt = '1'; } else if (lab.dataset.lkt) { lab.removeAttribute('title'); delete lab.dataset.lkt; }
+    if (no) { const b = lab.parentElement && lab.parentElement.classList.contains('chk') ? lab.parentElement : lab; if (!runs.includes(b)) runs.push(b); }
+  }
+  for (const b of runs) { if (runs.includes(b.nextElementSibling)) continue; const n = document.createElement('small'); n.className = 'lknote'; n.textContent = note; b.after(n); }
+}
 
 function lookOn() { // once a frame, from render(): the look in force sets the theme and the accents; null: the default look (the accents as they were)
   const on = !WE && opt.look === 'cute' ? (light ? CUTE.day : CUTE.night) : null;
@@ -308,13 +332,13 @@ function lkDisc(P, where) { // the disc in the look (P > DISC, behind or dial): 
 }
 function lookBack() {
   const P = LOOK.on, tt = lkTime(), kick = lkKick(), full = LOOK.kv && opt.kvfit !== 'card';
-  if (xp ? xp.clear : QCLEAR) { ctx.clearRect(VX0, VY0, VX1 - VX0, VY1 - VY0); lkDrift(P, tt, 'far'); lkDisc(P, 'behind'); }
-  else lkKV(P, tt, kick, () => { lkDrift(P, tt, 'far'); if (!full) lkDisc(P, 'behind'); }); // (the large disc behind His picture in a card)
-  if (full) lkDisc(P, 'behind'); // (over His full picture, which would hide it)
+  if (xp ? xp.clear : QCLEAR) { ctx.clearRect(VX0, VY0, VX1 - VX0, VY1 - VY0); g3Layer('back'); lkDrift(P, tt, 'far'); lkDisc(P, 'behind'); }
+  else lkKV(P, tt, kick, () => { if (!full) g3Layer('back'); lkDrift(P, tt, 'far'); if (!full) lkDisc(P, 'behind'); }); // (the large disc behind His picture in a card)
+  if (full) { g3Layer('back'); lkDisc(P, 'behind'); } // (over His full picture, which would hide them; the 3D layer: 80-gl3d.js, 'back' over the sky)
   const g = ctx.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 900); // a soft light in the middle that breathes with the kick
   g.addColorStop(0, P.glow + (0.22 + 0.25 * kick).toFixed(3) + ')'); g.addColorStop(1, P.glow + '0)');
   ctx.fillStyle = g; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
-  lkDrift(P, tt, 'near'); if (opt.waterfall) lkWaterfall(P); lkTwinkles(P, tt); lkBubbles(P, tt, kick);
+  lkDrift(P, tt, 'near'); g3Layer('front'); if (opt.waterfall) lkWaterfall(P); lkTwinkles(P, tt); lkBubbles(P, tt, kick); // (the 3D layer's 'front': over the clouds, under the sound parts)
   if (opt.waves) lkWaves(P); if (opt.meters) lkMeters(P); lkDisc(P, 'dial'); disc('corner');
 }
 const lkSpec = () => opt.cspec !== 'auto' ? opt.cspec : LOOK.kv ? 'bars' : 'ring';
@@ -436,6 +460,7 @@ function lookSync() {
   $('lookset').hidden = opt.look === 'default';
   $('kvclear').disabled = LOOK.kvFrom !== 'own';
   $('kvinfo').textContent = LOOK.kv ? tr('kv_on').replace('{name}', LOOK.kvName) : tr('kv_none');
+  lkGrey();
 }
 if (!WE) Object.assign(window.lyraBridge, {
   // the look: { look } switches it; { base64, name, type } sets His key visual (kept in this browser); { clear: true } removes it; {} reads it

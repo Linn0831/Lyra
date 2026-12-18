@@ -190,3 +190,37 @@ test('meteors at the end of their flight never ask for a NaN colour (the test so
   const bad = a.trace.slice(n0).filter(r => r.some(v => typeof v === 'string' && v.includes('NaN')));
   assert.deepEqual(bad, []);
 });
+test('the 3D layer in the cute and star looks: once behind the look\'s picture and once in front of it, in the look\'s own colours, and the export carries them', async () => {
+  const pre = '__g3 = []; g3Layer = (f => function (pos) { __g3.push(pos); return f(pos); })(g3Layer);', own = v => JSON.parse(JSON.stringify(v));
+  const hex = c => '#' + c.slice(0, 3).map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+  for (const [look, theme, pal] of [['cute', '', 'night'], ['cute', 'theme=light', 'day'], ['star', '', 'night'], ['star', 'theme=light', 'chart']]) {
+    for (const q of [`look=${look}&g3=on`, `look=${look}&g3=on&g3pos=front&ring=1&waterfall=1`, `look=${look}&g3=on&bg=clear`]) {
+      const o = await draw(page, `${q}&${theme}`, 0.52, pre);
+      assert.deepEqual(own(o.run('__g3')), ['back', 'front'], `${q} ${theme}`); // (each place once a frame; g3Layer draws only the one g3pos names)
+    }
+    const o = await draw(page, `look=${look}&g3=on&${theme}`, 0.52), P = o.run(`(${look === 'cute' ? 'CUTE' : 'STAR'}).${pal}.g3`);
+    assert.equal(o.run('LOOK.on.name'), pal);
+    assert.deepEqual(own(o.run('g3Pal()')), own(P), `${look} ${pal}`);
+    const x = o.run("opt.g3stars = 1; opt.g3bars = 1; g3Export(8, 45)");
+    assert.deepEqual(own(x.stars.palette), own(P.stars).map(c => c.toUpperCase()));
+    assert.equal(x.pillars.colors[0], hex(own(o.run('g3BarCol(3.5 / 63)'))));
+    assert.equal(x.pillars.colors[0], hex(own(o.run(`g3rgb('${P.bars[0]}')`)).map((v, i, a) => v + (own(o.run(`g3rgb('${P.bars[1]}')`))[i] - v) * (3.5 / 63 * (P.bars.length - 1) % 1)))); // (the lowest band: the palette's first colour, a little toward its second)
+  }
+  // the default look keeps its own: the theme's ink and the three accents, the pillars from violet to cyan
+  const d = await draw(page, 'g3=on', 0.52, pre);
+  assert.deepEqual(own(d.run('__g3')), ['back', 'front']);
+  assert.deepEqual(own(d.run('g3Pal()')), own(d.run('({ bars: [A.violet, A.magenta, A.cyan], stars: [T.fg, T.fg, A.cyan, A.violet, A.magenta] })')));
+});
+test('the settings a look does not use are greyed under it and only under it; the 3D settings never are', async () => {
+  const o = await draw(page, '', 0.52), off = k => o.run(`document.getElementById('o_${k}').disabled === true`);
+  const cute = own2(o.run('LKOFF.cute')), star = own2(o.run('LKOFF.star')), keys = own2(o.run('Object.keys(PDEF)'));
+  for (const k of [...cute, ...star]) { assert.ok(keys.includes(k), k); assert.ok(!k.startsWith('g3'), k); }
+  for (const k of ['bar', 'loud', 'ring']) { assert.ok(star.includes(k)); assert.ok(!cute.includes(k)); }
+  for (const [look, list] of [['default', []], ['cute', cute], ['star', star], ['default', []]]) {
+    o.run(`setOpt('look', '${look}')`);
+    for (const k of new Set([...cute, ...star])) assert.equal(off(k), list.includes(k), `${look} ${k}`);
+    for (const k of ['g3', 'g3pos', 'g3stars', 'g3bars', 'g3model', 'sens', 'waves', 'meters', 'waterfall', 'scope', 'disc']) assert.equal(off(k), false, `${look} ${k}`);
+  }
+  assert.equal(o.run("I18N['zh-Hans'].x_lkoff_star"), '标灰的几项星空外观用不到。');
+});
+function own2(v) { return JSON.parse(JSON.stringify(v)); }
