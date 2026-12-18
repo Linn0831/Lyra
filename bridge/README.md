@@ -85,7 +85,8 @@ and it comes in under an Empty `LYRA_MODEL`, where the player had it:
 `lyra["lyra_import"](r"D:\exports\song_lyra_1080p30", model=r"D:\models\ship.glb")` (on the command line `--model`;
 `camera=False` or `--no-camera` leaves the camera out). Set the render size to the export's shape to frame what the
 player framed. When the model has its own animation, the parts it moves are keyed on every frame as the player played
-it (`model_clip`, `model_t`); the file's animations stay as muted NLA tracks.
+it (`model_clip`, `model_t`); the file's animations stay as muted NLA tracks. A skinned model's bones are keyed the same
+way and bend the mesh as the player did.
 
 With the 3D layer on, the stars and the spectrum pillars are built in 3D too, in a collection `LYRA_3D` under an Empty of
 the same name, with a sun from where the page's light comes. Each pillar (`LYRA_PILLAR L01` …) is a box whose height and

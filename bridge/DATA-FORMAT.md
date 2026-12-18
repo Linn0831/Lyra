@@ -96,7 +96,10 @@ say on each frame which one plays and how far in (the player's setting `g3anim`:
 `g3abars` bars, or still; `g3clip`: which one; cues can change both). Given the model's file, the Blender script keys every
 moving part on every frame from them, turns going along the arc as in the player, and puts each part's own place back
 where none plays; the file's animations stay as muted NLA tracks. Checked against the page: the moving box's corners
-land within 0.001 units, at keys and between them. Skins and morph targets are not played.
+land within 0.001 units, at keys and between them. Skinned models too (since 2026-12-18): the bones the glTF importer
+makes are keyed the same way, each bone put back where the file has its joint when no clip plays, and they bend the mesh
+as the player bent it (a column on two joints, its mesh node moved and its joints turned away from the bind pose: every
+point within 0.001 units). Morph targets are not played.
 
 ### The stars and the pillars
 

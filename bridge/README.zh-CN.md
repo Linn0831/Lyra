@@ -100,7 +100,8 @@ lyra["lyra_drive"]("Cube", "scale", "kick", "1 + var * 0.5")
 对准空物体 `LYRA_AIM`，并设为场景相机。把 3D 层上用的模型也给它，模型会放进空物体 `LYRA_MODEL` 下面，位置和大小
 跟播放器里一样：`lyra["lyra_import"](r"D:\exports\song_lyra_1080p30", model=r"D:\models\ship.glb")`（命令行用
 `--model`；`camera=False` 或 `--no-camera` 不建相机）。渲染尺寸设成导出的比例，构图就和播放器一样。模型自带动画时，
-动的部分会按播放器里播的样子逐帧打关键帧（`model_clip`、`model_t`），文件里原来的动画留作静音的 NLA 轨道。
+动的部分会按播放器里播的样子逐帧打关键帧（`model_clip`、`model_t`），文件里原来的动画留作静音的 NLA 轨道。带骨骼的
+模型，骨骼也一样逐帧打关键帧，网格跟着骨骼弯，和播放器里一样。
 
 导出时选了"文字：单独给"（导出面板，或 `lyra_export` 的 `words: "apart"`），帧里就不画歌词和文字层，脚本会把它们做成
 帧平面上的文字物体，放在空物体 `LYRA_WORDS` 下面：位置、大小和播放器一样，淡入、上浮也一样（关键帧在物体颜色的

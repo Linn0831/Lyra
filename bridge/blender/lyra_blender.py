@@ -309,6 +309,8 @@ def _gltf_marked(path, gltf, rest):
     for i, node in enumerate(g.get("nodes") or []):
         ex = node.get("extras")
         node["extras"] = dict(ex, lyra_node=i) if isinstance(ex, dict) else {"lyra_node": i}
+    if g.get("skins") and g.get("animations"):
+        _rest_clip(g)
     uses_files = any(isinstance(x, dict) and x.get("uri") and not str(x["uri"]).startswith("data:")
                      for x in (g.get("buffers") or []) + (g.get("images") or []))
     ext = ".glb" if rest is not None else ".gltf"
@@ -326,6 +328,38 @@ def _gltf_marked(path, gltf, rest):
             f.write(b"glTF" + (2).to_bytes(4, "little") + total.to_bytes(4, "little"))
             f.write(len(body).to_bytes(4, "little") + b"JSON" + body + rest)
     return out
+
+
+REST_CLIP = "lyra_rest"
+
+
+def _rest_clip(g):
+    """One more animation on the copy (last, so the others keep their numbers): every node that is not given as a matrix and
+    is not a skinned mesh, at its own place, turn and size, one key. The importer turns it into each bone's pose the way it
+    turns the model's own clips (against the bone it made from the joints' bind matrices), so the bake below can put each
+    bone back where the model stands when no clip plays. It is taken out again after the import."""
+    import base64, struct
+    nodes = [(i, n) for i, n in enumerate(g.get("nodes") or []) if "matrix" not in n and "skin" not in n]
+    if not nodes:
+        return
+    vals = [0.0]
+    for _, n in nodes:
+        vals += [float(v) for v in (n.get("translation") or [0, 0, 0])[:3]]
+        vals += [float(v) for v in (n.get("rotation") or [0, 0, 0, 1])[:4]]
+        vals += [float(v) for v in (n.get("scale") or [1, 1, 1])[:3]]
+    data = struct.pack("<%df" % len(vals), *vals)
+    g.setdefault("buffers", []).append({"byteLength": len(data), "uri": "data:application/octet-stream;base64," + base64.b64encode(data).decode("ascii")})
+    g.setdefault("bufferViews", []).append({"buffer": len(g["buffers"]) - 1, "byteOffset": 0, "byteLength": len(data)})
+    bv, acc = len(g["bufferViews"]) - 1, g.setdefault("accessors", [])
+    acc.append({"bufferView": bv, "byteOffset": 0, "componentType": 5126, "count": 1, "type": "SCALAR", "min": [0.0], "max": [0.0]})
+    t_in, samplers, channels, off = len(acc) - 1, [], [], 4
+    for i, _ in nodes:
+        for path, kind, n in (("translation", "VEC3", 3), ("rotation", "VEC4", 4), ("scale", "VEC3", 3)):
+            acc.append({"bufferView": bv, "byteOffset": off, "componentType": 5126, "count": 1, "type": kind})
+            samplers.append({"input": t_in, "output": len(acc) - 1, "interpolation": "STEP"})
+            channels.append({"sampler": len(samplers) - 1, "target": {"node": i, "path": path}})
+            off += 4 * n
+    g["animations"].append({"name": REST_CLIP, "samplers": samplers, "channels": channels})
 
 
 def _node_rest(node, u):
@@ -397,8 +431,62 @@ def _turn_at(fcs, f):
     return [fc.evaluate(f) for fc in fcs]
 
 
-def _model_anim(data, nodes, gltf, rate, frame_start, name):
-    """The model's own animation as the player played it: a key a frame on every animated part, from the clip in
+def _bake_values(curves, rest, clips, times, rate, n):
+    """A value a frame for each (data path, index) that a clip moves: from the clip that plays at that frame, at model_t seconds
+    (curves: clip number -> {(path, index): f-curve}), else the part's own (rest). Turns go along the arc between LINEAR keys, are
+    made unit length, and go the short way round from the frame before."""
+    used = sorted({key for c in curves.values() for key in c})
+    turns = sorted({p for p, _ in used if p.endswith("rotation_quaternion")})
+    vals, last = {key: [0.0] * n for key in used}, {p: None for p in turns}
+    for k in range(n):
+        c = curves.get(int(round(clips[k]))) if clips[k] else None
+        f = float(times[k]) * rate
+        for key in used:
+            fc = c.get(key) if c else None
+            vals[key][k] = fc.evaluate(f) if fc else rest[key]
+        for p in turns:
+            turn = [c.get((p, j)) for j in range(4)] if c else []
+            if turn and all(turn):
+                for j, v in enumerate(_turn_at(turn, f)):
+                    vals[(p, j)][k] = v
+            q = [vals[(p, j)][k] if (p, j) in vals else rest[(p, j)] for j in range(4)]
+            ln = math.sqrt(sum(v * v for v in q)) or 1.0
+            q = [v / ln for v in q]
+            if last[p] is not None and sum(a * b for a, b in zip(q, last[p])) < 0:
+                q = [-v for v in q]
+            last[p] = q
+            for j in range(4):
+                if (p, j) in vals:
+                    vals[(p, j)][k] = q[j]
+    return vals
+
+
+def _is_pose_path(dp):
+    return dp.startswith("pose.bones[") and dp.rsplit(".", 1)[-1] in dict(MODEL_PATHS)
+
+
+def _owner_of(o, path):
+    """The object or pose bone that a data path (location, pose.bones["Hip"].rotation_quaternion ...) names, and its property."""
+    if path.startswith("pose.bones["):
+        bone, prop = path[len('pose.bones["'):].rsplit('"].', 1)
+        return o.pose.bones[bone.replace('\\"', '"').replace("\\\\", "\\")], prop
+    return o, path
+
+
+def _get_path(o, path, j):
+    owner, prop = _owner_of(o, path)
+    return float(getattr(owner, prop)[j])
+
+
+def _set_path(o, path, j, v):
+    owner, prop = _owner_of(o, path)
+    arr = list(getattr(owner, prop))
+    arr[j] = v
+    setattr(owner, prop, arr)
+
+
+def _model_anim(data, nodes, gltf, rate, frame_start, name, new=()):
+    """The model's own animation as the player played it: a key a frame on every animated part and bone, from the clip in
     model_clip at model_t seconds (0: none, the model as it stands). The importer's clips stay as muted NLA tracks."""
     ch, n = data["channels"], int(data["meta"]["frames"])
     info = (((data["meta"].get("camera") or {}).get("model")) or {}).get("animations") or []
@@ -408,66 +496,95 @@ def _model_anim(data, nodes, gltf, rate, frame_start, name):
         return ("the export does not say which of the model's animations played (export it again from this player): "
                 "the model keeps the glTF importer's first animation")
     clips, times, tracks = ch["model_clip"][:n], ch["model_t"][:n], _track_names(gltf)
+    rest_track = _track_names({"animations": list(gltf["animations"]) + [{"name": REST_CLIP}]})[-1] if gltf.get("skins") else None
     gidx = [int(a.get("gltf_index", a.get("number", 1) - 1)) for a in info]
-    baked = 0
-    for i, o in nodes.items():
+    u = 1.0 / (bpy.context.scene.unit_settings.scale_length or 1.0)
+    node_of = {o: i for i, o in nodes.items()}
+    baked = bones = 0
+    for o in sorted(set(nodes.values()) | {o for o in new if o.type == "ARMATURE"}, key=lambda o: o.name):
         ad = o.animation_data
-        if ad is None or o.type not in ("MESH", "EMPTY"):
+        if ad is None or o.type not in ("MESH", "EMPTY", "ARMATURE"):
             continue
         by_name = {t.name: t for t in ad.nla_tracks}
+        keep = (lambda dp: dp in dict(MODEL_PATHS) and o in node_of) if o.type != "ARMATURE" else \
+            (lambda dp: _is_pose_path(dp) or (dp in dict(MODEL_PATHS) and o in node_of))
+        def curves_of(t):
+            if t is None or not len(t.strips) or t.strips[0].action is None:
+                return None
+            st = t.strips[0]
+            return {(fc.data_path, fc.array_index): fc for fc in _slot_curves(st.action, getattr(st, "action_slot", None)) if keep(fc.data_path)}
         curves = {}                                    # clip number -> {(path, index): f-curve}
         for num, g in enumerate(gidx, 1):
-            t = by_name.get(tracks[g]) if 0 <= g < len(tracks) else None
-            if t is None or not len(t.strips) or t.strips[0].action is None:
-                continue
-            st = t.strips[0]
-            curves[num] = {(fc.data_path, fc.array_index): fc for fc in _slot_curves(st.action, getattr(st, "action_slot", None))
-                           if fc.data_path in dict(MODEL_PATHS)}
+            c = curves_of(by_name.get(tracks[g]) if 0 <= g < len(tracks) else None)
+            if c:
+                curves[num] = c
         used = sorted({key for c in curves.values() for key in c})
         if not used:
             continue
-        rest = _node_rest(gltf["nodes"][i], 1.0 / (bpy.context.scene.unit_settings.scale_length or 1.0))
-        vals = {key: [0.0] * n for key in used}
-        last = None
-        for k in range(n):
-            c = curves.get(int(round(clips[k]))) if clips[k] else None
-            f = float(times[k]) * rate
-            for key in used:
-                fc = c.get(key) if c else None
-                vals[key][k] = fc.evaluate(f) if fc else rest[key[0]][key[1]]
-            turn = [c.get(("rotation_quaternion", j)) for j in range(4)] if c else []
-            if turn and all(turn):
-                for j, v in enumerate(_turn_at(turn, f)):
-                    vals[("rotation_quaternion", j)][k] = v
-            if any(key[0] == "rotation_quaternion" for key in used):  # one turn the short way round from the frame before
-                q = [vals[("rotation_quaternion", j)][k] if ("rotation_quaternion", j) in vals else rest["rotation_quaternion"][j] for j in range(4)]
-                ln = math.sqrt(sum(v * v for v in q)) or 1.0
-                q = [v / ln for v in q]
-                if last is not None and sum(a * b for a, b in zip(q, last)) < 0:
-                    q = [-v for v in q]
-                last = q
-                for j in range(4):
-                    if ("rotation_quaternion", j) in vals:
-                        vals[("rotation_quaternion", j)][k] = q[j]
+        rest = {}                                      # each part's (and bone's) own place, turn and size
+        if o in node_of:
+            r = _node_rest(gltf["nodes"][node_of[o]], u)
+            rest.update({(p, j): r[p][j] for p, k in MODEL_PATHS for j in range(k)})
+        rc = curves_of(by_name.get(rest_track)) if rest_track else None
+        for key in used:
+            if rc and key in rc:
+                rest[key] = rc[key].evaluate(0.0)
+            elif key not in rest:
+                rest[key] = _get_path(o, key[0], key[1])
+        for p in {p for p, _ in used if p.endswith("rotation_quaternion")}:   # a turn needs all four of its parts
+            for j in range(4):
+                if (p, j) not in rest:
+                    rest[(p, j)] = (rc[(p, j)].evaluate(0.0) if rc and (p, j) in rc else _get_path(o, p, j))
+        vals = _bake_values(curves, rest, clips, times, rate, n)
         ad.action = None
-        o.rotation_mode = "QUATERNION"
-        for path, _ in MODEL_PATHS:
-            setattr(o, path, rest[path])
+        if o.type != "ARMATURE" or o in node_of:
+            o.rotation_mode = "QUATERNION"
+        for (path, j), v in rest.items():
+            _set_path(o, path, j, v)
+        for pb in getattr(o.pose, "bones", []) if o.type == "ARMATURE" else []:
+            pb.rotation_mode = "QUATERNION"
         action = _fresh_action(o, name + "_" + o.name)
         for (path, j), v in vals.items():
             _keys(o, action, path, j, frame_start, v)
-        baked += 1
-    if not baked:
+        if o.type == "ARMATURE":
+            bones += len({p.split('"]', 1)[0] for p, _ in used if _is_pose_path(p)})
+        if any(not _is_pose_path(p) for p, _ in used):
+            baked += 1
+    if not baked and not bones:
         return ""
-    return ("the model's animation is keyed on every frame of %d part%s, as the player played it (model_clip, model_t); "
-            "its clips stay as muted NLA tracks" % (baked, "" if baked == 1 else "s"))
+    what = []
+    if baked:
+        what.append("%d part%s" % (baked, "" if baked == 1 else "s"))
+    if bones:
+        what.append("%d bone%s" % (bones, "" if bones == 1 else "s"))
+    return ("the model's animation is keyed on every frame of %s, as the player played it (model_clip, model_t); "
+            "its clips stay as muted NLA tracks" % " and ".join(what))
+
+
+def _drop_rest_clip(new, gltf):
+    """Takes the helper clip (_rest_clip) out of every object the import made."""
+    if not (gltf.get("skins") and gltf.get("animations")):
+        return
+    nm = _track_names({"animations": list(gltf["animations"]) + [{"name": REST_CLIP}]})[-1]
+    for o in new:
+        ad = o.animation_data
+        t = ad and ad.nla_tracks.get(nm)
+        if not t:
+            continue
+        acts = {s.action for s in t.strips if s.action is not None}
+        ad.nla_tracks.remove(t)
+        if ad.action in acts:
+            ad.action = None
+        for a in acts:
+            if a.users == 0:
+                bpy.data.actions.remove(a)
 
 
 def _model(scene, data, path, name="LYRA_MODEL", frame_start=1):
     """The glTF / .glb that the player showed, under an Empty that scales and moves it as the player fitted it
     (meta.camera.model: scale, then move, in the player's axes). The glTF importer turns y up into z up itself.
     Parts the model's own animations move are keyed on every frame from model_clip / model_t (each part's own
-    place put back where the export plays none)."""
+    place put back where the export plays none), and so are the bones of a skinned model, which bend its mesh."""
     fit = ((data["meta"].get("camera") or {}).get("model")) or {}
     path = os.path.abspath(os.path.expanduser(path))
     if not os.path.isfile(path):
@@ -493,15 +610,25 @@ def _model(scene, data, path, name="LYRA_MODEL", frame_start=1):
         if "lyra_node" in o.keys():
             nodes[int(o["lyra_node"])] = o
             del o["lyra_node"]
+        if o.type == "ARMATURE":                              # (the importer copies a joint's extras onto its bone too)
+            for b in list(o.pose.bones) + list(o.data.bones):
+                if "lyra_node" in b.keys():
+                    del b["lyra_node"]
     old = bpy.data.objects.get(name)
-    if old is not None:                                        # a second import replaces the first model
-        for o in [c for c in old.children_recursive]:
+    if old is not None:                                        # a second import replaces the first model (and its bones' look)
+        gone = [c for c in old.children_recursive]
+        shapes = {pb.custom_shape for o in gone if o.type == "ARMATURE" for pb in o.pose.bones if pb.custom_shape}
+        for o in gone:
+            bpy.data.objects.remove(o, do_unlink=True)
+        kept = {pb.custom_shape for o in bpy.data.objects if o.type == "ARMATURE" for pb in o.pose.bones if pb.custom_shape}
+        for o in shapes - kept:
             bpy.data.objects.remove(o, do_unlink=True)
     root = _object(scene, name)
     root.empty_display_type = "CUBE"
     root.location, root.rotation_euler, root.scale = (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (1.0, 1.0, 1.0)
+    shapes = {pb.custom_shape for o in new if o.type == "ARMATURE" for pb in o.pose.bones if pb.custom_shape}
     for o in new:
-        if o.parent is None:
+        if o.parent is None and o not in shapes:                # (the importer's look for bones stays where it put it)
             o.parent = root
     k = float(fit.get("scale", 1.0))
     m = fit.get("move") or [0.0, 0.0, 0.0]
@@ -509,10 +636,12 @@ def _model(scene, data, path, name="LYRA_MODEL", frame_start=1):
     root.location = (float(m[0]), -float(m[2]), float(m[1]))
     if not fit:
         notes.append("the export has no model fit (it was made with no model on the 3D layer): the model is at its own size")
-    if gltf is not None and nodes:
-        why = _model_anim(data, nodes, gltf, rate, frame_start, name)
+    if gltf is not None and (nodes or any(o.type == "ARMATURE" for o in new)):
+        why = _model_anim(data, nodes, gltf, rate, frame_start, name, new)
         if why:
             notes.append(why)
+    if gltf is not None and marked:
+        _drop_rest_clip(new, gltf)
     return root, "; ".join(notes)
 
 
