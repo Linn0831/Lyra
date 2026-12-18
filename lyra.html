@@ -5570,7 +5570,7 @@ if (!WE) Object.assign(window.lyraBridge, {
 // ---------- the looks (Reverie, 2026-12-16): a look restyles the whole view. 'default' is the player as it always was (nothing in this
 // part draws then, and the default frames stay the same); 'cute' is a soft, pastel one: a sky (a day sky with the light theme, a night sky
 // with the dark one), the key visual (His own picture, or a drawn sky with no figure in it) moving gently with the beat and the sections,
-// drifting clouds, bubbles, twinkling stars, a candy-coloured spectrum (capsules round a moon badge, or a row of rounded bars), a title card,
+// drifting clouds, bubbles, twinkling stars, a candy-coloured spectrum (capsules round a badge, or a row of rounded bars), a title card,
 // beat dots and the lyrics in a rounded face. Settings: look default|cute; kvfit full|card (the key visual covers the view, or sits in a
 // rounded card); cspec auto|ring|bars|off (auto: the ring with no picture of His own, the bars with one, so the bars keep clear of a face);
 // csparkle 0..1 (the stars and their bursts on the hits); cbubble 0..1 (how many bubbles); kvmove 0..1 (how far the key visual moves). The key visual comes
@@ -5646,7 +5646,17 @@ function lkPuff(g, x, y, w, h, col, shade, r) { // a puffy cloud: a row of round
   g.fillStyle = col; shape(0); g.fill();
 }
 
-// ---------- the drawn key visual: a sky with no figure in it (day: a pale moon, a faint rainbow, a sea of clouds; night: a moon, stars, lavender clouds)
+// ---------- the drawn key visual: a sky with no figure in it (day: a soft sun, a faint rainbow, a sea of clouds; night: a moon, stars, lavender clouds)
+function lkSun(g, x, y, r, halo) { // a soft pastel sun: a warm disc, rounded rays, a halo (the day's sky and the day's badge)
+  if (halo) { const h = g.createRadialGradient(x, y, r * 0.5, x, y, r * 4.8); h.addColorStop(0, 'rgba(255,244,200,0.95)'); h.addColorStop(0.3, 'rgba(255,248,226,0.5)'); h.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = h; g.fillRect(x - r * 4.8, y - r * 4.8, r * 9.6, r * 9.6); }
+  g.save(); g.lineCap = 'round'; g.lineWidth = r * 0.2; g.strokeStyle = 'rgba(255,210,120,0.62)';
+  for (let i = 0; i < 12; i++) { const a = 0.13 + i * TAU / 12, r0 = r * 1.28, r1 = r * (i % 2 ? 1.6 : 1.82); g.beginPath(); g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); g.stroke(); }
+  const f = g.createRadialGradient(x - r * 0.3, y - r * 0.32, r * 0.1, x, y, r); f.addColorStop(0, '#FFFCE8'); f.addColorStop(0.6, '#FFE7A0'); f.addColorStop(1, '#FFD27A');
+  g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  g.lineWidth = Math.max(3, r * 0.07); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.stroke();
+  g.restore();
+}
 function lkScene(P) {
   return lkCached('scene-' + P.name, W, H, g => {
     const r = rng(P.name === 'day' ? 2026 : 1216), day = P.name === 'day';
@@ -5658,13 +5668,15 @@ function lkScene(P) {
     if (day) for (const [i, c] of ['#FFB3D1', '#FFD2B3', '#FFF0B3', '#C8F2D2', '#B8E2FF', '#CBB8FF'].entries()) { // a faint rainbow
       g.strokeStyle = c; g.globalAlpha = 0.34; g.lineWidth = 30; g.beginPath(); g.arc(W * 0.5, H * 1.08, 1180 - i * 30, Math.PI * 1.06, Math.PI * 1.94); g.stroke(); }
     g.globalAlpha = 1;
-    const mx = W * 0.76, my = H * 0.24, mr = day ? 120 : 132; // the moon and its halo
-    const halo = g.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 4.2); halo.addColorStop(0, P.glow + (day ? '0.85)' : '0.42)')); halo.addColorStop(1, P.glow + '0)');
-    g.fillStyle = halo; g.fillRect(0, 0, W, H);
-    g.fillStyle = P.moon; g.globalAlpha = day ? 0.85 : 1; g.beginPath(); g.arc(mx, my, mr, 0, TAU); g.fill();
-    g.globalAlpha = day ? 0.14 : 0.1; g.fillStyle = day ? '#9FB7E8' : '#C7B9F0'; // its soft seas
-    for (const [dx, dy, rr] of [[-38, -22, 30], [30, 26, 22], [12, -48, 14], [-20, 44, 16]]) { g.beginPath(); g.arc(mx + dx, my + dy, rr, 0, TAU); g.fill(); }
-    g.globalAlpha = 1;
+    const mx = W * 0.76, my = H * 0.24;
+    if (day) lkSun(g, mx, my, 108, true); // by day a soft sun with rounded rays
+    else { const mr = 132; // by night the moon and its halo
+      const halo = g.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 4.2); halo.addColorStop(0, P.glow + '0.42)'); halo.addColorStop(1, P.glow + '0)');
+      g.fillStyle = halo; g.fillRect(0, 0, W, H);
+      g.fillStyle = P.moon; g.beginPath(); g.arc(mx, my, mr, 0, TAU); g.fill();
+      g.globalAlpha = 0.1; g.fillStyle = '#C7B9F0'; // its soft seas
+      for (const [dx, dy, rr] of [[-38, -22, 30], [30, 26, 22], [12, -48, 14], [-20, 44, 16]]) { g.beginPath(); g.arc(mx + dx, my + dy, rr, 0, TAU); g.fill(); }
+      g.globalAlpha = 1; }
     for (let i = 0; i < 26; i++) lkStar(g, r() * W, r() * H * 0.6, 8 + 18 * r() * r(), day ? 'rgba(255,255,255,0.9)' : P.star, r() * 0.6);
     for (let i = 0; i < 7; i++) lkPuff(g, r() * W, 140 + r() * 520, 220 + 300 * r(), 70 + 50 * r(), P.cloud, P.shade, r); // small clouds up high
     const rows = [[1010, P.shade, 0.75], [1110, lkMix(P.shade, P.cloud, 0.5), 0.9], [1230, P.cloud, 1], [1350, P.cloud, 1]]; // the sea of clouds
@@ -5676,7 +5688,7 @@ function lkScene(P) {
 function lkClouds(P) { // three loose clouds to drift across the view
   return [0, 1, 2].map(k => lkCached(`cloud-${P.name}-${k}`, 760, 300, g => lkPuff(g, 380, 210, 560 - k * 90, 150 - k * 22, P.cloud, P.shade, rng(77 + k))));
 }
-function lkBadge(P, plain = false) { // the badge in the middle of the ring: a pale disc with a crescent moon and two small stars (plain: the disc alone, for a subject)
+function lkBadge(P, plain = false) { // the badge in the middle of the ring: a pale disc with a small sun by day, a crescent moon by night, and small stars (plain: the disc alone, for a subject)
   return lkCached('badge-' + P.name + (plain ? '-plain' : ''), 520, 520, g => {
     const c = 260, R = 214, day = P.name === 'day';
     const fill = g.createRadialGradient(c - 60, c - 70, 20, c, c, R); fill.addColorStop(0, day ? '#FFFFFF' : '#5B5BB0'); fill.addColorStop(1, day ? '#E3F2FF' : '#34367E');
@@ -5684,6 +5696,8 @@ function lkBadge(P, plain = false) { // the badge in the middle of the ring: a p
     g.lineWidth = 10; g.strokeStyle = day ? '#FFFFFF' : '#ECE6FF'; g.stroke();
     g.setLineDash([2, 16]); g.lineCap = 'round'; g.lineWidth = 6; g.strokeStyle = day ? '#BFE3FF' : '#8F8AD9'; g.beginPath(); g.arc(c, c, R - 26, 0, TAU); g.stroke(); g.setLineDash([]);
     if (plain) return;
+    if (day) { g.shadowColor = P.blush + '0.7)'; g.shadowBlur = 26; lkSun(g, c, c + 4, 74, false); g.shadowBlur = 0;
+      lkStar(g, c + 122, c + 92, 26, P.candy[4]); lkStar(g, c - 120, c - 88, 16, P.candy[0]); lkStar(g, c + 100, c - 112, 12, P.candy[2]); return; }
     const m = mk(520, 520), h = m.getContext('2d'); // the crescent: a disc with an offset disc taken out of it
     h.fillStyle = P.moon; h.beginPath(); h.arc(c - 8, c + 4, 104, 0, TAU); h.fill();
     h.globalCompositeOperation = 'destination-out'; h.beginPath(); h.arc(c + 42, c - 30, 96, 0, TAU); h.fill();
@@ -5733,9 +5747,9 @@ function lkTwinkles(P, tt) { // stars across the view, each twinkling at its own
   }
   ctx.globalAlpha = 1;
 }
-function lkDrift(P, tt, part = 'all') { // clouds drifting across: far ones high up, slow; near ones low (with His picture full, only the near ones, at the foot)
+function lkDrift(P, tt, part = 'all') { // clouds drifting across: far ones high up, slow and faint; near ones low and solid (with His picture full, only the near ones, at the foot)
   const cl = lkClouds(P), full = LOOK.kv && opt.kvfit !== 'card', span = VX1 - VX0 + 1100;
-  const lay = (full ? [[0.9, 1320, 1.25, 14, 3]] : [[0.55, 260, 0.7, 6, 4], [0.8, 1250, 1.1, 11, 3]]).filter(l => part === 'all' || (part === 'far') === (l[1] < 700));
+  const lay = (full ? [[1, 1320, 1.25, 14, 3]] : [[0.55, 260, 0.7, 6, 4], [1, 1250, 1.1, 11, 3]]).filter(l => part === 'all' || (part === 'far') === (l[1] < 700)); // (the near ones solid: nothing behind them shows through, a cover included)
   for (const [a, y, s, speed, n] of lay) for (let i = 0; i < n; i++) {
     const c = cl[(i + Math.round(y)) % 3], x = VX0 - 550 + ((i / n * span + tt * speed * (1 + 0.3 * (i % 2))) % span + span) % span;
     ctx.globalAlpha = a; ctx.drawImage(c, x - c.width * s / 2, y + (i % 2 ? 40 : -20) - c.height * s / 2 + Math.sin(tt * 0.4 + i) * 6, c.width * s, c.height * s);
@@ -5766,7 +5780,7 @@ function lkWaterfall(P) { // the spectrum of the last 2.4 s as rounded hills on 
   ctx.save(); ctx.lineJoin = 'round';
   for (let k = ROWS; k >= -1; k--) { // far (old) -> near (new); k = -1: the live row
     const u = k < 0 ? 0 : (k + fr) / ROWS; if (u > 1 || !specAt(k < 0 ? now : (K0 - k) * dt)) continue;
-    const z = (1 - u) ** 1.6, y = yh + (yb - yh) * z, hw = 640 + 1000 * z, amp = 20 + 210 * z, x0 = W / 2 - hw;
+    const z = (1 - u) ** 1.6, y = yh + (yb - yh) * z, hw = 640 + 1000 * z, fade = Math.min(1, (1 - u) / 0.15), amp = (20 + 210 * z) * fade, x0 = W / 2 - hw; // (the farthest row rises from the horizon)
     for (let c = 0; c < 2; c++) { const sp = c ? spR : spL; let a = F ? wfLvl(sp[0], 0) : sp[0], q = a;
       for (let b = 0; b < N; b++) { const nx = b + 1 < N ? (F ? wfLvl(sp[b + 1], b + 1) : sp[b + 1]) : q; lv[c ? N + 2 + b : N - b] = (0.25 * a + 0.5 * q + 0.25 * nx) * Math.min(1, (N - b) / 5); a = q; q = nx; } }
     lv[0] = lv[M] = 0; lv[N + 1] = (lv[N] + lv[N + 2]) / 2;
@@ -5775,8 +5789,8 @@ function lkWaterfall(P) { // the spectrum of the last 2.4 s as rounded hills on 
     p.lineTo(px, py);
     const fog = 0.25 + 0.6 * (1 - z), g = ctx.createLinearGradient(x0, 0, x0 + 2 * hw, 0); // far hills melt into the clouds
     for (const [o, c] of [[0, c4], [0.25, c2], [0.5, c0], [0.75, c2], [1, c4]]) g.addColorStop(o, lkMix(lkMix(c, '#FFFFFF', 0.35), P.cloud, fog));
-    ctx.globalAlpha = Math.min(1, (1 - u) / 0.15) * (0.75 + 0.25 * z); ctx.fillStyle = g; ctx.fill(p);
-    ctx.strokeStyle = P.glow + (0.5 + 0.45 * z).toFixed(3) + ')'; ctx.lineWidth = 2 + 4 * z; ctx.stroke(p);
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fill(p); // solid: each hill hides what is behind it (a cover too), nothing shows through
+    ctx.globalAlpha = fade; ctx.strokeStyle = P.glow + (0.5 + 0.45 * z).toFixed(3) + ')'; ctx.lineWidth = 2 + 4 * z; ctx.stroke(p);
   }
   ctx.restore();
 }
@@ -5837,17 +5851,43 @@ function lookScope() { // the vectorscope as a bubble under the title card (from
   ctx.globalAlpha = 1; ctx.restore();
 }
 
+function lkDisc(P, where) { // the disc in the look (P > DISC, behind or dial): the picture as a solid round print in a white rim, never see-through,
+  // so the sky, the clouds and the hills are either behind it or in front of it and never mixed into it. behind: large, in front of the sky and the
+  // far clouds, behind the near clouds and the hills, under a pale veil so the ring, the badge and the lyrics read; dial: in the badge's place.
+  // (corner: the default look's disc(), solid already.) Turning as in the default look (P > DISC > spin), a candy star on it to show the turn
+  if (WE || opt.disc !== where) return; const pic = discPic(); if (!pic) return;
+  const big = where === 'behind', r = big ? 560 : 200, label = opt.dstyle === 'label', day = P.name === 'day', k = 1 + (big ? 0.006 : 0.03) * lkKick();
+  const circ = rr => { ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); };
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k);
+  ctx.shadowColor = P.blush + (big ? '0.4)' : '0.55)'); ctx.shadowBlur = big ? 90 : 40; ctx.shadowOffsetY = big ? 26 : 14; // the rim, lifted off the sky
+  ctx.fillStyle = P.frame; circ(r + (big ? 18 : 12)); ctx.fill();
+  ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.save(); circ(r); ctx.clip(); ctx.rotate(discAngle()); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  if (label) { // a record in the look's ink, the picture as its label
+    ctx.fillStyle = day ? '#5C64A8' : '#25275C'; ctx.fillRect(-r, -r, 2 * r, 2 * r); ctx.lineWidth = Math.max(1, r / 220);
+    for (let i = 0, rr = r * 0.47; rr < r * 0.97; i++, rr += r * 0.022) { ctx.strokeStyle = `rgba(255,255,255,${i % 3 ? 0.06 : 0.14})`; circ(rr); ctx.stroke(); }
+    ctx.save(); circ(r * 0.42); ctx.clip(); ctx.drawImage(pic, -r * 0.42, -r * 0.42, r * 0.84, r * 0.84); ctx.restore();
+  } else ctx.drawImage(pic, -r, -r, 2 * r, 2 * r);
+  lkStar(ctx, 0, -r * 0.86, r * (big ? 0.045 : 0.075), P.candy[4]);
+  ctx.restore();
+  if (big) { ctx.fillStyle = P.card + '0.3)'; circ(r); ctx.fill(); } // the veil
+  ctx.setLineDash([2, big ? 22 : 16]); ctx.lineCap = 'round'; ctx.lineWidth = big ? 7 : 6; ctx.strokeStyle = P.glow + '0.85)'; circ(r - (big ? 30 : 20)); ctx.stroke(); ctx.setLineDash([]);
+  if (opt.dhole) { ctx.fillStyle = P.frame; circ(big ? 16 : 10); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = P.candy[2]; ctx.stroke(); } // (P > DISC: the spindle hole)
+  ctx.restore();
+}
 function lookBack() {
-  const P = LOOK.on, tt = lkTime(), kick = lkKick();
-  if (xp ? xp.clear : QCLEAR) { ctx.clearRect(VX0, VY0, VX1 - VX0, VY1 - VY0); lkDrift(P, tt, 'far'); } else lkKV(P, tt, kick, () => lkDrift(P, tt, 'far'));
+  const P = LOOK.on, tt = lkTime(), kick = lkKick(), full = LOOK.kv && opt.kvfit !== 'card';
+  if (xp ? xp.clear : QCLEAR) { ctx.clearRect(VX0, VY0, VX1 - VX0, VY1 - VY0); lkDrift(P, tt, 'far'); lkDisc(P, 'behind'); }
+  else lkKV(P, tt, kick, () => { lkDrift(P, tt, 'far'); if (!full) lkDisc(P, 'behind'); }); // (the large disc behind His picture in a card)
+  if (full) lkDisc(P, 'behind'); // (over His full picture, which would hide it)
   const g = ctx.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 900); // a soft light in the middle that breathes with the kick
   g.addColorStop(0, P.glow + (0.22 + 0.25 * kick).toFixed(3) + ')'); g.addColorStop(1, P.glow + '0)');
   ctx.fillStyle = g; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
-  lkDrift(P, tt, 'near'); if (opt.waterfall) lkWaterfall(P); disc('behind'); lkTwinkles(P, tt); lkBubbles(P, tt, kick);
-  if (opt.waves) lkWaves(P); if (opt.meters) lkMeters(P); disc('dial'); disc('corner');
+  lkDrift(P, tt, 'near'); if (opt.waterfall) lkWaterfall(P); lkTwinkles(P, tt); lkBubbles(P, tt, kick);
+  if (opt.waves) lkWaves(P); if (opt.meters) lkMeters(P); lkDisc(P, 'dial'); disc('corner');
 }
 const lkSpec = () => opt.cspec !== 'auto' ? opt.cspec : LOOK.kv ? 'bars' : 'ring';
-function lookFront() { // the spectrum in the look (from logo()): candy capsules round the moon badge, or a row of rounded bars
+function lookFront() { // the spectrum in the look (from logo()): candy capsules round the badge, or a row of rounded bars
   const P = LOOK.on, mode = lkSpec(), kick = lkKick(), still = RMQ && RMQ.matches;
   if (mode === 'off') return;
   if (!specAt(specNow(), spectrumLeft, spectrumRight)) { spectrumLeft.fill(0); spectrumRight.fill(0); }
@@ -6147,6 +6187,7 @@ function skBack() {
     else { ctx.beginPath(); ctx.arc(x, y, sz / 2, 0, TAU); ctx.fill(); if (st.m > 0.82 && !chart) sk4(ctx, x, y, sz * 3.2, sz * 1.6, P.tint[st.tint]); }
   }
   ctx.globalAlpha = 1;
+  skDisc(P, 'behind', kick); // (the large disc: in front of the sky and its faint stars, behind Lyra, the hills and the sound parts)
   skConstellation(P, tt, kick, a);
   if (!chart && !clear) { // the hills and the light over them
     const top = VY1 - 330, g = ctx.createLinearGradient(0, top - 260, 0, VY1); g.addColorStop(0, P.haze + '0)'); g.addColorStop(0.45, P.haze + (0.16 + 0.1 * kick).toFixed(3) + ')');
@@ -6156,7 +6197,33 @@ function skBack() {
   if (opt.waterfall) skWaterfall(P); if (opt.waves) skWaves(P); if (opt.meters) skMeters(P); // (the default look's switches)
   const g2 = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 760); // a soft light in the middle that breathes with the kick
   g2.addColorStop(0, P.glow + ((chart ? 0.05 : 0.07) + 0.1 * kick).toFixed(3) + ')'); g2.addColorStop(1, P.glow + '0)'); ctx.fillStyle = g2; ctx.fillRect(W / 2 - 760, H / 2 - 760, 1520, 1520);
-  disc('behind'); disc('dial'); disc('corner');
+  skDisc(P, 'dial', kick); disc('corner');
+}
+function skDisc(P, where, kick) { // the disc in the star look (P > DISC, behind or dial): the picture as a solid round plate in a dark rim with a gold
+  // hairline (ink on paper in the chart), never see-through, so the sky, Lyra and the hills are behind it or in front of it and never mixed into it
+  // (the default look's disc() is faint there: 20% behind, 50% dial). behind: large, under a veil so the astrolabe and the lyrics read; dial: in
+  // the middle of the astrolabe. (corner: the default look's disc(), solid already.) Turning as in the default look (P > DISC > spin), a small
+  // gold star on it to show the turn
+  if (WE || opt.disc !== where) return; const pic = discPic(); if (!pic) return;
+  const big = where === 'behind', r = big ? 560 : 200, rim = big ? 16 : 11, label = opt.dstyle === 'label', chart = P.name === 'chart', k = 1 + (big ? 0.004 : 0.02) * kick;
+  const circ = rr => { ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); };
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k);
+  ctx.shadowColor = chart ? 'rgba(24,32,63,0.28)' : P.glow + (big ? '0.22)' : '0.3)'); ctx.shadowBlur = big ? 70 : 34; ctx.shadowOffsetY = chart ? (big ? 14 : 8) : 0;
+  ctx.fillStyle = chart ? P.sky[0] : P.ground[0]; circ(r + rim); ctx.fill(); // the rim
+  ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.save(); circ(r); ctx.clip(); ctx.rotate(discAngle()); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  if (label) { // a record in the night's blue (the chart's ink), the picture as its label
+    ctx.fillStyle = chart ? '#1B2242' : '#0B1030'; ctx.fillRect(-r, -r, 2 * r, 2 * r); ctx.lineWidth = Math.max(1, r / 260);
+    for (let i = 0, rr = r * 0.47; rr < r * 0.97; i++, rr += r * 0.02) { ctx.strokeStyle = `rgba(233,237,248,${i % 3 ? 0.05 : 0.11})`; circ(rr); ctx.stroke(); }
+    ctx.save(); circ(r * 0.42); ctx.clip(); ctx.drawImage(pic, -r * 0.42, -r * 0.42, r * 0.84, r * 0.84); ctx.restore();
+  } else ctx.drawImage(pic, -r, -r, 2 * r, 2 * r);
+  sk4(ctx, 0, -r * 0.86, r * (big ? 0.05 : 0.08), r * (big ? 0.026 : 0.04), P.gold);
+  ctx.restore();
+  if (big) { ctx.fillStyle = chart ? 'rgba(246,242,233,0.5)' : 'rgba(2,4,12,0.5)'; circ(r); ctx.fill(); } // the veil
+  ctx.lineWidth = big ? 2.4 : 2; ctx.strokeStyle = P.gold; circ(r + rim - 1); ctx.stroke(); // the gold hairline round it, a fainter one inside
+  ctx.lineWidth = 1.4; ctx.strokeStyle = P.dim + (chart ? '0.35)' : '0.3)'); circ(r - (big ? 26 : 14)); ctx.stroke();
+  if (opt.dhole) { ctx.fillStyle = P.theme.bg; circ(big ? 15 : 9); ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = P.gold; ctx.stroke(); } // (P > DISC: the spindle hole)
+  ctx.restore();
 }
 function skFront() { // the spectrum: an astrolabe round the middle, or light rising from the horizon
   const P = LOOK.on, mode = opt.sspec, kick = lkKick(), tt = lkTime(), still = skStill(), chart = P.name === 'chart';
@@ -6215,7 +6282,8 @@ function skMeteors() { // meteors on the song's hits, each flying out from Vega'
     const e = ev[j], r = rng(7310 + j * 31), str = e.s * e.g; if (r() > amt * (0.25 + 0.75 * str)) continue;
     const age = F.tt - e.t, tx = VX0 + r() * (VX1 - VX0), ty = VY0 + r() * (VY1 - VY0) * 0.7, dx = tx - rad[0], dy = ty - rad[1], d = Math.hypot(dx, dy) || 1;
     const ux = dx / d, uy = dy / d, d0 = 160 + r() * Math.min(900, d * 0.7), sp = 1300 + 900 * r(), hd = d0 + sp * age, len = (160 + 520 * str) * Math.min(1, age * 7);
-    const hx = rad[0] + ux * hd, hy = rad[1] + uy * hd, tx2 = hx - ux * len, ty2 = hy - uy * len, al = (1 - age / LF) ** 1.6;
+    const hx = rad[0] + ux * hd, hy = rad[1] + uy * hd, tx2 = hx - ux * len, ty2 = hy - uy * len, al = Math.max(0, 1 - age / LF) ** 1.6; // (age can come out a hair over LF: a negative number to the 1.6 is NaN)
+    if (al <= 0) continue;
     const g = ctx.createLinearGradient(tx2, ty2, hx, hy); g.addColorStop(0, (chart ? P.dim : P.glow) + '0)'); g.addColorStop(1, (chart ? P.dim : P.glow) + (0.95 * al).toFixed(3) + ')');
     ctx.strokeStyle = g; ctx.lineWidth = 2 + 2.5 * str; ctx.beginPath(); ctx.moveTo(tx2, ty2); ctx.lineTo(hx, hy); ctx.stroke();
     ctx.fillStyle = (chart ? P.dim : P.glow) + al.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(hx, hy, 2.5 + 2.5 * str, 0, TAU); ctx.fill();

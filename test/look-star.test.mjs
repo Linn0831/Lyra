@@ -98,7 +98,7 @@ async function draw(script, query='', time, pre=''){
   // (shaN: the same, with every canvas, gradient and path named by when it first appears in the frame, so pictures cached earlier by another look don't count)
   const names=new Map(), rename=v=>typeof v==='string'&&/#\d+$/.test(v)?(names.has(v)||names.set(v,v.replace(/#\d+$/,'@'+names.size)),names.get(v)):v;
   const shaN=hash(JSON.stringify(current.map(r=>r.map(rename))));
-  const output={run,shaN,sha:hash(JSON.stringify(current)),n:current.length,layers:markers,fxTrace,slices,tiles,brk:run('BRK'),fx:run('opt.fx'),song:run('!!F')};
+  const output={get trace(){return current},run,shaN,sha:hash(JSON.stringify(current)),n:current.length,layers:markers,fxTrace,slices,tiles,brk:run('BRK'),fx:run('opt.fx'),song:run('!!F')};
 
   assert(current.length>10);
   if(time!==undefined)assert.equal(output.song,true);
@@ -160,4 +160,33 @@ test('Lyra\'s logos in the player (76-brand.js): 星琴 in the middle of the sta
   const subj = "subjUse(mk(400, 300), 'test', 'own'); "; // (a subject of His own takes the logo's place)
   for (const q of ['look=star', 'look=cute']) assert.equal((await draw(page, q, 0.52, subj + on)).sha, (await draw(page, q, 0.52, subj + off)).sha, q);
   const still = await draw(page, 'look=star', 0.52, on), again = await draw(page, 'look=star', 0.52, on); assert.equal(still.sha, again.sha);
+});
+test('a disc picture in the star look is a solid plate, in front of the sky and its faint stars, behind Lyra and the hills, never mixed with them', async () => {
+  const pre = "userPic = { pic: mk(400, 400), name: 'test', blob: null, crop: null, kept: false };";
+  for (const q of ['disc=behind', 'disc=behind&theme=light', 'disc=dial', 'disc=dial&theme=light', 'disc=behind&dstyle=label&dhole=1', 'disc=behind&waterfall=1&sspec=horizon']) {
+    const a = await draw(page, 'look=star&' + q, 0.52, pre);
+    assert.equal(a.sha, (await draw(page, 'look=star&' + q, 0.52, pre)).sha, q);
+    const id = a.run('userPic.pic.traceID'), hills = a.run('LOOK.on.name') === 'chart' ? null : a.run('skHills(LOOK.on).traceID'), tr = a.trace.map((r, i) => [i, ...r]);
+    const at = tr.filter(r => r[2] === 'drawImage' && r[3] === id).map(r => r[0]);
+    assert.equal(at.length, 1, q); // (drawn once, by the look: not the default look's faint disc() as well)
+    const alpha = tr.filter(r => r[0] < at[0] && r[2] === 'set globalAlpha').pop(); assert.ok(!alpha || alpha[3] === 1, q); // (solid)
+    assert.ok(!tr.some(r => r[2] === 'set globalCompositeOperation' && r[3] !== 'source-over' && r[0] < at[0] && r[0] > at[0] - 40), q);
+    const lyra = tr.filter(r => r[2] === 'stroke').map(r => r[0]); // (the constellation's lines and everything after: strokes after the plate)
+    if (q.includes('behind')) {
+      assert.ok(lyra.some(i => i > at[0]), q);
+      if (hills) { const h = tr.filter(r => r[2] === 'drawImage' && r[3] === hills).map(r => r[0]); assert.ok(h.length > 0 && at[0] < Math.min(...h), q); } // (the hills in front of it)
+    } else if (hills) { const h = tr.filter(r => r[2] === 'drawImage' && r[3] === hills).map(r => r[0]); assert.ok(Math.max(...h) < at[0], q); } // (dial: over the hills, in the astrolabe)
+  }
+  assert.notEqual((await draw(page, 'look=star&disc=behind', 0.52, pre)).sha, (await draw(page, 'look=star&disc=behind', 0.52, 'mk(400, 400);')).sha);
+  // the default look's disc is as it was (faint, its own)
+  const d = await draw(page, 'disc=behind', 0.52, pre), id = d.run('userPic.pic.traceID'), tr = d.trace.map((r, i) => [i, ...r]);
+  const at = tr.find(r => r[2] === 'drawImage' && r[3] === id)[0], alpha = tr.filter(r => r[0] < at && r[2] === 'set globalAlpha').pop();
+  assert.equal(alpha[3], 0.2);
+});
+test('meteors at the end of their flight never ask for a NaN colour (the test song at about 33.6 s did)', async () => {
+  const a = await draw(page, 'look=star&smeteor=1', 0.52), n0 = a.trace.length;
+  a.run('(() => { for (const e of song.hits) for (const d of [0, 2e-16, 4e-16, 1e-15, 3e-15, -2e-16]) { F.tt = e.t + 1.2 + d; skMeteors(); } })()');
+  assert.ok(a.trace.length > n0); // (meteors were drawn)
+  const bad = a.trace.slice(n0).filter(r => r.some(v => typeof v === 'string' && v.includes('NaN')));
+  assert.deepEqual(bad, []);
 });
