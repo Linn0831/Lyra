@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lyra · 开源音乐可视化</title>
+<meta name="description" content="Lyra: an open-source music visualizer that runs in your browser. 开源的音乐可视化播放器，在浏览器里运行。">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/svg+xml" href="brand/star-lyre/icon-dark-small.svg">
+<style>
+  :root { /* the player's star look: night blue, ice white, old gold */
+    --bg: #060A1C; --paper: rgba(12,18,44,.72); --ink: #EEF1FA; --muted: #A9B0C8; --faint: #6B7392; --rule: rgba(191,211,255,.14);
+    --gold: #F0D49C; --goldD: #C9A15E; --ice: #BFD3FF;
+    --serif: "Cormorant Garamond", "Cormorant", "EB Garamond", "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+    --sans: "Segoe UI", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
+    --mono: Consolas, "SFMono-Regular", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.7 var(--sans); }
+  #night { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; pointer-events: none; }
+  a { color: var(--gold); }
+  :focus-visible { outline: 1px solid var(--gold); outline-offset: 3px; }
+  button, .btn { font: inherit; cursor: pointer; color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 999px; padding: 9px 18px; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
+  button:hover, .btn:hover { border-color: var(--gold); }
+  button:disabled { opacity: .55; cursor: progress; }
+  .primary { background: var(--gold); border: 0; color: #0A1030; font-weight: 600; padding: 12px 26px; box-shadow: 0 0 0 1px rgba(240,212,156,.4), 0 8px 34px rgba(240,212,156,.18); }
+  .primary:hover { background: #F6DFB0; }
+  svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; flex: none; }
+
+  /* the bar on top */
+  header { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px clamp(18px, 4vw, 56px); }
+  .mark { display: flex; align-items: center; gap: 10px; font: 500 21px/1 var(--serif); letter-spacing: .32em; color: var(--ink); text-decoration: none; }
+  .mark img { display: block; }
+  .mark .m { width: 30px; height: 30px; }
+  .mark .w { height: 15px; width: auto; }
+  nav { display: flex; align-items: center; gap: clamp(10px, 2vw, 26px); font-size: 14px; }
+  nav a { color: var(--muted); text-decoration: none; }
+  nav a:hover { color: var(--gold); }
+  nav button { padding: 5px 13px; font-size: 13px; }
+  @media (max-width: 720px) { nav a.opt { display: none; } }
+
+  /* the sky */
+  .hero { position: relative; min-height: max(600px, min(100svh, 940px)); overflow: hidden; display: flex; align-items: center; }
+  #sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: crosshair;
+    -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent); mask-image: linear-gradient(to bottom, #000 78%, transparent); }
+  .intro { position: relative; z-index: 2; width: min(46%, 620px); margin-left: clamp(22px, 7vw, 120px); padding: 120px 0 80px; pointer-events: none; }
+  .intro > * { pointer-events: auto; }
+  .kicker { font: 12px/1.4 var(--sans); letter-spacing: .24em; color: var(--gold); text-transform: uppercase; display: flex; align-items: center; gap: 12px; }
+  .kicker::before { content: ""; width: 36px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+  h1 { margin: 22px 0 18px; line-height: 0; }
+  h1 img { height: clamp(58px, 8.4vw, 124px); width: auto; filter: drop-shadow(0 0 26px rgba(191,211,255,.28)) drop-shadow(0 0 60px rgba(240,212,156,.12)); }
+  .lead { font-size: clamp(16px, 1.35vw, 19px); color: #D7DCEB; max-width: 34em; margin: 0 0 30px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .note { margin-top: 18px; font-size: 13px; color: var(--faint); }
+  #hint { position: absolute; z-index: 2; right: clamp(22px, 6vw, 90px); bottom: 34px; font: 13px/1.4 var(--mono); color: var(--muted); letter-spacing: .04em; display: flex; align-items: center; gap: 10px; transition: opacity .8s; pointer-events: none; }
+  #hint::before { content: ""; width: 34px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+  #hint.gone { opacity: 0; }
+  @media (max-width: 899px) {
+    .hero { align-items: flex-end; min-height: max(720px, 100svh); }
+    .intro { width: auto; margin: 0 22px; padding: 53vh 0 70px; }
+    #hint { left: 22px; right: auto; bottom: 22px; }
+  }
+
+  /* the player: no frame round it; it runs edge to edge and fades into the sky */
+  section { padding: clamp(56px, 9vw, 120px) clamp(18px, 5vw, 64px); }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  h2 { font: 400 clamp(32px, 3.8vw, 48px)/1.15 var(--serif); letter-spacing: .03em; margin: 0 0 10px; color: #F4F1EA; }
+  h2 small { display: flex; align-items: center; gap: 10px; font: 11px/1 var(--sans); letter-spacing: .32em; color: var(--gold); margin-bottom: 14px; text-transform: uppercase; }
+  h2 small::before { content: ""; width: 9px; height: 9px; background: var(--gold); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+  .sub { color: var(--muted); margin: 0 0 28px; max-width: 46em; }
+  #demo { padding-left: 0; padding-right: 0; }
+  #demo > .wrap { padding: 0 clamp(18px, 5vw, 64px); }
+  .stage { position: relative; width: min(100%, calc(92vh * 16 / 9)); aspect-ratio: 16 / 9; margin: 6px auto 0;
+    --fade: 7%; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent), linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+    -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent), linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+    mask-composite: intersect; }
+  .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: transparent; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 10px; }
+  .looks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+  .group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .group > span { font: 11px var(--sans); letter-spacing: .26em; color: var(--faint); margin-right: 4px; text-transform: uppercase; }
+  .group button { padding: 6px 15px; font-size: 14px; }
+  .group button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: rgba(240,212,156,.07); }
+  .group.other button { font-size: 13px; padding: 5px 12px; color: var(--muted); }
+  .group .lg { display: block; flex: none; }
+  .group button .lg { display: inline-block; vertical-align: -4px; margin-right: 6px; }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; }
+  .links .btn { font-size: 14px; padding: 6px 14px; }
+  #status { margin: 16px 0 0; min-height: 1.6em; font-size: 14px; color: var(--muted); }
+  .own { margin-top: 34px; display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; align-items: center; padding: 22px 24px; border: 1px dashed var(--rule); border-radius: 12px; background: rgba(6,10,28,.5); }
+  .own h3 { margin: 0; font: 500 20px/1.3 var(--serif); }
+  .own p { margin: 0; color: var(--muted); font-size: 14px; grid-column: 1; }
+  .own button { grid-row: 1 / span 2; grid-column: 2; }
+  @media (max-width: 640px) { .own { grid-template-columns: 1fr; } .own button { grid-row: auto; grid-column: 1; justify-self: start; } }
+
+  /* features: entries in a star catalogue */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 34px; }
+  .card { padding: 22px 0 20px; border-top: 1px solid var(--rule); position: relative; }
+  .card::before { content: attr(data-n); position: absolute; right: 0; top: 22px; font: italic 15px var(--serif); color: var(--goldD); }
+  .card h3 { margin: 0 0 8px; font: 500 21px/1.3 var(--serif); color: #F4F1EA; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+  /* AI */
+  #ai .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(24px, 5vw, 70px); align-items: start; }
+  #ai .wrap > * { min-width: 0; }
+  @media (max-width: 860px) { #ai .wrap { grid-template-columns: 1fr; } }
+  #ai ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #ai li { padding-left: 22px; position: relative; color: #D7DCEB; }
+  #ai li::before { content: "✦"; position: absolute; left: 0; color: var(--gold); font-size: 12px; top: 3px; }
+  #ai li code { color: var(--ink); }
+  pre { margin: 14px 0 0; padding: 14px 16px; background: rgba(4,6,15,.8); border: 1px solid var(--rule); border-radius: 10px; overflow-x: auto; font: 13px/1.6 var(--mono); color: var(--ice); }
+  code { font-family: var(--mono); font-size: .92em; }
+  .more { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+  .more .btn { font-size: 14px; padding: 6px 14px; }
+
+  footer { padding: 40px clamp(18px, 5vw, 64px) 56px; border-top: 1px solid var(--rule); color: var(--faint); font-size: 13.5px; background: linear-gradient(transparent, rgba(4,6,15,.6)); }
+  footer p { margin: 0 0 6px; max-width: 70em; }
+</style>
+</head>
+<body>
+<canvas id="night" aria-hidden="true"></canvas>
+<header>
+  <a class="mark" href="#top" aria-label="Lyra"><img class="m" src="brand/star-lyre/mark-on-dark-small.svg" alt="" width="30" height="30"><img class="w" src="brand/star-lyre/wordmark-on-dark.svg" alt="" height="15"></a>
+  <nav>
+    <a class="opt" href="#demo" data-t="nav_demo">演示</a>
+    <a class="opt" href="#features" data-t="nav_features">功能</a>
+    <a class="opt" href="#ai" data-t="nav_ai">和 AI 一起做</a>
+    <a href="https://github.com/Linn0831/Lyra" data-t="nav_github">GitHub</a>
+    <button id="lang" type="button" data-t="lang_switch" data-t-label="lang_switch_label">English</button>
+  </nav>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <canvas id="sky" tabindex="0" role="img" data-t-label="sky_label" aria-label="天琴座星图"></canvas>
+    <div class="intro">
+      <div class="kicker" data-t="hero_kicker">开源 · 在浏览器里运行</div>
+      <h1><img src="brand/star-lyre/wordmark-on-dark.svg" alt="Lyra" width="400" height="112"></h1>
+      <p class="lead" data-t="hero_lead">让音乐被看见。</p>
+      <div class="cta">
+        <button id="play" class="primary" type="button"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5 13 8 4 13.5Z" fill="currentColor" stroke="none"/></svg><span data-t="hero_play">播放演示曲《Vega》</span></button>
+        <button id="own" type="button"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12.5V3l8-1.5v9.5"/><circle cx="4" cy="12.5" r="2"/><circle cx="12" cy="11" r="2"/></svg><span data-t="hero_own">用我自己的歌</span></button>
+      </div>
+      <p class="note" data-t="hero_note">演示曲由这个页面里的代码现场合成，没有下载任何音频文件。</p>
+    </div>
+    <div id="hint" data-t="lyre_hint" aria-hidden="true">点一下星空，再划过天琴座的琴弦</div>
+  </div>
+
+  <section id="demo">
+    <div class="wrap">
+      <h2><small>Live</small><span data-t="stage_title">现场演示</span></h2>
+      <p class="sub" data-t="stage_lead">这就是 Lyra 播放器本身。</p>
+    </div>
+    <div class="stage" id="stage"><iframe id="player" title="Lyra player" allow="autoplay; fullscreen"></iframe></div>
+    <div class="wrap">
+      <div class="controls">
+        <div class="looks">
+          <div class="group" role="group" aria-labelledby="looklabel">
+            <img class="lg" src="brand/star-lyre/mark-on-dark-small.svg" alt="" width="22" height="22"><span id="looklabel" data-t="look_title">星空外观</span>
+            <button type="button" data-look="night" data-t="p_night" data-t-title="p_night_d" aria-pressed="true">夜空</button>
+            <button type="button" data-look="chart" data-t="p_chart" data-t-title="p_chart_d" aria-pressed="false">星图</button>
+            <button type="button" data-look="horizon" data-t="p_horizon" data-t-title="p_horizon_d" aria-pressed="false">地平线</button>
+            <button type="button" data-look="meteor" data-t="p_meteor" data-t-title="p_meteor_d" aria-pressed="false">流星雨</button>
+          </div>
+          <div class="group other" role="group" aria-labelledby="otherlabel">
+            <span id="otherlabel" data-t="other_title">其他外观</span>
+            <button type="button" data-look="default" data-t="p_default" data-t-title="p_default_d" aria-pressed="false">默认</button>
+            <button type="button" data-look="cute" data-t-title="p_cute_d" aria-pressed="false"><img class="lg" src="brand/star-candy/icon-day-small.svg" alt="" width="18" height="18"><span data-t="p_cute">可爱</span></button>
+          </div>
+        </div>
+        <div class="links">
+          <a class="btn" id="compare" href="preview.html" target="_blank" rel="noopener"><span data-t="open_preview">特效对比页</span></a>
+          <a class="btn" id="full" href="lyra.html" target="_blank" rel="noopener"><span data-t="open_full">全屏打开播放器</span><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></a>
+        </div>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+      <div class="own">
+        <h3 data-t="own_title">放你自己的歌</h3>
+        <p data-t="own_body">把音频文件拖到上面的画面里。</p>
+        <button id="pickbtn" type="button" data-t="pick_file">选择音频文件</button>
+        <input id="pick" type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.opus,.m4a" hidden>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2><small>Features</small><span data-t="features_title">它能做什么</span></h2>
+      <div class="grid">
+        <div class="card" data-n="α"><h3 data-t="f1_t"></h3><p data-t="f1_b"></p></div>
+        <div class="card" data-n="β"><h3 data-t="f2_t"></h3><p data-t="f2_b"></p></div>
+        <div class="card" data-n="γ"><h3 data-t="f3_t"></h3><p data-t="f3_b"></p></div>
+        <div class="card" data-n="δ"><h3 data-t="f4_t"></h3><p data-t="f4_b"></p></div>
+        <div class="card" data-n="ε"><h3 data-t="f5_t"></h3><p data-t="f5_b"></p></div>
+        <div class="card" data-n="ζ"><h3 data-t="f6_t"></h3><p data-t="f6_b"></p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ai">
+    <div class="wrap">
+      <div>
+        <h2><small>AI</small><span data-t="ai_title">和 AI 一起做音乐可视化</span></h2>
+        <p class="sub" data-t="ai_lead"></p>
+        <div class="more">
+          <a class="btn" href="https://github.com/Linn0831/Lyra/tree/main/bridge" data-t="ai_link1">bridge 说明</a>
+          <a class="btn" href="cue/guide.html" data-t="ai_link2">cue-midi 指南</a>
+          <a class="btn" href="https://github.com/Linn0831/Lyra" data-t="ai_link3">源代码</a>
+        </div>
+      </div>
+      <ul>
+        <li><code>bridge/</code> · <span data-t="ai_1"></span></li>
+        <li><code>cue/</code> · <span data-t="ai_2"></span></li>
+        <li><span data-t="ai_3"></span><pre id="fxcode">lyra.html?look=star&amp;sspec=horizon</pre></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p data-t="foot_1">Lyra 以 MIT 许可开源。</p>
+  <p data-t="foot_2"></p>
+</footer>
+<script src="demo/song.js"></script>
+<script src="demo/sky.js"></script>
+<script src="demo/page.js"></script>
+</body>
+</html>
