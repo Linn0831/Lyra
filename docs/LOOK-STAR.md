@@ -11,7 +11,8 @@ Lyra's own look, named after the constellation Lyra (the lyre). It is a third ch
 - **The spectrum** (`sspec`): `astrolabe` (hairlines out from the middle, the low bands at the top, inside a graduated ring that
   turns slowly, as on an astrolabe), `horizon` (pillars of light rising from the foot of the hills) or `off`.
 - **Meteors** on the song's hits, each flying out from Vega's side of the sky, as the Lyrids do.
-- **The middle**: your own subject picture (the subject slot), or Vega as a large star.
+- **The middle**: your own subject picture (the subject slot), or Lyra's own logo, 星琴 (star-lyre, `brand/star-lyre/`): Vega breathes
+  with the kick and the two strings bow with the lows.
 - **Type**: the title and the artist at the top left in a spaced serif with a hairline and a small star; the beat as a row of
   small stars at the top right; the lyrics in a serif.
 - **The default look's switches** work here too, in this look's style: the waterfall (the last 2.4 s of the spectrum as rows of

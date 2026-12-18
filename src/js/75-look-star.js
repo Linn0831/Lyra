@@ -202,7 +202,7 @@ function skFront() { // the spectrum: an astrolabe round the middle, or light ri
     ctx.beginPath(); ctx.arc(Math.sin(ea) * 70, -Math.cos(ea) * 70, 330, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
     ctx.strokeStyle = P.dim + (chart ? '0.35)' : '0.25)'); ctx.setLineDash([1, 14]); ctx.lineWidth = 3; ctx.save(); ctx.rotate(still ? 0 : -tt * 0.03);
     ctx.beginPath(); ctx.arc(0, 0, 200, 0, TAU); ctx.stroke(); ctx.restore(); ctx.setLineDash([]);
-    if (!dial) skCentre(P, sp, kick);
+    if (!dial) skCentre(P, sp, kick, [Lb, Rb]);
   } else {
     if (!dial && sp) { ctx.save(); ctx.translate(W / 2, H / 2); skCentre(P, sp, kick); ctx.restore(); }
     if (mode === 'horizon') { // pillars of light standing on the horizon, from the middle out (left channel left)
@@ -217,14 +217,16 @@ function skFront() { // the spectrum: an astrolabe round the middle, or light ri
   }
   ctx.restore();
 }
-function skCentre(P, sp, kick) { // the middle: His own picture (the subject slot), else Vega as a large star
+function skCentre(P, sp, kick, bands) { // the middle: His own picture (the subject slot), else Lyra's own logo, 星琴 (76-brand.js): Vega breathes with the kick, the strings bow with the lows
   const k = 1 + (skStill() ? 0 : 0.05 * kick);
   ctx.save(); ctx.scale(k, k);
   if (sp) { const f = Math.min(280 / sp.width, 280 / sp.height); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(subjInk(), -sp.width * f / 2, -sp.height * f / 2, sp.width * f, sp.height * f); }
-  else { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 170); g.addColorStop(0, P.glow + (P.name === 'chart' ? '0.3)' : '0.45)')); g.addColorStop(1, P.glow + '0)');
-    ctx.fillStyle = g; ctx.fillRect(-170, -170, 340, 340);
-    sk4(ctx, 0, 0, 120 + 30 * kick, 34, P.gold); sk4(ctx, 0, 0, 46, 46, P.gold, D45, 4); ctx.fillStyle = P.name === 'chart' ? P.gold : '#FFFFFF'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, TAU); ctx.fill(); }
+  else { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 220); g.addColorStop(0, P.glow + (P.name === 'chart' ? '0.18)' : '0.26)')); g.addColorStop(1, P.glow + '0)');
+    ctx.fillStyle = g; ctx.fillRect(-220, -220, 440, 440);
+    const low = b => b ? (b[0] + b[1] + b[2] + b[3]) / 4 : 0, still = skStill(), [Lb, Rb] = bands || [], s = 1.6;
+    ctx.translate(-128 * s, -131 * s); ctx.scale(s, s); // (the logo's stars are centred on 128, 131 in its 256 box)
+    brandLyre(ctx, { ink: P.ink, soft: P.soft, gold: P.gold, glow: P.glow }, { kick: still ? 0 : kick, pull: still ? [0, 0] : [low(Lb), -low(Rb)] }); }
   ctx.restore();
 }
 function skMeteors() { // meteors on the song's hits, each flying out from Vega's place on the sky (seeded per hit: scrubbing and exports draw the same)
