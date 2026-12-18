@@ -115,7 +115,8 @@ page's light comes from), then `stars` and `pillars`, each null when it is switc
   The page puts the left channel on the left and the right on the right; the bands here are the two averaged, so both
   sides follow `band_NN`.
 
-`bridge/blender/lyra_blender.py` builds them under `LYRA_3D` (see the bridge README); After Effects does not build them yet.
+`bridge/blender/lyra_blender.py` builds them under `LYRA_3D`, and `bridge/ae/lyra_ae.jsx` (since 2026-12-18) as 3D layers under a
+null `LYRA 3D`, moved by expressions on `LYRA DATA` (see the bridge README).
 
 ### Events
 

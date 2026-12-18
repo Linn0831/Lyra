@@ -45,8 +45,9 @@ timeline cues can move it. `lyra_3d` says whether the person's browser draws it 
 frame by frame (`cam_x` … `cam_fov`; `camera: true` asks for it with the layer off), and the Blender and After Effects scripts
 build the same camera from it; in Blender, pass the model's file as `model=` to put it where the player had it (its own glTF animation, set with `g3anim`,
 `g3abars` and `g3clip`, is keyed there frame by frame from `model_clip` / `model_t`). The Blender
-script also builds the layer's stars and spectrum pillars in 3D (`meta.layer3d`), driven by the data; export 64 bands for
-the page's look.
+script also builds the layer's stars and spectrum pillars in 3D (`meta.layer3d`), driven by the data, and so does the After
+Effects script (3D layers under a null `LYRA 3D`, moved by expressions; 800 of the 2400 stars unless `stars` says more);
+export 64 bands for the page's look, and the logo only (`layers: "logo"`) so the frames do not draw them twice.
 `lyra_export` with `words: "apart"` leaves the lyrics and the text layer out of the frames; the data says where the page
 draws them (`meta.words`, `events.texts`), and the After Effects and Blender scripts set them as editable text there.
 Save the person's work for one song with `lyra_project_save` (settings, phrases, lyrics, subject, timeline cues and texts); `lyra_project_open` brings it back.

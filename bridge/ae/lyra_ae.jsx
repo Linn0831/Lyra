@@ -10,6 +10,7 @@
 //   a null layer "LYRA DATA" with one Slider Control per channel, one keyframe per frame
 //   a composition marker on every bar
 //   a camera "LYRA CAMERA" when the export has the 3D layer's camera (cam_x ... cam_fov): the same moves, a key a frame
+//   with the 3D layer on, its spectrum pillars and stars as 3D layers under a null "LYRA 3D", moved by expressions on the data
 // Any property can then follow the song with a one-line expression:
 //   s = thisComp.layer("LYRA DATA").effect("kick")("Slider"); [100 + s * 0.3, 100 + s * 0.3]
 //
@@ -33,6 +34,8 @@
 //   words     the lyrics and the text layer as text layers of their own (editable), where the page draws them, under a null
 //             "LYRA WORDS": true always, false never; by default only when the frames were exported without them (words: apart)
 //   font      the PostScript name of the font for those text layers ("NotoSansSC-Regular"); default: After Effects' own
+//   layer3d   false: no stars or pillars, even when the export has them (meta.layer3d: the 3D layer was on)
+//   stars     how many of the 3D layer's stars to build, spread evenly (default 800 of 2400: each is a layer); 0 for none
 //
 // Written for the ExtendScript engine (ES3). It has not been run in After Effects by its author: it was checked
 // against Adobe's scripting guide and against a stand-in for the object model. MIT licence, like the rest of the code.
@@ -243,11 +246,107 @@ var LYRA_RESULT = (function () {
             }
         }
 
+        var rgb = function (hex) { var v = parseInt(String(hex).replace("#", "").substring(0, 6), 16); return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]; };
+
+        // ---- the 3D layer's stars and spectrum pillars (meta.layer3d), as 3D layers in the camera's space under a 3D null "LYRA 3D" at the
+        //      floor's middle; expressions read "LYRA DATA"'s sliders and the null's "sens", so they follow the song as the page's do. Shy:
+        //      the timeline's Shy switch hides them. Pillars are flat cards that keep facing the camera (turned about y only), lit by the
+        //      page's light in their colour; stars are soft dots facing the camera, twinkling and swelling on the kick ----
+        var L3 = meta.layer3d, l3 = null, l3p = 0, l3s = 0, l3of = 0;
+        if (L3 && cams && CFG.layer3d !== false && (L3.pillars || L3.stars)) {
+            try {
+                var have = function (c) { return !!chans[c] && wanted(c); }, D0 = 'thisComp.layer("LYRA DATA").effect', per = scale ? 1 / scale : 1;
+                var u3 = (CFG.unit === undefined || CFG.unit === null) ? 100 : Number(CFG.unit), nl, jj, side, tag, ang, L, t3, e3;
+                var chan = function (c, raw) { return D0 + '("' + c + '")("Slider")' + (raw ? "" : "*" + per); };
+                var under = function (L) { L.threeDLayer = true; L.shy = true; if (L.setParentWithJump) { L.setParentWithJump(l3); } else { L.parent = l3; } return L.property("ADBE Transform Group"); };
+                l3 = comp.layers.addNull(comp.duration);
+                l3.name = "LYRA 3D"; l3.threeDLayer = true;
+                t3 = l3.property("ADBE Transform Group");
+                t3.property("ADBE Anchor Point").setValue([0, 0, 0]); t3.property("ADBE Position").setValue([cx, cy, 0]);  // (the floor's middle; its children are placed from it)
+                var P = L3.pillars, S3 = L3.stars, miss = [];
+                if (P) {
+                    var nb = Number(P.per_side), pw = Number(P.width) * u3, W3 = Math.max(2, Math.round(pw)), H3 = Math.max(2, Math.round(u3)), sx = 100 * pw / W3, sy = 100 * u3 / H3, src = null;
+                    for (jj = 0; jj < nb; jj++) { if (!have("band_" + pad(jj + 1, 2))) { miss[miss.length] = "band_" + pad(jj + 1, 2); } }
+                    if (!have("kick")) { miss[miss.length] = "kick"; }
+                    if (!have("hat")) { miss[miss.length] = "hat"; }
+                    if (miss.length) { notes[notes.length] = "no pillars: LYRA DATA lacks " + miss.slice(0, 4).join(", ") + " (import with those channels)"; }
+                    else {
+                        fx = l3.property("ADBE Effect Parade").addProperty("ADBE Slider Control");
+                        fx.name = "sens";
+                        l3.property("ADBE Effect Parade").property("sens").property("ADBE Slider Control-0001").setValue(Number(P.sens === undefined ? 1 : P.sens));
+                        for (side = -1; side <= 1; side += 2) {
+                            for (jj = 0; jj < nb; jj++) {
+                                ang = side * (jj + 0.5) / nb * Math.PI; tag = (side < 0 ? "L" : "R") + pad(jj + 1, 2);
+                                if (!src) { L = comp.layers.addSolid([1, 1, 1], "LYRA PILLAR", W3, H3, 1, comp.duration); src = L.source; try { src.parentFolder = bin; } catch (e9) { } }
+                                else { L = comp.layers.add(src, comp.duration); }
+                                L.name = "LYRA PILLAR " + tag;
+                                tg = under(L);
+                                tg.property("ADBE Anchor Point").setValue([W3 / 2, H3, 0]);                     // (it stands on its foot)
+                                tg.property("ADBE Position").setValue([u3 * P.ring * Math.sin(ang), 0, -u3 * P.ring * Math.cos(ang)]);
+                                var vv = 'b=' + chan("band_" + pad(jj + 1, 2)) + ';s=thisComp.layer("LYRA 3D").effect("sens")("Slider");v=Math.min(1.4,s*b);';
+                                tg.property("ADBE Scale").expression = vv + "[" + sx + "," + sy + "*(0.04+2.2*v)," + sx + "]";
+                                tg.property("ADBE Orientation").expression = 'c=thisComp.layer("LYRA CAMERA").toWorld([0,0,0]);p=parent.toWorld(position);lookAt(p,[c[0],p[1],c[2]])';
+                                var col = rgb(P.colors[jj]);
+                                e3 = L.property("ADBE Effect Parade").addProperty("ADBE Fill");
+                                e3.property("ADBE Fill-0002").expression = vv + 'k=' + chan("kick") + ';h=' + chan("hat") + ';c=thisComp.layer("LYRA CAMERA").toWorld([0,0,0]);p=parent.toWorld(position);'
+                                    + 'x=c[0]-p[0];z=p[2]-c[2];n=Math.sqrt(x*x+z*z)||1;l=0.3+0.7*Math.max(0,(0.4*x+0.5*z)/n/1.1045361);g=0.15+0.6*v*(0.45+0.55*Math.min(1,k+0.3*h));'
+                                    + 'f=0.55*l+g;[' + col[0] + '*f,' + col[1] + '*f,' + col[2] + '*f,1]';
+                                l3p++;
+                            }
+                        }
+                        notes[notes.length] = "both sides of the pillars follow the bands of the two channels averaged (the page splits left and right); they are flat cards turned to the camera";
+                    }
+                }
+                if (S3 && S3.points && S3.points.length) {
+                    miss = [];
+                    if (!have("song_time")) { miss[miss.length] = "song_time"; }
+                    if (!have("kick")) { miss[miss.length] = "kick"; }
+                    if (!have("cam_fov")) { miss[miss.length] = "cam_fov"; }
+                    if (miss.length) { notes[notes.length] = "no stars: LYRA DATA lacks " + miss.join(", ") + " (import with those channels)"; }
+                    else {
+                        var all = S3.points.length, want = CFG.stars === undefined || CFG.stars === null || CFG.stars === true ? 800 : Number(CFG.stars), dots = [], DS = 64, pi, q, sd;
+                        want = Math.max(0, Math.min(all, Math.round(want)));
+                        var dot = function (hex, i) {                         // a soft dot, white in the middle, fading to nothing at its edge, in one colour
+                            var dc = app.project.items.addComp("LYRA STAR " + (i + 1), DS, DS, 1, comp.duration, fps), sl, mk, sh, r = DS / 4, k = 0.5523 * DS / 4, m = DS / 2;
+                            dc.parentFolder = bin;
+                            sl = dc.layers.addSolid(rgb(hex), "dot", DS, DS, 1, comp.duration);
+                            try { sl.source.parentFolder = bin; } catch (e10) { }
+                            mk = sl.property("ADBE Mask Parade").addProperty("ADBE Mask Atom");
+                            sh = new Shape();
+                            sh.vertices = [[m, m - r], [m + r, m], [m, m + r], [m - r, m]];
+                            sh.inTangents = [[-k, 0], [0, -k], [k, 0], [0, k]]; sh.outTangents = [[k, 0], [0, k], [-k, 0], [0, -k]]; sh.closed = true;
+                            mk.property("ADBE Mask Shape").setValue(sh);
+                            mk.property("ADBE Mask Feather").setValue([DS / 2, DS / 2]);   // (from the middle out to the comp's edge)
+                            return dc;
+                        };
+                        var big = 100 * u3 * (140 / 1080) / DS;                // scale (%) of a dot DS wide for the page's soft dot at tan(fov/2) = 1
+                        for (pi = 0; pi < want; pi++) {
+                            q = S3.points[Math.floor(pi * all / want)]; sd = Number(q[4]);
+                            if (!dots[q[3]]) { dots[q[3]] = dot(S3.palette[q[3]], q[3]); }
+                            L = comp.layers.add(dots[q[3]], comp.duration);
+                            L.name = "LYRA STAR " + (pi + 1);
+                            tg = under(L);
+                            tg.property("ADBE Anchor Point").setValue([DS / 2, DS / 2, 0]);
+                            tg.property("ADBE Position").setValue([u3 * q[0], -u3 * q[1], -u3 * q[2]]);
+                            L.autoOrient = AutoOrientType.CAMERA_OR_POINT_OF_INTEREST;
+                            vv = 's=0.5+0.5*Math.sin(' + chan("song_time", true) + '*(0.7+2.3*' + sd + ')+40*' + sd + ');';
+                            tg.property("ADBE Scale").expression = vv + 'z=' + big + '*Math.tan(' + chan("cam_fov", true) + '*Math.PI/360)*(0.55+0.6*s+0.9*' + chan("kick") + ');[z,z,z]';
+                            tg.property("ADBE Opacity").expression = vv + '100*(0.3+0.7*s)';
+                            l3s++;
+                        }
+                        l3of = all;
+                        if (want < all) { notes[notes.length] = want + " of the " + all + " stars, spread evenly (set LYRA.stars to a number, up to " + all + ")"; }
+                    }
+                }
+                try { comp.hideShyLayers = true; } catch (e11) { }
+                if (files && files.layers !== "logo" && (l3p || l3s)) { notes[notes.length] = "the frames have the page's own stars and pillars drawn in them too: export the logo only, or hide one of the two"; }
+            } catch (e12) { notes[notes.length] = "no stars or pillars: " + (e12 && e12.message ? e12.message : String(e12)); }
+        } else if (L3 && !cams && CFG.layer3d !== false) { notes[notes.length] = "no stars or pillars: they need the camera"; }
+
         // ---- the words: each lyric row and each text of the text layer as a text layer of its own, at the place and size the page draws
         //      it (meta.words, in the frames' pixels), coming in and going out as the page has them, under a null "LYRA WORDS" ----
         var ev = data.events || {}, lyr = ev.lyrics || [], txs = ev.texts || [], wd = meta.words, made = 0, wnul = null, plain = [];
         var wantWords = CFG.words === true || (CFG.words !== false && files && files.words === "apart");
-        var rgb = function (hex) { var v = parseInt(String(hex).replace("#", "").substring(0, 6), 16); return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]; };
         var keys = function (prop, ts, vs) { var a = [], b = [], i; for (i = 0; i < ts.length; i++) { if (!a.length || ts[i] > a[a.length - 1] + 1e-4) { a[a.length] = ts[i]; b[b.length] = vs[i]; } } if (a.length > 1) { prop.setValuesAtTimes(a, b); } else { prop.setValue(b[0]); } };
         var word = function (name, str, o) { // o: x, y (baseline), size, color, align, t0, t1 (the layer's time), fades [t, opacity] pairs, moves [t, y] pairs ...
             var L = comp.layers.addText(str), sp = L.property("ADBE Text Properties").property("ADBE Text Document"), td = sp.value, j, ta = [], va = [];
@@ -332,7 +431,7 @@ var LYRA_RESULT = (function () {
         undo = false;
         var msg = "LYRA OK: composition \"" + comp.name + "\" " + w + "x" + h + ", " + fps + " fps, " + n + " frames; "
             + count + " channels on the layer \"LYRA DATA\" (0-1 channels x " + scale + "; song_time, beat, bar, lufs and the camera as they are); "
-            + marks + " bar markers" + (cams ? "; the camera \"LYRA CAMERA\"" : "") + (made ? "; " + made + " text layers under \"LYRA WORDS\"" : "") + (notes.length ? "; notes: " + notes.join("; ") : "");
+            + marks + " bar markers" + (cams ? "; the camera \"LYRA CAMERA\"" : "") + (l3p || l3s ? "; " + l3p + " pillars and " + l3s + " stars under \"LYRA 3D\" (shy)" : "") + (made ? "; " + made + " text layers under \"LYRA WORDS\"" : "") + (notes.length ? "; notes: " + notes.join("; ") : "");
         if (typeof $ !== "undefined" && $.global) { $.global.LYRA_RESULT = msg; }
         if (!CFG.quiet) { alert(msg); }
         return msg;

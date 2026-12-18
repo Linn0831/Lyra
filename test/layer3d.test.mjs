@@ -1,5 +1,6 @@
-// The 3D layer's stars and spectrum pillars in an export (meta.layer3d, src/js/80-gl3d.js g3Export) and, with LYRA_BPY set to a
-// Python that has bpy, the stars and pillars that bridge/blender/lyra_blender.py builds from it (tools/check-blender-3d.py).
+// The 3D layer's stars and spectrum pillars in an export (meta.layer3d, src/js/80-gl3d.js g3Export); the ones that bridge/ae/lyra_ae.jsx
+// builds from it (in a stand-in for After Effects); and, with LYRA_BPY set to a Python that has bpy, the stars and pillars that
+// bridge/blender/lyra_blender.py builds from it (tools/check-blender-3d.py).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadPage } from '../mcp/test/page-harness.mjs';
@@ -8,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import vm from 'node:vm';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 async function page() {
@@ -16,6 +18,8 @@ async function page() {
   return p;
 }
 const own = v => structuredClone(v); // (the page's values come from another realm)
+const normFix = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+const rgbOf = h => { const n = parseInt(h.slice(1, 7), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 const hex = c => '#' + c.slice(0, 3).map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
 
 test('the stars are where they were: the shared star data matches the layer\'s own loop (seed 1693), colour by colour', async () => {
@@ -63,4 +67,99 @@ test('Blender: the stars and pillars, built in 3D, follow the data frame by fram
   fs.writeFileSync(path.join(dir, 'lyra-data.json'), p.run(`brPack({ fps: 10, from: 0, to: 6, w: 1920, h: 1080, bands: 8 })`).data);
   const r = spawnSync(process.env.LYRA_BPY, [path.join(ROOT, 'tools/check-blender-3d.py'), ROOT, dir], { encoding: 'utf8', cwd: os.tmpdir(), timeout: 300000 });
   assert.match(r.stdout, /CHECK OK/, r.stdout + r.stderr);
+});
+
+// ---- After Effects: the stars and pillars that bridge/ae/lyra_ae.jsx builds, in a stand-in for After Effects' object model that writes down
+// what it is asked to do; their expressions are run here frame by frame (with the camera the script keyed) and set against the export's rules
+// and, for the stars' size and shine, against the page's own sums: each star as wide on screen as the page draws its dot ----
+function aeRun(dir, cfg) {
+  const comps = [], prop = () => { const q = { val: undefined, expression: '', keys: null, setValuesAtTimes(t, v) { assert.equal(t.length, v.length); q.keys = v; }, setValue(v) { q.val = own(v); },
+    setValueAtTime() {}, nearestKeyIndex: () => 1, setInterpolationTypeAtKey() {} }; return q; };
+  const layer = (comp, kind, extra = {}) => {
+    const tg = {}, fx = {}, effects = [], masks = [], group = { property: k => tg[k] || (tg[k] = prop()) };
+    const L = Object.assign({ kind, tg, fx, effects, masks, setParentWithJump(p) { L.parent = p; },
+      property(m) {
+        if (m === 'ADBE Transform Group' || m === 'ADBE Camera Options Group') return group;
+        if (m === 'ADBE Effect Parade') return { property: n => fx[n], addProperty(mn) { const ps = {}, e = { matchName: mn, ps, property: k => ps[k] || (ps[k] = prop()) }; effects.push(e);
+          return new Proxy(e, { set(t, k, v) { t[k] = v; if (k === 'name') fx[v] = e; return true; } }); } };
+        if (m === 'ADBE Mask Parade') return { addProperty() { const ps = {}, mk = { ps, property: k => ps[k] || (ps[k] = prop()) }; masks.push(mk); return mk; } };
+        throw new Error('no ' + m); } }, extra);
+    comp.list.push(L); return L; };
+  const newComp = (name, w, h, pa, du, f) => { const c = { name, width: w, height: h, frameRate: f, duration: du, list: [], markerProperty: { setValueAtTime() {} }, openInViewer() {} };
+    c.layers = { add: (item) => layer(c, 'item', { source: item }), addNull: () => layer(c, 'null'), addCamera: name => layer(c, 'camera', { name }),
+      addSolid: (color, name, w2, h2) => layer(c, 'solid', { name, source: { kind: 'solid', color: own(color), w: w2, h: h2 } }), addText() { throw new Error('no text here'); } };
+    comps.push(c); return c; };
+  class File { constructor(p) { this.fsName = p; this.name = path.basename(p); } get exists() { return fs.existsSync(this.fsName); } get parent() { return { fsName: path.dirname(this.fsName) }; } open() { return true; } read() { return fs.readFileSync(this.fsName, 'utf8'); } close() {} }
+  class Folder { constructor(p) { this.fsName = p; } get exists() { return fs.existsSync(this.fsName) && fs.statSync(this.fsName).isDirectory(); } }
+  const ctx = vm.createContext({ $: { global: { LYRA: { data: dir, quiet: true, ...cfg } } }, File, Folder, ImportOptions: class {}, MarkerValue: class {}, Shape: class {}, KeyframeInterpolationType: { HOLD: 1 },
+    AlphaMode: {}, AutoOrientType: { CAMERA_OR_POINT_OF_INTEREST: 'camera' }, alert() {},
+    app: { project: { items: { addFolder: () => ({}), addComp: newComp }, importFile: () => ({ mainSource: {} }) }, beginUndoGroup() {}, endUndoGroup() {}, newProject() {} } });
+  const result = vm.runInContext(fs.readFileSync(path.join(ROOT, 'bridge/ae/lyra_ae.jsx'), 'utf8'), ctx), main = comps[0], by = n => main.list.find(l => l.name === n);
+  const run = (L, which, k) => { // an expression of L at frame k: the sliders' keys, the camera's keyed place, the null's place
+    const slide = (lay, n) => { const pr = lay.fx[n].property('ADBE Slider Control-0001'); return pr.keys ? pr.keys[k] : pr.val; };
+    const thisComp = { layer: n => { const lay = by(n); return { effect: e => () => slide(lay, e), toWorld: () => lay.tg['ADBE Position'].keys[k] }; } };
+    const par = L.parent, parent = { toWorld: p => p.map((v, i) => v + par.tg['ADBE Position'].val[i] - par.tg['ADBE Anchor Point'].val[i]) };
+    const src = which === 'fill' ? L.effects.find(e => e.matchName === 'ADBE Fill').ps['ADBE Fill-0002'].expression : L.tg[which].expression;
+    return own(vm.runInNewContext(src, { thisComp, parent, position: L.tg['ADBE Position'].val, lookAt: (a, b) => ({ from: a, at: b }), Math }));
+  };
+  return { result, comps, main, by, run };
+}
+
+test('After Effects: the pillars and stars are 3D layers under "LYRA 3D" whose expressions follow the data as the page does, each star as wide as the page draws it', async () => {
+  const p = await page(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyra-ae3d-')), H = 1080, u = 100;
+  p.run(`opt.g3 = 'on'; opt.g3spin = 7; opt.g3pitch = 20; opt.sens = 1.6`);
+  p.run(`window.lyraBridge.timeline({ cues: [{ at: 3, set: { g3fov: 70 }, ramp_bars: 1 }] })`); // (the stars' size follows the lens)
+  const d = JSON.parse(p.run(`brPack({ fps: 10, from: 0, to: 6, w: 1920, h: ${H}, bands: 8 })`).data), L3 = d.meta.layer3d, C = d.channels;
+  fs.writeFileSync(path.join(dir, 'lyra-data.json'), JSON.stringify(d));
+  const ae = aeRun(dir);
+  assert.match(ae.result, /^LYRA OK: .*the camera "LYRA CAMERA"; 16 pillars and 800 stars under "LYRA 3D" \(shy\)/, ae.result);
+  assert.match(ae.result, /800 of the 2400 stars, spread evenly/); assert.match(ae.result, /drawn in them too: export the logo only/);
+  const N3 = ae.by('LYRA 3D'), cam = ae.by('LYRA CAMERA');
+  assert.equal(N3.threeDLayer, true); assert.deepEqual(N3.tg['ADBE Position'].val, [960, 540, 0]); assert.deepEqual(N3.tg['ADBE Anchor Point'].val, [0, 0, 0]);
+  assert.equal(N3.fx.sens.property('ADBE Slider Control-0001').val, 1.6); assert.equal(ae.main.hideShyLayers, true);
+  // the pillars: on the ring, one solid shared, as wide as the export says, as high as its rule on each frame, lit as the page lights the face towards the camera
+  const P = L3.pillars, pil = ae.main.list.filter(l => /^LYRA PILLAR /.test(l.name)), Ln = normFix([0.4, 0.9, 0.5]);
+  assert.equal(pil.length, 16); assert.deepEqual(pil.map(l => l.name.slice(12)), ['L01', 'L02', 'L03', 'L04', 'L05', 'L06', 'L07', 'L08', 'R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'R07', 'R08']);
+  assert.ok(pil.every(l => l.source === pil[0].source && l.parent === N3 && l.threeDLayer && l.shy)); const sw = pil[0].source.w, sh = pil[0].source.h;
+  let worst = 0;
+  pil.forEach((l, i) => {
+    const j = i % 8, side = i < 8 ? -1 : 1, a = side * (j + 0.5) / 8 * Math.PI, col = rgbOf(P.colors[j]);
+    assert.deepEqual(l.tg['ADBE Position'].val.map(v => +v.toFixed(6)), [u * P.ring * Math.sin(a), 0, -u * P.ring * Math.cos(a)].map(v => +v.toFixed(6)));
+    assert.deepEqual(l.tg['ADBE Anchor Point'].val, [sw / 2, sh, 0], 'it stands on its foot');
+    for (const k of [0, 17, 33, 59]) {
+      const sc = ae.run(l, 'ADBE Scale', k), band = C['band_0' + (j + 1)][k], v = Math.min(1.4, P.sens * band);
+      worst = Math.max(worst, Math.abs(sc[0] / 100 * sw - u * P.width), Math.abs(sc[1] / 100 * sh / u - (0.04 + 2.2 * v)));
+      const o = ae.run(l, 'ADBE Orientation', k), base = [960 + l.tg['ADBE Position'].val[0], 540, l.tg['ADBE Position'].val[2]], at = cam.tg['ADBE Position'].keys[k];
+      assert.deepEqual(o.from.map(x => +x.toFixed(6)), base.map(x => +x.toFixed(6))); assert.deepEqual(o.at, [at[0], 540, at[2]], 'turned about y only, towards the camera');
+      // the page's shader for a face whose normal points (level) at the camera: base * (0.3 + 0.7 * max(0, N . light)) + glow
+      const pos = [P.ring * Math.sin(a), 0, P.ring * Math.cos(a)], eye = [C.cam_x[k], C.cam_y[k], C.cam_z[k]], Nv = normFix([eye[0] - pos[0], 0, eye[2] - pos[2]]);
+      const lit = 0.3 + 0.7 * Math.max(0, Nv[0] * Ln[0] + Nv[2] * Ln[2]), g = 0.15 + 0.6 * v * (0.45 + 0.55 * Math.min(1, C.kick[k] + 0.3 * C.hat[k])), want = col.map(c => c * 0.55 * lit + c * g);
+      const got = ae.run(l, 'fill', k); assert.equal(got[3], 1); worst = Math.max(worst, ...want.map((c, x) => Math.abs(c - got[x])));
+    }
+  });
+  assert.ok(worst < 1e-3, 'the pillars are off by ' + worst);
+  // the stars: every third of the page's 2400, at its place, facing the camera; on screen as wide as the page's dot and as bright, on frames before and after the lens change
+  const stars = ae.main.list.filter(l => /^LYRA STAR /.test(l.name)), dots = ae.comps.filter(c => /^LYRA STAR /.test(c.name)), S = p.run('(() => { const S = g3StarData(); return { pos: Array.from(S.pos), pal: Array.from(S.pal), seed: Array.from(S.seed) }; })()');
+  assert.equal(stars.length, 800); assert.ok(dots.length >= 1 && dots.length <= 5);
+  for (const dc of dots) { const s = dc.list[0], i = +dc.name.slice(10) - 1; assert.deepEqual(s.source.color, rgbOf(L3.stars.palette[i])); assert.deepEqual(s.masks[0].ps['ADBE Mask Feather'].val, [32, 32]); }
+  const DS = dots[0].width; worst = 0;
+  for (const i of [0, 1, 400, 799]) {
+    const l = stars[i], si = 3 * i, x = S.pos.slice(3 * si, 3 * si + 3);
+    assert.equal(l.source, dots.find(c => c.name === 'LYRA STAR ' + (S.pal[si] + 1))); assert.equal(l.autoOrient, 'camera'); assert.equal(l.parent, N3);
+    l.tg['ADBE Position'].val.forEach((v, c) => assert.ok(Math.abs(v - [u, -u, -u][c] * x[c]) < 0.1, `star ${i} axis ${c}`));
+    for (const k of [0, 17, 33, 59]) {
+      const tt = C.song_time[k], pg = p.run(`(() => { const o3 = Object.assign({}, opt, tlAt(song, ${tt}) || {}), F0 = features(${tt}), c = g3Cam(${tt}, o3, F0.kick), v = m4.look(c.eye, c.at), q = m4.pt(v, [${x}]);
+        const sd = ${S.seed[si]}, s = 0.5 + 0.5 * Math.sin(${tt} * (0.7 + 2.3 * sd) + 40 * sd); return { size: 70 * ${H} / 1080 * (0.55 + 0.6 * s + 0.9 * F0.kick) / -q[2], shine: 0.3 + 0.7 * s }; })()`);
+      const P0 = cam.tg['ADBE Position'].keys[k], Q0 = cam.tg['ADBE Anchor Point'].keys[k], zoom = cam.tg['ADBE Camera Zoom'].keys[k], f = normFix(Q0.map((q, c) => q - P0[c]));
+      const X = [960 + l.tg['ADBE Position'].val[0], 540 + l.tg['ADBE Position'].val[1], l.tg['ADBE Position'].val[2]], depth = X.reduce((s, q, c) => s + (q - P0[c]) * f[c], 0);
+      const sc = ae.run(l, 'ADBE Scale', k), onScreen = sc[0] / 100 * DS * zoom / depth;
+      worst = Math.max(worst, Math.abs(onScreen / pg.size - 1), Math.abs(ae.run(l, 'ADBE Opacity', k) / 100 - pg.shine));
+    }
+  }
+  assert.ok(worst < 2e-3, 'the stars are off by ' + worst);
+  // the choices: no stars, a few, none of either; a filtered import without the bands
+  let r = aeRun(dir, { stars: 0 }); assert.match(r.result, /16 pillars and 0 stars/); assert.equal(r.comps.filter(c => /^LYRA STAR/.test(c.name)).length, 0);
+  r = aeRun(dir, { stars: 30 }); assert.equal(r.main.list.filter(l => /^LYRA STAR /.test(l.name)).length, 30);
+  r = aeRun(dir, { layer3d: false }); assert.doesNotMatch(r.result, /LYRA 3D/); assert.equal(r.by('LYRA 3D'), undefined);
+  r = aeRun(dir, { channels: ['song_time', 'kick', 'cam_*'] }); assert.match(r.result, /no pillars: LYRA DATA lacks band_01, band_02, band_03, band_04/); assert.match(r.result, /0 pillars and 800 stars/);
 });
