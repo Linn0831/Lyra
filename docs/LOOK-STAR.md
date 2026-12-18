@@ -13,6 +13,10 @@ Lyra's own look, named after the constellation Lyra (the lyre). It is a third ch
 - **Meteors** on the song's hits, each flying out from Vega's side of the sky, as the Lyrids do.
 - **The middle**: your own subject picture (the subject slot), or Lyra's own logo, 星琴 (star-lyre, `brand/star-lyre/`): Vega breathes
   with the kick and the two strings bow with the lows.
+- **The record disc** (P > DISC): `behind` and `dial` draw the picture as a solid round plate in a dark rim with a gold hairline (ink on
+  paper in the chart), never see-through. Behind, it sits in front of the sky and its faint stars and behind Lyra, the hills and the
+  sound parts, under a dark veil (a pale one in the chart) so the astrolabe and the lyrics read; `dial` puts it in the middle of the
+  astrolabe in place of the logo. `corner` is the default look's record.
 - **Type**: the title and the artist at the top left in a spaced serif with a hairline and a small star; the beat as a row of
   small stars at the top right; the lyrics in a serif.
 - **The default look's switches** work here too, in this look's style: the waterfall (the last 2.4 s of the spectrum as rows of

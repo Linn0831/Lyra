@@ -169,6 +169,7 @@ function skBack() {
     else { ctx.beginPath(); ctx.arc(x, y, sz / 2, 0, TAU); ctx.fill(); if (st.m > 0.82 && !chart) sk4(ctx, x, y, sz * 3.2, sz * 1.6, P.tint[st.tint]); }
   }
   ctx.globalAlpha = 1;
+  skDisc(P, 'behind', kick); // (the large disc: in front of the sky and its faint stars, behind Lyra, the hills and the sound parts)
   skConstellation(P, tt, kick, a);
   if (!chart && !clear) { // the hills and the light over them
     const top = VY1 - 330, g = ctx.createLinearGradient(0, top - 260, 0, VY1); g.addColorStop(0, P.haze + '0)'); g.addColorStop(0.45, P.haze + (0.16 + 0.1 * kick).toFixed(3) + ')');
@@ -178,7 +179,33 @@ function skBack() {
   if (opt.waterfall) skWaterfall(P); if (opt.waves) skWaves(P); if (opt.meters) skMeters(P); // (the default look's switches)
   const g2 = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 760); // a soft light in the middle that breathes with the kick
   g2.addColorStop(0, P.glow + ((chart ? 0.05 : 0.07) + 0.1 * kick).toFixed(3) + ')'); g2.addColorStop(1, P.glow + '0)'); ctx.fillStyle = g2; ctx.fillRect(W / 2 - 760, H / 2 - 760, 1520, 1520);
-  disc('behind'); disc('dial'); disc('corner');
+  skDisc(P, 'dial', kick); disc('corner');
+}
+function skDisc(P, where, kick) { // the disc in the star look (P > DISC, behind or dial): the picture as a solid round plate in a dark rim with a gold
+  // hairline (ink on paper in the chart), never see-through, so the sky, Lyra and the hills are behind it or in front of it and never mixed into it
+  // (the default look's disc() is faint there: 20% behind, 50% dial). behind: large, under a veil so the astrolabe and the lyrics read; dial: in
+  // the middle of the astrolabe. (corner: the default look's disc(), solid already.) Turning as in the default look (P > DISC > spin), a small
+  // gold star on it to show the turn
+  if (WE || opt.disc !== where) return; const pic = discPic(); if (!pic) return;
+  const big = where === 'behind', r = big ? 560 : 200, rim = big ? 16 : 11, label = opt.dstyle === 'label', chart = P.name === 'chart', k = 1 + (big ? 0.004 : 0.02) * kick;
+  const circ = rr => { ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); };
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k);
+  ctx.shadowColor = chart ? 'rgba(24,32,63,0.28)' : P.glow + (big ? '0.22)' : '0.3)'); ctx.shadowBlur = big ? 70 : 34; ctx.shadowOffsetY = chart ? (big ? 14 : 8) : 0;
+  ctx.fillStyle = chart ? P.sky[0] : P.ground[0]; circ(r + rim); ctx.fill(); // the rim
+  ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.save(); circ(r); ctx.clip(); ctx.rotate(discAngle()); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  if (label) { // a record in the night's blue (the chart's ink), the picture as its label
+    ctx.fillStyle = chart ? '#1B2242' : '#0B1030'; ctx.fillRect(-r, -r, 2 * r, 2 * r); ctx.lineWidth = Math.max(1, r / 260);
+    for (let i = 0, rr = r * 0.47; rr < r * 0.97; i++, rr += r * 0.02) { ctx.strokeStyle = `rgba(233,237,248,${i % 3 ? 0.05 : 0.11})`; circ(rr); ctx.stroke(); }
+    ctx.save(); circ(r * 0.42); ctx.clip(); ctx.drawImage(pic, -r * 0.42, -r * 0.42, r * 0.84, r * 0.84); ctx.restore();
+  } else ctx.drawImage(pic, -r, -r, 2 * r, 2 * r);
+  sk4(ctx, 0, -r * 0.86, r * (big ? 0.05 : 0.08), r * (big ? 0.026 : 0.04), P.gold);
+  ctx.restore();
+  if (big) { ctx.fillStyle = chart ? 'rgba(246,242,233,0.5)' : 'rgba(2,4,12,0.5)'; circ(r); ctx.fill(); } // the veil
+  ctx.lineWidth = big ? 2.4 : 2; ctx.strokeStyle = P.gold; circ(r + rim - 1); ctx.stroke(); // the gold hairline round it, a fainter one inside
+  ctx.lineWidth = 1.4; ctx.strokeStyle = P.dim + (chart ? '0.35)' : '0.3)'); circ(r - (big ? 26 : 14)); ctx.stroke();
+  if (opt.dhole) { ctx.fillStyle = P.theme.bg; circ(big ? 15 : 9); ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = P.gold; ctx.stroke(); } // (P > DISC: the spindle hole)
+  ctx.restore();
 }
 function skFront() { // the spectrum: an astrolabe round the middle, or light rising from the horizon
   const P = LOOK.on, mode = opt.sspec, kick = lkKick(), tt = lkTime(), still = skStill(), chart = P.name === 'chart';
@@ -237,7 +264,8 @@ function skMeteors() { // meteors on the song's hits, each flying out from Vega'
     const e = ev[j], r = rng(7310 + j * 31), str = e.s * e.g; if (r() > amt * (0.25 + 0.75 * str)) continue;
     const age = F.tt - e.t, tx = VX0 + r() * (VX1 - VX0), ty = VY0 + r() * (VY1 - VY0) * 0.7, dx = tx - rad[0], dy = ty - rad[1], d = Math.hypot(dx, dy) || 1;
     const ux = dx / d, uy = dy / d, d0 = 160 + r() * Math.min(900, d * 0.7), sp = 1300 + 900 * r(), hd = d0 + sp * age, len = (160 + 520 * str) * Math.min(1, age * 7);
-    const hx = rad[0] + ux * hd, hy = rad[1] + uy * hd, tx2 = hx - ux * len, ty2 = hy - uy * len, al = (1 - age / LF) ** 1.6;
+    const hx = rad[0] + ux * hd, hy = rad[1] + uy * hd, tx2 = hx - ux * len, ty2 = hy - uy * len, al = Math.max(0, 1 - age / LF) ** 1.6; // (age can come out a hair over LF: a negative number to the 1.6 is NaN)
+    if (al <= 0) continue;
     const g = ctx.createLinearGradient(tx2, ty2, hx, hy); g.addColorStop(0, (chart ? P.dim : P.glow) + '0)'); g.addColorStop(1, (chart ? P.dim : P.glow) + (0.95 * al).toFixed(3) + ')');
     ctx.strokeStyle = g; ctx.lineWidth = 2 + 2.5 * str; ctx.beginPath(); ctx.moveTo(tx2, ty2); ctx.lineTo(hx, hy); ctx.stroke();
     ctx.fillStyle = (chart ? P.dim : P.glow) + al.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(hx, hy, 2.5 + 2.5 * str, 0, TAU); ctx.fill();
