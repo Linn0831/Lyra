@@ -132,16 +132,17 @@ test('the default and cute looks draw as before with the star look in the player
   assert.equal((await draw(wall)).sha, (await draw(wall, 'look=star')).sha);
 });
 test('the star look\'s settings are ordinary settings: checked, described and set through the bridge', async () => {
-  const { run } = await draw(page, 'look=STAR&sspec=nope&sstars=7&smeteor=-1&sturn=0.25');
-  assert.deepEqual(JSON.parse(run('JSON.stringify([opt.look, opt.sspec, opt.sstars, opt.smeteor, opt.sturn])')), ['star', 'astrolabe', 1, 0, 0.25]);
+  const { run } = await draw(page, 'look=STAR&sspec=nope&sstars=7&smeteor=-1&sturn=0.25&smove=9');
+  assert.deepEqual(JSON.parse(run('JSON.stringify([opt.look, opt.sspec, opt.sstars, opt.smeteor, opt.sturn, opt.smove])')), ['star', 'astrolabe', 1, 0, 0.25, 1]);
+  assert.equal(run('PDEF.smove'), 0.6);
   const d = JSON.parse(run('JSON.stringify(lyraBridge.describe().options)'));
   assert.deepEqual(d.look.choices, ['default', 'cute', 'star']); assert.deepEqual(d.sspec.choices, ['astrolabe', 'horizon', 'off']);
   assert.match(run("lyrFont(46, 'ほし')"), /^500 46px "Cormorant Garamond"/);
-  assert.deepEqual(JSON.parse(run("JSON.stringify(lyraBridge.set({ sspec: 'horizon', sturn: 1 }))")).set, { sspec: 'horizon', sturn: 1 });
+  assert.deepEqual(JSON.parse(run("JSON.stringify(lyraBridge.set({ sspec: 'horizon', sturn: 1, smove: 0.3 }))")).set, { sspec: 'horizon', sturn: 1, smove: 0.3 });
   const lk = JSON.parse(run('let r; lyraBridge.look({}).then(x => r = x); null') || 'null'); void lk;
   await new Promise(r => setTimeout(r, 0));
   const r = JSON.parse(run('JSON.stringify(r)'));
-  assert.equal(r.look, 'star'); assert.equal(r.palette, 'night'); assert.equal(r.spectrum, 'horizon'); assert.equal(r.settings.sturn, 1);
+  assert.equal(r.look, 'star'); assert.equal(r.palette, 'night'); assert.equal(r.spectrum, 'horizon'); assert.equal(r.settings.sturn, 1); assert.equal(r.settings.smove, 0.3);
   assert.deepEqual(r.looks, ['default', 'cute', 'star']);
 });
 test('a subject in the star look goes in the middle of the astrolabe, not over the view', async () => {
@@ -224,3 +225,39 @@ test('the settings a look does not use are greyed under it and only under it; th
   assert.equal(o.run("I18N['zh-Hans'].x_lkoff_star"), '标灰的几项星空外观用不到。');
 });
 function own2(v) { return JSON.parse(JSON.stringify(v)); }
+test('the middle of the astrolabe moves with the beat: orbits, the alidade, ripples, pointers and the rose, none with smove 0', async () => {
+  const ops = (o, op) => o.trace.filter(r => r[1] === op).length;
+  for (const q of ['look=star', 'look=star&theme=light']) {
+    for (const t of [0.02, 0.52, 1.3, 2.04, 4.9]) { // (every number the canvas gets is finite: the harness checks; the same frame twice)
+      const a = await draw(page, q, t);
+      assert.equal(a.sha, (await draw(page, q, t)).sha, q + ' ' + t);
+      assert.equal(ops(a, 'ellipse'), 3, q + ' ' + t); // (the three orbits' paths)
+      const z = await draw(page, q + '&smove=0', t);
+      assert.equal(ops(z, 'ellipse'), 0, q + ' ' + t); assert.ok(z.n < a.n, q + ' ' + t); assert.notEqual(z.sha, a.sha, q + ' ' + t);
+    }
+  }
+  const idle = await draw(page, 'look=star'); assert.equal(ops(idle, 'ellipse'), 3); // (no song: the idle clock, two beats a second)
+  assert.equal(ops(await draw(page, 'look=star&sspec=horizon', 0.52), 'ellipse'), 0); // (the astrolabe's middle only)
+  const a = await draw(page, 'look=star', 0.52), { run } = a;
+  // the beat clock: beats from the first downbeat, rising with the song; each beat's step quick at its start (eased), whole on the beat
+  const b1 = JSON.parse(run('JSON.stringify(skClock(0.52))')), b2 = JSON.parse(run('JSON.stringify(skClock(1.3))'));
+  assert.equal(b1[1], 4); assert.ok(b2[0] > b1[0]);
+  assert.ok(Math.abs(b2[0] - b1[0] - (1.3 - 0.52) * 2) < 0.2); // (the test pulse: 120 BPM)
+  assert.equal(run('skStep(3)'), 3); assert.ok(run('skStep(3.25)') > 3.5); assert.ok(run('skStep(3.75)') < 4); assert.ok(run('skStep(3.99)') <= 4);
+  // ripples: a ring for each kick of the last 0.9 s, out from the middle
+  const k = JSON.parse(run('JSON.stringify(song.kicks.map(e => e.t))')), live = k.filter(x => x <= 0.52 && x > 0.52 - 0.9).length;
+  assert.ok(live >= 1);
+  const rings = o => o.trace.filter(r => r[1] === 'arc' && r[2] === 0 && r[3] === 0 && r[4] > 150 && r[4] < 250 && r[4] !== 200 && r[4] !== 248 && r[5] === 0 && Math.abs(r[6] - 2 * Math.PI) < 1e-9).length;
+  assert.ok(rings(a) >= 1 && rings(a) <= live, `${rings(a)} of ${live}`); assert.equal(rings(await draw(page, 'look=star&smove=0', 0.52)), 0);
+  // the logo's line lit with the constellation's
+  const lit = await draw(page, 'look=star', 0.52, "brandLyre = (f => function (g, p, o) { __lit = o.lit; return f(g, p, o); })(brandLyre);");
+  const L = JSON.parse(lit.run('JSON.stringify(__lit)')); assert.equal(L[0], lit.run('skBeat()')); assert.ok(L[1] > 0 && L[1] <= 0.6);
+  const L0 = await draw(page, 'look=star&smove=0', 0.52, "brandLyre = (f => function (g, p, o) { __lit = o.lit; return f(g, p, o); })(brandLyre);");
+  assert.equal(L0.run('__lit'), null);
+  // with the dial disc: nothing over its picture (no orbits, alidade or rose), the pointers and the ripples outside it
+  const pre = "userPic = { pic: mk(400, 400), name: 'test', blob: null, crop: null, kept: false };";
+  const d = await draw(page, 'look=star&disc=dial', 0.52, pre), id = d.run('userPic.pic.traceID');
+  assert.equal(ops(d, 'ellipse'), 0); assert.ok(d.trace.some(r => r[1] === 'drawImage' && r[2] === id));
+  // the default and cute looks are as they were (the setting is the star look's own)
+  for (const q of ['', 'look=cute']) assert.equal((await draw(page, q, 0.52)).sha, (await draw(page, q + '&smove=0', 0.52)).sha, q);
+});
