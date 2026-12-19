@@ -151,14 +151,14 @@ test('a subject in the star look goes in the middle of the astrolabe, not over t
   assert.equal(a.run('lookSubj()'), true);
   assert.equal((await draw(page, 'look=star&subj=off', 0.52, pre)).sha, (await draw(page, 'look=star&subj=off', 0.52, none)).sha);
 });
-test('Lyra\'s logos in the player (76-brand.js): 星琴 in the middle of the star look, 星星糖 in the cute look\'s badge, neither in the default look', async () => {
+test('Lyra\'s logos in the player (76-brand.js): 星琴 in the middle of the star look, 星星糖 in the cute look\'s badge when chosen (cbadge=candy), neither in the default look', async () => {
   const on = 'LOOK.cache = {};', off = 'LOOK.cache = {}; brandLyre = () => {}; brandCandy = () => {};'; // (the same frame with the logos left out)
-  for (const q of ['look=star', 'look=star&theme=light', 'look=cute', 'look=cute&theme=dark'])
+  for (const q of ['look=star', 'look=star&theme=light', 'look=cute&cbadge=candy', 'look=cute&theme=dark&cbadge=candy'])
     assert.notEqual((await draw(page, q, 0.52, on)).sha, (await draw(page, q, 0.52, off)).sha, q);
-  for (const q of ['', 'theme=light', 'waterfall=1&scope=1', 'look=star&sspec=horizon', 'look=cute&cspec=bars'])
+  for (const q of ['', 'theme=light', 'waterfall=1&scope=1', 'look=star&sspec=horizon', 'look=cute&cspec=bars', 'look=cute', 'look=cute&theme=dark']) // (the crescent by default)
     assert.equal((await draw(page, q, 0.52, on)).sha, (await draw(page, q, 0.52, off)).sha, q);
   const subj = "subjUse(mk(400, 300), 'test', 'own'); "; // (a subject of His own takes the logo's place)
-  for (const q of ['look=star', 'look=cute']) assert.equal((await draw(page, q, 0.52, subj + on)).sha, (await draw(page, q, 0.52, subj + off)).sha, q);
+  for (const q of ['look=star', 'look=cute&cbadge=candy']) assert.equal((await draw(page, q, 0.52, subj + on)).sha, (await draw(page, q, 0.52, subj + off)).sha, q);
   const still = await draw(page, 'look=star', 0.52, on), again = await draw(page, 'look=star', 0.52, on); assert.equal(still.sha, again.sha);
 });
 test('a disc picture in the star look is a solid plate, in front of the sky and its faint stars, behind Lyra and the hills, never mixed with them', async () => {

@@ -142,6 +142,24 @@ test('a subject in the cute look goes in the moon badge (in place of the crescen
   assert.notEqual((await draw(page, '', 0.52, pre)).sha, (await draw(page, '', 0.52, none)).sha); // (the default look still draws it as before)
   assert.equal((await draw(page, 'look=cute&subj=off', 0.52, pre)).sha, (await draw(page, 'look=cute&subj=off', 0.52, none)).sha);
 });
+test('the cute look\'s badge holds the crescent (星星糖 when cbadge=candy) and moves with the music: it rocks beat by beat and hops on the kick; still with reduced motion', async () => {
+  const pose = (a, kind) => { // the moves just before the badge's picture is drawn: translate (the hop), rotate (the rocking), scale (the stretch)
+    const id = a.run(`lkBadgeArt(LOOK.on, '${kind}').traceID`), i = a.trace.findIndex(r => r[1] === 'drawImage' && r[2] === id);
+    assert.ok(i > 3, kind); assert.deepEqual(a.trace.slice(i - 3, i).map(r => r[1]), ['translate', 'rotate', 'scale']);
+    return JSON.stringify(a.trace.slice(i - 3, i).map(r => r.slice(2)));
+  };
+  for (const [q, kind] of [['look=cute', 'moon'], ['look=cute&theme=light', 'moon'], ['look=cute&cbadge=candy', 'candy'], ['look=cute&theme=light&cbadge=candy', 'candy']]) {
+    const seen = new Set();
+    for (const t of [0.52, 0.81, 1.13, 1.37, 2.05, 2.6]) { const a = await draw(page, q, t); seen.add(pose(a, kind)); assert.equal(a.sha, (await draw(page, q, t)).sha, q); }
+    assert.ok(seen.size >= 5, q + ': ' + seen.size);
+    const still = new Set(); for (const t of [0.52, 1.13, 2.6]) still.add(pose(await draw(page, q, t, 'RMQ.matches = true;'), kind));
+    assert.equal(still.size, 1, q); assert.deepEqual(JSON.parse([...still][0]).map(v => v.map(Math.abs)), [[0, 0], [0], [1, 1]]);
+  }
+  const moon = await draw(page, 'look=cute', 0.52), other = moon.run("lkBadgeArt(LOOK.on, 'candy').traceID");
+  assert.ok(!moon.trace.some(r => r[1] === 'drawImage' && r[2] === other)); // (星星糖 only when chosen)
+  assert.equal(moon.run("lyraBridge.describe().options.cbadge.value"), 'moon');
+  assert.equal((await draw(page, 'look=cute&cbadge=nope', 0.52)).run('opt.cbadge'), 'moon');
+});
 test('the audio parts in the cute look follow the default look\'s switches, drawn in the look\'s own way', async () => {
   const base = (await draw(page, 'look=cute', 0.52)).sha, seen = new Set([base]);
   for (const q of ['waterfall=1', 'ring=1', 'ring=1&cspec=bars', 'scope=1', 'meters=0', 'waves=0', 'loud=0', 'bar=0']) {
