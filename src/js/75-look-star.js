@@ -19,13 +19,15 @@ const STAR = {
     sky: ['#02040C', '#070C22', '#111843', '#251F4F'], ink: '#E9EDF8', soft: '#8C9BCB', gold: '#F2D7A0', glow: 'rgba(247,231,196,', dim: 'rgba(233,237,248,',
     haze: 'rgba(150,165,230,', neb: ['rgba(80,105,220,', 'rgba(128,84,196,', 'rgba(52,150,196,'], dust: 'rgba(3,5,14,', ground: ['#0A0F27', '#03040B'],
     tint: ['#FFFFFF', '#CFE0FF', '#FFE9C7', '#E6EAFF'], spec: ['#7F90C8', '#B9C6EE', '#F2D7A0'],
-    g3: { bars: ['#7F90C8', '#B9C6EE', '#F2D7A0'], stars: ['#FFFFFF', '#CFE0FF', '#FFE9C7', '#E6EAFF', '#F2D7A0'] } }, // (g3: the 3D layer's pillars and stars, 80-gl3d.js)
+    g3: { bars: ['#7F90C8', '#B9C6EE', '#F2D7A0'], stars: ['#FFFFFF', '#CFE0FF', '#FFE9C7', '#E6EAFF', '#F2D7A0'],
+      strings: ['#E6EAFF', '#CFE0FF', '#FFE9C7'], frame: '#F2D7A0', glint: '#FFE9C7' } }, // (g3: the 3D layer's colours, 80-gl3d.js, 83-gl3d-forms.js)
   chart: { name: 'chart', theme: { bg: '#F2EEE4', fg: '#18203F', faint: 'rgba(24,32,63,', axis: '#E2DCCB' },
     acc: { violet: '#4A5596', violetL: '#7D87C2', magenta: '#A8752A', cyan: '#3C6FA8' },
     sky: ['#F6F2E9', '#F1ECE0', '#EBE4D4', '#E4DBC6'], ink: '#18203F', soft: '#6B7497', gold: '#A8752A', glow: 'rgba(200,150,70,', dim: 'rgba(24,32,63,',
     haze: 'rgba(70,90,150,', neb: ['rgba(70,90,160,', 'rgba(120,96,160,', 'rgba(70,130,150,'], dust: 'rgba(246,242,233,', ground: null,
     tint: ['#18203F', '#18203F', '#2A3358', '#18203F'], spec: ['#6B7497', '#2E3866', '#A8752A'],
-    g3: { bars: ['#6B7497', '#2E3866', '#A8752A'], stars: ['#18203F', '#18203F', '#2A3358', '#6B7497', '#A8752A'] } } };
+    g3: { bars: ['#6B7497', '#2E3866', '#A8752A'], stars: ['#18203F', '#18203F', '#2A3358', '#6B7497', '#A8752A'],
+      strings: ['#18203F', '#2E3866', '#6B7497'], frame: '#A8752A', glint: '#A8752A' } } };
 const SKT = {
   en: { o_lk_star: 'star (Lyra, the night sky)', l_sspec: 'spectrum', o_ss_astrolabe: 'astrolabe', o_ss_horizon: 'from the horizon', o_ss_off: 'off',
     l_sstars: 'stars', l_smeteor: 'meteors', l_sturn: 'sky turning', x_star: 'The star look follows the theme: dark = the night sky, light = a star chart (key T).' },

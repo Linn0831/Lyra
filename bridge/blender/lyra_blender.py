@@ -899,6 +899,196 @@ def _star_nodes(mat, name="LYRA_STARS"):
     return ng
 
 
+def _line_material(name="LYRA_LINES"):
+    """One material for the strings, the rings, their arms and their lights: they glow in the object's colour, as strongly
+    as the object colour's alpha (a driver on each: the shine in meta.layer3d.strings / rings)."""
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    info = nt.nodes.new("ShaderNodeObjectInfo"); info.location = (-500, 0)
+    k = nt.nodes.new("ShaderNodeMath"); k.location = (-280, -120)
+    k.operation = "MULTIPLY"
+    k.inputs[1].default_value = 1.0
+    emit = nt.nodes.new("ShaderNodeEmission"); emit.location = (-80, 0)
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); out.location = (150, 0)
+    nt.links.new(info.outputs["Color"], emit.inputs["Color"])
+    if "Alpha" in info.outputs:
+        nt.links.new(info.outputs["Alpha"], k.inputs[0])
+        nt.links.new(k.outputs[0], emit.inputs["Strength"])
+    else:
+        emit.inputs["Strength"].default_value = 1.5
+    nt.links.new(emit.outputs[0], out.inputs["Surface"])
+    return mat
+
+
+def _ball(name="LYRA_LIGHT"):
+    """A ball of radius 1 (the strings' and rings' lights; scaled to each light's size)."""
+    import bmesh
+    me = bpy.data.meshes.get(name)
+    if me is not None:
+        bpy.data.meshes.remove(me)
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=1.0)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(_line_material())
+    return me
+
+
+def _star_card(name="LYRA_LIGHT_STAR"):
+    """A flat five-pointed star of radius 1 in the xy plane (the cute look's lights), turned to the camera by a constraint."""
+    me = bpy.data.meshes.get(name)
+    if me is not None:
+        bpy.data.meshes.remove(me)
+    me = bpy.data.meshes.new(name)
+    v = [(0.0, 0.0, 0.0)] + [((1.0 if i % 2 == 0 else 0.45) * math.sin(i * math.pi / 5), (1.0 if i % 2 == 0 else 0.45) * math.cos(i * math.pi / 5), 0.0) for i in range(10)]
+    me.from_pydata(v, [], [(0, 1 + i, 1 + (i + 1) % 10) for i in range(10)])
+    me.update()
+    me.materials.append(_line_material())
+    return me
+
+
+def _poly(name, pts, closed=False, width=0.03, splines=None):
+    """A curve of straight pieces through pts (Blender's space), as thick as width (its bevel is half of it); splines: several."""
+    cu = bpy.data.curves.get(name)
+    if cu is not None:
+        bpy.data.curves.remove(cu)
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth, cu.bevel_resolution = width / 2.0, 2
+    for ps in (splines or [pts]):
+        sp = cu.splines.new("POLY")
+        sp.points.add(len(ps) - 1)
+        for i, q in enumerate(ps):
+            sp.points[i].co = (q[0], q[1], q[2], 1.0)
+        sp.use_cyclic_u = closed
+    cu.materials.append(_line_material())
+    return cu
+
+
+def _level(src, root, bands):
+    """A driver's variables and expression for e = min(1.4, sens * (the mean of the bands))."""
+    vs = {"s": (root, '["sens"]')}
+    for i, b in enumerate(bands):
+        vs["b%d" % i] = (src, '["band_%02d"]' % b)
+    return "min(1.4, s * (%s) / %d)" % (" + ".join("b%d" % i for i in range(len(bands))), len(bands)), vs
+
+
+def _form3d(scene, data, src, root, obj, cam):
+    """The 3D layer's strings or rings (meta.layer3d.strings / rings), driven by LYRA_DATA: returns (what was made, notes)."""
+    L3 = data["meta"].get("layer3d") or {}
+    have, made, notes = set(src.keys()), {}, []
+    Q, R = L3.get("strings"), L3.get("rings")
+    F = Q or R
+    if not F:
+        return made, notes
+    need = sorted({"band_%02d" % b for g in (F["strings"] if Q else F["rings"]) for b in g["bands"]}) + ["song_time", "kick"]
+    miss = [k for k in need if k not in have]
+    if miss:
+        return made, ["no %s: LYRA_DATA lacks %s (import with those channels)" % ("strings" if Q else "rings", ", ".join(miss[:4]))]
+    root["sens"] = float(F.get("sens", 1.0))
+    t = (src, '["song_time"]')
+    camo = bpy.data.objects.get(cam) if isinstance(cam, str) else cam
+    lights = [_hex(c) for c in F.get("lights") or [F.get("glint", "#FFFFFF")]]
+    ball, card = _ball(), (_star_card() if F.get("stars") else None)
+
+    def light(name, parent, where, size, col, e_expr=None, e_vars=None, shine=None, star=False):
+        o = obj(name, card if star else ball)
+        o.parent = parent
+        o.location = where
+        r, g, b, _ = col
+        o.color = (r, g, b, 0.95)
+        if e_expr:
+            a, k = shine
+            sz, sk = size
+            _driver(o, "color", 3, "%g + %g * min(1.0, %s)" % (a, k, e_expr), e_vars)
+            for i in range(3):
+                _driver(o, "scale", i, "0.46 * (%g + %g * min(1.0, %s))" % (sz, sk, e_expr), e_vars)
+        else:
+            o.scale = (0.46 * size,) * 3
+        if star and camo is not None:
+            c = o.constraints.new("TRACK_TO")
+            c.target, c.track_axis, c.up_axis = camo, "TRACK_Z", "UP_Y"
+        return o
+    if Q:
+        amp = float(Q["amp"])
+        fr = _hex(Q["frame"])
+        for k, S in enumerate(Q["strings"]):
+            n, y, z, half, h = 48, float(S["y"]), float(S["z"]), float(S["half"]), int(S["harmonic"])
+            e_expr, e_vars = _level(src, root, S["bands"])
+            pts = [(-half + 2 * half * i / n, -z, y) for i in range(n + 1)]
+            cu = _poly("LYRA_STRING %d" % (k + 1), pts, width=0.035)
+            o = obj("LYRA_STRING %d" % (k + 1), cu)
+            o.parent = root
+            o.shape_key_add(name="Basis", from_mix=False)
+            kb = o.shape_key_add(name="ring", from_mix=False)
+            kb.slider_min, kb.slider_max = -2.0, 2.0
+            for i, pt in enumerate(kb.data):
+                q = pts[i]
+                pt.co = (q[0], q[1], q[2] + amp * math.sin(math.pi * h * i / n))
+            r, g, b, _ = _hex(S["color"])
+            o.color = (r, g, b, 0.65)
+            vs = dict(e_vars, t=t)
+            _driver(cu.shape_keys, 'key_blocks["ring"].value', -1, "%s * cos(%.7f * t + %g)" % (e_expr, 2 * math.pi * float(S["rate"]), float(S["phase"])), vs)
+            _driver(cu, "bevel_depth", -1, "(0.035 + 0.03 * %s) / 2" % e_expr, e_vars)
+            _driver(o, "color", 3, "0.65 + 0.35 * min(1.0, %s)" % e_expr, e_vars)
+            for j in range(1, h):
+                col = lights[(k + j) % len(lights)] if Q.get("stars") else _hex(Q["glint"])
+                light("LYRA_LIGHT S%d-%d" % (k + 1, j), root, (-half + 2 * half * j / h, -z, y), (0.22 if Q.get("stars") else 0.12, 0.08), col,
+                      e_expr, e_vars, (0.45, 0.55), bool(Q.get("stars")))
+            for sx, tag in ((-1, "L"), (1, "R")):
+                light("LYRA_PEG %s%d" % (tag, k + 1), root, (sx * half, -z, y), 0.14, fr)
+        for sx, tag in ((-1, "L"), (1, "R")):
+            pts = [(sx * q[0], -q[2], q[1]) for q in Q["arm_right"]]
+            o = obj("LYRA_ARM " + tag, _poly("LYRA_ARM " + tag, pts, width=0.05))
+            o.parent = root
+            o.color = fr[:3] + (0.9,)
+        made["strings"] = len(Q["strings"])
+        notes.append("the strings follow the bands of the two channels averaged, as the page's do")
+    else:
+        cx, cy, cz = R["center"]
+        made["rings"] = 0
+        for i, G in enumerate(R["rings"]):
+            e_expr, e_vars = _level(src, root, G["bands"])
+            turn = obj("LYRA_RING %d TURN" % (i + 1))
+            turn.parent, turn.location = root, (cx, -cz, cy)
+            turn.empty_display_size = 0.2
+            _driver(turn, "rotation_euler", 2, "radians(%g) * t" % float(G["turn"]), {"t": t})
+            tilt = obj("LYRA_RING %d TILT" % (i + 1))
+            tilt.parent, tilt.empty_display_size = turn, 0.2
+            tilt.rotation_euler = (math.radians(float(G["tilt_x"])), -math.radians(float(G["tilt_z"])), 0.0)
+            r = float(G["radius"])
+            pts = [(r * math.cos(2 * math.pi * j / 96), -r * math.sin(2 * math.pi * j / 96), 0.0) for j in range(96)]
+            cu = _poly("LYRA_RING %d" % (i + 1), pts, closed=True)
+            o = obj("LYRA_RING %d" % (i + 1), cu)
+            o.parent = tilt
+            w0, w1 = (0.07, 0.06) if R.get("stars") else (0.03, 0.035)
+            _driver(cu, "bevel_depth", -1, "(%g + %g * %s) / 2" % (w0, w1, e_expr), e_vars)
+            col = _hex(G["color"])
+            o.color = col[:3] + (0.55,)
+            _driver(o, "color", 3, "0.55 + 0.45 * min(1.0, %s)" % e_expr, e_vars)
+            if i == 0 and R.get("ticks"):
+                spl = []
+                for j in range(72):
+                    th, rr = 2 * math.pi * j / 72, r + (0.1 if j % 6 else 0.22)
+                    spl.append([(r * math.cos(th), -r * math.sin(th), 0.0), (rr * math.cos(th), -rr * math.sin(th), 0.0)])
+                tk = obj("LYRA_RING 1 MARKS", _poly("LYRA_RING 1 MARKS", None, width=0.012, splines=spl))
+                tk.parent, tk.color = tilt, col[:3] + (0.7,)
+            run = obj("LYRA_RING %d RUN" % (i + 1))
+            run.parent, run.empty_display_size = tilt, 0.2
+            _driver(run, "rotation_euler", 2, "-%g * t" % float(G["run"]), {"t": t})
+            for b in range(3):
+                th = 2 * math.pi * (b / 3.0 + 0.13 * i)
+                c = lights[(i + b) % len(lights)] if R.get("stars") else _hex(R["glint"])
+                light("LYRA_LIGHT R%d-%d" % (i + 1, b + 1), run, (r * math.cos(th), -r * math.sin(th), 0.0), (0.3 if R.get("stars") else 0.14, 0.1), c,
+                      e_expr, e_vars, (0.6, 0.4), bool(R.get("stars")))
+            made["rings"] += 1
+        notes.append("the rings follow the bands of the two channels averaged, as the page's do")
+    return made, notes
+
+
 def _layer3d(scene, data, src, cam=None):
     """The 3D layer's stars and spectrum pillars (meta.layer3d), in a collection LYRA_3D under an Empty LYRA_3D:
     the pillars are boxes whose height and glow are drivers on LYRA_DATA's band_NN, kick and hat, and on the Empty's
@@ -907,7 +1097,7 @@ def _layer3d(scene, data, src, cam=None):
     replaces them. Returns (Empty, what was made, notes)."""
     L3 = data["meta"].get("layer3d") or {}
     notes, made = [], {}
-    for o in [o for o in bpy.data.objects if o.name == L3D or o.name.startswith(("LYRA_PILLAR ", "LYRA_STARS", "LYRA_SUN"))]:
+    for o in [o for o in bpy.data.objects if o.name == L3D or o.name.startswith(("LYRA_PILLAR ", "LYRA_STARS", "LYRA_SUN", "LYRA_STRING ", "LYRA_ARM ", "LYRA_RING ", "LYRA_LIGHT ", "LYRA_PEG "))]:
         bpy.data.objects.remove(o, do_unlink=True)
     col = bpy.data.collections.get(L3D) or bpy.data.collections.new(L3D)
     if scene.collection.children.get(col.name) is None:
@@ -997,7 +1187,10 @@ def _layer3d(scene, data, src, cam=None):
             if "cam_fov" in have:
                 _driver(ob, path("Size"), -1, "%.7f * tan(radians(f) * 0.5)" % STAR_SIZE, {"f": (src, '["cam_fov"]')})
             made["stars"] = len(pts)
-    if P or S:
+    fm, fn = _form3d(scene, data, src, root, obj, cam if cam is not None else bpy.data.objects.get("LYRA_CAMERA"))
+    made.update(fm)
+    notes += fn
+    if P or S or fm:
         sun = obj("LYRA_SUN", bpy.data.lights.get("LYRA_SUN") or bpy.data.lights.new("LYRA_SUN", "SUN"))
         sun.parent = root
         lt = (L3.get("light") or {}).get("towards") or [0.4, 0.9, 0.5]

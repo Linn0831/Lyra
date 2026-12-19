@@ -253,7 +253,7 @@ var LYRA_RESULT = (function () {
         //      the timeline's Shy switch hides them. Pillars are flat cards that keep facing the camera (turned about y only), lit by the
         //      page's light in their colour; stars are soft dots facing the camera, twinkling and swelling on the kick ----
         var L3 = meta.layer3d, l3 = null, l3p = 0, l3s = 0, l3of = 0;
-        if (L3 && cams && CFG.layer3d !== false && (L3.pillars || L3.stars)) {
+        if (L3 && cams && CFG.layer3d !== false && (L3.pillars || L3.stars || L3.strings || L3.rings)) {
             try {
                 var have = function (c) { return !!chans[c] && wanted(c); }, D0 = 'thisComp.layer("LYRA DATA").effect', per = scale ? 1 / scale : 1;
                 var u3 = (CFG.unit === undefined || CFG.unit === null) ? 100 : Number(CFG.unit), nl, jj, side, tag, ang, L, t3, e3;
@@ -336,6 +336,97 @@ var LYRA_RESULT = (function () {
                         }
                         l3of = all;
                         if (want < all) { notes[notes.length] = want + " of the " + all + " stars, spread evenly (set LYRA.stars to a number, up to " + all + ")"; }
+                    }
+                }
+                // the spectrum as strings on a lyre or as tilted rings (meta.layer3d.strings / rings, 83-gl3d-forms.js): each string a 3D shape layer
+                // whose path is worked out from the bands on each frame, in its own depth; the rings (which a flat shape layer cannot tilt and turn as
+                // the page does) and the arms are rows of small soft lights whose places are worked out by expressions; the lights on them too
+                var Q3 = L3.strings, R3 = L3.rings;
+                if (Q3 || R3) {
+                    var G3 = Q3 ? Q3.strings : R3.rings, gi, bj, cnt = 0, fdots = {}, nm3 = Q3 ? "strings" : "rings";
+                    miss = [];
+                    for (gi = 0; gi < G3.length; gi++) { for (bj = 0; bj < G3[gi].bands.length; bj++) { var bn = "band_" + pad(G3[gi].bands[bj], 2); if (!have(bn) && miss.join(",").indexOf(bn) < 0) { miss[miss.length] = bn; } } }
+                    if (!have("song_time")) { miss[miss.length] = "song_time"; }
+                    if (miss.length) { notes[notes.length] = "no " + nm3 + ": LYRA DATA lacks " + miss.slice(0, 4).join(", ") + " (import with those channels)"; }
+                    else {
+                        var F3 = Q3 || R3, FDS = 64;
+                        if (!l3.property("ADBE Effect Parade").property("sens")) {
+                            fx = l3.property("ADBE Effect Parade").addProperty("ADBE Slider Control"); fx.name = "sens";
+                            l3.property("ADBE Effect Parade").property("sens").property("ADBE Slider Control-0001").setValue(Number(F3.sens === undefined ? 1 : F3.sens));
+                        }
+                        var lev = function (bands) { var parts = [], q; for (q = 0; q < bands.length; q++) { parts[parts.length] = chan("band_" + pad(bands[q], 2)); }
+                            return 's=thisComp.layer("LYRA 3D").effect("sens")("Slider");e=Math.min(1.4,s*(' + parts.join("+") + ')/' + bands.length + ');'; };
+                        var fdot = function (hex, star) {                    // a soft dot (or a little star) in one colour, DS wide, its middle DS/4 round
+                            var key = hex + (star ? "*" : ""); if (fdots[key]) { return fdots[key]; }
+                            var dc = app.project.items.addComp("LYRA LIGHT " + hex.replace("#", "") + (star ? " STAR" : ""), FDS, FDS, 1, comp.duration, fps), sl, mk, sh, r = FDS / 4, k = 0.5523 * FDS / 4, m = FDS / 2, vv3 = [], q;
+                            dc.parentFolder = bin;
+                            sl = dc.layers.addSolid(rgb(hex), "dot", FDS, FDS, 1, comp.duration);
+                            try { sl.source.parentFolder = bin; } catch (e13) { }
+                            mk = sl.property("ADBE Mask Parade").addProperty("ADBE Mask Atom");
+                            sh = new Shape();
+                            if (star) { for (q = 0; q < 10; q++) { vv3[q] = [m + (q % 2 ? 0.45 : 1) * r * Math.sin(q * Math.PI / 5), m - (q % 2 ? 0.45 : 1) * r * Math.cos(q * Math.PI / 5)]; } sh.vertices = vv3; }
+                            else { sh.vertices = [[m, m - r], [m + r, m], [m, m + r], [m - r, m]]; sh.inTangents = [[-k, 0], [0, -k], [k, 0], [0, k]]; sh.outTangents = [[k, 0], [0, k], [-k, 0], [0, -k]]; }
+                            sh.closed = true;
+                            mk.property("ADBE Mask Shape").setValue(sh);
+                            mk.property("ADBE Mask Feather").setValue(star ? [FDS / 16, FDS / 16] : [FDS / 4, FDS / 4]);
+                            return fdots[key] = dc;
+                        };
+                        // a light: at a place (the camera's space: [x, y, z]) or a place worked out by an expression, size (its middle 0.46 size round, as the
+                        // page's soft dot), shine; s0 + s1 * min(1, e) and a + b * min(1, e) when bands are given
+                        var flight = function (name, hex, star, at, size, shine, bands, where) {
+                            var Lf = comp.layers.add(fdot(hex, star), comp.duration), tf; Lf.name = name; tf = under(Lf);
+                            tf.property("ADBE Anchor Point").setValue([FDS / 2, FDS / 2, 0]);
+                            if (where) { tf.property("ADBE Position").expression = where; } else { tf.property("ADBE Position").setValue([u3 * at[0], -u3 * at[1], -u3 * at[2]]); }
+                            Lf.autoOrient = AutoOrientType.CAMERA_OR_POINT_OF_INTEREST;
+                            var big = 100 * u3 * 2 * 0.46 * 2 / FDS;            // (scale % for a middle as wide as 0.46 size: the dot's middle is FDS/2 of its FDS)
+                            if (bands) {
+                                tf.property("ADBE Scale").expression = lev(bands) + 'z=' + big + '*(' + size[0] + '+' + size[1] + '*Math.min(1,e));[z,z,z]';
+                                tf.property("ADBE Opacity").expression = lev(bands) + '100*(' + shine[0] + '+' + shine[1] + '*Math.min(1,e))';
+                            } else { tf.property("ADBE Scale").setValue([big * size, big * size, big * size]); tf.property("ADBE Opacity").setValue(100 * shine); }
+                            cnt++; return Lf;
+                        };
+                        var lightCols = F3.lights && F3.lights.length ? F3.lights : [F3.glint], T0 = chan("song_time", true);
+                        if (Q3) {
+                            for (gi = 0; gi < Q3.strings.length; gi++) {
+                                var S3g = Q3.strings[gi], Ls = comp.layers.addShape(), ts, grp, pth, stk, jx;
+                                Ls.name = "LYRA STRING " + (gi + 1); ts = under(Ls);
+                                ts.property("ADBE Anchor Point").setValue([0, 0, 0]); ts.property("ADBE Position").setValue([0, -u3 * S3g.y, -u3 * S3g.z]);
+                                grp = Ls.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group");
+                                pth = grp.property("ADBE Vectors Group").addProperty("ADBE Vector Shape - Group");
+                                pth.property("ADBE Vector Shape").expression = lev(S3g.bands) + 't=' + T0 + ';q=' + Q3.amp + '*e*Math.cos(2*Math.PI*' + S3g.rate + '*t+' + S3g.phase + ');p=[];'
+                                    + 'for(var i=0;i<=48;i++){p.push([' + (u3 * S3g.half) + '*(2*i/48-1),-' + u3 + '*q*Math.sin(Math.PI*' + S3g.harmonic + '*i/48)]);}createPath(p,[],[],false)';
+                                stk = grp.property("ADBE Vectors Group").addProperty("ADBE Vector Graphic - Stroke");
+                                stk.property("ADBE Vector Stroke Color").setValue(rgb(S3g.color));
+                                stk.property("ADBE Vector Stroke Width").expression = lev(S3g.bands) + u3 + '*(0.035+0.03*e)';
+                                stk.property("ADBE Vector Stroke Opacity").expression = lev(S3g.bands) + '100*(0.65+0.35*Math.min(1,e))';
+                                for (jx = 1; jx < S3g.harmonic; jx++) {
+                                    flight("LYRA LIGHT S" + (gi + 1) + "-" + jx, Q3.stars ? lightCols[(gi + jx) % lightCols.length] : Q3.glint, !!Q3.stars, [-S3g.half + 2 * S3g.half * jx / S3g.harmonic, S3g.y, S3g.z],
+                                        [Q3.stars ? 0.22 : 0.12, 0.08], [0.45, 0.55], S3g.bands);
+                                }
+                                flight("LYRA PEG L" + (gi + 1), Q3.frame, false, [-S3g.half, S3g.y, S3g.z], 0.14, 0.95);
+                                flight("LYRA PEG R" + (gi + 1), Q3.frame, false, [S3g.half, S3g.y, S3g.z], 0.14, 0.95);
+                            }
+                            for (side = -1; side <= 1; side += 2) { for (jj = 0; jj < Q3.arm_right.length; jj++) {
+                                var aq = Q3.arm_right[jj]; flight("LYRA ARM " + (side < 0 ? "L" : "R") + pad(jj + 1, 2), Q3.frame, false, [side * aq[0], aq[1], aq[2]], 0.09, 0.9); } }
+                            notes[notes.length] = "the spectrum as " + Q3.strings.length + " strings (shape layers \"LYRA STRING 1\" ...), their arms rows of small lights; the strings follow the bands of the two channels averaged, as the page's do";
+                        } else {
+                            var c3 = R3.center, w0 = R3.stars ? 0.07 : 0.03, w1 = R3.stars ? 0.06 : 0.035, ND = 64, ri, rk;
+                            var ringAt = function (G, th) { // the page's g3RingPt as an expression: th an expression in radians
+                                return 'a1=' + G.tilt_x + '*Math.PI/180;a2=' + G.tilt_z + '*Math.PI/180;p=' + G.turn + '*' + T0 + '*Math.PI/180;th=' + th + ';r=' + G.radius + ';'
+                                    + 'x=r*Math.cos(th);z=r*Math.sin(th);y1=-z*Math.sin(a1);z1=z*Math.cos(a1);x2=x*Math.cos(a2)-y1*Math.sin(a2);y2=x*Math.sin(a2)+y1*Math.cos(a2);'
+                                    + 'x3=x2*Math.cos(p)+z1*Math.sin(p);z3=-x2*Math.sin(p)+z1*Math.cos(p);[' + u3 + '*(x3+' + c3[0] + '),-' + u3 + '*(y2+' + c3[1] + '),-' + u3 + '*(z3+' + c3[2] + ')]';
+                            };
+                            for (ri = 0; ri < R3.rings.length; ri++) {
+                                var G = R3.rings[ri];
+                                for (rk = 0; rk < ND; rk++) { flight("LYRA RING " + (ri + 1) + "-" + pad(rk + 1, 2), G.color, false, null, [w0 * 1.6, w1 * 1.6], [0.55, 0.45], G.bands, ringAt(G, 2 * Math.PI * rk / ND)); }
+                                for (rk = 0; rk < 3; rk++) {
+                                    flight("LYRA LIGHT R" + (ri + 1) + "-" + (rk + 1), R3.stars ? lightCols[(ri + rk) % lightCols.length] : R3.glint, !!R3.stars, null, [R3.stars ? 0.3 : 0.14, 0.1], [0.6, 0.4], G.bands,
+                                        ringAt(G, (2 * Math.PI * (rk / 3 + 0.13 * ri)) + '+' + G.run + '*' + T0));
+                                }
+                            }
+                            notes[notes.length] = "the spectrum as " + R3.rings.length + " rings, each a ring of " + ND + " small lights (\"LYRA RING 1-01\" ...) turning as the page's" + (R3.ticks ? ", without the outer ring's degree marks" : "") + "; they follow the bands of the two channels averaged, as the page's do";
+                        }
+                        notes[notes.length - 1] += " (" + cnt + " lights)";
                     }
                 }
                 try { comp.hideShyLayers = true; } catch (e11) { }

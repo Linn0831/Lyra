@@ -58,10 +58,13 @@ The audio parts follow the same switches as in the default look (P > show and P 
 
 The corner marks and the particles have no part in the cute look (its stars and bubbles have their own settings).
 
-The 3D layer (P > 3D, `g3=on`) works in the cute and star looks as in the default look: its stars, pillars and model, `g3pos`
+The 3D layer (P > 3D, `g3=on`) works in the cute and star looks as in the default look: its stars, spectrum and model, `g3pos`
 `back` (over the sky, behind the clouds or the hills) or `front` (over them, under the audio parts), and the camera. Its colours
 follow the look: the cute look's candy and sky colours by day and by night, the star look's night sky or star chart. A data
-export (`meta.layer3d`) carries those colours, so After Effects and Blender build the stars and pillars in them. It is still off
+export (`meta.layer3d`) carries those colours, so After Effects and Blender build the stars and the spectrum in them. Since
+2026-12-19 the spectrum takes the look's own shape (P > 3D > spectrum as, `g3form`): in the default and star looks seven strings
+on a lyre that ring with their bands, in the cute look five tilted rings in candy colours with little stars running round them;
+the ring of pillars is still a choice. It is still off
 by default.
 
 The settings a look does not use are greyed in the settings window under that look, with a note after them. The cute look does

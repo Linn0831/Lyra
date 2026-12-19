@@ -39,7 +39,8 @@ Switch in the settings panel (P > look), with `?look=star` in the address, or th
 Everything moves from the song's time, so a video export draws the same frame every time. With reduced motion turned on in the
 system, it holds still. It is not in the Wallpaper Engine version.
 
-The 3D layer (P > 3D) works in the star look too, in the night sky's or the star chart's colours, `back` over the sky and the
+The 3D layer (P > 3D) works in the star look too, in the night sky's or the star chart's colours, its spectrum seven strings on a
+lyre (Lyra's own; `g3form` picks the rings or the pillars instead), `back` over the sky and the
 Milky Way, behind the stars, Lyra and the hills, `front` over the hills. The star look does not use `bar`, `loud`, `ring` or the
 default look's broken blocks, particles, corner marks and subject placing; the settings window greys them (see [LOOKS.md](LOOKS.md)).
 

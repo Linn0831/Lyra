@@ -160,7 +160,7 @@ function fakeGl(calls) {
 }
 
 test('a frame with the 3D layer on: stars, 128 pillars and the model drawn through WebGL2, then laid into the view', async () => {
-  const p = (await loadPage('g3=on&g3pos=front')).withSong(), calls = [], f = fakeGl(calls);
+  const p = (await loadPage('g3=on&g3pos=front&g3form=bars')).withSong(), calls = [], f = fakeGl(calls);
   p.world.WebGL2RenderingContext = f.WebGL2RenderingContext;
   const mkCanvas = p.doc.createElement; p.doc.createElement = n => { const c = mkCanvas(n); if (n === 'canvas') { const g2 = c.getContext; c.getContext = (t, o) => t === 'webgl2' ? (c.glOpts = o, f.gl) : g2(t, o); } return c; };
   p.run("G3.bad = '';"); // (the page drew its first frame on loading, before this browser had WebGL2)
@@ -188,6 +188,50 @@ test('a frame with the 3D layer on: stars, 128 pillars and the model drawn throu
     return m4.mul(mb, g3Pose(G3M.mod, G3M.mod.clips[0], ${p.run('F.tt')} % 2)[1]); })()`)];
   want.forEach((v, i) => near(last[i], v)); assert.ok(Math.abs(last[0] - p.run('m4.mul(g3Fit(G3M.mod, 1), G3M.mod.prims[0].m)')[0]) > 1e-3, 'posed, not as it stands');
   const cleared = await p.run('window.lyraBridge.g3({ clear_model: true })'); assert.equal(cleared.model, null);
+});
+
+test('the spectrum as strings or rings (g3form; 83-gl3d-forms.js): bands turned to the camera and lights, drawn through WebGL2 in place of the pillars', async () => {
+  for (const [q, form, lights] of [['', 'strings', 30], ['&look=cute', 'rings', 15], ['&g3form=rings', 'rings', 15], ['&look=cute&g3form=strings', 'strings', 30]]) {
+    const p = (await loadPage('g3=on&g3pos=front' + q)).withSong(), calls = [], f = fakeGl(calls);
+    p.world.WebGL2RenderingContext = f.WebGL2RenderingContext;
+    const mkCanvas = p.doc.createElement; p.doc.createElement = n => { const c = mkCanvas(n); if (n === 'canvas') { const g2 = c.getContext; c.getContext = (t, o) => t === 'webgl2' ? (c.glOpts = o, f.gl) : g2(t, o); } return c; };
+    p.run("G3.bad = '';"); p.run('F = features(4); frameView(1920, 1080); render();');
+    assert.equal(p.run('G3.bad'), ''); assert.equal(p.run('g3Form()'), form, q);
+    const n = k => calls.filter(c => c[0] === k), sh = p.run('g3Shapes(F.tt, F.kick)'), segs = sh.lines.reduce((s, L) => s + (L.pts.length - 1) * (L.halo > 0 ? 12 : 6), 0);
+    assert.equal(n('drawElements').length, 0, 'no pillars'); assert.equal(sh.lights.length, lights);
+    assert.deepEqual(n('drawArrays').map(c => [c[1][0], c[1][2]]), [[4, segs], [0, lights], [0, 2400]], q); // the bands, the lights, the stars
+    assert.ok(n('bufferData').some(c => c[1][2] === f.gl.DYNAMIC_DRAW));
+    const named = [...f.uniforms.values()]; for (const u of ['vp', 'px']) assert.ok(named.includes(u), u);
+    p.run("setOpt('g3bars', 0); render();"); calls.length = 0; p.run('render();'); assert.deepEqual(n('drawArrays').map(c => c[1][2]), [2400], 'the spectrum off: the stars alone');
+  }
+});
+
+test('the strings: tied to the arms, ringing as a string with its bands, still with reduced motion; the rings: round their middle, turning, their lights running', async () => {
+  const p = (await loadPage('g3=on')).withSong(), J = v => JSON.parse(JSON.stringify(v)); // (the page's values come from another realm)
+  p.run('F = features(6); songBands(F.tt);');
+  const S = p.run('Array.from({ length: 7 }, (_, k) => g3String(k))'), arm = p.run('(() => { const o = []; for (let i = 0; i <= 400; i++) { const t = i / 400, y = g3ArmY(t); o.push([g3ArmX(t), y, g3ArmZ(y)]); } return o; })()');
+  for (const s of S) { const a = arm.reduce((b, q) => Math.abs(q[1] - s.y) < Math.abs(b[1] - s.y) ? q : b); near(a[0], s.half, 2e-2); near(a[2], s.z, 2e-2); } // (each string's ends on the arms)
+  assert.ok(S.every((s, k) => k === 0 || s.y > S[k - 1].y), 'lowest at the foot');
+  const groups = p.run('g3Groups(64, 7)'); assert.deepEqual(J(groups).flat(), Array.from({ length: 64 }, (_, i) => i)); // (every band in one group)
+  assert.deepEqual(J(p.run('g3Groups(8, 7)')).map(g => g.length), [1, 1, 1, 1, 1, 1, 2]);
+  for (const tt of [6, 6.13]) {
+    const sh = p.run(`g3Shapes(${tt}, 0)`);
+    for (let k = 0; k < 7; k++) { const L = sh.lines[k].pts, s = S[k], e = p.run(`g3Level(g3Groups(NBAND, 7)[${k}])`), q = 0.4 * e * Math.cos(2 * Math.PI * s.rate * tt + s.phase);
+      near(L[0][0], -s.half); near(L[96][0], s.half); near(L[0][1], s.y); near(L[96][1], s.y); // (the ends stay where they are tied)
+      near(L[24][1], s.y + q * Math.sin(Math.PI * s.h * 0.25)); assert.ok(L.every(pt => pt[2] === s.z)); }
+  }
+  assert.ok(p.run('g3Shapes(6, 0).lines.slice(0, 7).some(L => Math.abs(L.pts[24][1] - L.pts[0][1]) > 1e-3)'), 'the strings ring');
+  p.run('RMQ.matches = true;'); const st = p.run('[g3Shapes(6, 0), g3Shapes(9, 0)]'); assert.deepEqual(J(st[0].lines), J(st[1].lines), 'reduced motion: the strings stand still'); p.run('RMQ.matches = false;');
+  // the rings
+  p.run("setOpt('g3form', 'rings');");
+  const R = p.run('G3R'), C = p.run('G3RC');
+  for (const [i, r] of R.entries()) for (const tt of [0, 7.5]) for (const th of [0, 1, 2.5]) { const q = p.run(`g3RingPt(G3R[${i}], ${th}, ${tt})`); near(Math.hypot(q[0] - C[0], q[1] - C[1], q[2] - C[2]), r.r); }
+  const a0 = p.run('g3RingPt(G3R[1], 0, 0)'), a1 = p.run('g3RingPt(G3R[1], 0, 10)'); near(a1[1], a0[1]); // (turned about the upright: the height stays)
+  near(Math.atan2(a1[0] - C[0], a1[2] - C[2]) - Math.atan2(a0[0] - C[0], a0[2] - C[2]), -60 * Math.PI / 180, 1e-6); // (-6 degrees a second, 10 seconds; positive from +z towards +x)
+  const sh = p.run('g3Shapes(3, 0)'); assert.equal(sh.form, 'rings'); assert.equal(sh.lines.length, 5 + 72, 'five rings and the outer one\'s degree marks');
+  near(sh.lights[0].p[0], p.run('g3RingPt(G3R[0], g3BeadAt(0, 0, 3), 3)')[0]);
+  p.run("setOpt('look', 'cute');"); p.run('render();'); const cu = p.run('g3Shapes(3, 0)'); assert.equal(cu.lines.length, 5, 'no marks in the cute look'); assert.ok(cu.lights.every(L => L.star));
+  assert.ok(cu.lines[0].w > sh.lines[0].w, 'the cute look\'s rings are thicker');
 });
 
 // ---- glTF skins: a column on two joints (test/box-gltf.mjs), its corners by hand against the page's, then drawn ----
