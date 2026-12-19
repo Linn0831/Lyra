@@ -1,7 +1,7 @@
 // ---------- Lyra's two logos in the player (Reverie, 2026-12-18): the same marks as brand/*.svg (made by brand/gen.mjs; test/brand.test.mjs
 // checks that the stars sit in the same places). 星琴 (star-lyre, the standard logo) is the middle of the star look when there is no subject
-// (75-look-star.js, skCentre); 星星糖 (star-candy, the cute logo) takes the crescent's place in the cute look's badge when there is no subject
-// (lkBadge, wrapped here so 74-look.js stays as it is). The default look draws neither. Not in the wallpaper ----------
+// (75-look-star.js, skCentre); 星星糖 (star-candy, the cute logo) can take the crescent's place in the cute look's badge when there is no subject
+// (cbadge=candy, lkBadgeArt in 74-look.js; the crescent is the default). The default look draws neither. Not in the wallpaper ----------
 const BRAND = (() => {
   const SKY = { vega: [279.235, 38.784, 0.03], eps: [281.084, 39.670, 4.7], zeta: [281.193, 37.605, 4.3], delta: [283.626, 36.899, 4.3], gamma: [284.736, 32.690, 3.25], beta: [282.520, 33.363, 3.5] };
   function pts(cx, top, height, xsc, axis) { // the constellation drawn as on a sky map (east to the left), turned upright (as lyraPts in brand/gen.mjs)
@@ -49,11 +49,3 @@ function brandCandy(g, p, o = {}) { // 星星糖 in its 256 x 256 box. p: a, b (
   g.fillStyle = '#FFFFFF'; brStar4(g, 64, 196, 12, 12, 3); g.fill(); g.globalAlpha = 0.8; brStar4(g, 200, 72, 9, 9, 2.5); g.fill();
   g.restore();
 }
-// the cute look's badge with no subject: the plain disc with 星星糖 on it, in place of the crescent and its two stars
-if (typeof lkBadge === 'function') lkBadge = (prev => function (P, plain = false) {
-  if (plain) return prev(P, true);
-  return lkCached('badge-candy-' + P.name, 520, 520, g => {
-    g.drawImage(prev(P, true), 0, 0); const s = 316 / 256;
-    g.save(); g.translate(260 - 128 * s, 260 - 128 * s); g.scale(s, s); brandCandy(g, BRAND.candyPal[P.name] || BRAND.candyPal.day, { shadow: P.blush + '0.55)' }); g.restore();
-  });
-})(lkBadge);
