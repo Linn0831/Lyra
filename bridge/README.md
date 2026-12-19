@@ -94,6 +94,12 @@ glow are drivers on `LYRA_DATA`'s bands, `kick` and `hat` and on the Empty's `se
 the stars (`LYRA_STARS`) are points that geometry nodes turn into glowing balls, twinkling and swelling on the kick as on
 the page, their size following the lens. Export 64 bands for the page's 128 pillars. Both sides follow the two channels
 averaged (the page splits left and right). Blender 4.0 or newer; `layer3d=False` (`--no-layer3d`) leaves them out.
+When the spectrum is the strings or the rings (`g3form`, by default the look's own), those are built instead of the
+pillars: each string (`LYRA_STRING 1` …) is a curve with a shape key `ring` whose value is a driver on its bands and
+`song_time` (the page's standing wave), its thickness and glow drivers too, tied to two curved arms (`LYRA_ARM L`, `R`),
+with pegs and lights on its still points; each ring (`LYRA_RING 1` …) is a circle under two Empties, `TURN` (turning about
+the upright with `song_time`) and `TILT`, thicker and brighter with its bands, its three lights under a third Empty `RUN`.
+In the cute look the lights are little stars turned to `LYRA_CAMERA`.
 
 When the frames were exported with the words apart (the export panel's "words" choice, or `lyra_export` with
 `words: "apart"`), the lyrics and the text layer come in as text objects on the frames plane, under an Empty
@@ -152,6 +158,11 @@ on the kick. Each star (`LYRA STAR 1` …) is a soft dot facing the camera, as w
 twinkling and swelling on the kick. Each star is a layer, so 800 of the 2400 are built, spread evenly: `stars: 2400`
 builds all, `stars: 0` none; `layer3d: false` leaves both out. Export the logo only (export panel "layers") so the frames
 do not have the page's own stars and pillars in them too. Export 64 bands for the page's 128 pillars.
+When the spectrum is the strings or the rings, each string is a 3D shape layer (`LYRA STRING 1` …) at its own depth whose
+path an expression works out from its bands and `song_time` on each frame (the page's standing wave), its width and
+opacity too; its pegs and lights and the lyre's two arms are small soft lights. A flat shape layer cannot tilt and turn as
+the page's rings do, so each ring is a row of 64 small lights (`LYRA RING 1-01` …) whose places expressions work out, with
+its three running lights; the outer ring's degree marks are left out.
 
 When the frames were exported with the words apart, each lyric row and each text of the text layer becomes a text layer of
 its own (`LYRIC 3`, `LYRIC 3.1` for the row under it, `TEXT 1`), at the page's place and size, coming in and going out as

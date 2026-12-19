@@ -200,8 +200,8 @@ test('the 3D layer in the cute and star looks: once behind the look\'s picture a
     }
     const o = await draw(page, `look=${look}&g3=on&${theme}`, 0.52), P = o.run(`(${look === 'cute' ? 'CUTE' : 'STAR'}).${pal}.g3`);
     assert.equal(o.run('LOOK.on.name'), pal);
-    assert.deepEqual(own(o.run('g3Pal()')), own(P), `${look} ${pal}`);
-    const x = o.run("opt.g3stars = 1; opt.g3bars = 1; g3Export(8, 45)");
+    const G = own(o.run('g3Pal()')); for (const k in own(P)) assert.deepEqual(G[k], own(P)[k], `${look} ${pal} ${k}`);
+    const x = o.run("opt.g3stars = 1; opt.g3bars = 1; opt.g3form = 'bars'; g3Export(8, 45)");
     assert.deepEqual(own(x.stars.palette), own(P.stars).map(c => c.toUpperCase()));
     assert.equal(x.pillars.colors[0], hex(own(o.run('g3BarCol(3.5 / 63)'))));
     assert.equal(x.pillars.colors[0], hex(own(o.run(`g3rgb('${P.bars[0]}')`)).map((v, i, a) => v + (own(o.run(`g3rgb('${P.bars[1]}')`))[i] - v) * (3.5 / 63 * (P.bars.length - 1) % 1)))); // (the lowest band: the palette's first colour, a little toward its second)
@@ -209,7 +209,7 @@ test('the 3D layer in the cute and star looks: once behind the look\'s picture a
   // the default look keeps its own: the theme's ink and the three accents, the pillars from violet to cyan
   const d = await draw(page, 'g3=on', 0.52, pre);
   assert.deepEqual(own(d.run('__g3')), ['back', 'front']);
-  assert.deepEqual(own(d.run('g3Pal()')), own(d.run('({ bars: [A.violet, A.magenta, A.cyan], stars: [T.fg, T.fg, A.cyan, A.violet, A.magenta] })')));
+  assert.deepEqual(own(d.run('g3Pal()')), own(d.run('({ bars: [A.violet, A.magenta, A.cyan], stars: [T.fg, T.fg, A.cyan, A.violet, A.magenta], strings: [T.fg, A.cyan, A.magenta], frame: A.violetL, glint: T.fg })')));
 });
 test('the settings a look does not use are greyed under it and only under it; the 3D settings never are', async () => {
   const o = await draw(page, '', 0.52), off = k => o.run(`document.getElementById('o_${k}').disabled === true`);

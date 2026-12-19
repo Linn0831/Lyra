@@ -14,12 +14,14 @@ const CUTE = {
     acc: { violet: '#8C7CF0', violetL: '#B9ADFF', magenta: '#FF7FB6', cyan: '#4DB8F0' },
     sky: ['#8ED2FF', '#C6E9FF', '#FFE4F1'], glow: 'rgba(255,255,255,', blush: 'rgba(255,170,205,', cloud: '#FFFFFF', shade: '#D4EBFF',
     card: 'rgba(255,255,255,', frame: '#FFFFFF', ink2: '#7C89C4', candy: ['#5CC3F5', '#8FB8FF', '#B9A8FF', '#E3A2F2', '#FF8FC1'], star: '#FFFFFF', moon: '#FFF7E6',
-    g3: { bars: ['#5CC3F5', '#8FB8FF', '#B9A8FF', '#E3A2F2', '#FF8FC1'], stars: ['#FFFFFF', '#FFFFFF', '#FF8FC1', '#B9A8FF', '#5CC3F5'] } }, // (g3: the 3D layer's pillars and stars, 80-gl3d.js)
+    g3: { bars: ['#5CC3F5', '#8FB8FF', '#B9A8FF', '#E3A2F2', '#FF8FC1'], stars: ['#FFFFFF', '#FFFFFF', '#FF8FC1', '#B9A8FF', '#5CC3F5'], form: 'rings', cute: true,
+      strings: ['#5CC3F5', '#B9A8FF', '#FF8FC1'], frame: '#FFFFFF', glint: '#FFFFFF', beads: ['#FF8FC1', '#5CC3F5', '#B9A8FF', '#FFB86B'] } }, // (g3: the 3D layer's colours and its spectrum's form, 80-gl3d.js, 83-gl3d-forms.js)
   night: { name: 'night', theme: { bg: '#2A2D6B', fg: '#FFF6FB', faint: 'rgba(255,246,251,', axis: '#3A3C86' },
     acc: { violet: '#B8A8FF', violetL: '#D7CCFF', magenta: '#FF9ECF', cyan: '#8FDCFF' },
     sky: ['#1E2462', '#4A4A9E', '#C98BC4'], glow: 'rgba(255,233,246,', blush: 'rgba(255,158,207,', cloud: '#ECE6FF', shade: '#A9A1E8',
     card: 'rgba(58,60,134,', frame: '#F4EFFF', ink2: '#CFC7FF', candy: ['#8FDCFF', '#A9C4FF', '#C6B6FF', '#EBB0F2', '#FFA6D2'], star: '#FFF6D8', moon: '#FFF4DC',
-    g3: { bars: ['#8FDCFF', '#A9C4FF', '#C6B6FF', '#EBB0F2', '#FFA6D2'], stars: ['#FFF6D8', '#FFF6D8', '#FFA6D2', '#C6B6FF', '#8FDCFF'] } } };
+    g3: { bars: ['#8FDCFF', '#A9C4FF', '#C6B6FF', '#EBB0F2', '#FFA6D2'], stars: ['#FFF6D8', '#FFF6D8', '#FFA6D2', '#C6B6FF', '#8FDCFF'], form: 'rings', cute: true,
+      strings: ['#8FDCFF', '#C6B6FF', '#FFA6D2'], frame: '#FFF6FB', glint: '#FFF6D8', beads: ['#FFA6D2', '#FFF6D8', '#8FDCFF', '#C6B6FF'] } } };
 // the rounded faces: Japanese and Chinese rounded Gothics where the system has one (macOS: Hiragino Maru Gothic; Windows with Office: HG丸ｺﾞｼｯｸM-PRO;
 // Chinese Windows: YouYuan), the free M PLUS Rounded 1c / Zen Maru Gothic / Varela Round / Nunito if installed, else the usual sans
 const ROUND = '"M PLUS Rounded 1c", "Zen Maru Gothic", "Varela Round", Nunito, "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "HG丸ｺﾞｼｯｸM-PRO", HGMaruGothicMPRO';

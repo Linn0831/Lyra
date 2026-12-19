@@ -39,13 +39,13 @@ A cue's or text's `at` can also name a section role from `lyra_phrases`: `"drop"
 the first build). Such a timeline fits any song, and `lyra_scene` saves it with the look as a scene file to use on the next song. A look alone
 (no cues or texts) is a preset: `lyra_preset` saves it as a `.lyra-preset.json` file, lists such files and puts one on the player; it is
 the file people export from the settings window.
-For a 3D look, `lyra_set` `g3=on` turns on the 3D layer (stars, the spectrum as a ring of pillars, and a model the person gives as a
+For a 3D look, `lyra_set` `g3=on` turns on the 3D layer (stars, the spectrum as strings on a lyre, tilted rings or a ring of pillars: `g3form`, by default the look's own, and a model the person gives as a
 `.glb` with `lyra_3d`); the camera is the settings `g3yaw`, `g3pitch`, `g3dist`, `g3fov`, `g3h`, `g3spin` (degrees a bar) and `g3push`, and
 timeline cues can move it. `lyra_3d` says whether the person's browser draws it (it needs WebGL2) and where the camera is at a time. With the 3D layer on, `lyra_export` and `lyra_data` also write that camera
 frame by frame (`cam_x` … `cam_fov`; `camera: true` asks for it with the layer off), and the Blender and After Effects scripts
 build the same camera from it; in Blender, pass the model's file as `model=` to put it where the player had it (its own glTF animation, skeletons included, set with `g3anim`,
 `g3abars` and `g3clip`, is keyed there frame by frame from `model_clip` / `model_t`). The Blender
-script also builds the layer's stars and spectrum pillars in 3D (`meta.layer3d`), driven by the data, and so does the After
+script also builds the layer's stars and its spectrum (pillars, strings or rings) in 3D (`meta.layer3d`), driven by the data, and so does the After
 Effects script (3D layers under a null `LYRA 3D`, moved by expressions; 800 of the 2400 stars unless `stars` says more);
 export 64 bands for the page's look, and the logo only (`layers: "logo"`) so the frames do not draw them twice.
 `lyra_export` with `words: "apart"` leaves the lyrics and the text layer out of the frames; the data says where the page

@@ -14,9 +14,81 @@ res = lyra["lyra_import"](out, plane=False, audio=False)              # a second
 d = json.load(open(out + "/lyra-data.json"))
 ch, L3 = d["channels"], d["meta"]["layer3d"]
 P, S = L3["pillars"], L3["stars"]
-nb = P["per_side"]
 names = sorted(o.name for o in bpy.data.objects)
 assert not any("." in n for n in names), names                      # no leftovers from the first import
+if not P:                                                           # the strings or the rings (meta.layer3d.strings / rings)
+    Q, R = L3.get("strings"), L3.get("rings")
+    root = bpy.data.objects["LYRA_3D"]
+    worst = {"key": 0.0, "width": 0.0, "shine": 0.0, "where": 0.0, "ring": 0.0}
+
+    def lev(bands, k, sens):
+        return min(1.4, sens * sum(ch["band_%02d" % b][k] for b in bands) / len(bands))
+
+    def rot(R0, th, t, rr=None):                                    # the page's g3RingPt, from the export's numbers
+        rr = R0["radius"] if rr is None else rr
+        a1, a2, p = math.radians(R0["tilt_x"]), math.radians(R0["tilt_z"]), math.radians(R0["turn"] * t)
+        x, y, z = rr * math.cos(th), 0.0, rr * math.sin(th)
+        y, z = y * math.cos(a1) - z * math.sin(a1), y * math.sin(a1) + z * math.cos(a1)
+        x, y = x * math.cos(a2) - y * math.sin(a2), x * math.sin(a2) + y * math.cos(a2)
+        x, z = x * math.cos(p) + z * math.sin(p), -x * math.sin(p) + z * math.cos(p)
+        c = R["center"]
+        return (x + c[0], y + c[1], z + c[2])
+
+    def near(o, q):                                                 # an object's place in the world against a page point (x, y, z)
+        m = o.matrix_world
+        return max(abs(m[0][3] - q[0]), abs(m[1][3] + q[2]), abs(m[2][3] - q[1]))
+    for k in (0, 13, 27, 44, 59):
+        sc.frame_set(1 + k)
+        t, sens = ch["song_time"][k], root["sens"]
+        if Q:
+            assert res["layer3d"]["strings"] == 7, res
+            for i, G in enumerate(Q["strings"]):
+                o, e = bpy.data.objects["LYRA_STRING %d" % (i + 1)], lev(G["bands"], k, sens)
+                kv = o.data.shape_keys.key_blocks["ring"].value
+                worst["key"] = max(worst["key"], abs(kv - e * math.cos(2 * math.pi * G["rate"] * t + G["phase"])))
+                worst["width"] = max(worst["width"], abs(2 * o.data.bevel_depth - (0.035 + 0.03 * e)))
+                worst["shine"] = max(worst["shine"], abs(o.color[3] - (0.65 + 0.35 * min(1.0, e))))
+                kp = o.data.shape_keys.key_blocks["ring"].data[12].co
+                bp = o.data.shape_keys.key_blocks["Basis"].data[12].co
+                worst["where"] = max(worst["where"], abs(kp[2] - bp[2] - Q["amp"] * math.sin(math.pi * G["harmonic"] * 12 / 48)), abs(bp[0] - (-G["half"] + 2 * G["half"] * 12 / 48)), abs(bp[2] - G["y"]), abs(bp[1] + G["z"]))
+                for j in range(1, G["harmonic"]):
+                    worst["where"] = max(worst["where"], near(bpy.data.objects["LYRA_LIGHT S%d-%d" % (i + 1, j)], (-G["half"] + 2 * G["half"] * j / G["harmonic"], G["y"], G["z"])))
+                worst["where"] = max(worst["where"], near(bpy.data.objects["LYRA_PEG R%d" % (i + 1)], (G["half"], G["y"], G["z"])))
+        else:
+            assert res["layer3d"]["rings"] == 5, res
+            for i, G in enumerate(R["rings"]):
+                o, e = bpy.data.objects["LYRA_RING %d" % (i + 1)], lev(G["bands"], k, sens)
+                w0, w1 = (0.07, 0.06) if R["stars"] else (0.03, 0.035)
+                worst["width"] = max(worst["width"], abs(2 * o.data.bevel_depth - (w0 + w1 * e)))
+                worst["shine"] = max(worst["shine"], abs(o.color[3] - (0.55 + 0.45 * min(1.0, e))))
+                for th in (0.0, 1.0, 2.5):                           # a point of the ring, through its parents
+                    from mathutils import Vector
+                    q = o.matrix_world @ Vector((G["radius"] * math.cos(th), -G["radius"] * math.sin(th), 0.0))
+                    pg = rot(G, th, t)
+                    worst["ring"] = max(worst["ring"], abs(q[0] - pg[0]), abs(q[1] + pg[2]), abs(q[2] - pg[1]))
+                for b in range(3):
+                    th = 2 * math.pi * (b / 3.0 + 0.13 * i) + G["run"] * t
+                    worst["ring"] = max(worst["ring"], near(bpy.data.objects["LYRA_LIGHT R%d-%d" % (i + 1, b + 1)], rot(G, th, t)))
+    print("worst", json.dumps(worst))
+    assert all(v < 1e-4 for v in worst.values()), worst
+    drivers = [fc for o in bpy.data.objects if o.animation_data for fc in o.animation_data.drivers]
+    drivers += [fc for c in bpy.data.curves if c.animation_data for fc in c.animation_data.drivers]
+    drivers += [fc for c in bpy.data.curves if c.shape_keys and c.shape_keys.animation_data for fc in c.shape_keys.animation_data.drivers]
+    for fc in drivers:
+        assert fc.driver.is_valid and fc.driver.is_simple_expression, (fc.data_path, fc.driver.expression)
+    sc.frame_set(1 + 27)
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples, sc.cycles.device = 4, "CPU"
+    sc.render.filepath = os.path.join(out, "blender-3d.png")
+    bpy.ops.render.render(write_still=True)
+    img = bpy.data.images.load(sc.render.filepath)
+    px = list(img.pixels)
+    lit = sum(1 for i in range(0, len(px), 4) if max(px[i:i + 3]) > 0.05)
+    print("lit pixels", lit, "of", len(px) // 4, "drivers", len(drivers))
+    assert lit > 20, lit
+    print("CHECK OK")
+    sys.exit(0)
+nb = P["per_side"]
 pillars = [o for o in bpy.data.objects if o.name.startswith("LYRA_PILLAR ")]
 assert len(pillars) == 2 * nb and res["layer3d"]["pillars"] == 2 * nb, (len(pillars), res)
 stars = bpy.data.objects["LYRA_STARS"]

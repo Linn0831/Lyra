@@ -1,7 +1,8 @@
 // ---------- the 3D layer (Linn 2026-12-16: "a 3D scene with a camera that can turn and move"; the plan: WebGL2, glTF / .glb) ----------
 // A WebGL2 scene drawn into the 2D view: behind the backdrop's lines (g3pos back) or over them, under the spectrum (in the cute and star looks:
 // over their sky, or over their scenery, in their colours: g3Pal). In it: stars all round
-// (g3stars), the spectrum as a ring of pillars on the floor, left channel on one side and right on the other (g3bars), and a model of His
+// (g3stars), the spectrum (g3bars) as strings on a lyre, tilted rings, or a ring of pillars on the floor, left channel on one side and right on the
+// other (g3form: by default the look's own, 83-gl3d-forms.js), and a model of His
 // own (g3model: glTF 2.0, a .glb or a .gltf with its data inside; fitted to the middle, g3msize times). The camera looks at the middle from
 // g3dist away, g3yaw round and g3pitch up, g3h above the floor, with a g3fov lens; it turns g3spin degrees a bar, is pushed in on each kick
 // and at each section's start (g3push). Everything is read from the song time, so a still, a frame export or a video shows what playing
@@ -327,9 +328,11 @@ function g3StarData() { // 2400 stars on a shell 14 - 40 units out, a third of t
   }
   return { pos, pal, seed, n: N };
 }
-function g3Pal() { // the 3D layer's colours: the pillars' gradient (lowest band first) and the stars' five; a look other than the default gives its own (P.g3: 74-look.js, 75-look-star.js)
-  const P = typeof LOOK === 'object' && LOOK.on; if (P && P.g3) return P.g3;
-  return { bars: [A.violet, A.magenta, A.cyan], stars: [T.fg, T.fg, A.cyan, A.violet, A.magenta] }; // (the default: the theme's ink, twice as likely, and the three accents)
+function g3Pal() { // the 3D layer's colours: the pillars' and rings' gradient (lowest band first), the stars' five, the strings' gradient, their frame and
+  // the lights on them (83-gl3d-forms.js); a look other than the default gives its own (P.g3: 74-look.js, 75-look-star.js; there also its spectrum's form)
+  const D = { bars: [A.violet, A.magenta, A.cyan], stars: [T.fg, T.fg, A.cyan, A.violet, A.magenta], // (the default: the theme's ink, twice as likely, and the three accents)
+    strings: [T.fg, A.cyan, A.magenta], frame: A.violetL, glint: T.fg };
+  const P = typeof LOOK === 'object' && LOOK.on; return P && P.g3 ? Object.assign(D, P.g3) : D;
 }
 const g3StarPal = () => g3Pal().stars;
 function g3Stars(gl) { // the stars on the GPU, made again when their colours change (the theme's ink, a look)
@@ -344,15 +347,17 @@ const g3BarCol = (u, accs = g3Pal().bars.map(c => g3rgb(c))) => { // a pillar's 
   const k = accs.length - 1, c0 = accs[Math.min(k - 1, Math.floor(u * k))], c1 = accs[Math.min(k, Math.floor(u * k) + 1)], f = u * k % 1; return [0, 1, 2].map(x => c0[x] + (c1[x] - c0[x]) * f); };
 function g3Export(nb, fov0) { // the stars and pillars for an export (meta.layer3d), as numbers and rules that bridge/blender/lyra_blender.py builds them from
   const hex = c => '#' + c.slice(0, 3).map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase(), r3 = v => Math.round(v * 1e3) / 1e3, r4 = v => Math.round(v * 1e4) / 1e4;
-  const out = { about: 'the 3D layer\'s stars and spectrum pillars, in the camera\'s space (Blender: (x, -z, y)); song_time, kick, hat and band_NN are channels, sens a setting',
-    place: opt.g3pos, amount: +opt.g3amt, ink: hex(g3rgb(T.fg)), light: { towards: [0.4, 0.9, 0.5], lit: '0.3 + 0.7 * max(0, normal . towards)' }, stars: null, pillars: null };
+  const form = +opt.g3bars ? g3Form() : null;
+  const out = { about: 'the 3D layer\'s stars and its spectrum (pillars, strings or rings: form), in the camera\'s space (Blender: (x, -z, y)); song_time, kick, hat and band_NN are channels, sens a setting',
+    place: opt.g3pos, amount: +opt.g3amt, ink: hex(g3rgb(T.fg)), light: { towards: [0.4, 0.9, 0.5], lit: '0.3 + 0.7 * max(0, normal . towards)' }, form: form === 'bars' ? 'pillars' : form, stars: null, pillars: null, strings: null, rings: null };
   if (+opt.g3stars) { const S = g3StarData(), pts = [];
     for (let i = 0; i < S.n; i++) pts.push([r3(S.pos[3 * i]), r3(S.pos[3 * i + 1]), r3(S.pos[3 * i + 2]), S.pal[i], r4(S.seed[i])]);
     out.stars = { count: S.n, palette: g3StarPal().map(c => hex(g3rgb(c))), points_are: '[x, y, z, palette index, seed]',
       twinkle: 's = 0.5 + 0.5 * sin(song_time * (0.7 + 2.3 * seed) + 40 * seed)', shine: '0.3 + 0.7 * s',
       radius: 'size * (0.55 + 0.6 * s + 0.9 * kick), size = 0.0374209 * tan(cam_fov / 2): a ball as bright as the page\'s soft dot (70/1080 of the view\'s height at depth 1 for tan(fov/2) = 1, its glow fading as (1 - r^2)^2)',
       size: r4(70 / 1080 / Math.sqrt(3) * Math.tan((+fov0 || +opt.g3fov) * Math.PI / 360)), points: pts }; }
-  if (+opt.g3bars) { const per = NBAND / nb, cols = [];
+  if (form && form !== 'bars') Object.assign(out, g3FormExport(nb));
+  if (form === 'bars') { const per = NBAND / nb, cols = [];
     for (let j = 0; j < nb; j++) cols.push(hex(g3BarCol((j * per + (per - 1) / 2) / (NBAND - 1))));
     out.pillars = { per_side: nb, ring: 3.4, width: r4(0.16 * per), sens: +opt.sens, colors: cols,
       place: 'pillar j (0 = lowest band) of a side stands at angle a = side * (j + 0.5) / per_side * 180 degrees (side -1: left, 1: right; 0 is in front, +z): at (ring * sin a, 0, ring * cos a), turned a about y',
@@ -376,7 +381,8 @@ function g3Layer(pos) { // the 3D layer into the view (called by backdrop(): 'ba
     if (both) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); }
     gl.bindVertexArray(v.vao); if (v.idx) gl.drawElements(gl.TRIANGLES, v.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, v.n);
   };
-  if (+opt.g3bars) { // 128 pillars on a ring 3.4 units round: the left channel's 64 bands round one side, the right's round the other, low at the front
+  const form = +opt.g3bars ? g3Form() : 'none';
+  if (form === 'bars') { // 128 pillars on a ring 3.4 units round: the left channel's 64 bands round one side, the right's round the other, low at the front
     const accs = g3Pal().bars.map(c => g3rgb(c));
     for (let i = 0; i < 2 * NBAND; i++) {
       const b = i % NBAND, side = i < NBAND ? -1 : 1, v = Math.min(1.4, +opt.sens * ((i < NBAND ? bandL : bandR)[b] || 0)), a = side * (b + 0.5) / NBAND * Math.PI; // (left on the view's left)
@@ -391,6 +397,7 @@ function g3Layer(pos) { // the 3D layer into the view (called by backdrop(): 'ba
     for (const { p, v } of g.prims) if (p.inf) g3SkinGpu(gl, G3M.mod, v, p, ca, pose);
     for (const { p, v } of g.prims) { if (p.blend) continue; draw(v, m4.mul(mb, pm(p)), p.base, p.emis.map(x => x * (0.6 + 0.6 * lv)), 0.35, p.tex !== null ? g.tex[p.tex] : null, true); } // (both sides: a mirrored node turns its faces round)
     gl.depthMask(false); for (const { p, v } of g.prims) if (p.blend) draw(v, m4.mul(mb, pm(p)), p.base, p.emis, 0.35, p.tex !== null ? g.tex[p.tex] : null, true); gl.depthMask(true); }
+  if (form === 'strings' || form === 'rings') g3FormDraw(gl, vp, cam, tt, kick, h); // (the strings or the rings: 83-gl3d-forms.js)
   if (+opt.g3stars) { const S = g3Stars(gl), P = G3.pts; gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.vp, false, vp);
     gl.uniform1f(P.u.px, 7 * h / 1080 * 10); gl.uniform1f(P.u.tw, tt); gl.uniform1f(P.u.kick, kick); gl.bindVertexArray(S.vao); gl.drawArrays(gl.POINTS, 0, S.n); gl.depthMask(true); }
   gl.bindVertexArray(null);
@@ -404,7 +411,7 @@ function g3Panel() {
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const sld = (id, a, b, st) => `<input type="range" id="o_${id}" min="${a}" max="${b}" step="${st}">`, ck = k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`;
   at.insertAdjacentHTML('beforebegin', `<h4>${tr('s_g3')}</h4><div class="chk">${ck('g3')}</div>` + row(tr('l_g3pos'), sel('g3pos', [['back', tr('o_g3_back')], ['front', tr('o_g3_front')]]))
-    + `<div class="chk">${ck('g3stars')}${ck('g3bars')}${ck('g3model')}</div>`
+    + `<div class="chk">${ck('g3stars')}${ck('g3bars')}${ck('g3model')}</div>` + row(tr('l_g3form'), sel('g3form', G3FORMS.map(k => [k, tr('o_g3f_' + k)])))
     + G3SL.map(([k, a, b, st]) => row(tr('l_' + k), sld(k, a, b, st), k)).join('')
     + row(tr('l_g3anim'), sel('g3anim', [['loop', tr('o_g3a_loop')], ['bars', tr('o_g3a_bars')], ['off', tr('o_g3a_off')]])) + row(tr('l_g3abars'), sld('g3abars', 0.25, 16, 0.25), 'g3abars')
     + row(tr('l_g3clip'), sel('g3clip', [])) + `<div class="chk"><button id="o_g3pick">${tr('b_g3pick')}</button><button id="o_g3clear">${tr('b_g3clear')}</button></div><small id="o_g3info"></small>`);
@@ -412,6 +419,7 @@ function g3Panel() {
   $('g3').addEventListener('change', e => { setOpt('g3', e.target.checked ? 'on' : 'off'); e.target.blur(); });
   $('g3pos').addEventListener('change', e => { setOpt('g3pos', e.target.value); e.target.blur(); });
   $('g3anim').addEventListener('change', e => { setOpt('g3anim', e.target.value); e.target.blur(); });
+  $('g3form').addEventListener('change', e => { setOpt('g3form', e.target.value); e.target.blur(); });
   $('g3clip').addEventListener('change', e => { setOpt('g3clip', +e.target.value); e.target.blur(); });
   $('g3abars').addEventListener('input', e => setOpt('g3abars', e.target.value));
   for (const k of ['g3stars', 'g3bars', 'g3model']) $(k).addEventListener('change', e => { setOpt(k, e.target.checked ? 1 : 0); e.target.blur(); });
@@ -424,7 +432,7 @@ const G3SL = [['g3yaw', -180, 180, 1, '°'], ['g3pitch', -80, 80, 1, '°'], ['g3
 function g3Sync() {
   const $ = id => document.getElementById('o_' + id); if (!$('g3pick')) return;
   const out = (id, s) => { const o = document.getElementById('v_' + id); if (o) o.textContent = s; };
-  $('g3').checked = opt.g3 === 'on'; $('g3pos').value = opt.g3pos; for (const k of ['g3stars', 'g3bars', 'g3model']) $(k).checked = !!+opt[k];
+  $('g3').checked = opt.g3 === 'on'; $('g3pos').value = opt.g3pos; $('g3form').value = opt.g3form; $('g3form').disabled = !+opt.g3bars; for (const k of ['g3stars', 'g3bars', 'g3model']) $(k).checked = !!+opt[k];
   for (const [k, , , , u] of G3SL) { if (document.activeElement !== $(k)) $(k).value = opt[k]; out(k, u === '%' ? Math.round(opt[k] * 100) + '%' : u === '×' ? '×' + opt[k] : (Math.round(opt[k] * 100) / 100) + u); }
   $('g3clear').disabled = !G3M.mod;
   const cl = G3M.mod && G3M.mod.clips || [], cs = $('g3clip'), key = cl.map(c => c.name).join('\n'); // (the model's animations, by name)
