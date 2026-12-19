@@ -88,8 +88,10 @@ test('still, data, export and the code to import it', async () => {
     s.fake.page().run(`opt.g3 = 'on'`); // the 3D layer's 2400 stars: in the file, only counted in the reply
     const s3 = await s.call('lyra_data', { save: 'data3d.json', bands: 8 }), small3 = await s.call('lyra_data', { from: 1, to: 2, fps: 10 });
     assert.equal(JSON.parse(fs.readFileSync(s3.saved, 'utf8')).meta.layer3d.stars.points.length, 2400);
-    for (const [r, nb] of [[s3, 8], [small3, 16]]) { assert.match(r.meta.layer3d.stars.points, /^2400 points/); assert.equal(r.meta.layer3d.pillars.per_side, nb); assert.ok(JSON.stringify(r.meta).length < 8000); }
-    s.fake.page().run(`opt.g3 = 'off'`);
+    for (const [r, nb] of [[s3, 8], [small3, 16]]) { assert.match(r.meta.layer3d.stars.points, /^2400 points/); assert.equal(r.meta.layer3d.form, 'strings'); assert.equal(r.meta.layer3d.pillars, null);
+      const st = r.meta.layer3d.strings.strings; assert.equal(st.length, 7); assert.equal(Math.max(...st.flatMap(x => x.bands)), nb); assert.ok(JSON.stringify(r.meta).length < 12000); } // (the strings: the look's own spectrum)
+    s.fake.page().run(`opt.g3form = 'bars'`); const p3 = await s.call('lyra_data', { from: 1, to: 2, fps: 10 }); assert.equal(p3.meta.layer3d.pillars.per_side, 16); assert.equal(p3.meta.layer3d.strings, null);
+    s.fake.page().run(`opt.g3 = 'off'; opt.g3form = 'auto'`);
 
     const ex = await s.call('lyra_export', { from: 1, to: 2, fps: 12, size: 720, layers: 'logo', wait: 30 });
     assert.equal(ex.state, 'done', JSON.stringify(ex));

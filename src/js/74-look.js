@@ -1,9 +1,10 @@
 // ---------- the looks (Reverie, 2026-12-16): a look restyles the whole view. 'default' is the player as it always was (nothing in this
 // part draws then, and the default frames stay the same); 'cute' is a soft, pastel one: a sky (a day sky with the light theme, a night sky
 // with the dark one), the key visual (His own picture, or a drawn sky with no figure in it) moving gently with the beat and the sections,
-// drifting clouds, bubbles, twinkling stars, a candy-coloured spectrum (capsules round a badge, or a row of rounded bars), a title card,
+// drifting clouds, bubbles, twinkling stars, a candy-coloured spectrum (capsules round a badge that moves with the music, or a row of rounded bars), a title card,
 // beat dots and the lyrics in a rounded face. Settings: look default|cute; kvfit full|card (the key visual covers the view, or sits in a
 // rounded card); cspec auto|ring|bars|off (auto: the ring with no picture of His own, the bars with one, so the bars keep clear of a face);
+// cbadge moon|candy (what the badge holds: the crescent, or Lyra's logo 星星糖; either one rocks on the beat and hops on the kick);
 // csparkle 0..1 (the stars and their bursts on the hits); cbubble 0..1 (how many bubbles); kvmove 0..1 (how far the key visual moves). The key visual comes
 // from, the first that gives one: the one chosen in P > LOOK (kept in this browser), ?kv=URL, or the bridge / MCP (lyra_look, from a file
 // path). Everything moves from the song's time (a video export is frame-exact); with reduced motion it holds still. Not in the wallpaper ----------
@@ -14,12 +15,14 @@ const CUTE = {
     acc: { violet: '#8C7CF0', violetL: '#B9ADFF', magenta: '#FF7FB6', cyan: '#4DB8F0' },
     sky: ['#8ED2FF', '#C6E9FF', '#FFE4F1'], glow: 'rgba(255,255,255,', blush: 'rgba(255,170,205,', cloud: '#FFFFFF', shade: '#D4EBFF',
     card: 'rgba(255,255,255,', frame: '#FFFFFF', ink2: '#7C89C4', candy: ['#5CC3F5', '#8FB8FF', '#B9A8FF', '#E3A2F2', '#FF8FC1'], star: '#FFFFFF', moon: '#FFF7E6',
-    g3: { bars: ['#5CC3F5', '#8FB8FF', '#B9A8FF', '#E3A2F2', '#FF8FC1'], stars: ['#FFFFFF', '#FFFFFF', '#FF8FC1', '#B9A8FF', '#5CC3F5'] } }, // (g3: the 3D layer's pillars and stars, 80-gl3d.js)
+    g3: { bars: ['#5CC3F5', '#8FB8FF', '#B9A8FF', '#E3A2F2', '#FF8FC1'], stars: ['#FFFFFF', '#FFFFFF', '#FF8FC1', '#B9A8FF', '#5CC3F5'], form: 'rings', cute: true,
+      strings: ['#5CC3F5', '#B9A8FF', '#FF8FC1'], frame: '#FFFFFF', glint: '#FFFFFF', beads: ['#FF8FC1', '#5CC3F5', '#B9A8FF', '#FFB86B'] } }, // (g3: the 3D layer's colours and its spectrum's form, 80-gl3d.js, 83-gl3d-forms.js)
   night: { name: 'night', theme: { bg: '#2A2D6B', fg: '#FFF6FB', faint: 'rgba(255,246,251,', axis: '#3A3C86' },
     acc: { violet: '#B8A8FF', violetL: '#D7CCFF', magenta: '#FF9ECF', cyan: '#8FDCFF' },
     sky: ['#1E2462', '#4A4A9E', '#C98BC4'], glow: 'rgba(255,233,246,', blush: 'rgba(255,158,207,', cloud: '#ECE6FF', shade: '#A9A1E8',
     card: 'rgba(58,60,134,', frame: '#F4EFFF', ink2: '#CFC7FF', candy: ['#8FDCFF', '#A9C4FF', '#C6B6FF', '#EBB0F2', '#FFA6D2'], star: '#FFF6D8', moon: '#FFF4DC',
-    g3: { bars: ['#8FDCFF', '#A9C4FF', '#C6B6FF', '#EBB0F2', '#FFA6D2'], stars: ['#FFF6D8', '#FFF6D8', '#FFA6D2', '#C6B6FF', '#8FDCFF'] } } };
+    g3: { bars: ['#8FDCFF', '#A9C4FF', '#C6B6FF', '#EBB0F2', '#FFA6D2'], stars: ['#FFF6D8', '#FFF6D8', '#FFA6D2', '#C6B6FF', '#8FDCFF'], form: 'rings', cute: true,
+      strings: ['#8FDCFF', '#C6B6FF', '#FFA6D2'], frame: '#FFF6FB', glint: '#FFF6D8', beads: ['#FFA6D2', '#FFF6D8', '#8FDCFF', '#C6B6FF'] } } };
 // the rounded faces: Japanese and Chinese rounded Gothics where the system has one (macOS: Hiragino Maru Gothic; Windows with Office: HG丸ｺﾞｼｯｸM-PRO;
 // Chinese Windows: YouYuan), the free M PLUS Rounded 1c / Zen Maru Gothic / Varela Round / Nunito if installed, else the usual sans
 const ROUND = '"M PLUS Rounded 1c", "Zen Maru Gothic", "Varela Round", Nunito, "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "HG丸ｺﾞｼｯｸM-PRO", HGMaruGothicMPRO';
@@ -29,19 +32,19 @@ const ROUNDF = { '': ROUND + ', "Segoe UI", sans-serif', ja: ROUND + ', "Yu Goth
   ko: ROUND + ', Jua, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif', th: ROUND + ', "Leelawadee UI", Tahoma, sans-serif' };
 const LKT = {
   en: { s_look: 'look', l_look: 'look', o_lk_default: 'default', o_lk_cute: 'cute (pastel sky)', l_kvfit: 'key visual', o_kv_full: 'fills the view', o_kv_card: 'in a card',
-    l_cspec: 'spectrum', o_cs_auto: 'auto', o_cs_ring: 'ring', o_cs_bars: 'bars', o_cs_off: 'off', l_csparkle: 'stars', l_kvmove: 'movement', l_cbubble: 'bubbles',
+    l_cspec: 'spectrum', o_cs_auto: 'auto', o_cs_ring: 'ring', o_cs_bars: 'bars', o_cs_off: 'off', l_csparkle: 'stars', l_kvmove: 'movement', l_cbubble: 'bubbles', l_cbadge: 'badge', o_cb_moon: 'crescent moon', o_cb_candy: '星星糖 (Lyra\'s logo)',
     b_kv_pick: 'choose a key visual…', b_kv_clear: 'remove', kv_none: 'key visual: a drawn sky (choose your own illustration: PNG, JPEG, WebP)', kv_on: 'key visual: {name}',
     kv_bad: 'Could not read {name} as a picture.', x_look: 'The cute look follows the theme: light = day sky, dark = night sky (key T).' },
   'zh-Hans': { s_look: '外观', l_look: '外观', o_lk_default: '默认', o_lk_cute: '可爱（粉彩天空）', l_kvfit: '主视觉', o_kv_full: '铺满画面', o_kv_card: '放进卡片',
-    l_cspec: '频谱', o_cs_auto: '自动', o_cs_ring: '环形', o_cs_bars: '柱状', o_cs_off: '关', l_csparkle: '星星', l_kvmove: '动感', l_cbubble: '气泡',
+    l_cspec: '频谱', o_cs_auto: '自动', o_cs_ring: '环形', o_cs_bars: '柱状', o_cs_off: '关', l_csparkle: '星星', l_kvmove: '动感', l_cbubble: '气泡', l_cbadge: '徽章', o_cb_moon: '月牙', o_cb_candy: '星星糖（Lyra 标志）',
     b_kv_pick: '选择主视觉…', b_kv_clear: '移除', kv_none: '主视觉：画出来的天空（可以换成你自己的插画：PNG、JPEG、WebP）', kv_on: '主视觉：{name}',
     kv_bad: '无法把 {name} 读成图片。', x_look: '可爱外观跟随主题：浅色 = 白天的天空，深色 = 夜空（T 键）。' },
   'zh-Hant': { s_look: '外觀', l_look: '外觀', o_lk_default: '預設', o_lk_cute: '可愛（粉彩天空）', l_kvfit: '主視覺', o_kv_full: '鋪滿畫面', o_kv_card: '放進卡片',
-    l_cspec: '頻譜', o_cs_auto: '自動', o_cs_ring: '環形', o_cs_bars: '柱狀', o_cs_off: '關', l_csparkle: '星星', l_kvmove: '動感', l_cbubble: '氣泡',
+    l_cspec: '頻譜', o_cs_auto: '自動', o_cs_ring: '環形', o_cs_bars: '柱狀', o_cs_off: '關', l_csparkle: '星星', l_kvmove: '動感', l_cbubble: '氣泡', l_cbadge: '徽章', o_cb_moon: '月牙', o_cb_candy: '星星糖（Lyra 標誌）',
     b_kv_pick: '選擇主視覺…', b_kv_clear: '移除', kv_none: '主視覺：畫出來的天空（可以換成你自己的插畫：PNG、JPEG、WebP）', kv_on: '主視覺：{name}',
     kv_bad: '無法把 {name} 讀成圖片。', x_look: '可愛外觀跟隨主題：淺色 = 白天的天空，深色 = 夜空（T 鍵）。' },
   ja: { s_look: 'ルック', l_look: 'ルック', o_lk_default: 'デフォルト', o_lk_cute: 'キュート（パステルの空）', l_kvfit: 'キービジュアル', o_kv_full: '全面に', o_kv_card: 'カードに',
-    l_cspec: 'スペクトラム', o_cs_auto: '自動', o_cs_ring: 'リング', o_cs_bars: 'バー', o_cs_off: 'オフ', l_csparkle: '星', l_kvmove: '動き', l_cbubble: '泡',
+    l_cspec: 'スペクトラム', o_cs_auto: '自動', o_cs_ring: 'リング', o_cs_bars: 'バー', o_cs_off: 'オフ', l_csparkle: '星', l_kvmove: '動き', l_cbubble: '泡', l_cbadge: 'バッジ', o_cb_moon: '三日月', o_cb_candy: '星星糖（Lyra のロゴ）',
     b_kv_pick: 'キービジュアルを選ぶ…', b_kv_clear: '外す', kv_none: 'キービジュアル：描いた空（自分のイラストに替えられます：PNG・JPEG・WebP）', kv_on: 'キービジュアル：{name}',
     kv_bad: '{name} を画像として読めませんでした。', x_look: 'キュートはテーマに合わせて変わります：ライト = 昼の空、ダーク = 夜空（T キー）。' } };
 for (const l in LKT) if (I18N[l]) Object.assign(I18N[l], LKT[l]);
@@ -143,22 +146,56 @@ function lkScene(P) {
 function lkClouds(P) { // three loose clouds to drift across the view
   return [0, 1, 2].map(k => lkCached(`cloud-${P.name}-${k}`, 760, 300, g => lkPuff(g, 380, 210, 560 - k * 90, 150 - k * 22, P.cloud, P.shade, rng(77 + k))));
 }
-function lkBadge(P, plain = false) { // the badge in the middle of the ring: a pale disc with a small sun by day, a crescent moon by night, and small stars (plain: the disc alone, for a subject)
-  return lkCached('badge-' + P.name + (plain ? '-plain' : ''), 520, 520, g => {
+function lkBadge(P) { // the badge in the middle of the ring: a pale disc with a white rim (what it holds is drawn on it each frame, lkBadgeLive)
+  return lkCached('badge-' + P.name, 520, 520, g => {
     const c = 260, R = 214, day = P.name === 'day';
     const fill = g.createRadialGradient(c - 60, c - 70, 20, c, c, R); fill.addColorStop(0, day ? '#FFFFFF' : '#5B5BB0'); fill.addColorStop(1, day ? '#E3F2FF' : '#34367E');
     g.fillStyle = fill; g.beginPath(); g.arc(c, c, R, 0, TAU); g.fill();
     g.lineWidth = 10; g.strokeStyle = day ? '#FFFFFF' : '#ECE6FF'; g.stroke();
-    g.setLineDash([2, 16]); g.lineCap = 'round'; g.lineWidth = 6; g.strokeStyle = day ? '#BFE3FF' : '#8F8AD9'; g.beginPath(); g.arc(c, c, R - 26, 0, TAU); g.stroke(); g.setLineDash([]);
-    if (plain) return;
-    if (day) { g.shadowColor = P.blush + '0.7)'; g.shadowBlur = 26; lkSun(g, c, c + 4, 74, false); g.shadowBlur = 0;
-      lkStar(g, c + 122, c + 92, 26, P.candy[4]); lkStar(g, c - 120, c - 88, 16, P.candy[0]); lkStar(g, c + 100, c - 112, 12, P.candy[2]); return; }
-    const m = mk(520, 520), h = m.getContext('2d'); // the crescent: a disc with an offset disc taken out of it
+  });
+}
+function lkBadgeArt(P, kind) { // what the badge holds with no subject: the crescent moon (moon, as the look first had it) or 星星糖 (candy, Lyra's cute logo, 76-brand.js)
+  const k = kind === 'candy' && typeof brandCandy === 'function' ? 'candy' : 'moon';
+  return lkCached('badge-art-' + k + '-' + P.name, 400, 400, g => {
+    const c = 200;
+    if (k === 'candy') { const s = 316 / 256; g.save(); g.translate(c - 128 * s, c - 128 * s); g.scale(s, s); brandCandy(g, BRAND.candyPal[P.name] || BRAND.candyPal.day, { shadow: P.blush + '0.55)' }); g.restore(); return; }
+    const m = mk(400, 400), h = m.getContext('2d'); // the crescent: a disc with an offset disc taken out of it
     h.fillStyle = P.moon; h.beginPath(); h.arc(c - 8, c + 4, 104, 0, TAU); h.fill();
     h.globalCompositeOperation = 'destination-out'; h.beginPath(); h.arc(c + 42, c - 30, 96, 0, TAU); h.fill();
     g.shadowColor = P.blush + '0.8)'; g.shadowBlur = 30; g.drawImage(m, 0, 0); g.shadowBlur = 0;
-    lkStar(g, c + 92, c + 58, 30, P.candy[4]); lkStar(g, c + 120, c - 6, 16, P.candy[0]); lkStar(g, c - 6, c - 120, 12, day ? '#FFD36E' : P.star);
   });
+}
+function lkBeats(tt) { // the beat count now, with its fraction: on the song's beat grid, else the idle clock's tempo
+  if (F && song && song.map) try { return (beatPos(F.tt - opt.offset / 1000, song.map) - song.map.first) / (4 / meter().d); } catch (e) { /* no grid yet */ }
+  return tt * (opt.bpm === 'auto' ? IDLE_BPM : +opt.bpm || IDLE_BPM) / 60;
+}
+function lkBadgeGlow(P, kick) { // (lookFront, before the ring) a soft glow behind the badge that swells on the kick
+  const r = 214 * (1.18 + 0.22 * kick), g = ctx.createRadialGradient(0, 0, 150, 0, 0, r);
+  g.addColorStop(0, P.blush + (0.3 + 0.45 * kick).toFixed(3) + ')'); g.addColorStop(1, P.blush + '0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+}
+function lkBadgeLive(P, tt, kick, still, band) { // (lookFront, at the ring's middle) the badge alive with the music (with lkBadgeGlow behind it): the disc
+  // bouncing, its dotted ring turning a notch on each beat, what it holds rocking from side to side beat by beat (a cradle) and hopping on the kick,
+  // and three little stars circling it, each growing with its part of the spectrum (low, middle, high) and flashing on the snares and hats
+  const sp = lkSubjPic(), day = P.name === 'day', bt = still ? 0 : lkBeats(tt), hat = still ? 0 : Math.min(1, (F && F.hi) || 0);
+  const ease = u => 1 - (1 - u) ** 3, notch = Math.floor(bt) + ease(bt - Math.floor(bt)), sw = still ? 0 : Math.sin(Math.PI * bt);
+  const k = 1 + 0.07 * kick, bd = lkBadge(P);
+  ctx.save(); ctx.scale(k, k); ctx.drawImage(bd, -bd.width / 2, -bd.height / 2);
+  ctx.save(); ctx.rotate(notch * TAU / 32); ctx.setLineDash([2, 16]); ctx.lineCap = 'round'; ctx.lineWidth = 6 + 3 * band[1]; // the dotted ring: a notch a beat
+  ctx.strokeStyle = day ? '#BFE3FF' : '#8F8AD9'; ctx.beginPath(); ctx.arc(0, 0, 188, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+  const hop = 22 * kick, sq = 1 + 0.12 * kick; // the hop on the kick, a little stretch upward with it
+  ctx.save(); ctx.translate(0, -hop); ctx.rotate((sp ? 0.09 : 0.2) * sw); ctx.scale(sq * 0.97 + 0.03, sq);
+  if (sp) { const f = Math.min(300 / sp.width, 300 / sp.height); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; // the subject (the page's own picture, or His), in place of the crescent
+    ctx.drawImage(subjInk(), -sp.width * f / 2, -sp.height * f / 2, sp.width * f, sp.height * f); }
+  else { const a = lkBadgeArt(P, opt.cbadge); ctx.drawImage(a, -a.width / 2, -a.height / 2); }
+  ctx.restore();
+  const cols = [P.candy[4], P.candy[0], day ? '#FFD36E' : P.star]; // the three stars: low, middle and high
+  const wide = sp || opt.cbadge === 'candy'; // (round a subject or the logo's tile: out by the rim)
+  for (let i = 0; i < 3; i++) {
+    const a = [0.6, -0.05, -1.62][i] + (still ? 0 : tt * 0.35 + 0.12 * notch), r = wide ? [190, 194, 186][i] : [118, 146, 128][i], v = band[i];
+    const s = [30, 16, 12][i] * (0.75 + 0.9 * v + (i ? 0.55 * hat : 0.35 * kick));
+    lkStar(ctx, Math.cos(a) * r, Math.sin(a) * r - (i ? 0 : hop * 0.5), s, hat > 0.5 && i ? '#FFFFFF' : cols[i], still ? 0 : notch * 0.25 + i);
+  }
+  ctx.restore();
 }
 
 const lkSubjPic = () => typeof SUBJ !== 'undefined' && SUBJ.pic && opt.subj !== 'off' ? SUBJ.pic : null; // the subject slot (72-subject.js), if it shows
@@ -349,7 +386,8 @@ function lookFront() { // the spectrum in the look (from logo()): candy capsules
   const N = NBAND / 2, lvl = (b, i) => Math.sqrt(Math.min(1, Math.max(0, Math.max(b[2 * i], b[2 * i + 1])) * (1 + i / N)));
   ctx.save(); ctx.lineCap = 'round';
   if (mode === 'ring') {
-    ctx.translate(W / 2, H / 2); const R0 = 236, LIM = 150, tt = lkTime(), pks = !!opt.ring; if (pks) lkPeaks();
+    ctx.translate(W / 2, H / 2); const R0 = 236, LIM = 150, tt = lkTime(), pks = !!opt.ring, badge = !(opt.disc === 'dial' && discPic()); if (pks) lkPeaks();
+    if (badge) lkBadgeGlow(P, still ? 0 : kick);
     for (const side of [-1, 1]) { const b = side < 0 ? spectrumLeft : spectrumRight;
       for (let i = 0; i < N; i++) {
         const a = Math.PI / 2 - side * (i + 0.5) * Math.PI / N, v = lvl(b, i), len = 10 + v * LIM + kick * 14, c = Math.cos(a), s = Math.sin(a);
@@ -357,11 +395,9 @@ function lookFront() { // the spectrum in the look (from logo()): candy capsules
         if (v > 0.5) { ctx.fillStyle = P.glow + '0.95)'; ctx.beginPath(); ctx.arc(c * (R0 + len + 22), s * (R0 + len + 22), 4.5, 0, TAU); ctx.fill(); }
         if (pks) { const pv = lvl(side < 0 ? lkPkL : lkPkR, i), rp = R0 + 10 + Math.max(v, pv) * LIM + kick * 14 + 30; lkStar(ctx, c * rp, s * rp, 9, lkCandy(P, i / (N - 1))); } // (P > extras > ring: the held peaks)
       } }
-    if (!(opt.disc === 'dial' && discPic())) { const k = 1 + (still ? 0 : 0.05 * kick), sp = lkSubjPic(), bd = lkBadge(P, !!sp), rot = still ? 0 : Math.sin(tt * 0.5) * 0.05;
-      ctx.save(); ctx.rotate(rot); ctx.scale(k, k); ctx.drawImage(bd, -bd.width / 2, -bd.height / 2);
-      if (sp) { const f = Math.min(300 / sp.width, 300 / sp.height); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; // the subject (the page's own picture, or His): in the badge, in place of the crescent
-        ctx.drawImage(subjInk(), -sp.width * f / 2, -sp.height * f / 2, sp.width * f, sp.height * f); }
-      ctx.restore(); }
+    if (badge) { const band = [0, 0, 0]; // the low, middle and high thirds of the spectrum, for the badge's stars
+      for (const b of [spectrumLeft, spectrumRight]) for (let i = 0; i < N; i++) band[Math.min(2, Math.floor(i * 3 / N))] += lvl(b, i) / (2 * N / 3);
+      lkBadgeLive(P, tt, still ? 0 : kick, still, still ? [0, 0, 0] : band); }
     ctx.setLineDash([1, 22]); ctx.lineWidth = 7; ctx.strokeStyle = P.glow + (0.55 + 0.4 * kick).toFixed(3) + ')'; // a dotted orbit that turns
     ctx.save(); ctx.rotate(still ? 0 : tt * 0.12); ctx.beginPath(); ctx.arc(0, 0, R0 + LIM + 62, 0, TAU); ctx.stroke(); ctx.restore(); ctx.setLineDash([]);
   } else { // bars: from the middle out (left channel left), at the foot of the view
@@ -442,11 +478,12 @@ function lookPanel() { // P > LOOK: at the top of the panel
   const rng2 = (id, a, b, st) => `<input type="range" id="o_${id}" min="${a}" max="${b}" step="${st}">`;
   panelEl.insertAdjacentHTML('afterbegin', `<h4>${tr('s_look')}</h4>` + row(tr('l_look'), sel('look', LOOKS.map(k => [k, tr('o_lk_' + k)])))
     + `<div id="o_lookset">` + row(tr('l_kvfit'), sel('kvfit', [['full', tr('o_kv_full')], ['card', tr('o_kv_card')]]))
-    + row(tr('l_cspec'), sel('cspec', ['auto', 'ring', 'bars', 'off'].map(k => [k, tr('o_cs_' + k)]))) + row(tr('l_csparkle'), rng2('csparkle', 0, 1, 0.05), 'csparkle')
+    + row(tr('l_cspec'), sel('cspec', ['auto', 'ring', 'bars', 'off'].map(k => [k, tr('o_cs_' + k)]))) + row(tr('l_cbadge'), sel('cbadge', ['moon', 'candy'].map(k => [k, tr('o_cb_' + k)])))
+    + row(tr('l_csparkle'), rng2('csparkle', 0, 1, 0.05), 'csparkle')
     + row(tr('l_cbubble'), rng2('cbubble', 0, 1, 0.05), 'cbubble') + row(tr('l_kvmove'), rng2('kvmove', 0, 1, 0.05), 'kvmove')
     + `<div class="chk"><button id="o_kvpick">${tr('b_kv_pick')}</button><button id="o_kvclear">${tr('b_kv_clear')}</button></div><small id="o_kvinfo"></small></div><small>${tr('x_look')}</small>`);
   const $ = id => document.getElementById('o_' + id);
-  for (const k of ['look', 'kvfit', 'cspec']) $(k).addEventListener('change', e => { setOpt(k, e.target.value); e.target.blur(); });
+  for (const k of ['look', 'kvfit', 'cspec', 'cbadge']) $(k).addEventListener('change', e => { setOpt(k, e.target.value); e.target.blur(); });
   for (const k of ['csparkle', 'cbubble', 'kvmove']) $(k).addEventListener('input', e => setOpt(k, e.target.value));
   $('kvpick').addEventListener('click', e => { e.target.blur(); pickFiles('image').then(async es => { if (!es.length) return;
     try { await lookKV(es[0].file, es[0].file.name); } catch (er) { note(() => [tr('s_look'), er.message]); } }); });
@@ -455,7 +492,7 @@ function lookPanel() { // P > LOOK: at the top of the panel
 function lookSync() {
   const $ = id => document.getElementById('o_' + id); if (!$('look')) return;
   const out = (id, s) => { const o = document.getElementById('v_' + id); if (o) o.textContent = s; };
-  for (const k of ['look', 'kvfit', 'cspec']) $(k).value = opt[k];
+  for (const k of ['look', 'kvfit', 'cspec', 'cbadge']) $(k).value = opt[k];
   for (const k of ['csparkle', 'cbubble', 'kvmove']) { if (document.activeElement !== $(k)) $(k).value = opt[k]; out(k, Math.round(opt[k] * 100) + '%'); }
   $('lookset').hidden = opt.look === 'default';
   $('kvclear').disabled = LOOK.kvFrom !== 'own';
@@ -469,6 +506,6 @@ if (!WE) Object.assign(window.lyraBridge, {
     if (a.clear) lookKVClear();
     else if (a.base64) { const b = Uint8Array.from(atob(a.base64), ch => ch.charCodeAt(0)); await lookKV(new Blob([b], { type: a.type || 'image/png' }), a.name || 'key visual'); }
     return { look: opt.look, looks: LOOKS, palette: opt.look === 'cute' ? (light ? 'day' : 'night') : null, keyVisual: LOOK.kv ? { name: LOOK.kvName, from: LOOK.kvFrom, width: LOOK.kv.width, height: LOOK.kv.height } : null,
-      spectrum: opt.look === 'cute' ? lkSpec() : null, settings: { kvfit: opt.kvfit, cspec: opt.cspec, csparkle: opt.csparkle, cbubble: opt.cbubble, kvmove: opt.kvmove } };
+      spectrum: opt.look === 'cute' ? lkSpec() : null, settings: { kvfit: opt.kvfit, cspec: opt.cspec, cbadge: opt.cbadge, csparkle: opt.csparkle, cbubble: opt.cbubble, kvmove: opt.kvmove } };
   } });
 lkBoot();

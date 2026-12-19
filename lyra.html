@@ -1314,11 +1314,11 @@ const PDEF = { meter: '4/4', group: '', sub: '16', bpm: 'auto', offset: 0, sens:
   meters: 1, waves: 1, bar: 1, loud: 1, particles: 1, marks: 1, lang: 'auto', waterfall: 0, ring: 0, scope: 0,
   disc: 'corner', dstyle: 'picture', spin: 'auto', rpm: 16, dhole: 1, dcap: 1, dsrc: 'cover', lyr: 1, lpos: 'low', lsize: 'm', xfade: 8, xfunit: 's', xfbars: 4, xfdip: 60, hist: 1, fx: '',
   subj: 'on', subjsize: 1100, subjy: 0, subjtint: 'fg', subjpulse: 0.4, lshow: 3, lorder: '', lscale: 65,
-  g3: 'off', g3pos: 'back', g3stars: 1, g3bars: 1, g3model: 1, g3yaw: 0, g3pitch: 14, g3dist: 9, g3fov: 45, g3h: 0.6, g3spin: 3, g3push: 0.5, g3amt: 1, g3msize: 1, g3anim: 'loop', g3abars: 4, g3clip: 1 }; // (lyrics in several languages: 73-lyrics-lang.js) // (the groundwork: the subject, 72-subject.js)
+  g3: 'off', g3pos: 'back', g3stars: 1, g3bars: 1, g3form: 'auto', g3model: 1, g3yaw: 0, g3pitch: 14, g3dist: 9, g3fov: 45, g3h: 0.6, g3spin: 3, g3push: 0.5, g3amt: 1, g3msize: 1, g3anim: 'loop', g3abars: 4, g3clip: 1 }; // (lyrics in several languages: 73-lyrics-lang.js) // (the groundwork: the subject, 72-subject.js)
 const PNUM = { offset: [-250, 250], sens: [0.25, 4], shatter: [0, 2], travel: [0, 1.2], frame: [0.3, 1], width: [0, 3], rpm: [1, 78], xfade: [0, 60], xfbars: [1, 32], xfdip: [0, 60], subjsize: [200, 2400], subjy: [-400, 400], subjpulse: [0, 1], lshow: [1, 4], lscale: [30, 100],
   g3yaw: [-360, 360], g3pitch: [-80, 80], g3dist: [2, 60], g3fov: [15, 110], g3h: [-10, 10], g3spin: [-45, 45], g3push: [0, 2], g3amt: [0, 1], g3msize: [0.1, 10], g3abars: [0.25, 64], g3clip: [1, 32] }; // (the 3D layer: 80-gl3d.js)
 const PDISC = { disc: ['corner', 'dial', 'behind', 'off'], dstyle: ['picture', 'label'], spin: ['auto', '33', '45', 'man', '0'], dsrc: ['cover', 'image'] };
-const PCHO = { lpos: ['low', 'top'], lsize: ['s', 'm', 'l'], xfunit: ['s', 'bar'], subj: ['on', 'off'], subjtint: ['fg', 'own'], g3: ['off', 'on'], g3pos: ['back', 'front'], g3anim: ['loop', 'bars', 'off'] }; // (round 8: lyrics)
+const PCHO = { lpos: ['low', 'top'], lsize: ['s', 'm', 'l'], xfunit: ['s', 'bar'], subj: ['on', 'off'], subjtint: ['fg', 'own'], g3: ['off', 'on'], g3pos: ['back', 'front'], g3form: ['auto', 'bars', 'strings', 'rings'], g3anim: ['loop', 'bars', 'off'] }; // (round 8: lyrics)
 const PSHOW = ['meters', 'waves', 'bar', 'loud', 'particles', 'marks', 'dcap', 'lyr', 'dhole', 'hist'], PEXTRA = ['waterfall', 'ring', 'scope'], P3B = ['g3stars', 'g3bars', 'g3model'], IDLES = [0, 0.5, 1, 2, 4], PKEY = 'lyra';
 function pFix(k, v) { // a stored, typed or URL value -> a valid one (else the default)
   const d = PDEF[k];
@@ -1340,8 +1340,8 @@ function pFix(k, v) { // a stored, typed or URL value -> a valid one (else the d
   const y = Math.min(PNUM[k][1], Math.max(PNUM[k][0], x)); return ['xfade', 'xfbars', 'xfdip', 'subjsize', 'subjy', 'lshow', 'lscale', 'g3clip'].includes(k) ? Math.round(y) : k === 'rpm' ? Math.round(y * 10) / 10 : k.startsWith('g3') ? Math.round(y * 1000) / 1000 : y;
 }
 // the looks (74-look.js): look default | cute, and the cute look's own settings
-Object.assign(PDEF, { look: 'default', kvfit: 'full', cspec: 'auto', csparkle: 0.6, cbubble: 0.6, kvmove: 0.5 }); Object.assign(PNUM, { csparkle: [0, 1], cbubble: [0, 1], kvmove: [0, 1] });
-Object.assign(PCHO, { look: ['default', 'cute'], kvfit: ['full', 'card'], cspec: ['auto', 'ring', 'bars', 'off'] });
+Object.assign(PDEF, { look: 'default', kvfit: 'full', cspec: 'auto', cbadge: 'moon', csparkle: 0.6, cbubble: 0.6, kvmove: 0.5 }); Object.assign(PNUM, { csparkle: [0, 1], cbubble: [0, 1], kvmove: [0, 1] });
+Object.assign(PCHO, { look: ['default', 'cute'], kvfit: ['full', 'card'], cspec: ['auto', 'ring', 'bars', 'off'], cbadge: ['moon', 'candy'] });
 let savedFx = '';
 const opt = (() => { let s = {}; if (!WE) try { s = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { /* none yet, or storage off */ }
   if (s.rpm === undefined && String(s.xfade) === '4') delete s.xfade; // (settings kept before round 9: round 8's default crossfade, 4 s, follows the new one)
@@ -6149,9 +6149,10 @@ if (!WE) Object.assign(window.lyraBridge, {
 // ---------- the looks (Reverie, 2026-12-16): a look restyles the whole view. 'default' is the player as it always was (nothing in this
 // part draws then, and the default frames stay the same); 'cute' is a soft, pastel one: a sky (a day sky with the light theme, a night sky
 // with the dark one), the key visual (His own picture, or a drawn sky with no figure in it) moving gently with the beat and the sections,
-// drifting clouds, bubbles, twinkling stars, a candy-coloured spectrum (capsules round a badge, or a row of rounded bars), a title card,
+// drifting clouds, bubbles, twinkling stars, a candy-coloured spectrum (capsules round a badge that moves with the music, or a row of rounded bars), a title card,
 // beat dots and the lyrics in a rounded face. Settings: look default|cute; kvfit full|card (the key visual covers the view, or sits in a
 // rounded card); cspec auto|ring|bars|off (auto: the ring with no picture of His own, the bars with one, so the bars keep clear of a face);
+// cbadge moon|candy (what the badge holds: the crescent, or Lyra's logo 星星糖; either one rocks on the beat and hops on the kick);
 // csparkle 0..1 (the stars and their bursts on the hits); cbubble 0..1 (how many bubbles); kvmove 0..1 (how far the key visual moves). The key visual comes
 // from, the first that gives one: the one chosen in P > LOOK (kept in this browser), ?kv=URL, or the bridge / MCP (lyra_look, from a file
 // path). Everything moves from the song's time (a video export is frame-exact); with reduced motion it holds still. Not in the wallpaper ----------
@@ -6162,12 +6163,14 @@ const CUTE = {
     acc: { violet: '#8C7CF0', violetL: '#B9ADFF', magenta: '#FF7FB6', cyan: '#4DB8F0' },
     sky: ['#8ED2FF', '#C6E9FF', '#FFE4F1'], glow: 'rgba(255,255,255,', blush: 'rgba(255,170,205,', cloud: '#FFFFFF', shade: '#D4EBFF',
     card: 'rgba(255,255,255,', frame: '#FFFFFF', ink2: '#7C89C4', candy: ['#5CC3F5', '#8FB8FF', '#B9A8FF', '#E3A2F2', '#FF8FC1'], star: '#FFFFFF', moon: '#FFF7E6',
-    g3: { bars: ['#5CC3F5', '#8FB8FF', '#B9A8FF', '#E3A2F2', '#FF8FC1'], stars: ['#FFFFFF', '#FFFFFF', '#FF8FC1', '#B9A8FF', '#5CC3F5'] } }, // (g3: the 3D layer's pillars and stars, 80-gl3d.js)
+    g3: { bars: ['#5CC3F5', '#8FB8FF', '#B9A8FF', '#E3A2F2', '#FF8FC1'], stars: ['#FFFFFF', '#FFFFFF', '#FF8FC1', '#B9A8FF', '#5CC3F5'], form: 'rings', cute: true,
+      strings: ['#5CC3F5', '#B9A8FF', '#FF8FC1'], frame: '#FFFFFF', glint: '#FFFFFF', beads: ['#FF8FC1', '#5CC3F5', '#B9A8FF', '#FFB86B'] } }, // (g3: the 3D layer's colours and its spectrum's form, 80-gl3d.js, 83-gl3d-forms.js)
   night: { name: 'night', theme: { bg: '#2A2D6B', fg: '#FFF6FB', faint: 'rgba(255,246,251,', axis: '#3A3C86' },
     acc: { violet: '#B8A8FF', violetL: '#D7CCFF', magenta: '#FF9ECF', cyan: '#8FDCFF' },
     sky: ['#1E2462', '#4A4A9E', '#C98BC4'], glow: 'rgba(255,233,246,', blush: 'rgba(255,158,207,', cloud: '#ECE6FF', shade: '#A9A1E8',
     card: 'rgba(58,60,134,', frame: '#F4EFFF', ink2: '#CFC7FF', candy: ['#8FDCFF', '#A9C4FF', '#C6B6FF', '#EBB0F2', '#FFA6D2'], star: '#FFF6D8', moon: '#FFF4DC',
-    g3: { bars: ['#8FDCFF', '#A9C4FF', '#C6B6FF', '#EBB0F2', '#FFA6D2'], stars: ['#FFF6D8', '#FFF6D8', '#FFA6D2', '#C6B6FF', '#8FDCFF'] } } };
+    g3: { bars: ['#8FDCFF', '#A9C4FF', '#C6B6FF', '#EBB0F2', '#FFA6D2'], stars: ['#FFF6D8', '#FFF6D8', '#FFA6D2', '#C6B6FF', '#8FDCFF'], form: 'rings', cute: true,
+      strings: ['#8FDCFF', '#C6B6FF', '#FFA6D2'], frame: '#FFF6FB', glint: '#FFF6D8', beads: ['#FFA6D2', '#FFF6D8', '#8FDCFF', '#C6B6FF'] } } };
 // the rounded faces: Japanese and Chinese rounded Gothics where the system has one (macOS: Hiragino Maru Gothic; Windows with Office: HG丸ｺﾞｼｯｸM-PRO;
 // Chinese Windows: YouYuan), the free M PLUS Rounded 1c / Zen Maru Gothic / Varela Round / Nunito if installed, else the usual sans
 const ROUND = '"M PLUS Rounded 1c", "Zen Maru Gothic", "Varela Round", Nunito, "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "HG丸ｺﾞｼｯｸM-PRO", HGMaruGothicMPRO';
@@ -6177,19 +6180,19 @@ const ROUNDF = { '': ROUND + ', "Segoe UI", sans-serif', ja: ROUND + ', "Yu Goth
   ko: ROUND + ', Jua, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif', th: ROUND + ', "Leelawadee UI", Tahoma, sans-serif' };
 const LKT = {
   en: { s_look: 'look', l_look: 'look', o_lk_default: 'default', o_lk_cute: 'cute (pastel sky)', l_kvfit: 'key visual', o_kv_full: 'fills the view', o_kv_card: 'in a card',
-    l_cspec: 'spectrum', o_cs_auto: 'auto', o_cs_ring: 'ring', o_cs_bars: 'bars', o_cs_off: 'off', l_csparkle: 'stars', l_kvmove: 'movement', l_cbubble: 'bubbles',
+    l_cspec: 'spectrum', o_cs_auto: 'auto', o_cs_ring: 'ring', o_cs_bars: 'bars', o_cs_off: 'off', l_csparkle: 'stars', l_kvmove: 'movement', l_cbubble: 'bubbles', l_cbadge: 'badge', o_cb_moon: 'crescent moon', o_cb_candy: '星星糖 (Lyra\'s logo)',
     b_kv_pick: 'choose a key visual…', b_kv_clear: 'remove', kv_none: 'key visual: a drawn sky (choose your own illustration: PNG, JPEG, WebP)', kv_on: 'key visual: {name}',
     kv_bad: 'Could not read {name} as a picture.', x_look: 'The cute look follows the theme: light = day sky, dark = night sky (key T).' },
   'zh-Hans': { s_look: '外观', l_look: '外观', o_lk_default: '默认', o_lk_cute: '可爱（粉彩天空）', l_kvfit: '主视觉', o_kv_full: '铺满画面', o_kv_card: '放进卡片',
-    l_cspec: '频谱', o_cs_auto: '自动', o_cs_ring: '环形', o_cs_bars: '柱状', o_cs_off: '关', l_csparkle: '星星', l_kvmove: '动感', l_cbubble: '气泡',
+    l_cspec: '频谱', o_cs_auto: '自动', o_cs_ring: '环形', o_cs_bars: '柱状', o_cs_off: '关', l_csparkle: '星星', l_kvmove: '动感', l_cbubble: '气泡', l_cbadge: '徽章', o_cb_moon: '月牙', o_cb_candy: '星星糖（Lyra 标志）',
     b_kv_pick: '选择主视觉…', b_kv_clear: '移除', kv_none: '主视觉：画出来的天空（可以换成你自己的插画：PNG、JPEG、WebP）', kv_on: '主视觉：{name}',
     kv_bad: '无法把 {name} 读成图片。', x_look: '可爱外观跟随主题：浅色 = 白天的天空，深色 = 夜空（T 键）。' },
   'zh-Hant': { s_look: '外觀', l_look: '外觀', o_lk_default: '預設', o_lk_cute: '可愛（粉彩天空）', l_kvfit: '主視覺', o_kv_full: '鋪滿畫面', o_kv_card: '放進卡片',
-    l_cspec: '頻譜', o_cs_auto: '自動', o_cs_ring: '環形', o_cs_bars: '柱狀', o_cs_off: '關', l_csparkle: '星星', l_kvmove: '動感', l_cbubble: '氣泡',
+    l_cspec: '頻譜', o_cs_auto: '自動', o_cs_ring: '環形', o_cs_bars: '柱狀', o_cs_off: '關', l_csparkle: '星星', l_kvmove: '動感', l_cbubble: '氣泡', l_cbadge: '徽章', o_cb_moon: '月牙', o_cb_candy: '星星糖（Lyra 標誌）',
     b_kv_pick: '選擇主視覺…', b_kv_clear: '移除', kv_none: '主視覺：畫出來的天空（可以換成你自己的插畫：PNG、JPEG、WebP）', kv_on: '主視覺：{name}',
     kv_bad: '無法把 {name} 讀成圖片。', x_look: '可愛外觀跟隨主題：淺色 = 白天的天空，深色 = 夜空（T 鍵）。' },
   ja: { s_look: 'ルック', l_look: 'ルック', o_lk_default: 'デフォルト', o_lk_cute: 'キュート（パステルの空）', l_kvfit: 'キービジュアル', o_kv_full: '全面に', o_kv_card: 'カードに',
-    l_cspec: 'スペクトラム', o_cs_auto: '自動', o_cs_ring: 'リング', o_cs_bars: 'バー', o_cs_off: 'オフ', l_csparkle: '星', l_kvmove: '動き', l_cbubble: '泡',
+    l_cspec: 'スペクトラム', o_cs_auto: '自動', o_cs_ring: 'リング', o_cs_bars: 'バー', o_cs_off: 'オフ', l_csparkle: '星', l_kvmove: '動き', l_cbubble: '泡', l_cbadge: 'バッジ', o_cb_moon: '三日月', o_cb_candy: '星星糖（Lyra のロゴ）',
     b_kv_pick: 'キービジュアルを選ぶ…', b_kv_clear: '外す', kv_none: 'キービジュアル：描いた空（自分のイラストに替えられます：PNG・JPEG・WebP）', kv_on: 'キービジュアル：{name}',
     kv_bad: '{name} を画像として読めませんでした。', x_look: 'キュートはテーマに合わせて変わります：ライト = 昼の空、ダーク = 夜空（T キー）。' } };
 for (const l in LKT) if (I18N[l]) Object.assign(I18N[l], LKT[l]);
@@ -6291,22 +6294,56 @@ function lkScene(P) {
 function lkClouds(P) { // three loose clouds to drift across the view
   return [0, 1, 2].map(k => lkCached(`cloud-${P.name}-${k}`, 760, 300, g => lkPuff(g, 380, 210, 560 - k * 90, 150 - k * 22, P.cloud, P.shade, rng(77 + k))));
 }
-function lkBadge(P, plain = false) { // the badge in the middle of the ring: a pale disc with a small sun by day, a crescent moon by night, and small stars (plain: the disc alone, for a subject)
-  return lkCached('badge-' + P.name + (plain ? '-plain' : ''), 520, 520, g => {
+function lkBadge(P) { // the badge in the middle of the ring: a pale disc with a white rim (what it holds is drawn on it each frame, lkBadgeLive)
+  return lkCached('badge-' + P.name, 520, 520, g => {
     const c = 260, R = 214, day = P.name === 'day';
     const fill = g.createRadialGradient(c - 60, c - 70, 20, c, c, R); fill.addColorStop(0, day ? '#FFFFFF' : '#5B5BB0'); fill.addColorStop(1, day ? '#E3F2FF' : '#34367E');
     g.fillStyle = fill; g.beginPath(); g.arc(c, c, R, 0, TAU); g.fill();
     g.lineWidth = 10; g.strokeStyle = day ? '#FFFFFF' : '#ECE6FF'; g.stroke();
-    g.setLineDash([2, 16]); g.lineCap = 'round'; g.lineWidth = 6; g.strokeStyle = day ? '#BFE3FF' : '#8F8AD9'; g.beginPath(); g.arc(c, c, R - 26, 0, TAU); g.stroke(); g.setLineDash([]);
-    if (plain) return;
-    if (day) { g.shadowColor = P.blush + '0.7)'; g.shadowBlur = 26; lkSun(g, c, c + 4, 74, false); g.shadowBlur = 0;
-      lkStar(g, c + 122, c + 92, 26, P.candy[4]); lkStar(g, c - 120, c - 88, 16, P.candy[0]); lkStar(g, c + 100, c - 112, 12, P.candy[2]); return; }
-    const m = mk(520, 520), h = m.getContext('2d'); // the crescent: a disc with an offset disc taken out of it
+  });
+}
+function lkBadgeArt(P, kind) { // what the badge holds with no subject: the crescent moon (moon, as the look first had it) or 星星糖 (candy, Lyra's cute logo, 76-brand.js)
+  const k = kind === 'candy' && typeof brandCandy === 'function' ? 'candy' : 'moon';
+  return lkCached('badge-art-' + k + '-' + P.name, 400, 400, g => {
+    const c = 200;
+    if (k === 'candy') { const s = 316 / 256; g.save(); g.translate(c - 128 * s, c - 128 * s); g.scale(s, s); brandCandy(g, BRAND.candyPal[P.name] || BRAND.candyPal.day, { shadow: P.blush + '0.55)' }); g.restore(); return; }
+    const m = mk(400, 400), h = m.getContext('2d'); // the crescent: a disc with an offset disc taken out of it
     h.fillStyle = P.moon; h.beginPath(); h.arc(c - 8, c + 4, 104, 0, TAU); h.fill();
     h.globalCompositeOperation = 'destination-out'; h.beginPath(); h.arc(c + 42, c - 30, 96, 0, TAU); h.fill();
     g.shadowColor = P.blush + '0.8)'; g.shadowBlur = 30; g.drawImage(m, 0, 0); g.shadowBlur = 0;
-    lkStar(g, c + 92, c + 58, 30, P.candy[4]); lkStar(g, c + 120, c - 6, 16, P.candy[0]); lkStar(g, c - 6, c - 120, 12, day ? '#FFD36E' : P.star);
   });
+}
+function lkBeats(tt) { // the beat count now, with its fraction: on the song's beat grid, else the idle clock's tempo
+  if (F && song && song.map) try { return (beatPos(F.tt - opt.offset / 1000, song.map) - song.map.first) / (4 / meter().d); } catch (e) { /* no grid yet */ }
+  return tt * (opt.bpm === 'auto' ? IDLE_BPM : +opt.bpm || IDLE_BPM) / 60;
+}
+function lkBadgeGlow(P, kick) { // (lookFront, before the ring) a soft glow behind the badge that swells on the kick
+  const r = 214 * (1.18 + 0.22 * kick), g = ctx.createRadialGradient(0, 0, 150, 0, 0, r);
+  g.addColorStop(0, P.blush + (0.3 + 0.45 * kick).toFixed(3) + ')'); g.addColorStop(1, P.blush + '0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+}
+function lkBadgeLive(P, tt, kick, still, band) { // (lookFront, at the ring's middle) the badge alive with the music (with lkBadgeGlow behind it): the disc
+  // bouncing, its dotted ring turning a notch on each beat, what it holds rocking from side to side beat by beat (a cradle) and hopping on the kick,
+  // and three little stars circling it, each growing with its part of the spectrum (low, middle, high) and flashing on the snares and hats
+  const sp = lkSubjPic(), day = P.name === 'day', bt = still ? 0 : lkBeats(tt), hat = still ? 0 : Math.min(1, (F && F.hi) || 0);
+  const ease = u => 1 - (1 - u) ** 3, notch = Math.floor(bt) + ease(bt - Math.floor(bt)), sw = still ? 0 : Math.sin(Math.PI * bt);
+  const k = 1 + 0.07 * kick, bd = lkBadge(P);
+  ctx.save(); ctx.scale(k, k); ctx.drawImage(bd, -bd.width / 2, -bd.height / 2);
+  ctx.save(); ctx.rotate(notch * TAU / 32); ctx.setLineDash([2, 16]); ctx.lineCap = 'round'; ctx.lineWidth = 6 + 3 * band[1]; // the dotted ring: a notch a beat
+  ctx.strokeStyle = day ? '#BFE3FF' : '#8F8AD9'; ctx.beginPath(); ctx.arc(0, 0, 188, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+  const hop = 22 * kick, sq = 1 + 0.12 * kick; // the hop on the kick, a little stretch upward with it
+  ctx.save(); ctx.translate(0, -hop); ctx.rotate((sp ? 0.09 : 0.2) * sw); ctx.scale(sq * 0.97 + 0.03, sq);
+  if (sp) { const f = Math.min(300 / sp.width, 300 / sp.height); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; // the subject (the page's own picture, or His), in place of the crescent
+    ctx.drawImage(subjInk(), -sp.width * f / 2, -sp.height * f / 2, sp.width * f, sp.height * f); }
+  else { const a = lkBadgeArt(P, opt.cbadge); ctx.drawImage(a, -a.width / 2, -a.height / 2); }
+  ctx.restore();
+  const cols = [P.candy[4], P.candy[0], day ? '#FFD36E' : P.star]; // the three stars: low, middle and high
+  const wide = sp || opt.cbadge === 'candy'; // (round a subject or the logo's tile: out by the rim)
+  for (let i = 0; i < 3; i++) {
+    const a = [0.6, -0.05, -1.62][i] + (still ? 0 : tt * 0.35 + 0.12 * notch), r = wide ? [190, 194, 186][i] : [118, 146, 128][i], v = band[i];
+    const s = [30, 16, 12][i] * (0.75 + 0.9 * v + (i ? 0.55 * hat : 0.35 * kick));
+    lkStar(ctx, Math.cos(a) * r, Math.sin(a) * r - (i ? 0 : hop * 0.5), s, hat > 0.5 && i ? '#FFFFFF' : cols[i], still ? 0 : notch * 0.25 + i);
+  }
+  ctx.restore();
 }
 
 const lkSubjPic = () => typeof SUBJ !== 'undefined' && SUBJ.pic && opt.subj !== 'off' ? SUBJ.pic : null; // the subject slot (72-subject.js), if it shows
@@ -6497,7 +6534,8 @@ function lookFront() { // the spectrum in the look (from logo()): candy capsules
   const N = NBAND / 2, lvl = (b, i) => Math.sqrt(Math.min(1, Math.max(0, Math.max(b[2 * i], b[2 * i + 1])) * (1 + i / N)));
   ctx.save(); ctx.lineCap = 'round';
   if (mode === 'ring') {
-    ctx.translate(W / 2, H / 2); const R0 = 236, LIM = 150, tt = lkTime(), pks = !!opt.ring; if (pks) lkPeaks();
+    ctx.translate(W / 2, H / 2); const R0 = 236, LIM = 150, tt = lkTime(), pks = !!opt.ring, badge = !(opt.disc === 'dial' && discPic()); if (pks) lkPeaks();
+    if (badge) lkBadgeGlow(P, still ? 0 : kick);
     for (const side of [-1, 1]) { const b = side < 0 ? spectrumLeft : spectrumRight;
       for (let i = 0; i < N; i++) {
         const a = Math.PI / 2 - side * (i + 0.5) * Math.PI / N, v = lvl(b, i), len = 10 + v * LIM + kick * 14, c = Math.cos(a), s = Math.sin(a);
@@ -6505,11 +6543,9 @@ function lookFront() { // the spectrum in the look (from logo()): candy capsules
         if (v > 0.5) { ctx.fillStyle = P.glow + '0.95)'; ctx.beginPath(); ctx.arc(c * (R0 + len + 22), s * (R0 + len + 22), 4.5, 0, TAU); ctx.fill(); }
         if (pks) { const pv = lvl(side < 0 ? lkPkL : lkPkR, i), rp = R0 + 10 + Math.max(v, pv) * LIM + kick * 14 + 30; lkStar(ctx, c * rp, s * rp, 9, lkCandy(P, i / (N - 1))); } // (P > extras > ring: the held peaks)
       } }
-    if (!(opt.disc === 'dial' && discPic())) { const k = 1 + (still ? 0 : 0.05 * kick), sp = lkSubjPic(), bd = lkBadge(P, !!sp), rot = still ? 0 : Math.sin(tt * 0.5) * 0.05;
-      ctx.save(); ctx.rotate(rot); ctx.scale(k, k); ctx.drawImage(bd, -bd.width / 2, -bd.height / 2);
-      if (sp) { const f = Math.min(300 / sp.width, 300 / sp.height); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; // the subject (the page's own picture, or His): in the badge, in place of the crescent
-        ctx.drawImage(subjInk(), -sp.width * f / 2, -sp.height * f / 2, sp.width * f, sp.height * f); }
-      ctx.restore(); }
+    if (badge) { const band = [0, 0, 0]; // the low, middle and high thirds of the spectrum, for the badge's stars
+      for (const b of [spectrumLeft, spectrumRight]) for (let i = 0; i < N; i++) band[Math.min(2, Math.floor(i * 3 / N))] += lvl(b, i) / (2 * N / 3);
+      lkBadgeLive(P, tt, still ? 0 : kick, still, still ? [0, 0, 0] : band); }
     ctx.setLineDash([1, 22]); ctx.lineWidth = 7; ctx.strokeStyle = P.glow + (0.55 + 0.4 * kick).toFixed(3) + ')'; // a dotted orbit that turns
     ctx.save(); ctx.rotate(still ? 0 : tt * 0.12); ctx.beginPath(); ctx.arc(0, 0, R0 + LIM + 62, 0, TAU); ctx.stroke(); ctx.restore(); ctx.setLineDash([]);
   } else { // bars: from the middle out (left channel left), at the foot of the view
@@ -6590,11 +6626,12 @@ function lookPanel() { // P > LOOK: at the top of the panel
   const rng2 = (id, a, b, st) => `<input type="range" id="o_${id}" min="${a}" max="${b}" step="${st}">`;
   panelEl.insertAdjacentHTML('afterbegin', `<h4>${tr('s_look')}</h4>` + row(tr('l_look'), sel('look', LOOKS.map(k => [k, tr('o_lk_' + k)])))
     + `<div id="o_lookset">` + row(tr('l_kvfit'), sel('kvfit', [['full', tr('o_kv_full')], ['card', tr('o_kv_card')]]))
-    + row(tr('l_cspec'), sel('cspec', ['auto', 'ring', 'bars', 'off'].map(k => [k, tr('o_cs_' + k)]))) + row(tr('l_csparkle'), rng2('csparkle', 0, 1, 0.05), 'csparkle')
+    + row(tr('l_cspec'), sel('cspec', ['auto', 'ring', 'bars', 'off'].map(k => [k, tr('o_cs_' + k)]))) + row(tr('l_cbadge'), sel('cbadge', ['moon', 'candy'].map(k => [k, tr('o_cb_' + k)])))
+    + row(tr('l_csparkle'), rng2('csparkle', 0, 1, 0.05), 'csparkle')
     + row(tr('l_cbubble'), rng2('cbubble', 0, 1, 0.05), 'cbubble') + row(tr('l_kvmove'), rng2('kvmove', 0, 1, 0.05), 'kvmove')
     + `<div class="chk"><button id="o_kvpick">${tr('b_kv_pick')}</button><button id="o_kvclear">${tr('b_kv_clear')}</button></div><small id="o_kvinfo"></small></div><small>${tr('x_look')}</small>`);
   const $ = id => document.getElementById('o_' + id);
-  for (const k of ['look', 'kvfit', 'cspec']) $(k).addEventListener('change', e => { setOpt(k, e.target.value); e.target.blur(); });
+  for (const k of ['look', 'kvfit', 'cspec', 'cbadge']) $(k).addEventListener('change', e => { setOpt(k, e.target.value); e.target.blur(); });
   for (const k of ['csparkle', 'cbubble', 'kvmove']) $(k).addEventListener('input', e => setOpt(k, e.target.value));
   $('kvpick').addEventListener('click', e => { e.target.blur(); pickFiles('image').then(async es => { if (!es.length) return;
     try { await lookKV(es[0].file, es[0].file.name); } catch (er) { note(() => [tr('s_look'), er.message]); } }); });
@@ -6603,7 +6640,7 @@ function lookPanel() { // P > LOOK: at the top of the panel
 function lookSync() {
   const $ = id => document.getElementById('o_' + id); if (!$('look')) return;
   const out = (id, s) => { const o = document.getElementById('v_' + id); if (o) o.textContent = s; };
-  for (const k of ['look', 'kvfit', 'cspec']) $(k).value = opt[k];
+  for (const k of ['look', 'kvfit', 'cspec', 'cbadge']) $(k).value = opt[k];
   for (const k of ['csparkle', 'cbubble', 'kvmove']) { if (document.activeElement !== $(k)) $(k).value = opt[k]; out(k, Math.round(opt[k] * 100) + '%'); }
   $('lookset').hidden = opt.look === 'default';
   $('kvclear').disabled = LOOK.kvFrom !== 'own';
@@ -6617,7 +6654,7 @@ if (!WE) Object.assign(window.lyraBridge, {
     if (a.clear) lookKVClear();
     else if (a.base64) { const b = Uint8Array.from(atob(a.base64), ch => ch.charCodeAt(0)); await lookKV(new Blob([b], { type: a.type || 'image/png' }), a.name || 'key visual'); }
     return { look: opt.look, looks: LOOKS, palette: opt.look === 'cute' ? (light ? 'day' : 'night') : null, keyVisual: LOOK.kv ? { name: LOOK.kvName, from: LOOK.kvFrom, width: LOOK.kv.width, height: LOOK.kv.height } : null,
-      spectrum: opt.look === 'cute' ? lkSpec() : null, settings: { kvfit: opt.kvfit, cspec: opt.cspec, csparkle: opt.csparkle, cbubble: opt.cbubble, kvmove: opt.kvmove } };
+      spectrum: opt.look === 'cute' ? lkSpec() : null, settings: { kvfit: opt.kvfit, cspec: opt.cspec, cbadge: opt.cbadge, csparkle: opt.csparkle, cbubble: opt.cbubble, kvmove: opt.kvmove } };
   } });
 lkBoot();
 // ---------- the project file (2026-12-16): one JSON file, format lyra-project with a version number, holding what a video of one
@@ -6706,13 +6743,13 @@ if (!WE) Object.assign(window.lyraBridge, {
 // paper. It stays apart from 74-look.js: this part adds 'star' to the looks and wraps the look's functions (lookOn, lookBack, lookFront,
 // lookBursts, lookType, lookFont, lookPanel, lookSync and the bridge's look), so the default and the cute look draw as they did.
 // Settings: sspec astrolabe|horizon|off (the spectrum); sstars 0..1 (how many stars); smeteor 0..1 (meteors on the hits); sturn 0..1 (how fast
-// the sky turns). Everything moves from the song's time (a video export is frame-exact); with reduced motion it holds still. Not in the wallpaper ----------
+// the sky turns); smove 0..1 (how much moves in the middle of the astrolabe: orbits, ripples, the rose; 0: none). Everything moves from the song's time (a video export is frame-exact); with reduced motion it holds still. Not in the wallpaper ----------
 LOOKS.push('star'); PCHO.look.push('star');
-Object.assign(PDEF, { sspec: 'astrolabe', sstars: 0.7, smeteor: 0.5, sturn: 0.4 }); Object.assign(PNUM, { sstars: [0, 1], smeteor: [0, 1], sturn: [0, 1] });
+Object.assign(PDEF, { sspec: 'astrolabe', sstars: 0.7, smeteor: 0.5, sturn: 0.4, smove: 0.6 }); Object.assign(PNUM, { sstars: [0, 1], smeteor: [0, 1], sturn: [0, 1], smove: [0, 1] });
 Object.assign(PCHO, { sspec: ['astrolabe', 'horizon', 'off'] });
 { // (the settings were read before this part added 'star' and its own settings: read those again)
   let s = {}; if (!WE) try { s = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { /* none yet, or storage off */ }
-  for (const k of ['look', 'sspec', 'sstars', 'smeteor', 'sturn']) opt[k] = pFix(k, q.has(k) ? q.get(k) : s[k]);
+  for (const k of ['look', 'sspec', 'sstars', 'smeteor', 'sturn', 'smove']) opt[k] = pFix(k, q.has(k) ? q.get(k) : s[k]);
 }
 const STAR = {
   night: { name: 'night', theme: { bg: '#060A1C', fg: '#EEF1FA', faint: 'rgba(238,241,250,', axis: '#141B3D' },
@@ -6720,22 +6757,24 @@ const STAR = {
     sky: ['#02040C', '#070C22', '#111843', '#251F4F'], ink: '#E9EDF8', soft: '#8C9BCB', gold: '#F2D7A0', glow: 'rgba(247,231,196,', dim: 'rgba(233,237,248,',
     haze: 'rgba(150,165,230,', neb: ['rgba(80,105,220,', 'rgba(128,84,196,', 'rgba(52,150,196,'], dust: 'rgba(3,5,14,', ground: ['#0A0F27', '#03040B'],
     tint: ['#FFFFFF', '#CFE0FF', '#FFE9C7', '#E6EAFF'], spec: ['#7F90C8', '#B9C6EE', '#F2D7A0'],
-    g3: { bars: ['#7F90C8', '#B9C6EE', '#F2D7A0'], stars: ['#FFFFFF', '#CFE0FF', '#FFE9C7', '#E6EAFF', '#F2D7A0'] } }, // (g3: the 3D layer's pillars and stars, 80-gl3d.js)
+    g3: { bars: ['#7F90C8', '#B9C6EE', '#F2D7A0'], stars: ['#FFFFFF', '#CFE0FF', '#FFE9C7', '#E6EAFF', '#F2D7A0'],
+      strings: ['#E6EAFF', '#CFE0FF', '#FFE9C7'], frame: '#F2D7A0', glint: '#FFE9C7' } }, // (g3: the 3D layer's colours, 80-gl3d.js, 83-gl3d-forms.js)
   chart: { name: 'chart', theme: { bg: '#F2EEE4', fg: '#18203F', faint: 'rgba(24,32,63,', axis: '#E2DCCB' },
     acc: { violet: '#4A5596', violetL: '#7D87C2', magenta: '#A8752A', cyan: '#3C6FA8' },
     sky: ['#F6F2E9', '#F1ECE0', '#EBE4D4', '#E4DBC6'], ink: '#18203F', soft: '#6B7497', gold: '#A8752A', glow: 'rgba(200,150,70,', dim: 'rgba(24,32,63,',
     haze: 'rgba(70,90,150,', neb: ['rgba(70,90,160,', 'rgba(120,96,160,', 'rgba(70,130,150,'], dust: 'rgba(246,242,233,', ground: null,
     tint: ['#18203F', '#18203F', '#2A3358', '#18203F'], spec: ['#6B7497', '#2E3866', '#A8752A'],
-    g3: { bars: ['#6B7497', '#2E3866', '#A8752A'], stars: ['#18203F', '#18203F', '#2A3358', '#6B7497', '#A8752A'] } } };
+    g3: { bars: ['#6B7497', '#2E3866', '#A8752A'], stars: ['#18203F', '#18203F', '#2A3358', '#6B7497', '#A8752A'],
+      strings: ['#18203F', '#2E3866', '#6B7497'], frame: '#A8752A', glint: '#A8752A' } } };
 const SKT = {
   en: { o_lk_star: 'star (Lyra, the night sky)', l_sspec: 'spectrum', o_ss_astrolabe: 'astrolabe', o_ss_horizon: 'from the horizon', o_ss_off: 'off',
-    l_sstars: 'stars', l_smeteor: 'meteors', l_sturn: 'sky turning', x_star: 'The star look follows the theme: dark = the night sky, light = a star chart (key T).' },
+    l_sstars: 'stars', l_smeteor: 'meteors', l_sturn: 'sky turning', l_smove: 'motion in the middle', x_star: 'The star look follows the theme: dark = the night sky, light = a star chart (key T).' },
   'zh-Hans': { o_lk_star: '星空（天琴座）', l_sspec: '频谱', o_ss_astrolabe: '星盘', o_ss_horizon: '地平线', o_ss_off: '关',
-    l_sstars: '星星', l_smeteor: '流星', l_sturn: '星空转动', x_star: '星空外观跟随主题：深色 = 夜空，浅色 = 星图（T 键）。' },
+    l_sstars: '星星', l_smeteor: '流星', l_sturn: '星空转动', l_smove: '中间动态', x_star: '星空外观跟随主题：深色 = 夜空，浅色 = 星图（T 键）。' },
   'zh-Hant': { o_lk_star: '星空（天琴座）', l_sspec: '頻譜', o_ss_astrolabe: '星盤', o_ss_horizon: '地平線', o_ss_off: '關',
-    l_sstars: '星星', l_smeteor: '流星', l_sturn: '星空轉動', x_star: '星空外觀跟隨主題：深色 = 夜空，淺色 = 星圖（T 鍵）。' },
+    l_sstars: '星星', l_smeteor: '流星', l_sturn: '星空轉動', l_smove: '中間動態', x_star: '星空外觀跟隨主題：深色 = 夜空，淺色 = 星圖（T 鍵）。' },
   ja: { o_lk_star: '星空（こと座）', l_sspec: 'スペクトラム', o_ss_astrolabe: 'アストロラーベ', o_ss_horizon: '地平線から', o_ss_off: 'オフ',
-    l_sstars: '星', l_smeteor: '流れ星', l_sturn: '星空の回転', x_star: '星空はテーマに合わせて変わります：ダーク = 夜空、ライト = 星図（T キー）。' } };
+    l_sstars: '星', l_smeteor: '流れ星', l_sturn: '星空の回転', l_smove: '中央の動き', x_star: '星空はテーマに合わせて変わります：ダーク = 夜空、ライト = 星図（T キー）。' } };
 for (const l in SKT) if (I18N[l]) Object.assign(I18N[l], SKT[l]);
 LKOFF.star = [...LKOFF.cute, 'bar', 'loud', 'ring']; // (the star look's own type layer has no beat clock or loudness, its spectrum is its own: 74-look.js > LKOFF)
 // a serif for the titles and the lyrics: Cormorant Garamond / EB Garamond / Noto Serif if installed, then the system's Mincho or Song faces
@@ -6935,7 +6974,12 @@ function skFront() { // the spectrum: an astrolabe round the middle, or light ri
     ctx.beginPath(); ctx.arc(Math.sin(ea) * 70, -Math.cos(ea) * 70, 330, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
     ctx.strokeStyle = P.dim + (chart ? '0.35)' : '0.25)'); ctx.setLineDash([1, 14]); ctx.lineWidth = 3; ctx.save(); ctx.rotate(still ? 0 : -tt * 0.03);
     ctx.beginPath(); ctx.arc(0, 0, 200, 0, TAU); ctx.stroke(); ctx.restore(); ctx.setLineDash([]);
-    if (!dial) skCentre(P, sp, kick, [Lb, Rb]);
+    const mv = still ? 0 : +opt.smove, [bt, bn] = skClock(tt), lv = skLevels(Lb, Rb); // (the middle's motion: below)
+    if (mv > 0) skPointers(P, tt, bt, mv, dial ? 226 : 200);
+    if (mv > 0 && !dial) { skRose(P, tt, kick, mv, lv); skAlidade(P, bt, bn, mv); skOrbits(P, tt, bt, bn, lv, mv, false); }
+    if (!dial) skCentre(P, sp, kick, [Lb, Rb], mv > 0 ? [skBeat(), mv * (1 - (bt - Math.floor(bt))) ** 2] : null);
+    if (mv > 0 && !dial) skOrbits(P, tt, bt, bn, lv, mv, true);
+    if (mv > 0) skRipples(P, tt, mv, dial ? 214 : 150);
   } else {
     if (!dial && sp) { ctx.save(); ctx.translate(W / 2, H / 2); skCentre(P, sp, kick); ctx.restore(); }
     if (mode === 'horizon') { // pillars of light standing on the horizon, from the middle out (left channel left)
@@ -6950,7 +6994,8 @@ function skFront() { // the spectrum: an astrolabe round the middle, or light ri
   }
   ctx.restore();
 }
-function skCentre(P, sp, kick, bands) { // the middle: His own picture (the subject slot), else Lyra's own logo, 星琴 (76-brand.js): Vega breathes with the kick, the strings bow with the lows
+function skCentre(P, sp, kick, bands, lit) { // the middle: His own picture (the subject slot), else Lyra's own logo, 星琴 (76-brand.js): Vega breathes with the kick, the strings bow with the lows
+  // (lit: [the beat's line, how bright]: the logo's line that matches the constellation's lit one, fading over the beat)
   const k = 1 + (skStill() ? 0 : 0.05 * kick);
   ctx.save(); ctx.scale(k, k);
   if (sp) { const f = Math.min(280 / sp.width, 280 / sp.height); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
@@ -6959,7 +7004,88 @@ function skCentre(P, sp, kick, bands) { // the middle: His own picture (the subj
     ctx.fillStyle = g; ctx.fillRect(-220, -220, 440, 440);
     const low = b => b ? (b[0] + b[1] + b[2] + b[3]) / 4 : 0, still = skStill(), [Lb, Rb] = bands || [], s = 1.6;
     ctx.translate(-128 * s, -131 * s); ctx.scale(s, s); // (the logo's stars are centred on 128, 131 in its 256 box)
-    brandLyre(ctx, { ink: P.ink, soft: P.soft, gold: P.gold, glow: P.glow }, { kick: still ? 0 : kick, pull: still ? [0, 0] : [low(Lb), -low(Rb)] }); }
+    brandLyre(ctx, { ink: P.ink, soft: P.soft, gold: P.gold, glow: P.glow }, { kick: still ? 0 : kick, pull: still ? [0, 0] : [low(Lb), -low(Rb)], lit: still ? null : lit }); }
+  ctx.restore();
+}
+// ---------- the middle's motion (Reverie, 2026-12-19, as Linn found the middle moved too little): how much with smove (0: the middle as it was,
+// still with reduced motion). All from the song's time and its beat grid, so exports draw the same. Each step comes quick on the beat and eases
+// before the next (skStep), so the middle moves with the music and settles between beats. Not over the dial disc's picture: with the dial only
+// the pointers and the ripples, outside it
+const skEase = u => 1 - (1 - u) ** 3;
+const skAmt = mv => 0.4 + mv; // (how strong: 1 at the default smove 0.6)
+const skStep = b => { const i = Math.floor(b); return i + skEase(b - i); }; // the beat count, eased within each beat
+function skClock(tt) { // [beats since the first downbeat (fractional), beats a bar]; with no song, 2 beats a second in fours
+  if (F && song && song.map) try { const m = meter(), b = (beatPos(tt - opt.offset / 1000, song.map) - song.map.first) / (4 / m.d); if (Number.isFinite(b)) return [b, m.n]; } catch (e) { /* no grid yet */ }
+  return [tt * 2, 4];
+}
+function skLevels(Lb, Rb) { // [lows, mids, highs] 0..1 from the bands
+  const v = i => (Lb[i] + Rb[i]) / 2, top = (a, b) => { let m = 0; for (let i = a; i < b; i++) m = Math.max(m, v(i)); return m; };
+  return [top(0, 6), top(8, 18), top(20, 32)];
+}
+function skRose(P, tt, kick, mv, lv) { // a faint eight-point compass rose behind the logo (as on old star charts): turning slowly, swelling with the song
+  const chart = P.name === 'chart', drive = (lv[0] + lv[1] + lv[2]) / 3, k = 1 + 0.1 * drive + 0.05 * kick;
+  ctx.save(); ctx.rotate(tt * 0.025); ctx.scale(k, k); ctx.lineJoin = 'round'; ctx.lineWidth = 1.4;
+  for (let i = 0; i < 8; i++) { const L = i % 2 ? 150 : 226, w = i % 2 ? 12 : 18;
+    ctx.save(); ctx.rotate(i * D45);
+    ctx.fillStyle = (chart ? P.dim : P.glow) + Math.min(1, (chart ? 0.07 : 0.08 + 0.12 * drive) * skAmt(mv)).toFixed(3) + ')'; // (the lit half)
+    ctx.beginPath(); ctx.moveTo(0, -L); ctx.lineTo(w, -w); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = P.dim + Math.min(1, (chart ? 0.3 : 0.18 + 0.14 * drive) * skAmt(mv)).toFixed(3) + ')';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w, -w); ctx.lineTo(0, -L); ctx.lineTo(-w, -w); ctx.closePath(); ctx.stroke(); ctx.restore(); }
+  ctx.restore();
+}
+function skAlidade(P, bt, bn, mv) { // an astrolabe's alidade: a rule across the middle with a sight at each end, half a round a bar, a step on
+  // each beat, a fading light behind each end as it sweeps
+  const chart = P.name === 'chart', A = skAmt(mv), R = 240, an = -Math.PI / 2 + Math.PI * skStep(bt) / bn, f = bt - Math.floor(bt), flash = (1 - f) ** 2;
+  ctx.save(); ctx.rotate(an);
+  for (const side of [0, Math.PI]) for (let i = 0; i < 14; i++) { // the light: slices back from the rule over 42 degrees, brighter on the beat
+    ctx.fillStyle = (chart ? P.dim : P.glow) + Math.min(1, (chart ? 0.05 : 0.055 + 0.05 * flash) * (1 - i / 14) ** 1.5 * A).toFixed(3) + ')';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, side - (i + 1) * 0.05, side - i * 0.05); ctx.closePath(); ctx.fill(); }
+  ctx.strokeStyle = (chart ? P.dim : P.glow) + Math.min(1, (chart ? 0.45 : 0.35 + 0.3 * flash) * A).toFixed(3) + ')'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-R, 0); ctx.lineTo(R, 0); ctx.stroke();
+  ctx.fillStyle = P.gold; ctx.globalAlpha = Math.min(1, 0.75 * A);
+  for (const sx of [-1, 1]) { ctx.fillRect(sx * (R - 26) - 3, -9, 6, 18); sk4(ctx, sx * R, 0, 7, 12, P.gold, 0, 2); } // (the sights, a small star at each end)
+  ctx.restore();
+}
+const SKO = [[192, 0.3, -0.55, 2, 0.4, 2], [214, 0.42, 0.6, 4, 2.6, 1], [236, 0.26, 1.4, 8, 4.4, 0]]; // the orbits: radius, tilt, turn, bars a round, start, level (highs, mids, lows)
+function skOrbits(P, tt, bt, bn, lv, mv, front) { // three small stars on tilted orbits round the middle, an armillary sphere's: the near half
+  // of each orbit over the logo, the far half under it (front: draw the near half). Bright and large with their band, a short fading trail
+  const chart = P.name === 'chart', s = skStep(bt), cols = chart ? [P.ink, P.ink, P.gold] : [P.tint[1], '#FFFFFF', P.gold];
+  ctx.save(); ctx.lineCap = 'round';
+  SKO.forEach(([a, e, rot0, bars, ph, li], i) => {
+    const rot = rot0 + 0.12 * Math.sin(tt * 0.04 + i * 2), c = Math.cos(rot), sn = Math.sin(rot), b = a * e, v = Math.min(1, lv[li]);
+    const at = th => { const x = a * Math.cos(th), y = b * Math.sin(th); return [x * c - y * sn, x * sn + y * c]; };
+    if (!front) { ctx.strokeStyle = P.dim + Math.min(1, (chart ? 0.3 : 0.22) * skAmt(mv)).toFixed(3) + ')'; ctx.lineWidth = 1.8; ctx.setLineDash([1, 8]);
+      ctx.beginPath(); ctx.ellipse(0, 0, a, b, rot, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+    const th = ph + TAU * s / (bn * bars), near = u => Math.sin(u) > 0; // (y down: the lower half is the near one)
+    for (let j = 16; j >= 1; j--) { const t0 = th - j * 0.05, t1 = t0 + 0.05; if (near((t0 + t1) / 2) !== front) continue; // the trail
+      const [x0, y0] = at(t0), [x1, y1] = at(t1), u = 1 - j / 17;
+      ctx.strokeStyle = (chart ? P.dim : P.glow) + Math.min(1, u * u * (0.45 + 0.5 * v) * skAmt(mv) * (front ? 1 : 0.55)).toFixed(3) + ')'; ctx.lineWidth = 1.4 + 4 * u;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+    if (near(th) !== front) return;
+    const [x, y] = at(th), r = (7 + 8 * v) * (front ? 1 : 0.75), al = Math.min(1, (0.6 + 0.4 * v) * (front ? 1 : 0.6) * skAmt(mv));
+    if (!chart) { const g = ctx.createRadialGradient(x, y, 0, x, y, r * 7); g.addColorStop(0, P.glow + (0.55 * al).toFixed(3) + ')'); g.addColorStop(1, P.glow + '0)');
+      ctx.fillStyle = g; ctx.fillRect(x - r * 7, y - r * 7, r * 14, r * 14); }
+    ctx.globalAlpha = al; sk4(ctx, x, y, r * 2.6, r, cols[i], 0, r * 0.28); sk4(ctx, x, y, r * 1.1, r * 1.1, cols[i], D45, r * 0.18); ctx.globalAlpha = 1;
+  });
+  ctx.restore();
+}
+function skPointers(P, tt, bt, mv, r) { // six small stars on the dotted ring, a rete's pointers: a notch (15 degrees) on each beat, brighter on it
+  const chart = P.name === 'chart', f = bt - Math.floor(bt), flash = (1 - f) ** 3, base = -tt * 0.03 + TAU * skStep(bt) / 24;
+  ctx.save();
+  for (let i = 0; i < 6; i++) { const an = base + i * TAU / 6, x = Math.cos(an) * r, y = Math.sin(an) * r;
+    ctx.globalAlpha = Math.min(1, (0.4 + 0.6 * flash) * skAmt(mv) * (i % 2 ? 0.7 : 1)); sk4(ctx, x, y, 15 + 8 * flash, 6, i % 2 ? P.ink : P.gold, an + Math.PI / 2, 2); }
+  ctx.restore();
+}
+function skRipples(P, tt, mv, r0) { // a hairline ring out from the middle on each kick, over 0.9 s; on a bar's first beat a gold one with four small stars
+  if (!F || !song || !song.kicks) return; const ev = song.kicks, LF = 0.9, R1 = 250;
+  ctx.save();
+  for (let j = Math.max(0, lowerBound(ev, tt - LF)); j < ev.length && ev[j].t <= tt; j++) {
+    const e = ev[j], u = Math.min(1, Math.max(0, (tt - e.t) / LF)), w = (1 - u) ** 1.4; if (w <= 0.002) continue;
+    const [b, n] = skClock(e.t), nb = Math.round(b), down = Math.abs(b - nb) < 0.15 && ((nb % n) + n) % n === 0, r = r0 + (R1 - r0) * skEase(u);
+    ctx.globalAlpha = Math.min(1, (0.25 + 0.55 * e.s) * w * skAmt(mv) * (down ? 1.3 : 1)); ctx.strokeStyle = down ? P.gold : P.ink; ctx.lineWidth = (down ? 3.4 : 2) * (0.5 + 0.5 * w);
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+    if (down) for (let i = 0; i < 4; i++) { const an = i * Math.PI / 2; sk4(ctx, Math.cos(an) * r, Math.sin(an) * r, 16, 6, P.gold, an + Math.PI / 2, 2); }
+  }
   ctx.restore();
 }
 function skMeteors() { // meteors on the song's hits, each flying out from Vega's place on the sky (seeded per hit: scrubbing and exports draw the same)
@@ -7088,21 +7214,21 @@ lookPanel = (prev => function () { // P > LOOK: the star look's own settings und
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const rng2 = id => `<input type="range" id="o_${id}" min="0" max="1" step="0.05">`;
   document.getElementById('o_lookset').insertAdjacentHTML('afterend', `<div id="o_starset">` + row(tr('l_sspec'), `<select id="o_sspec">${['astrolabe', 'horizon', 'off'].map(k => `<option value="${k}">${tr('o_ss_' + k)}</option>`).join('')}</select>`)
-    + row(tr('l_sstars'), rng2('sstars'), 'sstars') + row(tr('l_smeteor'), rng2('smeteor'), 'smeteor') + row(tr('l_sturn'), rng2('sturn'), 'sturn') + `<small>${tr('x_star')}</small></div>`);
+    + row(tr('l_sstars'), rng2('sstars'), 'sstars') + row(tr('l_smeteor'), rng2('smeteor'), 'smeteor') + row(tr('l_sturn'), rng2('sturn'), 'sturn') + row(tr('l_smove'), rng2('smove'), 'smove') + `<small>${tr('x_star')}</small></div>`);
   document.getElementById('o_sspec').addEventListener('change', e => { setOpt('sspec', e.target.value); e.target.blur(); });
-  for (const k of ['sstars', 'smeteor', 'sturn']) document.getElementById('o_' + k).addEventListener('input', e => setOpt(k, e.target.value));
+  for (const k of ['sstars', 'smeteor', 'sturn', 'smove']) document.getElementById('o_' + k).addEventListener('input', e => setOpt(k, e.target.value));
 })(lookPanel);
 lookSync = (prev => function () {
   prev();
   const $ = id => document.getElementById('o_' + id); if (!$('look') || !$('starset') || !$('lookset')) return;
   $('lookset').hidden = opt.look !== 'cute'; $('starset').hidden = opt.look !== 'star'; $('sspec').value = opt.sspec;
-  for (const k of ['sstars', 'smeteor', 'sturn']) { if (document.activeElement !== $(k)) $(k).value = opt[k]; const o = document.getElementById('v_' + k); if (o) o.textContent = Math.round(opt[k] * 100) + '%'; }
+  for (const k of ['sstars', 'smeteor', 'sturn', 'smove']) { if (document.activeElement !== $(k)) $(k).value = opt[k]; const o = document.getElementById('v_' + k); if (o) o.textContent = Math.round(opt[k] * 100) + '%'; }
 })(lookSync);
 if (!WE && window.lyraBridge && window.lyraBridge.look) { const prev = window.lyraBridge.look;
   window.lyraBridge.look = async function (a = {}) { // (the star look's palette and spectrum, and its settings beside the cute look's)
     const r = await prev.call(this, a);
     if (opt.look === 'star') { r.palette = light ? 'chart' : 'night'; r.spectrum = opt.sspec; }
-    Object.assign(r.settings, { sspec: opt.sspec, sstars: opt.sstars, smeteor: opt.smeteor, sturn: opt.sturn }); return r;
+    Object.assign(r.settings, { sspec: opt.sspec, sstars: opt.sstars, smeteor: opt.smeteor, sturn: opt.sturn, smove: opt.smove }); return r;
   }; }
 // ---------- XFD (a cross-fade demo: the preview of an album or a set, as the doujin scene makes them): parts of several of the
 // playlist's songs, each fading into the next over a few bars with the playlist crossfade's equal-power curves, made into one MP4 by
@@ -7338,8 +7464,8 @@ async function xdPlay(id) { // ▸: the part, in the player (that song opened if
 }
 // ---------- Lyra's two logos in the player (Reverie, 2026-12-18): the same marks as brand/*.svg (made by brand/gen.mjs; test/brand.test.mjs
 // checks that the stars sit in the same places). 星琴 (star-lyre, the standard logo) is the middle of the star look when there is no subject
-// (75-look-star.js, skCentre); 星星糖 (star-candy, the cute logo) takes the crescent's place in the cute look's badge when there is no subject
-// (lkBadge, wrapped here so 74-look.js stays as it is). The default look draws neither. Not in the wallpaper ----------
+// (75-look-star.js, skCentre); 星星糖 (star-candy, the cute logo) can take the crescent's place in the cute look's badge when there is no subject
+// (cbadge=candy, lkBadgeArt in 74-look.js; the crescent is the default). The default look draws neither. Not in the wallpaper ----------
 const BRAND = (() => {
   const SKY = { vega: [279.235, 38.784, 0.03], eps: [281.084, 39.670, 4.7], zeta: [281.193, 37.605, 4.3], delta: [283.626, 36.899, 4.3], gamma: [284.736, 32.690, 3.25], beta: [282.520, 33.363, 3.5] };
   function pts(cx, top, height, xsc, axis) { // the constellation drawn as on a sky map (east to the left), turned upright (as lyraPts in brand/gen.mjs)
@@ -7360,10 +7486,13 @@ const BRAND = (() => {
 })();
 function brStar4(g, x, y, rL, rS, w) { g.beginPath(); g.moveTo(x, y - rL); g.lineTo(x + w, y - w); g.lineTo(x + rS, y); g.lineTo(x + w, y + w); g.lineTo(x, y + rL); g.lineTo(x - w, y + w); g.lineTo(x - rS, y); g.lineTo(x - w, y - w); g.closePath(); }
 function brStar5(g, x, y, R, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
-function brandLyre(g, p, o = {}) { // 星琴 in its 256 x 256 box. p: ink, soft, gold, glow ('rgba(r,g,b,'); o.kick 0..1 (Vega breathes), o.pull [a, b] -1..1 (the two strings bow)
+function brandLyre(g, p, o = {}) { // 星琴 in its 256 x 256 box. p: ink, soft, gold, glow ('rgba(r,g,b,'); o.kick 0..1 (Vega breathes), o.pull [a, b] -1..1 (the two strings bow),
+  // o.lit [line, 0..1] (one of the lines in gold, as the star look lights the constellation's line on the beat)
   const R = BRAND.lyre, kick = o.kick || 0, pull = o.pull || [0, 0], sw = 4.5, mix = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   g.strokeStyle = p.ink; g.lineWidth = sw; g.beginPath(); for (const [a, b] of BRAND.LINES) { g.moveTo(R[a][0], R[a][1]); g.lineTo(R[b][0], R[b][1]); } g.stroke();
+  if (o.lit && o.lit[0] >= 0 && o.lit[1] > 0.01) { const [a, b] = BRAND.LINES[o.lit[0] % BRAND.LINES.length];
+    g.globalAlpha = Math.min(1, o.lit[1]); g.strokeStyle = p.gold; g.lineWidth = sw * 1.3; g.beginPath(); g.moveTo(R[a][0], R[a][1]); g.lineTo(R[b][0], R[b][1]); g.stroke(); g.globalAlpha = 1; }
   g.strokeStyle = p.soft; g.lineWidth = sw * 0.55; // the strings: a third and two thirds across the body, ζ-δ to β-γ
   [1 / 3, 2 / 3].forEach((u, i) => { const a = mix(R.zeta, R.delta, u), b = mix(R.beta, R.gamma, u), dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, bow = 7 * (pull[i] || 0);
     g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo((a[0] + b[0]) / 2 - dy / d * bow, (a[1] + b[1]) / 2 + dx / d * bow, b[0], b[1]); g.stroke(); });
@@ -7387,14 +7516,6 @@ function brandCandy(g, p, o = {}) { // 星星糖 in its 256 x 256 box. p: a, b (
   g.fillStyle = '#FFFFFF'; brStar4(g, 64, 196, 12, 12, 3); g.fill(); g.globalAlpha = 0.8; brStar4(g, 200, 72, 9, 9, 2.5); g.fill();
   g.restore();
 }
-// the cute look's badge with no subject: the plain disc with 星星糖 on it, in place of the crescent and its two stars
-if (typeof lkBadge === 'function') lkBadge = (prev => function (P, plain = false) {
-  if (plain) return prev(P, true);
-  return lkCached('badge-candy-' + P.name, 520, 520, g => {
-    g.drawImage(prev(P, true), 0, 0); const s = 316 / 256;
-    g.save(); g.translate(260 - 128 * s, 260 - 128 * s); g.scale(s, s); brandCandy(g, BRAND.candyPal[P.name] || BRAND.candyPal.day, { shadow: P.blush + '0.55)' }); g.restore();
-  });
-})(lkBadge);
 // ---------- the timeline (2026-12-16, the scene's first piece): cues that change the look at a place in the song. A cue's time is a
 // place on the beat clock ("17.1.1" or { bar: 17 }: bar 1 = the bar of the first downbeat), minutes:seconds or seconds, kept as written,
 // so a bar cue stays on its downbeat when the tempo or the offset is set again. A cue sets some of the look's settings (TLKEYS); the
@@ -7404,7 +7525,7 @@ if (typeof lkBadge === 'function') lkBadge = (prev => function (P, plain = false
 // bridge: B.timeline, over MCP: lyra_timeline ----------
 const TLKEYS = ['meters', 'waves', 'bar', 'loud', 'particles', 'marks', 'dcap', 'lyr', 'dhole', 'waterfall', 'ring', 'scope', 'shatter', 'travel',
   'frame', 'subjsize', 'subjy', 'subjpulse', 'lshow', 'lscale', 'lpos', 'lsize', 'disc', 'dstyle', 'subj', 'subjtint', 'fx',
-  'g3', 'g3pos', 'g3stars', 'g3bars', 'g3model', 'g3yaw', 'g3pitch', 'g3dist', 'g3fov', 'g3h', 'g3spin', 'g3push', 'g3amt', 'g3msize', 'g3anim', 'g3abars', 'g3clip']; // (the 3D camera and the model's animation: 80-gl3d.js)
+  'g3', 'g3pos', 'g3stars', 'g3bars', 'g3form', 'g3model', 'g3yaw', 'g3pitch', 'g3dist', 'g3fov', 'g3h', 'g3spin', 'g3push', 'g3amt', 'g3msize', 'g3anim', 'g3abars', 'g3clip']; // (the 3D camera and the model's animation: 80-gl3d.js)
 const TLMAX = 200, tlStoreKey = s => `lyra.tl:${s.name}|${s.size}`;
 class TlError extends Error {}
 function tlCues(s) { // the song's cues as written (from the browser's store the first time)
@@ -7813,7 +7934,8 @@ if (!WE) Object.assign(window.lyraBridge, { scene: brScene });
 // ---------- the 3D layer (Linn 2026-12-16: "a 3D scene with a camera that can turn and move"; the plan: WebGL2, glTF / .glb) ----------
 // A WebGL2 scene drawn into the 2D view: behind the backdrop's lines (g3pos back) or over them, under the spectrum (in the cute and star looks:
 // over their sky, or over their scenery, in their colours: g3Pal). In it: stars all round
-// (g3stars), the spectrum as a ring of pillars on the floor, left channel on one side and right on the other (g3bars), and a model of His
+// (g3stars), the spectrum (g3bars) as strings on a lyre, tilted rings, or a ring of pillars on the floor, left channel on one side and right on the
+// other (g3form: by default the look's own, 83-gl3d-forms.js), and a model of His
 // own (g3model: glTF 2.0, a .glb or a .gltf with its data inside; fitted to the middle, g3msize times). The camera looks at the middle from
 // g3dist away, g3yaw round and g3pitch up, g3h above the floor, with a g3fov lens; it turns g3spin degrees a bar, is pushed in on each kick
 // and at each section's start (g3push). Everything is read from the song time, so a still, a frame export or a video shows what playing
@@ -8139,9 +8261,11 @@ function g3StarData() { // 2400 stars on a shell 14 - 40 units out, a third of t
   }
   return { pos, pal, seed, n: N };
 }
-function g3Pal() { // the 3D layer's colours: the pillars' gradient (lowest band first) and the stars' five; a look other than the default gives its own (P.g3: 74-look.js, 75-look-star.js)
-  const P = typeof LOOK === 'object' && LOOK.on; if (P && P.g3) return P.g3;
-  return { bars: [A.violet, A.magenta, A.cyan], stars: [T.fg, T.fg, A.cyan, A.violet, A.magenta] }; // (the default: the theme's ink, twice as likely, and the three accents)
+function g3Pal() { // the 3D layer's colours: the pillars' and rings' gradient (lowest band first), the stars' five, the strings' gradient, their frame and
+  // the lights on them (83-gl3d-forms.js); a look other than the default gives its own (P.g3: 74-look.js, 75-look-star.js; there also its spectrum's form)
+  const D = { bars: [A.violet, A.magenta, A.cyan], stars: [T.fg, T.fg, A.cyan, A.violet, A.magenta], // (the default: the theme's ink, twice as likely, and the three accents)
+    strings: [T.fg, A.cyan, A.magenta], frame: A.violetL, glint: T.fg };
+  const P = typeof LOOK === 'object' && LOOK.on; return P && P.g3 ? Object.assign(D, P.g3) : D;
 }
 const g3StarPal = () => g3Pal().stars;
 function g3Stars(gl) { // the stars on the GPU, made again when their colours change (the theme's ink, a look)
@@ -8156,15 +8280,17 @@ const g3BarCol = (u, accs = g3Pal().bars.map(c => g3rgb(c))) => { // a pillar's 
   const k = accs.length - 1, c0 = accs[Math.min(k - 1, Math.floor(u * k))], c1 = accs[Math.min(k, Math.floor(u * k) + 1)], f = u * k % 1; return [0, 1, 2].map(x => c0[x] + (c1[x] - c0[x]) * f); };
 function g3Export(nb, fov0) { // the stars and pillars for an export (meta.layer3d), as numbers and rules that bridge/blender/lyra_blender.py builds them from
   const hex = c => '#' + c.slice(0, 3).map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase(), r3 = v => Math.round(v * 1e3) / 1e3, r4 = v => Math.round(v * 1e4) / 1e4;
-  const out = { about: 'the 3D layer\'s stars and spectrum pillars, in the camera\'s space (Blender: (x, -z, y)); song_time, kick, hat and band_NN are channels, sens a setting',
-    place: opt.g3pos, amount: +opt.g3amt, ink: hex(g3rgb(T.fg)), light: { towards: [0.4, 0.9, 0.5], lit: '0.3 + 0.7 * max(0, normal . towards)' }, stars: null, pillars: null };
+  const form = +opt.g3bars ? g3Form() : null;
+  const out = { about: 'the 3D layer\'s stars and its spectrum (pillars, strings or rings: form), in the camera\'s space (Blender: (x, -z, y)); song_time, kick, hat and band_NN are channels, sens a setting',
+    place: opt.g3pos, amount: +opt.g3amt, ink: hex(g3rgb(T.fg)), light: { towards: [0.4, 0.9, 0.5], lit: '0.3 + 0.7 * max(0, normal . towards)' }, form: form === 'bars' ? 'pillars' : form, stars: null, pillars: null, strings: null, rings: null };
   if (+opt.g3stars) { const S = g3StarData(), pts = [];
     for (let i = 0; i < S.n; i++) pts.push([r3(S.pos[3 * i]), r3(S.pos[3 * i + 1]), r3(S.pos[3 * i + 2]), S.pal[i], r4(S.seed[i])]);
     out.stars = { count: S.n, palette: g3StarPal().map(c => hex(g3rgb(c))), points_are: '[x, y, z, palette index, seed]',
       twinkle: 's = 0.5 + 0.5 * sin(song_time * (0.7 + 2.3 * seed) + 40 * seed)', shine: '0.3 + 0.7 * s',
       radius: 'size * (0.55 + 0.6 * s + 0.9 * kick), size = 0.0374209 * tan(cam_fov / 2): a ball as bright as the page\'s soft dot (70/1080 of the view\'s height at depth 1 for tan(fov/2) = 1, its glow fading as (1 - r^2)^2)',
       size: r4(70 / 1080 / Math.sqrt(3) * Math.tan((+fov0 || +opt.g3fov) * Math.PI / 360)), points: pts }; }
-  if (+opt.g3bars) { const per = NBAND / nb, cols = [];
+  if (form && form !== 'bars') Object.assign(out, g3FormExport(nb));
+  if (form === 'bars') { const per = NBAND / nb, cols = [];
     for (let j = 0; j < nb; j++) cols.push(hex(g3BarCol((j * per + (per - 1) / 2) / (NBAND - 1))));
     out.pillars = { per_side: nb, ring: 3.4, width: r4(0.16 * per), sens: +opt.sens, colors: cols,
       place: 'pillar j (0 = lowest band) of a side stands at angle a = side * (j + 0.5) / per_side * 180 degrees (side -1: left, 1: right; 0 is in front, +z): at (ring * sin a, 0, ring * cos a), turned a about y',
@@ -8188,7 +8314,8 @@ function g3Layer(pos) { // the 3D layer into the view (called by backdrop(): 'ba
     if (both) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); }
     gl.bindVertexArray(v.vao); if (v.idx) gl.drawElements(gl.TRIANGLES, v.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, v.n);
   };
-  if (+opt.g3bars) { // 128 pillars on a ring 3.4 units round: the left channel's 64 bands round one side, the right's round the other, low at the front
+  const form = +opt.g3bars ? g3Form() : 'none';
+  if (form === 'bars') { // 128 pillars on a ring 3.4 units round: the left channel's 64 bands round one side, the right's round the other, low at the front
     const accs = g3Pal().bars.map(c => g3rgb(c));
     for (let i = 0; i < 2 * NBAND; i++) {
       const b = i % NBAND, side = i < NBAND ? -1 : 1, v = Math.min(1.4, +opt.sens * ((i < NBAND ? bandL : bandR)[b] || 0)), a = side * (b + 0.5) / NBAND * Math.PI; // (left on the view's left)
@@ -8203,6 +8330,7 @@ function g3Layer(pos) { // the 3D layer into the view (called by backdrop(): 'ba
     for (const { p, v } of g.prims) if (p.inf) g3SkinGpu(gl, G3M.mod, v, p, ca, pose);
     for (const { p, v } of g.prims) { if (p.blend) continue; draw(v, m4.mul(mb, pm(p)), p.base, p.emis.map(x => x * (0.6 + 0.6 * lv)), 0.35, p.tex !== null ? g.tex[p.tex] : null, true); } // (both sides: a mirrored node turns its faces round)
     gl.depthMask(false); for (const { p, v } of g.prims) if (p.blend) draw(v, m4.mul(mb, pm(p)), p.base, p.emis, 0.35, p.tex !== null ? g.tex[p.tex] : null, true); gl.depthMask(true); }
+  if (form === 'strings' || form === 'rings') g3FormDraw(gl, vp, cam, tt, kick, h); // (the strings or the rings: 83-gl3d-forms.js)
   if (+opt.g3stars) { const S = g3Stars(gl), P = G3.pts; gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.vp, false, vp);
     gl.uniform1f(P.u.px, 7 * h / 1080 * 10); gl.uniform1f(P.u.tw, tt); gl.uniform1f(P.u.kick, kick); gl.bindVertexArray(S.vao); gl.drawArrays(gl.POINTS, 0, S.n); gl.depthMask(true); }
   gl.bindVertexArray(null);
@@ -8216,7 +8344,7 @@ function g3Panel() {
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const sld = (id, a, b, st) => `<input type="range" id="o_${id}" min="${a}" max="${b}" step="${st}">`, ck = k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`;
   at.insertAdjacentHTML('beforebegin', `<h4>${tr('s_g3')}</h4><div class="chk">${ck('g3')}</div>` + row(tr('l_g3pos'), sel('g3pos', [['back', tr('o_g3_back')], ['front', tr('o_g3_front')]]))
-    + `<div class="chk">${ck('g3stars')}${ck('g3bars')}${ck('g3model')}</div>`
+    + `<div class="chk">${ck('g3stars')}${ck('g3bars')}${ck('g3model')}</div>` + row(tr('l_g3form'), sel('g3form', G3FORMS.map(k => [k, tr('o_g3f_' + k)])))
     + G3SL.map(([k, a, b, st]) => row(tr('l_' + k), sld(k, a, b, st), k)).join('')
     + row(tr('l_g3anim'), sel('g3anim', [['loop', tr('o_g3a_loop')], ['bars', tr('o_g3a_bars')], ['off', tr('o_g3a_off')]])) + row(tr('l_g3abars'), sld('g3abars', 0.25, 16, 0.25), 'g3abars')
     + row(tr('l_g3clip'), sel('g3clip', [])) + `<div class="chk"><button id="o_g3pick">${tr('b_g3pick')}</button><button id="o_g3clear">${tr('b_g3clear')}</button></div><small id="o_g3info"></small>`);
@@ -8224,6 +8352,7 @@ function g3Panel() {
   $('g3').addEventListener('change', e => { setOpt('g3', e.target.checked ? 'on' : 'off'); e.target.blur(); });
   $('g3pos').addEventListener('change', e => { setOpt('g3pos', e.target.value); e.target.blur(); });
   $('g3anim').addEventListener('change', e => { setOpt('g3anim', e.target.value); e.target.blur(); });
+  $('g3form').addEventListener('change', e => { setOpt('g3form', e.target.value); e.target.blur(); });
   $('g3clip').addEventListener('change', e => { setOpt('g3clip', +e.target.value); e.target.blur(); });
   $('g3abars').addEventListener('input', e => setOpt('g3abars', e.target.value));
   for (const k of ['g3stars', 'g3bars', 'g3model']) $(k).addEventListener('change', e => { setOpt(k, e.target.checked ? 1 : 0); e.target.blur(); });
@@ -8236,7 +8365,7 @@ const G3SL = [['g3yaw', -180, 180, 1, '°'], ['g3pitch', -80, 80, 1, '°'], ['g3
 function g3Sync() {
   const $ = id => document.getElementById('o_' + id); if (!$('g3pick')) return;
   const out = (id, s) => { const o = document.getElementById('v_' + id); if (o) o.textContent = s; };
-  $('g3').checked = opt.g3 === 'on'; $('g3pos').value = opt.g3pos; for (const k of ['g3stars', 'g3bars', 'g3model']) $(k).checked = !!+opt[k];
+  $('g3').checked = opt.g3 === 'on'; $('g3pos').value = opt.g3pos; $('g3form').value = opt.g3form; $('g3form').disabled = !+opt.g3bars; for (const k of ['g3stars', 'g3bars', 'g3model']) $(k).checked = !!+opt[k];
   for (const [k, , , , u] of G3SL) { if (document.activeElement !== $(k)) $(k).value = opt[k]; out(k, u === '%' ? Math.round(opt[k] * 100) + '%' : u === '×' ? '×' + opt[k] : (Math.round(opt[k] * 100) / 100) + u); }
   $('g3clear').disabled = !G3M.mod;
   const cl = G3M.mod && G3M.mod.clips || [], cs = $('g3clip'), key = cl.map(c => c.name).join('\n'); // (the model's animations, by name)
@@ -8553,6 +8682,174 @@ if (!WE) Object.assign(window.lyraBridge, {
     if (a.open !== false && tlPanelEl) { TLP.tab = 'lyrics'; try { localStorage.setItem('lyra.tlp', JSON.stringify(TLP)); } catch (_) {} tlPanelEl.hidden = false; tlpBuild(); }
     return { draft: { lang: lang || 'main', lines: rows.length, timed: rows.filter(r => r.t !== null).length }, how: 'The player\'s timeline window (K) is open on its lyrics tab: the person presses "tap the times" and Enter as each line starts, then "apply".' };
   } });
+// ---------- the 3D layer's spectrum shapes (Linn 2026-12-19: "我感觉放在背景的频谱柱并不好看,有点奇怪,3D的内容或许换成别的好些"; to the
+// sketches, the strings for the default and star looks and the rings for the cute look, the pillars kept as a choice: "可以试试") ----------
+// g3bars shows the spectrum in the 3D layer, g3form says as what: auto (the look's own: strings, or rings in the cute look), bars (the ring
+// of pillars, 80-gl3d.js), strings or rings.
+// strings (星弦): Lyra's lyre behind the middle: seven long strings across the view, tied to two arms that curve out at the top like a lyre's
+//   horns. String k (0 lowest, at the foot) follows its share of the bands (g3Groups) and rings as a string does: a standing wave of
+//   harmonic h_k whose height follows the band, quivering at rate_k; the still points between its waves carry a small light (a candy star
+//   in the cute look), the ends a peg. The strings bow back in the middle (z), so the camera's turn shows them in depth.
+// rings (星环): an armillary sphere round the middle: five tilted rings, each turning slowly about the upright, the outer one (the lowest
+//   bands) marked in degrees like an astrolabe (not in the cute look, whose rings are thicker, in candy colours, their lights small stars).
+//   A ring grows brighter and thicker with its bands; three lights run round each.
+// Everything is read from the song time (and the bands at that time), so a still, a frame export or a video shows what playing shows; with
+// reduced motion set, nothing quivers or turns. The same numbers go into an export (meta.layer3d: g3Export), and bridge/blender/lyra_blender.py
+// and bridge/ae/lyra_ae.jsx build the shape from them.
+const G3FT = {
+  en: { l_g3form: 'spectrum as', o_g3f_auto: 'the look’s own (strings; rings in the cute look)', o_g3f_bars: 'pillars', o_g3f_strings: 'strings (the lyre)', o_g3f_rings: 'rings', c_g3bars: 'spectrum' },
+  'zh-Hans': { l_g3form: '频谱造型', o_g3f_auto: '跟外观走（星弦；可爱外观是星环）', o_g3f_bars: '频谱柱', o_g3f_strings: '星弦（天琴）', o_g3f_rings: '星环', c_g3bars: '频谱' },
+  'zh-Hant': { l_g3form: '頻譜造型', o_g3f_auto: '跟外觀走（星弦；可愛外觀是星環）', o_g3f_bars: '頻譜柱', o_g3f_strings: '星弦（天琴）', o_g3f_rings: '星環', c_g3bars: '頻譜' },
+  ja: { l_g3form: 'スペクトルの形', o_g3f_auto: 'ルックに合わせる（弦、キュートは環）', o_g3f_bars: '柱', o_g3f_strings: '弦（竪琴）', o_g3f_rings: '環', c_g3bars: 'スペクトル' } };
+for (const l in G3FT) if (I18N[l]) Object.assign(I18N[l], G3FT[l]);
+const G3FORMS = ['auto', 'bars', 'strings', 'rings'];
+function g3Form() { // the shape the spectrum takes now
+  const f = opt.g3form; if (f && f !== 'auto') return f;
+  const P = typeof LOOK === 'object' && LOOK.on; return P && P.g3 && P.g3.form || 'strings';
+}
+function g3Groups(nb, n) { // n groups of nb bands, lowest first, each at least one band (0-based band numbers)
+  const out = []; for (let k = 0; k < n; k++) { const a = Math.min(nb - 1, Math.floor(k * nb / n)), b = Math.max(a + 1, Math.floor((k + 1) * nb / n)); out.push(Array.from({ length: b - a }, (_, i) => a + i)); }
+  return out;
+}
+const g3Level = g => Math.min(1.4, +opt.sens * g.reduce((s, b) => s + ((bandL[b] || 0) + (bandR[b] || 0)) / 2, 0) / g.length); // (the two channels averaged, as an export's bands are)
+const g3Still = () => !!(RMQ && RMQ.matches);
+
+// ---- the strings' shape (in the camera's space; y up, +z towards the front)
+const G3S = { n: 7, harm: [2, 3, 2, 4, 3, 5, 4], amp: 0.4, segs: 96, armSegs: 40 };
+const g3ArmX = t => 0.85 * (5.75 + 0.35 * t + 22.5 * Math.max(0, t - 0.8) ** 2 - 0.5 * Math.sin(Math.PI * t)); // an arm's distance from the middle, t 0 (foot) .. 1 (horn's tip)
+const g3ArmY = t => 0.6 + 0.85 * (-2.8 + 5.5 * t); // (the lyre 0.85 times the sketch's, round the camera's look-at height)
+const g3ArmZ = y => -0.8 - 1.6 * Math.sin(Math.PI * Math.min(1, Math.max(0, ((y - 0.6) / 0.85 + 2.3) / 4.4)));
+function g3String(k) { // string k (0: the lowest, at the foot): its height, depth, half its length (to the arms), harmonic, quiver rate (Hz) and phase
+  const u = k / (G3S.n - 1), y = 0.6 + 0.85 * (-2.3 + 4.4 * u);
+  return { u, y, z: g3ArmZ(y), half: g3ArmX(((y - 0.6) / 0.85 + 2.8) / 5.5), h: G3S.harm[k], rate: 2.2 + 0.9 * k, phase: k };
+}
+const g3Quiver = (S, tt) => g3Still() ? 1 : Math.cos(2 * Math.PI * S.rate * tt + S.phase);
+
+// ---- the rings' shape
+const G3R = [{ r: 4.5, ax: 70, az: 0, turn: 4, run: 0.35 }, { r: 4.0, ax: 20, az: 35, turn: -6, run: -0.5 }, { r: 3.6, ax: -25, az: -40, turn: 5, run: 0.45 },
+  { r: 3.25, ax: 60, az: 75, turn: -3, run: -0.6 }, { r: 2.9, ax: -60, az: 20, turn: 7, run: 0.55 }], G3RC = [0, 0.6, -0.6];
+function g3RingPt(R, th, tt, rr = R.r) { // the point at angle th (radians) round ring R at song time tt: a circle in the floor's plane, tilted ax about x, then az about z,
+  // then turned turn * tt degrees about the upright, round G3RC
+  const a1 = R.ax * Math.PI / 180, a2 = R.az * Math.PI / 180, p = g3Still() ? 0 : R.turn * tt * Math.PI / 180;
+  let x = rr * Math.cos(th), y = 0, z = rr * Math.sin(th);
+  [y, z] = [y * Math.cos(a1) - z * Math.sin(a1), y * Math.sin(a1) + z * Math.cos(a1)];
+  [x, y] = [x * Math.cos(a2) - y * Math.sin(a2), x * Math.sin(a2) + y * Math.cos(a2)];
+  [x, z] = [x * Math.cos(p) + z * Math.sin(p), -x * Math.sin(p) + z * Math.cos(p)];
+  return [x + G3RC[0], y + G3RC[1], z + G3RC[2]];
+}
+const g3BeadAt = (i, b, tt) => 2 * Math.PI * (b / 3 + 0.13 * i) + (g3Still() ? 0 : G3R[i].run * tt); // light b's angle round ring i
+
+// ---- what a frame draws: lines (points along each, a width, a colour and how strongly) and lights
+function g3Shapes(tt, kick = 0) {
+  const P = g3Pal(), form = g3Form(), lines = [], lights = [], rgb = c => g3rgb(c).slice(0, 3), cute = !!P.cute;
+  if (form === 'strings') {
+    const groups = g3Groups(NBAND, G3S.n), frame = rgb(P.frame), glint = rgb(P.glint), ink = P.strings.map(rgb), beads = (P.beads || [P.glint]).map(rgb);
+    for (let k = 0; k < G3S.n; k++) {
+      const S = g3String(k), e = g3Level(groups[k]), q = G3S.amp * e * g3Quiver(S, tt), pts = [], c = g3Grad(ink, S.u);
+      for (let i = 0; i <= G3S.segs; i++) { const s = i / G3S.segs; pts.push([-S.half + 2 * S.half * s, S.y + q * Math.sin(Math.PI * S.h * s), S.z]); }
+      lines.push({ pts, w: 0.035 + 0.03 * e, col: c, a: 0.65 + 0.35 * Math.min(1, e), halo: 0.2 + 0.2 * kick });
+      for (let j = 1; j < S.h; j++) lights.push({ p: [-S.half + 2 * S.half * j / S.h, S.y, S.z], size: (cute ? 0.22 : 0.12) + 0.08 * Math.min(1, e), col: cute ? beads[(k + j) % beads.length] : glint, a: 0.45 + 0.55 * Math.min(1, e), star: cute });
+      for (const sx of [-1, 1]) lights.push({ p: [sx * S.half, S.y, S.z], size: 0.14, col: frame, a: 0.95, star: false });
+    }
+    for (const sx of [-1, 1]) { const pts = []; for (let i = 0; i <= G3S.armSegs; i++) { const t = i / G3S.armSegs, y = g3ArmY(t); pts.push([sx * g3ArmX(t), y, g3ArmZ(y)]); }
+      lines.push({ pts, w: 0.05, col: frame, a: 0.9, halo: 0.2 + 0.2 * kick }); }
+  } else if (form === 'rings') {
+    const groups = g3Groups(NBAND, G3R.length), bars = P.bars.map(rgb), glint = rgb(P.glint), beads = (P.beads || [P.glint]).map(rgb), [w0, w1] = cute ? [0.07, 0.06] : [0.03, 0.035];
+    G3R.forEach((R, i) => {
+      const e = g3Level(groups[i]), c = g3Grad(bars, i / (G3R.length - 1)), pts = [];
+      for (let j = 0; j <= 160; j++) pts.push(g3RingPt(R, 2 * Math.PI * j / 160, tt));
+      lines.push({ pts, w: w0 + w1 * e, col: c, a: 0.55 + 0.45 * Math.min(1, e), halo: 0.2 + 0.2 * kick });
+      if (i === 0 && !cute) for (let j = 0; j < 72; j++) { const th = 2 * Math.PI * j / 72; lines.push({ pts: [g3RingPt(R, th, tt), g3RingPt(R, th, tt, R.r + (j % 6 ? 0.1 : 0.22))], w: 0.012, col: c, a: 0.7, halo: 0 }); }
+      for (let b = 0; b < 3; b++) lights.push({ p: g3RingPt(R, g3BeadAt(i, b, tt), tt), size: (cute ? 0.3 : 0.14) + 0.1 * Math.min(1, e), col: cute ? beads[(i + b) % beads.length] : glint, a: 0.6 + 0.4 * Math.min(1, e), star: cute });
+    });
+  }
+  return { form, lines, lights };
+}
+const g3Grad = (cols, u) => { const n = cols.length - 1, i = Math.min(n - 1, Math.floor(u * n)), f = u * n - i; return [0, 1, 2].map(x => cols[i][x] + (cols[i + 1][x] - cols[i][x]) * f); };
+
+// ---- drawn through WebGL2: each line as a band turned to the camera, soft at its edges, with a wider faint glow under it; each light a soft dot or
+//      a little star turned to the camera
+const G3VS_R = `#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec4 c; layout(location=2) in vec2 w;
+uniform mat4 vp; out vec4 col; out float acr;
+void main() { gl_Position = vp * vec4(p, 1.0); col = c; acr = w.x; }`;
+const G3FS_R = `#version 300 es
+precision mediump float; in vec4 col; in float acr; out vec4 o;
+void main() { float f = max(0.0, 1.0 - acr * acr); float a = col.a * f * sqrt(f); o = vec4(col.rgb * a, a); }`;
+const G3VS_B = `#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec4 c; layout(location=2) in vec2 s;
+uniform mat4 vp; uniform float px; out vec4 col; out float shp;
+void main() { vec4 q = vp * vec4(p, 1.0); gl_Position = q; gl_PointSize = clamp(px * s.x / max(q.w, 0.2), 1.0, 64.0); col = c; shp = s.y; }`;
+const G3FS_B = `#version 300 es
+precision mediump float; in vec4 col; in float shp; out vec4 o;
+void main() { vec2 d = gl_PointCoord - 0.5; float r = length(d) * 2.0, edge = 1.0;
+  if (shp > 0.5) { float an = atan(d.x, -d.y); edge = mix(0.48, 1.0, pow(abs(cos(2.5 * an)), 4.0)); }
+  float core = 1.0 - smoothstep(edge * 0.42, edge * 0.5, r), g = 1.0 - min(r, 1.0), a = col.a * max(core, 0.45 * g * g);
+  if (a <= 0.003) discard; o = vec4(col.rgb * a, a); }`;
+function g3Ribbons(lines, eye) { // the lines as bands turned to the camera: 6 corners a piece, the glow's first (4 times as wide, faint), then the lines'
+  let n = 0; for (const L of lines) n += (L.pts.length - 1) * (L.halo > 0 ? 12 : 6);
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 4), acr = new Float32Array(n * 2); let v = 0;
+  const side = (pts, i, w) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], p = pts[i];
+    const t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e = [eye[0] - p[0], eye[1] - p[1], eye[2] - p[2]];
+    const s = [t[1] * e[2] - t[2] * e[1], t[2] * e[0] - t[0] * e[2], t[0] * e[1] - t[1] * e[0]], l = Math.hypot(...s) || 1; return s.map(x => x / l * w); };
+  const put = (p, s, k, c, a) => { pos[3 * v] = p[0] + k * s[0]; pos[3 * v + 1] = p[1] + k * s[1]; pos[3 * v + 2] = p[2] + k * s[2]; col.set([c[0], c[1], c[2], a], 4 * v); acr[2 * v] = k; v++; };
+  for (const pass of [1, 0]) for (const L of lines) {
+    if (pass && !(L.halo > 0)) continue;
+    const w = pass ? 4 * L.w : L.w, a = pass ? L.a * L.halo : L.a, sd = L.pts.map((p, i) => side(L.pts, i, w / 2));
+    for (let i = 0; i + 1 < L.pts.length; i++) { const p0 = L.pts[i], p1 = L.pts[i + 1], s0 = sd[i], s1 = sd[i + 1];
+      put(p0, s0, -1, L.col, a); put(p0, s0, 1, L.col, a); put(p1, s1, 1, L.col, a); put(p0, s0, -1, L.col, a); put(p1, s1, 1, L.col, a); put(p1, s1, -1, L.col, a); }
+  }
+  return { pos, col, acr, n: v };
+}
+function g3Dyn(gl, key) { // a vertex array of three buffers whose data is sent again each frame
+  if (G3[key]) return G3[key];
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const bufs = [];
+  for (const [loc, n] of [[0, 3], [1, 4], [2, 2]]) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); bufs.push(b); }
+  gl.bindVertexArray(null); return G3[key] = { vao, bufs };
+}
+function g3FormDraw(gl, vp, cam, tt, kick, h) { // (from g3Layer, when g3bars is on and the form is not the pillars)
+  const sh = g3Shapes(tt, kick); if (sh.form === 'bars') return sh;
+  if (!G3.rib) { G3.rib = g3Prog(gl, G3VS_R, G3FS_R); G3.bead = g3Prog(gl, G3VS_B, G3FS_B); }
+  gl.disable(gl.CULL_FACE); gl.depthMask(false);
+  const send = (D, arrs) => { gl.bindVertexArray(D.vao); arrs.forEach((a, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, D.bufs[i]); gl.bufferData(gl.ARRAY_BUFFER, a, gl.DYNAMIC_DRAW); }); };
+  const R = g3Ribbons(sh.lines, cam.eye);
+  if (R.n) { const D = g3Dyn(gl, 'ribV'); gl.useProgram(G3.rib.p); gl.uniformMatrix4fv(G3.rib.u.vp, false, vp); send(D, [R.pos, R.col, R.acr]); gl.drawArrays(gl.TRIANGLES, 0, R.n); }
+  if (sh.lights.length) {
+    const n = sh.lights.length, pos = new Float32Array(3 * n), col = new Float32Array(4 * n), sz = new Float32Array(2 * n);
+    sh.lights.forEach((L, i) => { pos.set(L.p, 3 * i); col.set([...L.col, L.a], 4 * i); sz.set([2 * L.size, L.star ? 1 : 0], 2 * i); });
+    const D = g3Dyn(gl, 'beadV'); gl.useProgram(G3.bead.p); gl.uniformMatrix4fv(G3.bead.u.vp, false, vp); gl.uniform1f(G3.bead.u.px, h / Math.tan(cam.fovy / 2) / 2);
+    send(D, [pos, col, sz]); gl.drawArrays(gl.POINTS, 0, n);
+  }
+  gl.bindVertexArray(null); gl.depthMask(true); return sh;
+}
+
+// ---- for an export (meta.layer3d): the shape's numbers and rules, so Blender and After Effects build the same
+function g3FormExport(nb) {
+  const P = g3Pal(), form = g3Form(), hx = c3 => '#' + c3.slice(0, 3).map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase(), hex = c => hx(g3rgb(c)), r4 = v => Math.round(v * 1e4) / 1e4;
+  const level = 'e = min(1.4, sens * (the mean of band_NN over its group))';
+  if (form === 'strings') {
+    const groups = g3Groups(nb, G3S.n), arm = [];
+    for (let i = 0; i <= G3S.armSegs; i++) { const t = i / G3S.armSegs, y = g3ArmY(t); arm.push([r4(g3ArmX(t)), r4(y), r4(g3ArmZ(y))]); }
+    return { strings: { sens: +opt.sens, amp: G3S.amp, frame: hex(P.frame), glint: hex(P.glint), stars: !!P.cute, lights: (P.beads || [P.glint]).map(hex),
+      level, shape: 'string k from x = -half to x = half at height y and depth z; at s = 0 .. 1 along it: (x, y + amp * e * sin(pi * harmonic * s) * cos(2 pi * rate * song_time + phase), z)',
+      width: '0.035 + 0.03 * e, its alpha 0.65 + 0.35 * min(1, e); a glow 4 times as wide under it, alpha (0.65 + 0.35 * min(1, e)) * (0.2 + 0.2 * kick)',
+      light: 'a light at each still point s = j / harmonic (j = 1 .. harmonic - 1), size (stars ? 0.22 : 0.12) + 0.08 * min(1, e), shine 0.45 + 0.55 * min(1, e), colour lights[(k + j) % count] when stars else glint; a peg (size 0.14, the frame colour) at each end; a light of size r is a soft dot (or a little star) about 0.46 r round with a faint glow out to r',
+      arms: 'two arms in the frame colour, 0.05 wide, alpha 0.9 (a glow as the strings\' ): the points of arm_right, and the same with x turned over for the left',
+      strings: G3S.harm.map((_, k) => { const S = g3String(k); return { y: r4(S.y), z: r4(S.z), half: r4(S.half), harmonic: S.h, rate: r4(S.rate), phase: S.phase,
+        color: hx(g3Grad(P.strings.map(c => g3rgb(c)), S.u)), bands: groups[k].map(b => b + 1) }; }),
+      arm_right: arm } };
+  }
+  if (form === 'rings') {
+    const groups = g3Groups(nb, G3R.length), cute = !!P.cute, bars = P.bars.map(c => g3rgb(c));
+    return { rings: { sens: +opt.sens, center: G3RC, glint: hex(P.glint), stars: cute, lights: (P.beads || [P.glint]).map(hex), ticks: !cute, level,
+      shape: 'ring i: the point at angle th is (r cos th, 0, r sin th), turned tilt_x degrees about x, then tilt_z degrees about z, then turn * song_time degrees about y (the upright; positive turns +z towards +x), then moved to center; every turn right-handed (about x: +y towards +z; about z: +x towards +y)',
+      width: cute ? '0.07 + 0.06 * e' : '0.03 + 0.035 * e', alpha: '0.55 + 0.45 * min(1, e); a glow 4 times as wide under it, alpha that times (0.2 + 0.2 * kick)',
+      light: 'three lights a ring at th = 2 pi (b / 3 + 0.13 i) + run * song_time (b = 0, 1, 2), size (stars ? 0.3 : 0.14) + 0.1 * min(1, e), shine 0.6 + 0.4 * min(1, e), colour lights[(i + b) % count] when stars else glint',
+      tick: 'ticks: 72 marks on ring 0, every 5 degrees, from r out to r + 0.1 (r + 0.22 every 30 degrees), 0.012 wide',
+      rings: G3R.map((R, i) => ({ radius: R.r, tilt_x: R.ax, tilt_z: R.az, turn: R.turn, run: R.run, color: hx(g3Grad(bars, i / (G3R.length - 1))), bands: groups[i].map(b => b + 1) })) } };
+  }
+  return {};
+}
 field.width = opt.width;
 if (WE) { // the wallpaper: WE's listeners, set at the end of the body as WE asks (not in an onload handler)
   for (const p of WEPROPS) weProp(p.key, p.value); // the defaults until WE sends the user's (all of them at load, then each change)

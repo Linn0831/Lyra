@@ -12,7 +12,13 @@ Lyra's own look, named after the constellation Lyra (the lyre). It is a third ch
   turns slowly, as on an astrolabe), `horizon` (pillars of light rising from the foot of the hills) or `off`.
 - **Meteors** on the song's hits, each flying out from Vega's side of the sky, as the Lyrids do.
 - **The middle**: your own subject picture (the subject slot), or Lyra's own logo, 星琴 (star-lyre, `brand/star-lyre/`): Vega breathes
-  with the kick and the two strings bow with the lows.
+  with the kick and the two strings bow with the lows. The logo's line lights up in gold with the constellation's, beat by beat.
+- **Motion in the middle** (`smove`, with the `astrolabe` spectrum): three small stars go round on tilted orbits, as in an armillary
+  sphere (once in 2, 4 and 8 bars, bright with the highs, mids and lows), passing behind the logo on the far side; an alidade (an
+  astrolabe's sighting rule) sweeps half a round a bar with a fading light behind it; a thin ring goes out from the middle on each
+  kick, a gold one with four small stars on a bar's first beat; six small stars on the dotted ring step on a notch each beat; a faint
+  eight-point compass rose turns slowly behind the logo and swells with the song. Each move comes quick on the beat and eases before
+  the next. With a dial disc, only the ring outside the picture and the pointers. `smove=0` leaves the middle as it was.
 - **The record disc** (P > DISC): `behind` and `dial` draw the picture as a solid round plate in a dark rim with a gold hairline (ink on
   paper in the chart), never see-through. Behind, it sits in front of the sky and its faint stars and behind Lyra, the hills and the
   sound parts, under a dark veil (a pale one in the chart) so the astrolabe and the lyrics read; `dial` puts it in the middle of the
@@ -35,11 +41,13 @@ Switch in the settings panel (P > look), with `?look=star` in the address, or th
 | `sstars` | 0 to 1 (0.7) | how many stars |
 | `smeteor` | 0 to 1 (0.5) | how many meteors fly on the hits (0: none) |
 | `sturn` | 0 to 1 (0.4) | how fast the sky turns |
+| `smove` | 0 to 1 (0.6) | how much moves in the middle of the astrolabe with the beat (0: none) |
 
 Everything moves from the song's time, so a video export draws the same frame every time. With reduced motion turned on in the
 system, it holds still. It is not in the Wallpaper Engine version.
 
-The 3D layer (P > 3D) works in the star look too, in the night sky's or the star chart's colours, `back` over the sky and the
+The 3D layer (P > 3D) works in the star look too, in the night sky's or the star chart's colours, its spectrum seven strings on a
+lyre (Lyra's own; `g3form` picks the rings or the pillars instead), `back` over the sky and the
 Milky Way, behind the stars, Lyra and the hills, `front` over the hills. The star look does not use `bar`, `loud`, `ring` or the
 default look's broken blocks, particles, corner marks and subject placing; the settings window greys them (see [LOOKS.md](LOOKS.md)).
 

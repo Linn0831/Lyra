@@ -101,11 +101,12 @@ makes are keyed the same way, each bone put back where the file has its joint wh
 as the player bent it (a column on two joints, its mesh node moved and its joints turned away from the bind pose: every
 point within 0.001 units). Morph targets are not played.
 
-### The stars and the pillars
+### The stars and the spectrum (pillars, strings or rings)
 
 Since 2026-12-17, when the 3D layer is on, `meta.layer3d` carries what is needed to build its stars and its spectrum
 pillars in the same space as the camera: `place` (back or front), `amount`, `ink` (the theme's colour), `light` (where the
-page's light comes from), then `stars` and `pillars`, each null when it is switched off.
+page's light comes from), `form` (the spectrum's shape: `strings`, `rings` or `pillars`, the setting `g3form`; null with the
+spectrum off), then `stars` and the one of `pillars`, `strings` and `rings` that is shown, the others null.
 
 - `stars`: `count` (2400), `palette` (five colours), `points` (`[x, y, z, palette index, seed]` each), `size` (at the lens of
   the range's start) and the rules, in words a script can follow: `s = 0.5 + 0.5 * sin(song_time * (0.7 + 2.3 * seed) + 40 * seed)`,
@@ -118,6 +119,21 @@ page's light comes from), then `stars` and `pillars`, each null when it is switc
   The page puts the left channel on the left and the right on the right; the bands here are the two averaged, so both
   sides follow `band_NN`.
 
+- `strings` (since 2026-12-19; the default and star looks' own): seven strings tied to two arms, like a lyre. `sens`, `amp`,
+  `frame` (the arms' and pegs' colour), `glint`, `stars` (whether the lights are little stars, as in the cute look), `lights`
+  (their colours then), and `strings`: for each, lowest first, `y`, `z`, `half` (the string runs from `x = -half` to `half`),
+  `harmonic`, `rate` (Hz), `phase`, `color` and `bands` (the `band_NN` it follows). The rules: `e = min(1.4, sens * (the mean of
+  its bands))`; at `s = 0 .. 1` along the string the point is `(x, y + amp * e * sin(pi * harmonic * s) * cos(2 pi * rate *
+  song_time + phase), z)`; width `0.035 + 0.03 * e`, alpha `0.65 + 0.35 * min(1, e)`; a light at each still point `s = j /
+  harmonic`, a peg at each end; `arm_right` is the right arm's points (the left is the same with `x` turned over).
+- `rings` (since 2026-12-19; the cute look's own): five tilted rings round `center`. `sens`, `glint`, `stars`, `lights`,
+  `ticks` (the outer ring's degree marks), and `rings`: for each, outer first, `radius`, `tilt_x`, `tilt_z`, `turn` (degrees a
+  second about the upright), `run` (how fast its three lights run round it, radians a second), `color` and `bands`. The point
+  at angle `th` is `(r cos th, 0, r sin th)` turned `tilt_x` about x, then `tilt_z` about z, then `turn * song_time` about y
+  (right-handed: about y, +z turns towards +x), then moved to `center`; width and alpha in `width` and `alpha`, the lights
+  in `light`.
+
+The strings and rings follow the bands of the two channels averaged, as the page's do.
 `bridge/blender/lyra_blender.py` builds them under `LYRA_3D`, and `bridge/ae/lyra_ae.jsx` (since 2026-12-18) as 3D layers under a
 null `LYRA 3D`, moved by expressions on `LYRA DATA` (see the bridge README).
 

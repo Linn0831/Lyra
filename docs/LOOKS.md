@@ -5,7 +5,7 @@ A look restyles the whole view of the player. There are two:
 - `default`: the player as it has always been (the studio around the stereo spectrum). Choosing it changes nothing.
 - `cute`: a soft, pastel look for gentle songs. A sky fills the view (a day sky with the light theme, a night sky with the dark
   one; press T to switch), with drifting clouds, rising bubbles and twinkling stars. The spectrum becomes candy-coloured capsules
-  round a badge (holding Lyra's cute logo, 星星糖), or a row of rounded bars. A title card sits at the top left, one dot per beat at the top right, and the
+  round a badge that moves with the music (a crescent moon, or Lyra's cute logo 星星糖), or a row of rounded bars. A title card sits at the top left, one dot per beat at the top right, and the
   lyrics use a rounded face.
 
 Switch in the settings panel (P > look, at the top), with `?look=cute` in the address, or through the MCP server (`lyra_look`,
@@ -33,6 +33,7 @@ Only use pictures you may use. Nothing is uploaded: the picture stays in the bro
 | `look` | `default`, `cute` | `default` | the whole look |
 | `kvfit` | `full`, `card` | `full` | the key visual covers the view, or sits in a card |
 | `cspec` | `auto`, `ring`, `bars`, `off` | `auto` | the spectrum; `auto`: the ring with no picture of your own, the bars with one (so they keep clear of a face in the middle) |
+| `cbadge` | `moon`, `candy` | `moon` | what the badge in the middle of the ring holds: a crescent moon, or Lyra's cute logo 星星糖 |
 | `csparkle` | 0 to 1 | 0.6 | how many stars twinkle, and burst on the song's hits |
 | `cbubble` | 0 to 1 | 0.6 | how many bubbles rise (0: none) |
 | `kvmove` | 0 to 1 | 0.5 | how far the key visual moves with the beat and the sections |
@@ -41,7 +42,10 @@ The record disc still works in the cute look (`disc` corner or behind; `dial` pu
 Behind and dial, the picture is a solid round print in a white rim, never see-through: the sky and the far clouds stay behind
 it, the near clouds and the hills of the waterfall in front of it. `behind` puts a pale veil over it so the spectrum and the
 lyrics read.
-With no subject, the badge holds Lyra's cute logo, 星星糖 (star-candy, `brand/star-candy/`), by day and by night.
+With no subject, the badge holds a crescent moon (`cbadge` `moon`) or Lyra's cute logo 星星糖 (`cbadge` `candy`, `brand/star-candy/`).
+Whatever it holds moves with the music: it rocks from side to side beat by beat and hops on the kick, the badge swells a little with a soft
+glow behind it, its dotted ring turns a notch on each beat, and three small stars circle it, growing with the low, middle and high parts of
+the spectrum and flashing white on the snares and hats. With reduced motion it holds still.
 The subject (P > subject, or a page's own logo) shows inside the badge in the cute look, in place of the logo, in the
 theme's ink or its own colours (`subjtint`); `subjsize` and `subjy` are for the default look.
 The audio parts follow the same switches as in the default look (P > show and P > extras), drawn in the look's own way:
@@ -58,10 +62,13 @@ The audio parts follow the same switches as in the default look (P > show and P 
 
 The corner marks and the particles have no part in the cute look (its stars and bubbles have their own settings).
 
-The 3D layer (P > 3D, `g3=on`) works in the cute and star looks as in the default look: its stars, pillars and model, `g3pos`
+The 3D layer (P > 3D, `g3=on`) works in the cute and star looks as in the default look: its stars, spectrum and model, `g3pos`
 `back` (over the sky, behind the clouds or the hills) or `front` (over them, under the audio parts), and the camera. Its colours
 follow the look: the cute look's candy and sky colours by day and by night, the star look's night sky or star chart. A data
-export (`meta.layer3d`) carries those colours, so After Effects and Blender build the stars and pillars in them. It is still off
+export (`meta.layer3d`) carries those colours, so After Effects and Blender build the stars and the spectrum in them. Since
+2026-12-19 the spectrum takes the look's own shape (P > 3D > spectrum as, `g3form`): in the default and star looks seven strings
+on a lyre that ring with their bands, in the cute look five tilted rings in candy colours with little stars running round them;
+the ring of pillars is still a choice. It is still off
 by default.
 
 The settings a look does not use are greyed in the settings window under that look, with a note after them. The cute look does

@@ -1,7 +1,7 @@
 // ---------- Lyra's two logos in the player (Reverie, 2026-12-18): the same marks as brand/*.svg (made by brand/gen.mjs; test/brand.test.mjs
 // checks that the stars sit in the same places). 星琴 (star-lyre, the standard logo) is the middle of the star look when there is no subject
-// (75-look-star.js, skCentre); 星星糖 (star-candy, the cute logo) takes the crescent's place in the cute look's badge when there is no subject
-// (lkBadge, wrapped here so 74-look.js stays as it is). The default look draws neither. Not in the wallpaper ----------
+// (75-look-star.js, skCentre); 星星糖 (star-candy, the cute logo) can take the crescent's place in the cute look's badge when there is no subject
+// (cbadge=candy, lkBadgeArt in 74-look.js; the crescent is the default). The default look draws neither. Not in the wallpaper ----------
 const BRAND = (() => {
   const SKY = { vega: [279.235, 38.784, 0.03], eps: [281.084, 39.670, 4.7], zeta: [281.193, 37.605, 4.3], delta: [283.626, 36.899, 4.3], gamma: [284.736, 32.690, 3.25], beta: [282.520, 33.363, 3.5] };
   function pts(cx, top, height, xsc, axis) { // the constellation drawn as on a sky map (east to the left), turned upright (as lyraPts in brand/gen.mjs)
@@ -22,10 +22,13 @@ const BRAND = (() => {
 })();
 function brStar4(g, x, y, rL, rS, w) { g.beginPath(); g.moveTo(x, y - rL); g.lineTo(x + w, y - w); g.lineTo(x + rS, y); g.lineTo(x + w, y + w); g.lineTo(x, y + rL); g.lineTo(x - w, y + w); g.lineTo(x - rS, y); g.lineTo(x - w, y - w); g.closePath(); }
 function brStar5(g, x, y, R, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
-function brandLyre(g, p, o = {}) { // 星琴 in its 256 x 256 box. p: ink, soft, gold, glow ('rgba(r,g,b,'); o.kick 0..1 (Vega breathes), o.pull [a, b] -1..1 (the two strings bow)
+function brandLyre(g, p, o = {}) { // 星琴 in its 256 x 256 box. p: ink, soft, gold, glow ('rgba(r,g,b,'); o.kick 0..1 (Vega breathes), o.pull [a, b] -1..1 (the two strings bow),
+  // o.lit [line, 0..1] (one of the lines in gold, as the star look lights the constellation's line on the beat)
   const R = BRAND.lyre, kick = o.kick || 0, pull = o.pull || [0, 0], sw = 4.5, mix = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   g.strokeStyle = p.ink; g.lineWidth = sw; g.beginPath(); for (const [a, b] of BRAND.LINES) { g.moveTo(R[a][0], R[a][1]); g.lineTo(R[b][0], R[b][1]); } g.stroke();
+  if (o.lit && o.lit[0] >= 0 && o.lit[1] > 0.01) { const [a, b] = BRAND.LINES[o.lit[0] % BRAND.LINES.length];
+    g.globalAlpha = Math.min(1, o.lit[1]); g.strokeStyle = p.gold; g.lineWidth = sw * 1.3; g.beginPath(); g.moveTo(R[a][0], R[a][1]); g.lineTo(R[b][0], R[b][1]); g.stroke(); g.globalAlpha = 1; }
   g.strokeStyle = p.soft; g.lineWidth = sw * 0.55; // the strings: a third and two thirds across the body, ζ-δ to β-γ
   [1 / 3, 2 / 3].forEach((u, i) => { const a = mix(R.zeta, R.delta, u), b = mix(R.beta, R.gamma, u), dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, bow = 7 * (pull[i] || 0);
     g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo((a[0] + b[0]) / 2 - dy / d * bow, (a[1] + b[1]) / 2 + dx / d * bow, b[0], b[1]); g.stroke(); });
@@ -49,11 +52,3 @@ function brandCandy(g, p, o = {}) { // 星星糖 in its 256 x 256 box. p: a, b (
   g.fillStyle = '#FFFFFF'; brStar4(g, 64, 196, 12, 12, 3); g.fill(); g.globalAlpha = 0.8; brStar4(g, 200, 72, 9, 9, 2.5); g.fill();
   g.restore();
 }
-// the cute look's badge with no subject: the plain disc with 星星糖 on it, in place of the crescent and its two stars
-if (typeof lkBadge === 'function') lkBadge = (prev => function (P, plain = false) {
-  if (plain) return prev(P, true);
-  return lkCached('badge-candy-' + P.name, 520, 520, g => {
-    g.drawImage(prev(P, true), 0, 0); const s = 316 / 256;
-    g.save(); g.translate(260 - 128 * s, 260 - 128 * s); g.scale(s, s); brandCandy(g, BRAND.candyPal[P.name] || BRAND.candyPal.day, { shadow: P.blush + '0.55)' }); g.restore();
-  });
-})(lkBadge);
