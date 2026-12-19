@@ -55,6 +55,7 @@ export const HELP = {
   csparkle: 'cute look: how many stars twinkle and burst on the hits (0 to 1)', cbubble: 'cute look: how many bubbles rise (0 to 1; 0: none)', kvmove: 'cute look: how far the key visual moves with the beat and the sections (0 to 1)',
   sspec: 'star look: the spectrum: astrolabe (hairlines round the middle inside a graduated ring), horizon (light rising from the horizon) or off', sstars: 'star look: how many stars (0 to 1)',
   smeteor: 'star look: how many meteors fly on the hits (0 to 1; 0: none)', sturn: 'star look: how fast the sky turns (0 to 1)',
+  smove: 'star look: how much moves in the middle of the astrolabe with the beat: three stars on orbits, the alidade sweeping, a ring out on each kick, pointers stepping on the beat, a faint compass rose (0 to 1; 0: none)',
 };
 
 const r2 = v => Math.round(v * 100) / 100;

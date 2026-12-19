@@ -22,10 +22,13 @@ const BRAND = (() => {
 })();
 function brStar4(g, x, y, rL, rS, w) { g.beginPath(); g.moveTo(x, y - rL); g.lineTo(x + w, y - w); g.lineTo(x + rS, y); g.lineTo(x + w, y + w); g.lineTo(x, y + rL); g.lineTo(x - w, y + w); g.lineTo(x - rS, y); g.lineTo(x - w, y - w); g.closePath(); }
 function brStar5(g, x, y, R, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
-function brandLyre(g, p, o = {}) { // 星琴 in its 256 x 256 box. p: ink, soft, gold, glow ('rgba(r,g,b,'); o.kick 0..1 (Vega breathes), o.pull [a, b] -1..1 (the two strings bow)
+function brandLyre(g, p, o = {}) { // 星琴 in its 256 x 256 box. p: ink, soft, gold, glow ('rgba(r,g,b,'); o.kick 0..1 (Vega breathes), o.pull [a, b] -1..1 (the two strings bow),
+  // o.lit [line, 0..1] (one of the lines in gold, as the star look lights the constellation's line on the beat)
   const R = BRAND.lyre, kick = o.kick || 0, pull = o.pull || [0, 0], sw = 4.5, mix = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   g.strokeStyle = p.ink; g.lineWidth = sw; g.beginPath(); for (const [a, b] of BRAND.LINES) { g.moveTo(R[a][0], R[a][1]); g.lineTo(R[b][0], R[b][1]); } g.stroke();
+  if (o.lit && o.lit[0] >= 0 && o.lit[1] > 0.01) { const [a, b] = BRAND.LINES[o.lit[0] % BRAND.LINES.length];
+    g.globalAlpha = Math.min(1, o.lit[1]); g.strokeStyle = p.gold; g.lineWidth = sw * 1.3; g.beginPath(); g.moveTo(R[a][0], R[a][1]); g.lineTo(R[b][0], R[b][1]); g.stroke(); g.globalAlpha = 1; }
   g.strokeStyle = p.soft; g.lineWidth = sw * 0.55; // the strings: a third and two thirds across the body, ζ-δ to β-γ
   [1 / 3, 2 / 3].forEach((u, i) => { const a = mix(R.zeta, R.delta, u), b = mix(R.beta, R.gamma, u), dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, bow = 7 * (pull[i] || 0);
     g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo((a[0] + b[0]) / 2 - dy / d * bow, (a[1] + b[1]) / 2 + dx / d * bow, b[0], b[1]); g.stroke(); });
