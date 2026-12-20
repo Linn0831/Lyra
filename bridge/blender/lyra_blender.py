@@ -1015,10 +1015,16 @@ def _form3d(scene, data, src, root, obj, cam):
     if Q:
         amp = float(Q["amp"])
         fr = _hex(Q["frame"])
+
+        def bl(p):                                                  # the page's (x, y, z) -> Blender's (x, -z, y)
+            return (float(p[0]), -float(p[2]), float(p[1]))
+
+        def along(S, s):
+            return bl([S["from"][j] + (S["to"][j] - S["from"][j]) * s for j in range(3)])
         for k, S in enumerate(Q["strings"]):
-            n, y, z, half, h = 48, float(S["y"]), float(S["z"]), float(S["half"]), int(S["harmonic"])
+            n, h, side = 48, int(S["harmonic"]), bl(S["side"])
             e_expr, e_vars = _level(src, root, S["bands"])
-            pts = [(-half + 2 * half * i / n, -z, y) for i in range(n + 1)]
+            pts = [along(S, i / n) for i in range(n + 1)]
             cu = _poly("LYRA_STRING %d" % (k + 1), pts, width=0.035)
             o = obj("LYRA_STRING %d" % (k + 1), cu)
             o.parent = root
@@ -1026,8 +1032,8 @@ def _form3d(scene, data, src, root, obj, cam):
             kb = o.shape_key_add(name="ring", from_mix=False)
             kb.slider_min, kb.slider_max = -2.0, 2.0
             for i, pt in enumerate(kb.data):
-                q = pts[i]
-                pt.co = (q[0], q[1], q[2] + amp * math.sin(math.pi * h * i / n))
+                q, w = pts[i], amp * math.sin(math.pi * h * i / n)
+                pt.co = (q[0] + w * side[0], q[1] + w * side[1], q[2] + w * side[2])
             r, g, b, _ = _hex(S["color"])
             o.color = (r, g, b, 0.65)
             vs = dict(e_vars, t=t)
@@ -1036,15 +1042,16 @@ def _form3d(scene, data, src, root, obj, cam):
             _driver(o, "color", 3, "0.65 + 0.35 * min(1.0, %s)" % e_expr, e_vars)
             for j in range(1, h):
                 col = lights[(k + j) % len(lights)] if Q.get("stars") else _hex(Q["glint"])
-                light("LYRA_LIGHT S%d-%d" % (k + 1, j), root, (-half + 2 * half * j / h, -z, y), (0.22 if Q.get("stars") else 0.12, 0.08), col,
+                light("LYRA_LIGHT S%d-%d" % (k + 1, j), root, along(S, j / h), (0.22 if Q.get("stars") else 0.12, 0.08), col,
                       e_expr, e_vars, (0.45, 0.55), bool(Q.get("stars")))
-            for sx, tag in ((-1, "L"), (1, "R")):
-                light("LYRA_PEG %s%d" % (tag, k + 1), root, (sx * half, -z, y), 0.14, fr)
-        for sx, tag in ((-1, "L"), (1, "R")):
-            pts = [(sx * q[0], -q[2], q[1]) for q in Q["arm_right"]]
-            o = obj("LYRA_ARM " + tag, _poly("LYRA_ARM " + tag, pts, width=0.05))
-            o.parent = root
-            o.color = fr[:3] + (0.9,)
+            light("LYRA_PEG %d" % (k + 1), root, bl(S["to"]), 0.14, fr)
+        o = obj("LYRA_BRIDGE", _poly("LYRA_BRIDGE", [bl(q) for q in Q["bridge"]], width=0.06))
+        o.parent = root
+        o.color = fr[:3] + (0.9,)
+        gl = _hex(Q["glint"])
+        for i, (dx, dy, dz, sz) in enumerate(((0, 0, 0, 0.55), (-0.9, 0.45, -0.2, 0.25), (0.85, 0.5, 0.1, 0.25))):
+            v = Q["vega"]
+            light("LYRA_VEGA" if i == 0 else "LYRA_VEGA %d" % i, root, bl((v[0] + dx, v[1] + dy, v[2] + dz)), sz, tuple((c + 1) / 2 for c in gl[:3]) + (1.0,) if i == 0 else gl)
         made["strings"] = len(Q["strings"])
         notes.append("the strings follow the bands of the two channels averaged, as the page's do")
     else:
@@ -1097,7 +1104,7 @@ def _layer3d(scene, data, src, cam=None):
     replaces them. Returns (Empty, what was made, notes)."""
     L3 = data["meta"].get("layer3d") or {}
     notes, made = [], {}
-    for o in [o for o in bpy.data.objects if o.name == L3D or o.name.startswith(("LYRA_PILLAR ", "LYRA_STARS", "LYRA_SUN", "LYRA_STRING ", "LYRA_ARM ", "LYRA_RING ", "LYRA_LIGHT ", "LYRA_PEG "))]:
+    for o in [o for o in bpy.data.objects if o.name == L3D or o.name.startswith(("LYRA_PILLAR ", "LYRA_STARS", "LYRA_SUN", "LYRA_STRING ", "LYRA_ARM ", "LYRA_BRIDGE", "LYRA_VEGA", "LYRA_RING ", "LYRA_LIGHT ", "LYRA_PEG "))]:
         bpy.data.objects.remove(o, do_unlink=True)
     col = bpy.data.collections.get(L3D) or bpy.data.collections.new(L3D)
     if scene.collection.children.get(col.name) is None:

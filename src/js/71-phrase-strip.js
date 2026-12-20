@@ -35,16 +35,6 @@ const PHT = {
     ph_applied: '改了 {n} 處', ph_same: '沒有變化', ph_stale: '文字還沒套用', ph_cols: '小節.拍.十六分\t時間\t種類\t角色\t名字',
     ph_txthint: '每行一條：位置、時間、種類、角色、名字，用 Tab 分開（從表格複製出來就是這樣）。有時間欄就按時間；寫 - 或空著＝按自動辨識；刪掉的行會刪掉那條線',
     ph_bad: '不是樂句檔，也不是 cue-midi 腳本', ph_r_intro: '前奏', ph_r_build: '鋪陳', ph_r_drop: '高潮', ph_r_break: '間奏', ph_r_main: '主體', ph_r_outro: '尾奏' },
-  ja: { l_xfunit: '長さの単位', o_xfu_s: '秒', o_xfu_bar: '小節', o_xf_bars: '{n} 小節', l_xfdip: '最大の下げ幅', o_xfd_full: '完全にフェード', o_xfd_db: '最大 -{n} dB',
-    h_phrases: 'フレーズ', ph_title: 'フレーズ', ph_len: 'フレーズ長', ph_auto: '自動', ph_bars: '{n} 小節', ph_down: '再生位置を強拍に', ph_redo: '再検出',
-    ph_out: '書き出し', ph_in: '読み込み', ph_del: '削除', ph_name: '名前', ph_section: 'セクション', ph_phrase: 'フレーズ', ph_reset: '編集をすべて取り消す',
-    ph_none: '先に曲を読み込んでください', ph_sel: '線をクリックして編集', ph_conf: '確度 {c}', ph_src_auto: '自動検出', ph_src_manual: '手動', ph_src_mcp: 'AI（MCP）', ph_src_cue: 'DAW マーカー',
-    ph_hint: '線をドラッグで移動（上で選んだ単位に合わせる；Alt：拍 · Shift：自由）· ←/→ 選んだ線を微調整（Shift：1 小節 · Alt：10 ms）· , と . で前後の線を選ぶ · A で再生位置にフレーズ線（Shift+A：セクション）· ダブルクリックでも追加 · ホイールで拡大縮小、Shift+ホイールで左右 · Delete で削除 · M で閉じる · 下の列は画面の変化（◆）と文字：ドラッグで移動、クリックでタイムライン（K）に開く',
-    ph_snap: 'スナップ', ph_s_bar: '小節', ph_s_beat: '拍', ph_s_step: '1/16', ph_s_none: 'オフ', ph_fit: '全体', ph_addp: '＋フレーズ', ph_adds: '＋セクション', ph_addt: '再生位置に追加（A · Shift+A）',
-    ph_pos: '小節.拍.16分', ph_clock: '分:秒.ミリ秒', ph_here: '再生位置へ', ph_go: 'ここへ移動', ph_text: 'テキスト', ph_apply: '適用', ph_copy: 'コピー', ph_reload: '読み直す', ph_copied: 'コピーしました',
-    ph_applied: '{n} か所を変更', ph_same: '変更なし', ph_stale: 'テキストは未適用', ph_cols: '小節.拍.16分\t時間\t種類\t役割\t名前',
-    ph_txthint: '1 行に 1 本：位置、時間、種類、役割、名前をタブ区切りで（表計算からのコピーはこの形）。時間の列が優先；- か空欄は自動のまま；消した行の線は削除',
-    ph_bad: 'フレーズファイルでも cue-midi スクリプトでもありません', ph_r_intro: 'イントロ', ph_r_build: 'ビルド', ph_r_drop: 'ドロップ', ph_r_break: 'ブレイク', ph_r_main: 'メイン', ph_r_outro: 'アウトロ' },
 };
 for (const l in PHT) Object.assign(I18N[l], PHT[l]); // (other languages: tr() falls back to English)
 const ROLE_COL = { intro: '#5B6CFF', build: '#F2B33D', drop: '#F2479F', break: '#12B6F0', main: '#8C8C99', outro: '#7A5BFF' }, SRC_COL = { auto: null, manual: '#FFFFFF', mcp: '#3DF2C6', cue: '#F2B33D' };

@@ -357,6 +357,7 @@ function g3Export(nb, fov0) { // the stars and pillars for an export (meta.layer
       radius: 'size * (0.55 + 0.6 * s + 0.9 * kick), size = 0.0374209 * tan(cam_fov / 2): a ball as bright as the page\'s soft dot (70/1080 of the view\'s height at depth 1 for tan(fov/2) = 1, its glow fading as (1 - r^2)^2)',
       size: r4(70 / 1080 / Math.sqrt(3) * Math.tan((+fov0 || +opt.g3fov) * Math.PI / 360)), points: pts }; }
   if (form && form !== 'bars') Object.assign(out, g3FormExport(nb));
+  out.more = g3MoreExport(); // (84-gl3d-more.js)
   if (form === 'bars') { const per = NBAND / nb, cols = [];
     for (let j = 0; j < nb; j++) cols.push(hex(g3BarCol((j * per + (per - 1) / 2) / (NBAND - 1))));
     out.pillars = { per_side: nb, ring: 3.4, width: r4(0.16 * per), sens: +opt.sens, colors: cols,
@@ -397,6 +398,7 @@ function g3Layer(pos) { // the 3D layer into the view (called by backdrop(): 'ba
     for (const { p, v } of g.prims) if (p.inf) g3SkinGpu(gl, G3M.mod, v, p, ca, pose);
     for (const { p, v } of g.prims) { if (p.blend) continue; draw(v, m4.mul(mb, pm(p)), p.base, p.emis.map(x => x * (0.6 + 0.6 * lv)), 0.35, p.tex !== null ? g.tex[p.tex] : null, true); } // (both sides: a mirrored node turns its faces round)
     gl.depthMask(false); for (const { p, v } of g.prims) if (p.blend) draw(v, m4.mul(mb, pm(p)), p.base, p.emis, 0.35, p.tex !== null ? g.tex[p.tex] : null, true); gl.depthMask(true); }
+  g3MoreDraw(gl, vp, cam, tt, kick, h); // (more in the background, behind the spectrum: 84-gl3d-more.js)
   if (form === 'strings' || form === 'rings') g3FormDraw(gl, vp, cam, tt, kick, h); // (the strings or the rings: 83-gl3d-forms.js)
   if (+opt.g3stars) { const S = g3Stars(gl), P = G3.pts; gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.vp, false, vp);
     gl.uniform1f(P.u.px, 7 * h / 1080 * 10); gl.uniform1f(P.u.tw, tt); gl.uniform1f(P.u.kick, kick); gl.bindVertexArray(S.vao); gl.drawArrays(gl.POINTS, 0, S.n); gl.depthMask(true); }

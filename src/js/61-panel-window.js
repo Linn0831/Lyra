@@ -12,9 +12,6 @@ const PWT = {
   'zh-Hant': { pw_title: '設定', pw_all: '全部', pw_find: '搜尋設定', pw_mine: '我的方案', pw_pick: '換上一個方案…', pw_name: '方案名字', pw_save: '存', pw_del: '刪除',
     pw_out: '匯出', pw_in: '匯入', pw_close: '關閉（P）', pw_saved: '已存「{name}」', pw_loaded: '已換成「{name}」', pw_gone: '已刪除「{name}」', pw_bad: '不是 Lyra 的設定方案檔',
     pw_noname: '先給方案取個名字', pw_hint: '拖標題列可移動，拖右下角可改大小；雙擊標題回到原位。方案只存畫面，不存歌的速度、拍號、偏移和語言' },
-  ja: { pw_title: '設定', pw_all: 'すべて', pw_find: '設定を検索', pw_mine: 'マイプリセット', pw_pick: 'プリセットを読み込む…', pw_name: 'プリセット名', pw_save: '保存', pw_del: '削除',
-    pw_out: '書き出し', pw_in: '読み込み', pw_close: '閉じる（P）', pw_saved: '「{name}」を保存', pw_loaded: '「{name}」に切り替え', pw_gone: '「{name}」を削除', pw_bad: 'Lyra のプリセットファイルではありません',
-    pw_noname: 'プリセットに名前を付けてください', pw_hint: 'タイトルバーをドラッグで移動、右下の角でサイズ変更；タイトルをダブルクリックで元の位置へ。プリセットは見た目だけを保存し、曲のテンポ・拍子・オフセット・言語は含みません' },
 };
 for (const l in PWT) Object.assign(I18N[l], PWT[l]);
 // my presets, kept in the browser: { name: { setting: value } }. The song's own clock (meter, tempo, offset), the language, the

@@ -5,9 +5,9 @@
 // person set stay as they are (the panel shows them): the cues are laid over them for each frame drawn (playing, frames, video, XFD),
 // and the last cue before a time holds until the next. Kept per song in the browser and in the project file (version 2); over the
 // bridge: B.timeline, over MCP: lyra_timeline ----------
-const TLKEYS = ['meters', 'waves', 'bar', 'loud', 'particles', 'marks', 'dcap', 'lyr', 'dhole', 'waterfall', 'ring', 'scope', 'shatter', 'travel',
+const TLKEYS = ['meters', 'waves', 'dbline', 'bar', 'loud', 'particles', 'marks', 'dcap', 'lyr', 'dhole', 'waterfall', 'ring', 'scope', 'shatter', 'travel',
   'frame', 'subjsize', 'subjy', 'subjpulse', 'lshow', 'lscale', 'lpos', 'lsize', 'disc', 'dstyle', 'subj', 'subjtint', 'fx',
-  'g3', 'g3pos', 'g3stars', 'g3bars', 'g3form', 'g3model', 'g3yaw', 'g3pitch', 'g3dist', 'g3fov', 'g3h', 'g3spin', 'g3push', 'g3amt', 'g3msize', 'g3anim', 'g3abars', 'g3clip']; // (the 3D camera and the model's animation: 80-gl3d.js)
+  'g3', 'g3pos', 'g3stars', 'g3bars', 'g3form', 'g3dome', 'g3planet', 'g3galaxy', 'g3floor', 'g3solids', 'g3streaks', 'g3candy', 'g3cplanet', 'g3ribbon', 'g3model', 'g3yaw', 'g3pitch', 'g3dist', 'g3fov', 'g3h', 'g3spin', 'g3push', 'g3amt', 'g3msize', 'g3anim', 'g3abars', 'g3clip']; // (the 3D camera and the model's animation: 80-gl3d.js)
 const TLMAX = 200, tlStoreKey = s => `lyra.tl:${s.name}|${s.size}`;
 class TlError extends Error {}
 function tlCues(s) { // the song's cues as written (from the browser's store the first time)

@@ -16,10 +16,7 @@ const SJT = {
     sj_on: '主体：{name}', sj_built: '主体：页面自带（{name}）', sj_bad: '无法把 {name} 读成图片。' },
   'zh-Hant': { s_subj: '主體', b_subj_pick: '選擇圖片…', b_subj_clear: '移除', l_subjsize: '大小', l_subjy: '高度', l_subjtint: '顏色', o_st_fg: '單色（跟隨主題）',
     o_st_own: '原圖顏色', l_subjpulse: '推動', c_subj: '顯示主體', sj_none: '沒有主體：選擇你的 logo（PNG、SVG、WebP；透明背景效果最好）',
-    sj_on: '主體：{name}', sj_built: '主體：頁面內建（{name}）', sj_bad: '無法把 {name} 讀成圖片。' },
-  ja: { s_subj: 'サブジェクト', b_subj_pick: '画像を選ぶ…', b_subj_clear: '外す', l_subjsize: 'サイズ', l_subjy: '高さ', l_subjtint: '色', o_st_fg: '単色（テーマの色）',
-    o_st_own: '画像の色', l_subjpulse: '押し出し', c_subj: 'サブジェクトを表示', sj_none: 'サブジェクトなし：ロゴを選んでください（PNG・SVG・WebP、透明背景がおすすめ）',
-    sj_on: 'サブジェクト：{name}', sj_built: 'サブジェクト：ページに内蔵（{name}）', sj_bad: '{name} を画像として読めませんでした。' } };
+    sj_on: '主體：{name}', sj_built: '主體：頁面內建（{name}）', sj_bad: '無法把 {name} 讀成圖片。' } };
 for (const l in SJT) if (I18N[l]) Object.assign(I18N[l], SJT[l]);
 
 async function subjDecode(src) { // a URL or a Blob -> an image (an SVG with no size of its own: 1024 px square)

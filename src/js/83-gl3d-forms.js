@@ -1,11 +1,14 @@
 // ---------- the 3D layer's spectrum shapes (Linn 2026-12-19: "我感觉放在背景的频谱柱并不好看,有点奇怪,3D的内容或许换成别的好些"; to the
-// sketches, the strings for the default and star looks and the rings for the cute look, the pillars kept as a choice: "可以试试") ----------
-// g3bars shows the spectrum in the 3D layer, g3form says as what: auto (the look's own: strings, or rings in the cute look), bars (the ring
-// of pillars, 80-gl3d.js), strings or rings.
-// strings (星弦): Lyra's lyre behind the middle: seven long strings across the view, tied to two arms that curve out at the top like a lyre's
-//   horns. String k (0 lowest, at the foot) follows its share of the bands (g3Groups) and rings as a string does: a standing wave of
-//   harmonic h_k whose height follows the band, quivering at rate_k; the still points between its waves carry a small light (a candy star
-//   in the cute look), the ends a peg. The strings bow back in the middle (z), so the camera's turn shows them in depth.
+// sketches: "可以试试"; 2026-12-20: "lyra的星空版效果似乎非常不错,尤其是搭配上星环 / 我现在感觉星弦都还是比较奇怪的,频谱柱也是", then
+// "频谱柱暂时不做了,星弦,先给星空做就好,星环现在的表现很不错") ----------
+// g3bars shows the spectrum in the 3D layer, g3form says as what: auto or rings (the rings, every look's own), or strings (the star look
+// only; in another look it is the rings). The ring of pillars (80-gl3d.js) is no longer offered: a setting or a project that has bars reads
+// it as rings (pFix), and its code stays unused there.
+// strings (星弦, the star look's; since 2026-12-20 Vega's strings of light, the sketch Linn picked: "A"): seven strings fall from Vega, a
+//   bright star above the middle, and fan out to a gold bridge below, all in one plane leaning back 12 degrees (so the bridge's middle comes
+//   towards the camera). String k (0 on the left) follows its share of the bands (g3Groups) and rings as a string does: a standing wave of
+//   harmonic h_k across it, in the plane, whose height follows the band, quivering at rate_k; the still points between its waves carry a small
+//   light, its foot a peg on the bridge. (Before: seven strings across the view between a lyre's two arms; Linn: "比较奇怪".)
 // rings (星环): an armillary sphere round the middle: five tilted rings, each turning slowly about the upright, the outer one (the lowest
 //   bands) marked in degrees like an astrolabe (not in the cute look, whose rings are thicker, in candy colours, their lights small stars).
 //   A ring grows brighter and thicker with its bands; three lights run round each.
@@ -13,16 +16,20 @@
 // reduced motion set, nothing quivers or turns. The same numbers go into an export (meta.layer3d: g3Export), and bridge/blender/lyra_blender.py
 // and bridge/ae/lyra_ae.jsx build the shape from them.
 const G3FT = {
-  en: { l_g3form: 'spectrum as', o_g3f_auto: 'the look’s own (strings; rings in the cute look)', o_g3f_bars: 'pillars', o_g3f_strings: 'strings (the lyre)', o_g3f_rings: 'rings', c_g3bars: 'spectrum' },
-  'zh-Hans': { l_g3form: '频谱造型', o_g3f_auto: '跟外观走（星弦；可爱外观是星环）', o_g3f_bars: '频谱柱', o_g3f_strings: '星弦（天琴）', o_g3f_rings: '星环', c_g3bars: '频谱' },
-  'zh-Hant': { l_g3form: '頻譜造型', o_g3f_auto: '跟外觀走（星弦；可愛外觀是星環）', o_g3f_bars: '頻譜柱', o_g3f_strings: '星弦（天琴）', o_g3f_rings: '星環', c_g3bars: '頻譜' },
-  ja: { l_g3form: 'スペクトルの形', o_g3f_auto: 'ルックに合わせる（弦、キュートは環）', o_g3f_bars: '柱', o_g3f_strings: '弦（竪琴）', o_g3f_rings: '環', c_g3bars: 'スペクトル' } };
+  en: { l_g3form: 'spectrum as', o_g3f_auto: 'the look’s own (rings)', o_g3f_strings: 'strings (the lyre; the star look)', o_g3f_rings: 'rings', c_g3bars: 'spectrum' },
+  'zh-Hans': { l_g3form: '频谱造型', o_g3f_auto: '跟外观走（星环）', o_g3f_strings: '星弦（天琴，星空外观）', o_g3f_rings: '星环', c_g3bars: '频谱' },
+  'zh-Hant': { l_g3form: '頻譜造型', o_g3f_auto: '跟外觀走（星環）', o_g3f_strings: '星弦（天琴，星空外觀）', o_g3f_rings: '星環', c_g3bars: '頻譜' } };
 for (const l in G3FT) if (I18N[l]) Object.assign(I18N[l], G3FT[l]);
-const G3FORMS = ['auto', 'bars', 'strings', 'rings'];
-function g3Form() { // the shape the spectrum takes now
-  const f = opt.g3form; if (f && f !== 'auto') return f;
-  const P = typeof LOOK === 'object' && LOOK.on; return P && P.g3 && P.g3.form || 'strings';
+const G3FORMS = ['auto', 'rings', 'strings'];
+const g3FormHere = () => opt.look === 'star' ? G3FORMS : G3FORMS.filter(f => f !== 'strings'); // (the strings are the star look's)
+function g3Form() { // the shape the spectrum takes now: the strings where the star look has them chosen, else the rings
+  return opt.g3form === 'strings' && opt.look === 'star' ? 'strings' : 'rings';
 }
+if (typeof g3Sync === 'function') g3Sync = (prev => function () { // (P > 3D: the strings offered in the star look only)
+  prev(); const el = typeof document !== 'undefined' && document.getElementById('o_g3form'); if (!el || !el.options) return;
+  const here = g3FormHere(); for (const o of Array.from(el.options)) o.hidden = o.disabled = !here.includes(o.value);
+  el.value = here.includes(opt.g3form) ? opt.g3form : 'rings';
+})(g3Sync);
 function g3Groups(nb, n) { // n groups of nb bands, lowest first, each at least one band (0-based band numbers)
   const out = []; for (let k = 0; k < n; k++) { const a = Math.min(nb - 1, Math.floor(k * nb / n)), b = Math.max(a + 1, Math.floor((k + 1) * nb / n)); out.push(Array.from({ length: b - a }, (_, i) => a + i)); }
   return out;
@@ -31,13 +38,13 @@ const g3Level = g => Math.min(1.4, +opt.sens * g.reduce((s, b) => s + ((bandL[b]
 const g3Still = () => !!(RMQ && RMQ.matches);
 
 // ---- the strings' shape (in the camera's space; y up, +z towards the front)
-const G3S = { n: 7, harm: [2, 3, 2, 4, 3, 5, 4], amp: 0.4, segs: 96, armSegs: 40 };
-const g3ArmX = t => 0.85 * (5.75 + 0.35 * t + 22.5 * Math.max(0, t - 0.8) ** 2 - 0.5 * Math.sin(Math.PI * t)); // an arm's distance from the middle, t 0 (foot) .. 1 (horn's tip)
-const g3ArmY = t => 0.6 + 0.85 * (-2.8 + 5.5 * t); // (the lyre 0.85 times the sketch's, round the camera's look-at height)
-const g3ArmZ = y => -0.8 - 1.6 * Math.sin(Math.PI * Math.min(1, Math.max(0, ((y - 0.6) / 0.85 + 2.3) / 4.4)));
-function g3String(k) { // string k (0: the lowest, at the foot): its height, depth, half its length (to the arms), harmonic, quiver rate (Hz) and phase
-  const u = k / (G3S.n - 1), y = 0.6 + 0.85 * (-2.3 + 4.4 * u);
-  return { u, y, z: g3ArmZ(y), half: g3ArmX(((y - 0.6) / 0.85 + 2.8) / 5.5), h: G3S.harm[k], rate: 2.2 + 0.9 * k, phase: k };
+const G3S = { n: 7, harm: [2, 3, 2, 4, 2, 3, 2], amp: 0.32, segs: 96, vega: [0, 3.95, -1.8], len: 6.2, tilt: 12, fan: 50, bridge: 60, bridgeSegs: 48 };
+const G3VEGA = [[0, 0, 0, 0.55], [-0.9, 0.45, -0.2, 0.25], [0.85, 0.5, 0.1, 0.25]]; // Vega and its two small neighbours (epsilon, zeta): offsets from vega, size
+function g3Fan() { const t = G3S.tilt * Math.PI / 180; return { right: [1, 0, 0], down: [0, -Math.cos(t), Math.sin(t)] }; } // (the strings' plane)
+const g3FanPt = f => { const d = g3Fan(), a = f * Math.PI / 180; return [0, 1, 2].map(i => G3S.vega[i] + G3S.len * (Math.sin(a) * d.right[i] + Math.cos(a) * d.down[i])); }; // f degrees from straight down
+function g3String(k) { // string k (0: on the left): its ends (from Vega to its foot on the bridge), which way it quivers (in the plane, square to it), harmonic, rate (Hz), phase
+  const u = k / (G3S.n - 1), f = -G3S.fan + 2 * G3S.fan * u, a = f * Math.PI / 180, d = g3Fan();
+  return { u, f, from: G3S.vega.slice(), to: g3FanPt(f), side: [0, 1, 2].map(i => Math.cos(a) * d.right[i] - Math.sin(a) * d.down[i]), h: G3S.harm[k], rate: 2.2 + 0.9 * k, phase: k };
 }
 const g3Quiver = (S, tt) => g3Still() ? 1 : Math.cos(2 * Math.PI * S.rate * tt + S.phase);
 
@@ -60,15 +67,18 @@ function g3Shapes(tt, kick = 0) {
   const P = g3Pal(), form = g3Form(), lines = [], lights = [], rgb = c => g3rgb(c).slice(0, 3), cute = !!P.cute;
   if (form === 'strings') {
     const groups = g3Groups(NBAND, G3S.n), frame = rgb(P.frame), glint = rgb(P.glint), ink = P.strings.map(rgb), beads = (P.beads || [P.glint]).map(rgb);
+    const along = (S, s) => [0, 1, 2].map(i => S.from[i] + (S.to[i] - S.from[i]) * s);
     for (let k = 0; k < G3S.n; k++) {
       const S = g3String(k), e = g3Level(groups[k]), q = G3S.amp * e * g3Quiver(S, tt), pts = [], c = g3Grad(ink, S.u);
-      for (let i = 0; i <= G3S.segs; i++) { const s = i / G3S.segs; pts.push([-S.half + 2 * S.half * s, S.y + q * Math.sin(Math.PI * S.h * s), S.z]); }
+      for (let i = 0; i <= G3S.segs; i++) { const s = i / G3S.segs, w = q * Math.sin(Math.PI * S.h * s), p = along(S, s); pts.push([p[0] + w * S.side[0], p[1] + w * S.side[1], p[2] + w * S.side[2]]); }
       lines.push({ pts, w: 0.035 + 0.03 * e, col: c, a: 0.65 + 0.35 * Math.min(1, e), halo: 0.2 + 0.2 * kick });
-      for (let j = 1; j < S.h; j++) lights.push({ p: [-S.half + 2 * S.half * j / S.h, S.y, S.z], size: (cute ? 0.22 : 0.12) + 0.08 * Math.min(1, e), col: cute ? beads[(k + j) % beads.length] : glint, a: 0.45 + 0.55 * Math.min(1, e), star: cute });
-      for (const sx of [-1, 1]) lights.push({ p: [sx * S.half, S.y, S.z], size: 0.14, col: frame, a: 0.95, star: false });
+      for (let j = 1; j < S.h; j++) lights.push({ p: along(S, j / S.h), size: (cute ? 0.22 : 0.12) + 0.08 * Math.min(1, e), col: cute ? beads[(k + j) % beads.length] : glint, a: 0.45 + 0.55 * Math.min(1, e), star: cute });
+      lights.push({ p: S.to, size: 0.14, col: frame, a: 0.95, star: false });
     }
-    for (const sx of [-1, 1]) { const pts = []; for (let i = 0; i <= G3S.armSegs; i++) { const t = i / G3S.armSegs, y = g3ArmY(t); pts.push([sx * g3ArmX(t), y, g3ArmZ(y)]); }
-      lines.push({ pts, w: 0.05, col: frame, a: 0.9, halo: 0.2 + 0.2 * kick }); }
+    const br = []; for (let i = 0; i <= G3S.bridgeSegs; i++) br.push(g3FanPt(-G3S.bridge + 2 * G3S.bridge * i / G3S.bridgeSegs));
+    lines.push({ pts: br, w: 0.06, col: frame, a: 0.9, halo: 0.2 + 0.2 * kick });
+    const white = glint.map(x => (x + 1) / 2);
+    G3VEGA.forEach(([dx, dy, dz, sz], i) => lights.push({ p: [G3S.vega[0] + dx, G3S.vega[1] + dy, G3S.vega[2] + dz], size: i ? sz : sz + 0.2 * kick, col: i ? glint : white, a: i ? 0.9 : 1, star: false }));
   } else if (form === 'rings') {
     const groups = g3Groups(NBAND, G3R.length), bars = P.bars.map(rgb), glint = rgb(P.glint), beads = (P.beads || [P.glint]).map(rgb), [w0, w1] = cute ? [0.07, 0.06] : [0.03, 0.035];
     G3R.forEach((R, i) => {
@@ -111,9 +121,9 @@ function g3Ribbons(lines, eye) { // the lines as bands turned to the camera: 6 c
   const put = (p, s, k, c, a) => { pos[3 * v] = p[0] + k * s[0]; pos[3 * v + 1] = p[1] + k * s[1]; pos[3 * v + 2] = p[2] + k * s[2]; col.set([c[0], c[1], c[2], a], 4 * v); acr[2 * v] = k; v++; };
   for (const pass of [1, 0]) for (const L of lines) {
     if (pass && !(L.halo > 0)) continue;
-    const w = pass ? 4 * L.w : L.w, a = pass ? L.a * L.halo : L.a, sd = L.pts.map((p, i) => side(L.pts, i, w / 2));
-    for (let i = 0; i + 1 < L.pts.length; i++) { const p0 = L.pts[i], p1 = L.pts[i + 1], s0 = sd[i], s1 = sd[i + 1];
-      put(p0, s0, -1, L.col, a); put(p0, s0, 1, L.col, a); put(p1, s1, 1, L.col, a); put(p0, s0, -1, L.col, a); put(p1, s1, 1, L.col, a); put(p1, s1, -1, L.col, a); }
+    const w = pass ? 4 * L.w : L.w, a = pass ? L.a * L.halo : L.a, sd = L.pts.map((p, i) => side(L.pts, i, w / 2)), av = L.av; // (av: an alpha for each point, times a)
+    for (let i = 0; i + 1 < L.pts.length; i++) { const p0 = L.pts[i], p1 = L.pts[i + 1], s0 = sd[i], s1 = sd[i + 1], a0 = av ? a * av[i] : a, a1 = av ? a * av[i + 1] : a;
+      put(p0, s0, -1, L.col, a0); put(p0, s0, 1, L.col, a0); put(p1, s1, 1, L.col, a1); put(p0, s0, -1, L.col, a0); put(p1, s1, 1, L.col, a1); put(p1, s1, -1, L.col, a1); }
   }
   return { pos, col, acr, n: v };
 }
@@ -141,19 +151,21 @@ function g3FormDraw(gl, vp, cam, tt, kick, h) { // (from g3Layer, when g3bars is
 
 // ---- for an export (meta.layer3d): the shape's numbers and rules, so Blender and After Effects build the same
 function g3FormExport(nb) {
-  const P = g3Pal(), form = g3Form(), hx = c3 => '#' + c3.slice(0, 3).map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase(), hex = c => hx(g3rgb(c)), r4 = v => Math.round(v * 1e4) / 1e4;
+  const P = g3Pal(), form = g3Form(), hx = c3 => '#' + c3.slice(0, 3).map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase(), hex = c => hx(g3rgb(c)), r4 = v => Math.round(v * 1e4) / 1e4, r6 = v => Math.round(v * 1e6) / 1e6;
   const level = 'e = min(1.4, sens * (the mean of band_NN over its group))';
   if (form === 'strings') {
-    const groups = g3Groups(nb, G3S.n), arm = [];
-    for (let i = 0; i <= G3S.armSegs; i++) { const t = i / G3S.armSegs, y = g3ArmY(t); arm.push([r4(g3ArmX(t)), r4(y), r4(g3ArmZ(y))]); }
+    const groups = g3Groups(nb, G3S.n), d = g3Fan(), bridge = [];
+    for (let i = 0; i <= G3S.bridgeSegs; i++) bridge.push(g3FanPt(-G3S.bridge + 2 * G3S.bridge * i / G3S.bridgeSegs).map(r6));
     return { strings: { sens: +opt.sens, amp: G3S.amp, frame: hex(P.frame), glint: hex(P.glint), stars: !!P.cute, lights: (P.beads || [P.glint]).map(hex),
-      level, shape: 'string k from x = -half to x = half at height y and depth z; at s = 0 .. 1 along it: (x, y + amp * e * sin(pi * harmonic * s) * cos(2 pi * rate * song_time + phase), z)',
+      level, vega: G3S.vega, plane: { right: d.right, down: d.down.map(r6), tilt: G3S.tilt },
+      shape: 'string k runs from `from` (Vega) to `to` (its foot on the bridge); at s = 0 .. 1 along it the point is from + (to - from) * s + side * amp * e * sin(pi * harmonic * s) * cos(2 pi * rate * song_time + phase) (side: in the strings\' plane, square to the string); all of it in the plane through vega spanned by plane.right and plane.down',
       width: '0.035 + 0.03 * e, its alpha 0.65 + 0.35 * min(1, e); a glow 4 times as wide under it, alpha (0.65 + 0.35 * min(1, e)) * (0.2 + 0.2 * kick)',
-      light: 'a light at each still point s = j / harmonic (j = 1 .. harmonic - 1), size (stars ? 0.22 : 0.12) + 0.08 * min(1, e), shine 0.45 + 0.55 * min(1, e), colour lights[(k + j) % count] when stars else glint; a peg (size 0.14, the frame colour) at each end; a light of size r is a soft dot (or a little star) about 0.46 r round with a faint glow out to r',
-      arms: 'two arms in the frame colour, 0.05 wide, alpha 0.9 (a glow as the strings\' ): the points of arm_right, and the same with x turned over for the left',
-      strings: G3S.harm.map((_, k) => { const S = g3String(k); return { y: r4(S.y), z: r4(S.z), half: r4(S.half), harmonic: S.h, rate: r4(S.rate), phase: S.phase,
+      light: 'a light at each still point from + (to - from) * j / harmonic (j = 1 .. harmonic - 1), size (stars ? 0.22 : 0.12) + 0.08 * min(1, e), shine 0.45 + 0.55 * min(1, e), colour lights[(k + j) % count] when stars else glint; a peg (size 0.14, the frame colour) at to; a light of size r is a soft dot (or a little star) about 0.46 r round with a faint glow out to r',
+      vega_light: 'Vega: a light at vega, size 0.55 + 0.2 * kick, glint mixed half with white, shine 1; its two neighbours: lights of size 0.25 in glint, shine 0.9, at vega + (-0.9, 0.45, -0.2) and vega + (0.85, 0.5, 0.1)',
+      bridge_line: 'the bridge: a line through the points of bridge, in the frame colour, 0.06 wide, alpha 0.9 (a glow as the strings\')',
+      strings: G3S.harm.map((_, k) => { const S = g3String(k); return { from: S.from, to: S.to.map(r6), side: S.side.map(r6), harmonic: S.h, rate: r4(S.rate), phase: S.phase,
         color: hx(g3Grad(P.strings.map(c => g3rgb(c)), S.u)), bands: groups[k].map(b => b + 1) }; }),
-      arm_right: arm } };
+      bridge } };
   }
   if (form === 'rings') {
     const groups = g3Groups(nb, G3R.length), cute = !!P.cute, bars = P.bars.map(c => g3rgb(c));

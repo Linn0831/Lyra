@@ -31,10 +31,12 @@ function backdrop() {
   if (opt.waves) for (const [a, e, dir] of [[240, xl - 30, 1], [W - 240, xr + 30, -1]]) { // dir: towards the spectrum
     // (the wallpaper has no samples: its curve is drawn from the live bands, live.wave)
     const len = Math.abs(e - a), ch = F && !WE && (dir > 0 ? song.chL : song.chR), lc = F && WE ? (dir > 0 ? 0 : 1) : -1;
-    ctx.strokeStyle = A.magenta; ctx.lineWidth = 1.5; ctx.setLineDash([6, 7]);
-    for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(a + dir * len * 0.36, ym + sg * CLIP); ctx.lineTo(e, ym + sg * CLIP); ctx.stroke(); }
-    ctx.setLineDash([]); ctx.font = `14px ${MONO}`; ctx.fillStyle = A.magenta; ctx.textAlign = dir > 0 ? 'left' : 'right';
-    ctx.fillText('0 dB', a + dir * len * 0.36, ym - CLIP - 8); ctx.textAlign = 'left';
+    if (opt.dbline) { // the 0 dB dashes and their label (off unless set: Linn 2026-12-20, "0db这块其实不太好看,暂时可以选择去掉")
+      ctx.strokeStyle = A.magenta; ctx.lineWidth = 1.5; ctx.setLineDash([6, 7]);
+      for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(a + dir * len * 0.36, ym + sg * CLIP); ctx.lineTo(e, ym + sg * CLIP); ctx.stroke(); }
+      ctx.setLineDash([]); ctx.font = `14px ${MONO}`; ctx.fillStyle = A.magenta; ctx.textAlign = dir > 0 ? 'left' : 'right';
+      ctx.fillText('0 dB', a + dir * len * 0.36, ym - CLIP - 8); ctx.textAlign = 'left';
+    }
     ctx.strokeStyle = A.cyan; ctx.lineWidth = 3; ctx.lineJoin = 'miter'; ctx.beginPath();
     let held = 0, until = -1;
     for (let s2 = 0; s2 <= len; s2 += 2) {

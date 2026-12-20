@@ -9,7 +9,6 @@ const SCT = {
   en: { sc_save: 'save as scene', sc_use: 'use a scene…', sc_title: 'SCENE', sc_used: '“{name}”: {parts}', sc_left: '{n} left out (they do not fit this song): {why}', sc_bad: 'not a Lyra scene file', sc_nosong: 'open a song first, then the scene' },
   'zh-Hans': { sc_save: '存成场景', sc_use: '用一个场景…', sc_title: '场景', sc_used: '“{name}”：{parts}', sc_left: '{n} 条没用上（这首歌放不下）：{why}', sc_bad: '不是 Lyra 的场景文件', sc_nosong: '先打开一首歌，再用场景' },
   'zh-Hant': { sc_save: '存成場景', sc_use: '用一個場景…', sc_title: '場景', sc_used: '「{name}」：{parts}', sc_left: '{n} 條沒用上（這首歌放不下）：{why}', sc_bad: '不是 Lyra 的場景檔', sc_nosong: '先打開一首歌，再用場景' },
-  ja: { sc_save: 'シーンとして保存', sc_use: 'シーンを使う…', sc_title: 'シーン', sc_used: '「{name}」：{parts}', sc_left: '{n} 件は使えませんでした（この曲に収まらない）：{why}', sc_bad: 'Lyra のシーンファイルではありません', sc_nosong: '先に曲を開いてからシーンを使ってください' },
 };
 for (const l in SCT) Object.assign(I18N[l], SCT[l]);
 function sceneMake(name) { // the look, cues and texts as set now, as a scene

@@ -338,9 +338,9 @@ var LYRA_RESULT = (function () {
                         if (want < all) { notes[notes.length] = want + " of the " + all + " stars, spread evenly (set LYRA.stars to a number, up to " + all + ")"; }
                     }
                 }
-                // the spectrum as strings on a lyre or as tilted rings (meta.layer3d.strings / rings, 83-gl3d-forms.js): each string a 3D shape layer
-                // whose path is worked out from the bands on each frame, in its own depth; the rings (which a flat shape layer cannot tilt and turn as
-                // the page does) and the arms are rows of small soft lights whose places are worked out by expressions; the lights on them too
+                // the spectrum as Vega's strings or as tilted rings (meta.layer3d.strings / rings, 83-gl3d-forms.js): each string a 3D shape layer in the
+                // strings' plane whose path is worked out from the bands on each frame; the rings (which a flat shape layer cannot tilt and turn as
+                // the page does) are rows of small soft lights whose places are worked out by expressions; the lights on them too
                 var Q3 = L3.strings, R3 = L3.rings;
                 if (Q3 || R3) {
                     var G3 = Q3 ? Q3.strings : R3.rings, gi, bj, cnt = 0, fdots = {}, nm3 = Q3 ? "strings" : "rings";
@@ -387,28 +387,43 @@ var LYRA_RESULT = (function () {
                         };
                         var lightCols = F3.lights && F3.lights.length ? F3.lights : [F3.glint], T0 = chan("song_time", true);
                         if (Q3) {
+                            // the strings lie in one plane through Vega (plane.right, plane.down): each string a shape layer at Vega, turned as the plane
+                            // (orientation x = -tilt: the layer's x along plane.right, its y along plane.down), its path in that plane
+                            var PR = Q3.plane.right, PD = Q3.plane.down, VG = Q3.vega, inP = function (p) { var d = [p[0] - VG[0], p[1] - VG[1], p[2] - VG[2]];
+                                return [d[0] * PR[0] + d[1] * PR[1] + d[2] * PR[2], d[0] * PD[0] + d[1] * PD[1] + d[2] * PD[2]]; };
+                            var inPlane = function (Lp) { var tp = under(Lp); tp.property("ADBE Anchor Point").setValue([0, 0, 0]); tp.property("ADBE Position").setValue([u3 * VG[0], -u3 * VG[1], -u3 * VG[2]]);
+                                tp.property("ADBE Orientation").setValue([-Q3.plane.tilt, 0, 0]); return tp; };
                             for (gi = 0; gi < Q3.strings.length; gi++) {
-                                var S3g = Q3.strings[gi], Ls = comp.layers.addShape(), ts, grp, pth, stk, jx;
-                                Ls.name = "LYRA STRING " + (gi + 1); ts = under(Ls);
-                                ts.property("ADBE Anchor Point").setValue([0, 0, 0]); ts.property("ADBE Position").setValue([0, -u3 * S3g.y, -u3 * S3g.z]);
+                                var S3g = Q3.strings[gi], Ls = comp.layers.addShape(), grp, pth, stk, jx, e3 = inP(S3g.to), sd3 = [S3g.side[0] * PR[0] + S3g.side[1] * PR[1] + S3g.side[2] * PR[2], S3g.side[0] * PD[0] + S3g.side[1] * PD[1] + S3g.side[2] * PD[2]];
+                                Ls.name = "LYRA STRING " + (gi + 1); inPlane(Ls);
                                 grp = Ls.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group");
                                 pth = grp.property("ADBE Vectors Group").addProperty("ADBE Vector Shape - Group");
                                 pth.property("ADBE Vector Shape").expression = lev(S3g.bands) + 't=' + T0 + ';q=' + Q3.amp + '*e*Math.cos(2*Math.PI*' + S3g.rate + '*t+' + S3g.phase + ');p=[];'
-                                    + 'for(var i=0;i<=48;i++){p.push([' + (u3 * S3g.half) + '*(2*i/48-1),-' + u3 + '*q*Math.sin(Math.PI*' + S3g.harmonic + '*i/48)]);}createPath(p,[],[],false)';
+                                    + 'for(var i=0;i<=48;i++){w=q*Math.sin(Math.PI*' + S3g.harmonic + '*i/48);p.push([' + u3 + '*(' + e3[0] + '*i/48+' + sd3[0] + '*w),' + u3 + '*(' + e3[1] + '*i/48+' + sd3[1] + '*w)]);}createPath(p,[],[],false)';
                                 stk = grp.property("ADBE Vectors Group").addProperty("ADBE Vector Graphic - Stroke");
                                 stk.property("ADBE Vector Stroke Color").setValue(rgb(S3g.color));
                                 stk.property("ADBE Vector Stroke Width").expression = lev(S3g.bands) + u3 + '*(0.035+0.03*e)';
                                 stk.property("ADBE Vector Stroke Opacity").expression = lev(S3g.bands) + '100*(0.65+0.35*Math.min(1,e))';
                                 for (jx = 1; jx < S3g.harmonic; jx++) {
-                                    flight("LYRA LIGHT S" + (gi + 1) + "-" + jx, Q3.stars ? lightCols[(gi + jx) % lightCols.length] : Q3.glint, !!Q3.stars, [-S3g.half + 2 * S3g.half * jx / S3g.harmonic, S3g.y, S3g.z],
+                                    var fj = jx / S3g.harmonic;
+                                    flight("LYRA LIGHT S" + (gi + 1) + "-" + jx, Q3.stars ? lightCols[(gi + jx) % lightCols.length] : Q3.glint, !!Q3.stars,
+                                        [S3g.from[0] + (S3g.to[0] - S3g.from[0]) * fj, S3g.from[1] + (S3g.to[1] - S3g.from[1]) * fj, S3g.from[2] + (S3g.to[2] - S3g.from[2]) * fj],
                                         [Q3.stars ? 0.22 : 0.12, 0.08], [0.45, 0.55], S3g.bands);
                                 }
-                                flight("LYRA PEG L" + (gi + 1), Q3.frame, false, [-S3g.half, S3g.y, S3g.z], 0.14, 0.95);
-                                flight("LYRA PEG R" + (gi + 1), Q3.frame, false, [S3g.half, S3g.y, S3g.z], 0.14, 0.95);
+                                flight("LYRA PEG " + (gi + 1), Q3.frame, false, S3g.to, 0.14, 0.95);
                             }
-                            for (side = -1; side <= 1; side += 2) { for (jj = 0; jj < Q3.arm_right.length; jj++) {
-                                var aq = Q3.arm_right[jj]; flight("LYRA ARM " + (side < 0 ? "L" : "R") + pad(jj + 1, 2), Q3.frame, false, [side * aq[0], aq[1], aq[2]], 0.09, 0.9); } }
-                            notes[notes.length] = "the spectrum as " + Q3.strings.length + " strings (shape layers \"LYRA STRING 1\" ...), their arms rows of small lights; the strings follow the bands of the two channels averaged, as the page's do";
+                            var Lb = comp.layers.addShape(), gb, pb, sb, bp = [], bq; Lb.name = "LYRA BRIDGE"; inPlane(Lb);
+                            for (bq = 0; bq < Q3.bridge.length; bq++) { var lp = inP(Q3.bridge[bq]); bp[bp.length] = "[" + (u3 * lp[0]) + "," + (u3 * lp[1]) + "]"; }
+                            gb = Lb.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group");
+                            pb = gb.property("ADBE Vectors Group").addProperty("ADBE Vector Shape - Group");
+                            pb.property("ADBE Vector Shape").expression = 'createPath([' + bp.join(",") + '],[],[],false)';
+                            sb = gb.property("ADBE Vectors Group").addProperty("ADBE Vector Graphic - Stroke");
+                            sb.property("ADBE Vector Stroke Color").setValue(rgb(Q3.frame)); sb.property("ADBE Vector Stroke Width").setValue(u3 * 0.06); sb.property("ADBE Vector Stroke Opacity").setValue(90);
+                            var gw = rgb(Q3.glint), whiteHex = "#" + pad(Math.round(255 * (gw[0] + 1) / 2).toString(16), 2) + pad(Math.round(255 * (gw[1] + 1) / 2).toString(16), 2) + pad(Math.round(255 * (gw[2] + 1) / 2).toString(16), 2);
+                            flight("LYRA VEGA", whiteHex.toUpperCase(), false, VG, 0.55, 1);
+                            flight("LYRA VEGA 1", Q3.glint, false, [VG[0] - 0.9, VG[1] + 0.45, VG[2] - 0.2], 0.25, 0.9);
+                            flight("LYRA VEGA 2", Q3.glint, false, [VG[0] + 0.85, VG[1] + 0.5, VG[2] + 0.1], 0.25, 0.9);
+                            notes[notes.length] = "the spectrum as " + Q3.strings.length + " strings (shape layers \"LYRA STRING 1\" ...) falling from Vega to a bridge, in a plane leaning back " + Q3.plane.tilt + " degrees; the strings follow the bands of the two channels averaged, as the page's do";
                         } else {
                             var c3 = R3.center, w0 = R3.stars ? 0.07 : 0.03, w1 = R3.stars ? 0.06 : 0.035, ND = 64, ri, rk;
                             var ringAt = function (G, th) { // the page's g3RingPt as an expression: th an expression in radians
