@@ -120,6 +120,7 @@ test('the 3D settings: valid values, and the timeline\'s cues can move the camer
   const p = (await loadPage()).withSong();
   assert.equal(p.run("pFix('g3', 'ON')"), 'on'); assert.equal(p.run("pFix('g3', 'maybe')"), 'off'); assert.equal(p.run("pFix('g3pos', 'front')"), 'front');
   assert.equal(p.run("pFix('g3yaw', 999)"), 360); assert.equal(p.run("pFix('g3fov', 5)"), 15); assert.equal(p.run("pFix('g3stars', '0')"), 0); assert.equal(p.run("pFix('g3bars', 'x')"), 1);
+  assert.equal(p.run("pFix('g3form', 'bars')"), 'rings'); assert.equal(p.run("pFix('g3form', 'STRINGS')"), 'strings'); assert.equal(p.run("pFix('g3form', 'nope')"), 'auto'); // (the pillars read as the rings)
   assert.equal(p.run("pFix('g3dist', '7.12345')"), 7.123);
   const r = p.run("window.lyraBridge.timeline({ cues: [{ at: { bar: 2 }, set: { g3: 'on', g3yaw: 90, g3dist: 5 }, ramp_bars: 1 }] })");
   assert.equal(r.cues.length, 1);
@@ -159,8 +160,9 @@ function fakeGl(calls) {
   return { gl: rec, WebGL2RenderingContext, uniforms, src };
 }
 
-test('a frame with the 3D layer on: stars, 128 pillars and the model drawn through WebGL2, then laid into the view', async () => {
-  const p = (await loadPage('g3=on&g3pos=front&g3form=bars')).withSong(), calls = [], f = fakeGl(calls);
+test('a frame with the 3D layer on: stars, 128 pillars and the model drawn through WebGL2, then laid into the view (the pillars, no longer offered since 2026-12-20, drawn by their code kept)', async () => {
+  const p = (await loadPage('g3=on&g3pos=front')).withSong(), calls = [], f = fakeGl(calls);
+  p.run("g3Form = () => 'bars';");
   p.world.WebGL2RenderingContext = f.WebGL2RenderingContext;
   const mkCanvas = p.doc.createElement; p.doc.createElement = n => { const c = mkCanvas(n); if (n === 'canvas') { const g2 = c.getContext; c.getContext = (t, o) => t === 'webgl2' ? (c.glOpts = o, f.gl) : g2(t, o); } return c; };
   p.run("G3.bad = '';"); // (the page drew its first frame on loading, before this browser had WebGL2)
@@ -191,7 +193,7 @@ test('a frame with the 3D layer on: stars, 128 pillars and the model drawn throu
 });
 
 test('the spectrum as strings or rings (g3form; 83-gl3d-forms.js): bands turned to the camera and lights, drawn through WebGL2 in place of the pillars', async () => {
-  for (const [q, form, lights] of [['', 'strings', 30], ['&look=cute', 'rings', 15], ['&g3form=rings', 'rings', 15], ['&look=cute&g3form=strings', 'strings', 30]]) {
+  for (const [q, form, lights] of [['', 'rings', 15], ['&look=cute', 'rings', 15], ['&look=star', 'rings', 15], ['&look=star&g3form=strings', 'strings', 30], ['&g3form=strings', 'rings', 15], ['&look=cute&g3form=strings', 'rings', 15], ['&g3form=bars', 'rings', 15]]) {
     const p = (await loadPage('g3=on&g3pos=front' + q)).withSong(), calls = [], f = fakeGl(calls);
     p.world.WebGL2RenderingContext = f.WebGL2RenderingContext;
     const mkCanvas = p.doc.createElement; p.doc.createElement = n => { const c = mkCanvas(n); if (n === 'canvas') { const g2 = c.getContext; c.getContext = (t, o) => t === 'webgl2' ? (c.glOpts = o, f.gl) : g2(t, o); } return c; };
@@ -207,7 +209,8 @@ test('the spectrum as strings or rings (g3form; 83-gl3d-forms.js): bands turned 
 });
 
 test('the strings: tied to the arms, ringing as a string with its bands, still with reduced motion; the rings: round their middle, turning, their lights running', async () => {
-  const p = (await loadPage('g3=on')).withSong(), J = v => JSON.parse(JSON.stringify(v)); // (the page's values come from another realm)
+  const p = (await loadPage('g3=on&look=star&g3form=strings')).withSong(), J = v => JSON.parse(JSON.stringify(v)); // (the page's values come from another realm)
+  p.run('render();'); assert.equal(p.run('g3Form()'), 'strings');
   p.run('F = features(6); songBands(F.tt);');
   const S = p.run('Array.from({ length: 7 }, (_, k) => g3String(k))'), arm = p.run('(() => { const o = []; for (let i = 0; i <= 400; i++) { const t = i / 400, y = g3ArmY(t); o.push([g3ArmX(t), y, g3ArmZ(y)]); } return o; })()');
   for (const s of S) { const a = arm.reduce((b, q) => Math.abs(q[1] - s.y) < Math.abs(b[1] - s.y) ? q : b); near(a[0], s.half, 2e-2); near(a[2], s.z, 2e-2); } // (each string's ends on the arms)

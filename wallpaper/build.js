@@ -1,7 +1,7 @@
 // Builds the Wallpaper Engine wallpaper from the HTML player, which stays the one source: node build.js (run it after every change
 // to ../lyra.html). Writes, next to this file:
 // - index.html: the player with window.LYRA_WE = 1 set before its script (the page then runs on WE's audio and properties)
-// - project.json: the web wallpaper's description, its user properties and their labels in WE's locales (en-us, de-de, zh-chs ...: LOC), all taken from the
+// - project.json: the web wallpaper's description, its user properties and their labels in WE's locales (en-us, zh-chs, zh-cht: LOC), all taken from the
 //   page's own property list and string table (WEPROPS, I18N, between @@SHARED-BEGIN and @@SHARED-END)
 
 'use strict';
@@ -20,9 +20,8 @@ html = html.replace('<script>', `<script>window.LYRA_WE = 1; // the Wallpaper En
 fs.writeFileSync(path.join(here, 'index.html'), html);
 
 // project.json: property labels are ui_ tokens, translated in general.localization (WE: Property Translation)
-// the page's languages -> WE's locale codes (docs.wallpaperengine.io, Property Translation); Spanish and Portuguese serve both of WE's variants
-const LOC = { en: ['en-us'], de: ['de-de'], es: ['es-es', 'es-419'], fr: ['fr-fr'], id: ['id-id'], it: ['it-it'], ja: ['ja-jp'], ko: ['ko-kr'], pl: ['pl-pl'],
-  pt: ['pt-br', 'pt-pt'], ru: ['ru-ru'], th: ['th-th'], tr: ['tr-tr'], vi: ['vi-vn'], 'zh-Hans': ['zh-chs'], 'zh-Hant': ['zh-cht'] }, tok = (...p) => 'ui_' + p.join('_').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+// the page's languages -> WE's locale codes (docs.wallpaperengine.io, Property Translation); WE shows its other locales the English labels
+const LOC = { en: ['en-us'], 'zh-Hans': ['zh-chs'], 'zh-Hant': ['zh-cht'] }, tok = (...p) => 'ui_' + p.join('_').toLowerCase().replace(/[^a-z0-9]+/g, '_');
 const properties = {}, used = new Set();
 WEPROPS.forEach((p, i) => {
   const o = { order: 100 + i, text: tok(p.key), type: p.type, value: p.value }; used.add(o.text);

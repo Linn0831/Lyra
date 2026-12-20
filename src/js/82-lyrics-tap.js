@@ -27,13 +27,6 @@ const LYTT = {
     lt_cols: '時間\t歌詞\t同時唱的（用 / 分開）', lt_empty: '把歌詞貼在這裡，一行一句（也可以讓 AI 放進來），然後點「開始對時」，聽到每一句開始時按 Enter。',
     lt_hint: '沒有 Tab 的行還沒有時間。對時的時候：Enter 這一句開始 · Backspace 復原 · 空白鍵 播放/暫停 · ← → 退後/前進 2 秒 · ↑ ↓ 選哪一句 · , 和 . 把剛按的那句挪早/晚 0.05 秒（按住 Shift 0.01 秒）· R 再聽一遍 · Esc 停止。',
     lt_draft: 'AI 放進來的歌詞，等著對時：{n} 句' },
-  ja: { tl_lyrics: '歌詞タイミング', lt_track: '歌詞', lt_main: 'メイン', lt_tap: 'タイミングを打つ', lt_tapoff: 'やめる（Esc）', lt_press: 'この行が始まる（Enter）',
-    lt_undo: '取り消し（⌫）', lt_early: '0.05 秒早く', lt_late: '0.05 秒遅く', lt_snap: 'スナップ', lt_snap_none: 'なし', lt_snap_step: '1/16', lt_snap_beat: '拍',
-    lt_lead: '早めに', lt_save: 'ダウンロード', lt_next: '次：{line}', lt_last: '直前：{line}、{time}', lt_done: '全部の行に時間が付きました',
-    lt_applied: '適用：{n} 行', lt_left: 'まだ時間のない行が {n} 行（ここに残ります）', lt_none: '時間の付いた行がまだありません', lt_order: '前の行より早い',
-    lt_cols: '時間\t歌詞\t同時に歌う行（/ で区切る）', lt_empty: 'ここに歌詞を 1 行ずつ貼ってください（AI に入れてもらうこともできます）。「タイミングを打つ」を押して、各行が始まるときに Enter。',
-    lt_hint: 'タブのない行はまだ時間がありません。打つとき：Enter この行が始まる · Backspace 取り消し · スペース 再生/一時停止 · ← → 2 秒戻る/進む · ↑ ↓ 行を選ぶ · , と . 直前の行を 0.05 秒早く/遅く（Shift で 0.01 秒）· R もう一度聴く · Esc やめる。',
-    lt_draft: 'AI が入れた歌詞（タイミング待ち）：{n} 行' },
 };
 for (const l in LYTT) Object.assign(I18N[l], LYTT[l]);
 

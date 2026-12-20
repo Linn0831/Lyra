@@ -24,12 +24,6 @@ const TLPT = {
     tl_cols_c: '時間\t設定（鍵=值 …）\t漸變小節\t名字\t轉場（方式 小節）', tl_cols_t: '時間\t長度（小節，或 8s）\t文字（\\n 換行）\t選項',
     tl_hint_c: '一行一個變化：從這個時間起改畫面，直到下一個變化；數字可以在漸變小節裡慢慢過去。能改的：{keys}。轉場寫在第五欄，方式加小節數，比如「星散 2」：{trans}；不寫就是直接切。',
     tl_hint_t: '一行一段文字。選項：位置 {place} · 大小 {size} · 出現 {anim} · 樣式 {style} · 顏色 {color} 或 #rrggbb；中文也行：上 下 中 頂 底 左 右、小 大 特大、淡入 上浮 打字 亂碼、寬 描邊 發光、青 品紅 紫。欄之間用 Tab 或 " | "。' },
-  ja: { h_timeline: 'タイムラインと文字', tl_title: 'タイムライン', tl_cues: '画面の変化', tl_texts: '文字', tl_apply: '適用', tl_copy: 'コピー', tl_reload: '読み直す',
-    tl_add: '+ 再生位置に 1 行', tl_go: 'カーソルの行へ移動', tl_close: '閉じる（K）', tl_applied: '適用：{n} 件', tl_line: '{n} 行目', tl_copied: 'コピーしました',
-    tl_stale: '未適用', tl_nosong: '先に曲を開いてください', tl_here: '再生位置 {pos} · {clock}',
-    tl_cols_c: '時間\t設定（キー=値 …）\tランプ小節\t名前\tトランジション（種類 小節）', tl_cols_t: '時間\t長さ（小節、または 8s）\t文字（\\n で改行）\tオプション',
-    tl_hint_c: '1 行に 1 つ：その時間から次の変化まで画面を変えます。数値はランプ小節で滑らかに変わります。変えられるもの：{keys}。トランジションは 5 列目に種類と小節数（例「スター 2」）：{trans}。書かなければカットです。',
-    tl_hint_t: '1 行に 1 つの文字。オプション：位置 {place} · 大きさ {size} · 登場 {anim} · スタイル {style} · 色 {color} または #rrggbb。列はタブか " | " で区切ります。' },
 };
 for (const l in TLPT) Object.assign(I18N[l], TLPT[l]);
 // the option words people may type for a text (English, and the Chinese and Japanese ones the hint names); written out in English

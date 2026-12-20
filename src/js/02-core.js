@@ -1,9 +1,8 @@
 const WE = !!window.LYRA_WE || q.get('we') === '1'; // the Wallpaper Engine build
 const LANGS = LANGN.map(l => l[0]);
 function langOf(tag) { // a language tag -> one of LANGS (else en): Chinese by script (Hans / Hant), else by region (TW, HK, MO: Traditional);
-  // the others by their first part (pt-BR, pt-PT: pt; in: the old code for Indonesian)
+  // every other language is English (Linn 2026-12-20: only Simplified and Traditional Chinese and English for now)
   const s = String(tag || '').toLowerCase().replace(/_/g, '-'), p = s.split('-')[0];
-  if (p === 'in') return 'id';
   if (p !== 'zh') return LANGS.includes(p) ? p : 'en';
   if (/-hans(-|$)|^zh-chs$/.test(s)) return 'zh-Hans';
   return /-hant(-|$)|-(tw|hk|mo)(-|$)|^zh-cht$/.test(s) ? 'zh-Hant' : 'zh-Hans';

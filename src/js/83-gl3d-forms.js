@@ -1,11 +1,13 @@
 // ---------- the 3D layer's spectrum shapes (Linn 2026-12-19: "我感觉放在背景的频谱柱并不好看,有点奇怪,3D的内容或许换成别的好些"; to the
-// sketches, the strings for the default and star looks and the rings for the cute look, the pillars kept as a choice: "可以试试") ----------
-// g3bars shows the spectrum in the 3D layer, g3form says as what: auto (the look's own: strings, or rings in the cute look), bars (the ring
-// of pillars, 80-gl3d.js), strings or rings.
+// sketches: "可以试试"; 2026-12-20: "lyra的星空版效果似乎非常不错,尤其是搭配上星环 / 我现在感觉星弦都还是比较奇怪的,频谱柱也是", then
+// "频谱柱暂时不做了,星弦,先给星空做就好,星环现在的表现很不错") ----------
+// g3bars shows the spectrum in the 3D layer, g3form says as what: auto or rings (the rings, every look's own), or strings (the star look
+// only; in another look it is the rings). The ring of pillars (80-gl3d.js) is no longer offered: a setting or a project that has bars reads
+// it as rings (pFix), and its code stays unused there.
 // strings (星弦): Lyra's lyre behind the middle: seven long strings across the view, tied to two arms that curve out at the top like a lyre's
 //   horns. String k (0 lowest, at the foot) follows its share of the bands (g3Groups) and rings as a string does: a standing wave of
-//   harmonic h_k whose height follows the band, quivering at rate_k; the still points between its waves carry a small light (a candy star
-//   in the cute look), the ends a peg. The strings bow back in the middle (z), so the camera's turn shows them in depth.
+//   harmonic h_k whose height follows the band, quivering at rate_k; the still points between its waves carry a small light, the ends a
+//   peg. The strings bow back in the middle (z), so the camera's turn shows them in depth.
 // rings (星环): an armillary sphere round the middle: five tilted rings, each turning slowly about the upright, the outer one (the lowest
 //   bands) marked in degrees like an astrolabe (not in the cute look, whose rings are thicker, in candy colours, their lights small stars).
 //   A ring grows brighter and thicker with its bands; three lights run round each.
@@ -13,16 +15,20 @@
 // reduced motion set, nothing quivers or turns. The same numbers go into an export (meta.layer3d: g3Export), and bridge/blender/lyra_blender.py
 // and bridge/ae/lyra_ae.jsx build the shape from them.
 const G3FT = {
-  en: { l_g3form: 'spectrum as', o_g3f_auto: 'the look’s own (strings; rings in the cute look)', o_g3f_bars: 'pillars', o_g3f_strings: 'strings (the lyre)', o_g3f_rings: 'rings', c_g3bars: 'spectrum' },
-  'zh-Hans': { l_g3form: '频谱造型', o_g3f_auto: '跟外观走（星弦；可爱外观是星环）', o_g3f_bars: '频谱柱', o_g3f_strings: '星弦（天琴）', o_g3f_rings: '星环', c_g3bars: '频谱' },
-  'zh-Hant': { l_g3form: '頻譜造型', o_g3f_auto: '跟外觀走（星弦；可愛外觀是星環）', o_g3f_bars: '頻譜柱', o_g3f_strings: '星弦（天琴）', o_g3f_rings: '星環', c_g3bars: '頻譜' },
-  ja: { l_g3form: 'スペクトルの形', o_g3f_auto: 'ルックに合わせる（弦、キュートは環）', o_g3f_bars: '柱', o_g3f_strings: '弦（竪琴）', o_g3f_rings: '環', c_g3bars: 'スペクトル' } };
+  en: { l_g3form: 'spectrum as', o_g3f_auto: 'the look’s own (rings)', o_g3f_strings: 'strings (the lyre; the star look)', o_g3f_rings: 'rings', c_g3bars: 'spectrum' },
+  'zh-Hans': { l_g3form: '频谱造型', o_g3f_auto: '跟外观走（星环）', o_g3f_strings: '星弦（天琴，星空外观）', o_g3f_rings: '星环', c_g3bars: '频谱' },
+  'zh-Hant': { l_g3form: '頻譜造型', o_g3f_auto: '跟外觀走（星環）', o_g3f_strings: '星弦（天琴，星空外觀）', o_g3f_rings: '星環', c_g3bars: '頻譜' } };
 for (const l in G3FT) if (I18N[l]) Object.assign(I18N[l], G3FT[l]);
-const G3FORMS = ['auto', 'bars', 'strings', 'rings'];
-function g3Form() { // the shape the spectrum takes now
-  const f = opt.g3form; if (f && f !== 'auto') return f;
-  const P = typeof LOOK === 'object' && LOOK.on; return P && P.g3 && P.g3.form || 'strings';
+const G3FORMS = ['auto', 'rings', 'strings'];
+const g3FormHere = () => opt.look === 'star' ? G3FORMS : G3FORMS.filter(f => f !== 'strings'); // (the strings are the star look's)
+function g3Form() { // the shape the spectrum takes now: the strings where the star look has them chosen, else the rings
+  return opt.g3form === 'strings' && opt.look === 'star' ? 'strings' : 'rings';
 }
+if (typeof g3Sync === 'function') g3Sync = (prev => function () { // (P > 3D: the strings offered in the star look only)
+  prev(); const el = typeof document !== 'undefined' && document.getElementById('o_g3form'); if (!el || !el.options) return;
+  const here = g3FormHere(); for (const o of Array.from(el.options)) o.hidden = o.disabled = !here.includes(o.value);
+  el.value = here.includes(opt.g3form) ? opt.g3form : 'rings';
+})(g3Sync);
 function g3Groups(nb, n) { // n groups of nb bands, lowest first, each at least one band (0-based band numbers)
   const out = []; for (let k = 0; k < n; k++) { const a = Math.min(nb - 1, Math.floor(k * nb / n)), b = Math.max(a + 1, Math.floor((k + 1) * nb / n)); out.push(Array.from({ length: b - a }, (_, i) => a + i)); }
   return out;

@@ -94,8 +94,8 @@ glow are drivers on `LYRA_DATA`'s bands, `kick` and `hat` and on the Empty's `se
 the stars (`LYRA_STARS`) are points that geometry nodes turn into glowing balls, twinkling and swelling on the kick as on
 the page, their size following the lens. Export 64 bands for the page's 128 pillars. Both sides follow the two channels
 averaged (the page splits left and right). Blender 4.0 or newer; `layer3d=False` (`--no-layer3d`) leaves them out.
-When the spectrum is the strings or the rings (`g3form`, by default the look's own), those are built instead of the
-pillars: each string (`LYRA_STRING 1` …) is a curve with a shape key `ring` whose value is a driver on its bands and
+The page no longer offers the pillars (since 2026-12-20; older exports with them still import): the spectrum is the rings
+(`g3form`, every look's own) or, in the star look, the strings, and those are built instead of the pillars: each string (`LYRA_STRING 1` …) is a curve with a shape key `ring` whose value is a driver on its bands and
 `song_time` (the page's standing wave), its thickness and glow drivers too, tied to two curved arms (`LYRA_ARM L`, `R`),
 with pegs and lights on its still points; each ring (`LYRA_RING 1` …) is a circle under two Empties, `TURN` (turning about
 the upright with `song_time`) and `TILT`, thicker and brighter with its bands, its three lights under a third Empty `RUN`.

@@ -112,6 +112,13 @@ test('the default look is the player as it was: look=default changes nothing, an
   assert.equal((await draw(page, 'we=1')).sha, (await draw(page, 'we=1&look=cute')).sha); // (not in the wallpaper)
   assert.equal((await draw(wall)).sha, (await draw(wall, 'look=cute')).sha);
 });
+test('the default look\'s 0 dB dashes and label are off unless dbline=1 (Linn 2026-12-20: "0db这块其实不太好看,暂时可以选择去掉")', async () => {
+  const zero = d => d.trace.filter(e => e[1] === 'fillText' && e[2] === '0 dB').length;
+  assert.equal(zero(await draw(page, '', 0.52)), 0);
+  assert.equal(zero(await draw(page, 'dbline=1', 0.52)), 2); // (one each side)
+  assert.equal(zero(await draw(page, 'dbline=1&waves=0', 0.52)), 0);
+  assert.equal(zero(await draw(wall)), 0);
+});
 test('the cute look: the same frame twice, a new one as the song moves, day and night, ring and bars', async () => {
   const seen = new Set();
   for (const q of ['look=cute', 'look=cute&theme=light', 'look=cute&cspec=bars', 'look=cute&kvfit=card&cbubble=0&csparkle=0', 'look=cute&only=logo&bg=clear', 'look=cute&only=around']) {

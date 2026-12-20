@@ -38,7 +38,7 @@ test('an export carries the stars and the pillars with the 3D layer on, and leav
   const p = await page();
   let d = p.run(`brData({ fps: 10, from: 0, to: 2, bands: 8, camera: true })`);
   assert.equal(d.meta.layer3d, undefined, 'the camera alone, the layer off: no stars or pillars');
-  p.run(`opt.g3 = 'on'; opt.g3form = 'bars'; opt.sens = 1.3`);
+  p.run(`opt.g3 = 'on'; g3Form = () => 'bars'; opt.sens = 1.3`);
   d = p.run(`brData({ fps: 10, from: 0, to: 2, bands: 64 })`);
   const L = d.meta.layer3d, S = p.run('(() => { const S = g3StarData(); return { pos: Array.from(S.pos), pal: Array.from(S.pal), seed: Array.from(S.seed) }; })()');
   assert.equal(L.stars.count, 2400); assert.equal(L.stars.points.length, 2400);
@@ -62,7 +62,7 @@ test('an export carries the stars and the pillars with the 3D layer on, and leav
 
 test('Blender: the stars and pillars, built in 3D, follow the data frame by frame (needs LYRA_BPY)', { skip: !process.env.LYRA_BPY && 'set LYRA_BPY to a Python with bpy' }, async () => {
   const p = await page(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyra-3d-'));
-  p.run(`opt.g3 = 'on'; opt.g3form = 'bars'; opt.g3spin = 7; opt.g3pitch = 20; opt.sens = 1.6`);
+  p.run(`opt.g3 = 'on'; g3Form = () => 'bars'; opt.g3spin = 7; opt.g3pitch = 20; opt.sens = 1.6`);
   p.run(`window.lyraBridge.timeline({ cues: [{ at: 3, set: { g3fov: 70 }, ramp_bars: 1 }] })`); // (the stars' size follows the lens)
   fs.writeFileSync(path.join(dir, 'lyra-data.json'), p.run(`brPack({ fps: 10, from: 0, to: 6, w: 1920, h: 1080, bands: 8 })`).data);
   const r = spawnSync(process.env.LYRA_BPY, [path.join(ROOT, 'tools/check-blender-3d.py'), ROOT, dir], { encoding: 'utf8', cwd: os.tmpdir(), timeout: 300000 });
@@ -70,7 +70,7 @@ test('Blender: the stars and pillars, built in 3D, follow the data frame by fram
 });
 
 test('Blender: the strings and the rings, built in 3D, follow the data frame by frame (needs LYRA_BPY)', { skip: !process.env.LYRA_BPY && 'set LYRA_BPY to a Python with bpy' }, async () => {
-  for (const pre of ["opt.g3form = 'strings';", "setOpt('look', 'cute'); render(); opt.g3form = 'auto';", "opt.g3form = 'rings';"]) {
+  for (const pre of ["setOpt('look', 'star'); render(); opt.g3form = 'strings';", "setOpt('look', 'cute'); render(); opt.g3form = 'auto';", "opt.g3form = 'rings';"]) {
     const p = await page(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyra-3d-'));
     p.run(`opt.g3 = 'on'; opt.g3spin = 7; opt.g3pitch = 20; opt.sens = 1.6; ${pre}`);
     const d = JSON.parse(p.run(`brPack({ fps: 10, from: 0, to: 6, w: 1920, h: 1080, bands: 8 })`).data); assert.ok(d.meta.layer3d.strings || d.meta.layer3d.rings, pre);
@@ -121,7 +121,7 @@ function aeRun(dir, cfg) {
 }
 
 test('After Effects: the strings are 3D shape layers whose paths ring as the page\'s; the rings and the arms rows of small lights where the page has them', async () => {
-  for (const [pre, form] of [["opt.g3form = 'strings';", 'strings'], ["setOpt('look', 'cute'); render(); opt.g3form = 'auto';", 'rings']]) {
+  for (const [pre, form] of [["setOpt('look', 'star'); render(); opt.g3form = 'strings';", 'strings'], ["setOpt('look', 'cute'); render(); opt.g3form = 'auto';", 'rings']]) {
     const p = await page(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyra-ae3d-')), u = 100;
     p.run(`opt.g3 = 'on'; opt.g3spin = 7; opt.sens = 1.6; ${pre}`);
     const d = JSON.parse(p.run(`brPack({ fps: 10, from: 0, to: 6, w: 1920, h: 1080, bands: 8 })`).data), L3 = d.meta.layer3d, C = d.channels;
@@ -162,7 +162,7 @@ test('After Effects: the strings are 3D shape layers whose paths ring as the pag
 
 test('After Effects: the pillars and stars are 3D layers under "LYRA 3D" whose expressions follow the data as the page does, each star as wide as the page draws it', async () => {
   const p = await page(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyra-ae3d-')), H = 1080, u = 100;
-  p.run(`opt.g3 = 'on'; opt.g3form = 'bars'; opt.g3spin = 7; opt.g3pitch = 20; opt.sens = 1.6`);
+  p.run(`opt.g3 = 'on'; g3Form = () => 'bars'; opt.g3spin = 7; opt.g3pitch = 20; opt.sens = 1.6`);
   p.run(`window.lyraBridge.timeline({ cues: [{ at: 3, set: { g3fov: 70 }, ramp_bars: 1 }] })`); // (the stars' size follows the lens)
   const d = JSON.parse(p.run(`brPack({ fps: 10, from: 0, to: 6, w: 1920, h: ${H}, bands: 8 })`).data), L3 = d.meta.layer3d, C = d.channels;
   fs.writeFileSync(path.join(dir, 'lyra-data.json'), JSON.stringify(d));
