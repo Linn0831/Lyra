@@ -181,8 +181,8 @@ test('with the 3D layer on, every layer hides what is behind it: the 3D layer be
       assert.ok(iFront > iSea, theme);
       const foot = a.trace.filter(r => r[1] === 'lineTo' && r[3] === a.run('VY1') + 80); assert.ok(foot.length >= 2 * 12, theme + foot.length); // (each row down to the foot, both corners: 2.4 s of rows)
     }
-    for (const g3 of ['off', 'on']) {
-      const d = await draw(page, `theme=${theme}&waterfall=1&ring=1&g3=${g3}`, 3, mark), ground = d.trace.filter(r => r[1] === 'arc' && r[4] === 276 + 74 + 22);
+    for (const g3 of ['off', 'on']) { // (dbline=1: the 0 dB label marks the waveforms, where that setting exists)
+      const d = await draw(page, `theme=${theme}&waterfall=1&ring=1&g3=${g3}&dbline=1`, 3, mark), ground = d.trace.filter(r => r[1] === 'arc' && r[4] === 276 + 74 + 22);
       assert.equal(ground.length > 0, g3 === 'on', theme + g3); // (the ring's ground only with the 3D layer on)
       assert.ok(d.trace.filter(r => r[1] === 'lineTo' && r[3] === d.run('VY1') + 90).length >= 2 * 30, theme); // (the default waterfall down to the foot)
       if (g3 === 'on') { const iFront = at(d, marker(2)), waves = at(d, r => r[1] === 'fillText' && r[2] === '0 dB'); assert.ok(iFront >= 0 && iFront < waves, theme); } // (the 3D layer's front behind the waveforms)
