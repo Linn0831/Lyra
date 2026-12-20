@@ -179,10 +179,10 @@ test('a disc picture in the star look is a solid plate, in front of the sky and 
     } else if (hills) { const h = tr.filter(r => r[2] === 'drawImage' && r[3] === hills).map(r => r[0]); assert.ok(Math.max(...h) < at[0], q); } // (dial: over the hills, in the astrolabe)
   }
   assert.notEqual((await draw(page, 'look=star&disc=behind', 0.52, pre)).sha, (await draw(page, 'look=star&disc=behind', 0.52, 'mk(400, 400);')).sha);
-  // the default look's disc is as it was (faint, its own)
+  // the default look's disc (its own, 35-disc.js) is solid too since 2026-12-20, under a veil of the paper
   const d = await draw(page, 'disc=behind', 0.52, pre), id = d.run('userPic.pic.traceID'), tr = d.trace.map((r, i) => [i, ...r]);
   const at = tr.find(r => r[2] === 'drawImage' && r[3] === id)[0], alpha = tr.filter(r => r[0] < at && r[2] === 'set globalAlpha').pop();
-  assert.equal(alpha[3], 0.2);
+  assert.equal(alpha[3], 1);
 });
 test('meteors at the end of their flight never ask for a NaN colour (the test song at about 33.6 s did)', async () => {
   const a = await draw(page, 'look=star&smeteor=1', 0.52), n0 = a.trace.length;
