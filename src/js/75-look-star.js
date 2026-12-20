@@ -39,7 +39,7 @@ const SKT = {
   ja: { o_lk_star: '星空（こと座）', l_sspec: 'スペクトラム', o_ss_astrolabe: 'アストロラーベ', o_ss_horizon: '地平線から', o_ss_off: 'オフ',
     l_sstars: '星', l_smeteor: '流れ星', l_sturn: '星空の回転', l_smove: '中央の動き', x_star: '星空はテーマに合わせて変わります：ダーク = 夜空、ライト = 星図（T キー）。' } };
 for (const l in SKT) if (I18N[l]) Object.assign(I18N[l], SKT[l]);
-for (const [l, v] of [['en', 'waterfall bounce'], ['zh-Hans', '瀑布跳动'], ['zh-Hant', '瀑布跳動'], ['ja', '滝の弾み']]) if (I18N[l]) I18N[l].l_sbounce = v;
+for (const [l, v] of [['en', 'waterfall bounce'], ['zh-Hans', '瀑布跳动'], ['zh-Hant', '瀑布跳動']]) if (I18N[l]) I18N[l].l_sbounce = v;
 LKOFF.star = [...LKOFF.cute, 'bar', 'loud', 'ring']; // (the star look's own type layer has no beat clock or loudness, its spectrum is its own: 74-look.js > LKOFF)
 // a serif for the titles and the lyrics: Cormorant Garamond / EB Garamond / Noto Serif if installed, then the system's Mincho or Song faces
 const SERIF = '"Cormorant Garamond", "EB Garamond", "Noto Serif", "Source Serif 4", Georgia, "Times New Roman"';
