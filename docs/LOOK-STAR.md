@@ -47,7 +47,7 @@ Everything moves from the song's time, so a video export draws the same frame ev
 system, it holds still. It is not in the Wallpaper Engine version.
 
 The 3D layer (P > 3D) works in the star look too, in the night sky's or the star chart's colours, its spectrum five tilted rings
-by default (`g3form=strings` gives seven strings on a lyre instead, offered in the star look only), `back` over the sky and the
+by default (`g3form=strings` gives seven strings of light falling from Vega to a gold bridge instead, offered in the star look only), with a celestial grid, planets and galaxies behind them (`g3dome`, `g3planet`, `g3galaxy`), `back` over the sky and the
 Milky Way, behind the stars, Lyra and the hills, `front` over the hills. The star look does not use `bar`, `loud`, `ring` or the
 default look's broken blocks, particles, corner marks and subject placing; the settings window greys them (see [LOOKS.md](LOOKS.md)).
 

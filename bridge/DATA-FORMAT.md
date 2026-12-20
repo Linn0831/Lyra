@@ -119,13 +119,15 @@ before 2026-12-20; null with the spectrum off), then `stars` and the one of `pil
   The page puts the left channel on the left and the right on the right; the bands here are the two averaged, so both
   sides follow `band_NN`.
 
-- `strings` (since 2026-12-19; since 2026-12-20 offered in the star look only): seven strings tied to two arms, like a lyre. `sens`, `amp`,
-  `frame` (the arms' and pegs' colour), `glint`, `stars` (whether the lights are little stars, as in the cute look), `lights`
-  (their colours then), and `strings`: for each, lowest first, `y`, `z`, `half` (the string runs from `x = -half` to `half`),
-  `harmonic`, `rate` (Hz), `phase`, `color` and `bands` (the `band_NN` it follows). The rules: `e = min(1.4, sens * (the mean of
-  its bands))`; at `s = 0 .. 1` along the string the point is `(x, y + amp * e * sin(pi * harmonic * s) * cos(2 pi * rate *
-  song_time + phase), z)`; width `0.035 + 0.03 * e`, alpha `0.65 + 0.35 * min(1, e)`; a light at each still point `s = j /
-  harmonic`, a peg at each end; `arm_right` is the right arm's points (the left is the same with `x` turned over).
+- `strings` (since 2026-12-19; since 2026-12-20 offered in the star look only, and Vega's strings of light): seven strings
+  falling from Vega (`vega`, above the middle) to a gold bridge, all in one plane through `vega` spanned by `plane.right` and
+  `plane.down` (leaning back `plane.tilt` degrees). `sens`, `amp`, `frame` (the bridge's and pegs' colour), `glint`, `stars`,
+  `lights`, `bridge` (its points), and `strings`: for each, from the left, `from`, `to` (its foot on the bridge), `side` (the
+  way it quivers: in the plane, square to it), `harmonic`, `rate` (Hz), `phase`, `color` and `bands`. The rules: `e = min(1.4,
+  sens * (the mean of its bands))`; at `s = 0 .. 1` along the string the point is `from + (to - from) * s + side * amp * e *
+  sin(pi * harmonic * s) * cos(2 pi * rate * song_time + phase)`; width `0.035 + 0.03 * e`, alpha `0.65 + 0.35 * min(1, e)`; a
+  light at each still point, a peg at `to`; Vega and its two neighbours as `vega_light` says. (Before 2026-12-20 the strings ran
+  across between a lyre's two arms: `y`, `z`, `half`, `arm_right`.)
 - `rings` (since 2026-12-19; every look's own since 2026-12-20): five tilted rings round `center`. `sens`, `glint`, `stars`, `lights`,
   `ticks` (the outer ring's degree marks), and `rings`: for each, outer first, `radius`, `tilt_x`, `tilt_z`, `turn` (degrees a
   second about the upright), `run` (how fast its three lights run round it, radians a second), `color` and `bands`. The point
@@ -134,6 +136,11 @@ before 2026-12-20; null with the spectrum off), then `stars` and the one of `pil
   in `light`.
 
 The strings and rings follow the bands of the two channels averaged, as the page's do.
+
+`more` (since 2026-12-20): the other things in the 3D layer's background that are on, three a look (star: `dome`, `planets`,
+`galaxies`; default: `floor`, `solids`, `streaks`; cute: `candy`, `candy_planets`, `ribbons`), with `on` (their settings),
+`colors` and, for each, where it stands and how it moves, in words a script or an AI can build from. The bridge's Blender and
+After Effects scripts do not build them yet.
 `bridge/blender/lyra_blender.py` builds them under `LYRA_3D`, and `bridge/ae/lyra_ae.jsx` (since 2026-12-18) as 3D layers under a
 null `LYRA 3D`, moved by expressions on `LYRA DATA` (see the bridge README).
 

@@ -50,10 +50,17 @@ if not P:                                                           # the string
                 worst["shine"] = max(worst["shine"], abs(o.color[3] - (0.65 + 0.35 * min(1.0, e))))
                 kp = o.data.shape_keys.key_blocks["ring"].data[12].co
                 bp = o.data.shape_keys.key_blocks["Basis"].data[12].co
-                worst["where"] = max(worst["where"], abs(kp[2] - bp[2] - Q["amp"] * math.sin(math.pi * G["harmonic"] * 12 / 48)), abs(bp[0] - (-G["half"] + 2 * G["half"] * 12 / 48)), abs(bp[2] - G["y"]), abs(bp[1] + G["z"]))
+                at = [G["from"][j] + (G["to"][j] - G["from"][j]) * 12 / 48 for j in range(3)]  # the page's point a quarter along, and its quiver
+                w = Q["amp"] * math.sin(math.pi * G["harmonic"] * 12 / 48)
+                worst["where"] = max(worst["where"], abs(bp[0] - at[0]), abs(bp[1] + at[2]), abs(bp[2] - at[1]),
+                                     abs(kp[0] - bp[0] - w * G["side"][0]), abs(kp[1] - bp[1] + w * G["side"][2]), abs(kp[2] - bp[2] - w * G["side"][1]))
                 for j in range(1, G["harmonic"]):
-                    worst["where"] = max(worst["where"], near(bpy.data.objects["LYRA_LIGHT S%d-%d" % (i + 1, j)], (-G["half"] + 2 * G["half"] * j / G["harmonic"], G["y"], G["z"])))
-                worst["where"] = max(worst["where"], near(bpy.data.objects["LYRA_PEG R%d" % (i + 1)], (G["half"], G["y"], G["z"])))
+                    q = [G["from"][m] + (G["to"][m] - G["from"][m]) * j / G["harmonic"] for m in range(3)]
+                    worst["where"] = max(worst["where"], near(bpy.data.objects["LYRA_LIGHT S%d-%d" % (i + 1, j)], q))
+                worst["where"] = max(worst["where"], near(bpy.data.objects["LYRA_PEG %d" % (i + 1)], G["to"]))
+            worst["where"] = max(worst["where"], near(bpy.data.objects["LYRA_VEGA"], Q["vega"]))
+            bc = bpy.data.objects["LYRA_BRIDGE"].data.splines[0].points
+            worst["where"] = max(worst["where"], max(abs(bc[m].co[0] - Q["bridge"][m][0]) + abs(bc[m].co[1] + Q["bridge"][m][2]) + abs(bc[m].co[2] - Q["bridge"][m][1]) for m in (0, 24, 48)))
         else:
             assert res["layer3d"]["rings"] == 5, res
             for i, G in enumerate(R["rings"]):

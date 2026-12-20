@@ -67,9 +67,18 @@ The 3D layer (P > 3D, `g3=on`) works in the cute and star looks as in the defaul
 follow the look: the cute look's candy and sky colours by day and by night, the star look's night sky or star chart. A data
 export (`meta.layer3d`) carries those colours, so After Effects and Blender build the stars and the spectrum in them. Since
 2026-12-19 the spectrum is no longer a ring of pillars (P > 3D > spectrum as, `g3form`). Since 2026-12-20 every look's own is
-five tilted rings with little stars running round them, in the look's colours; the star look can have seven strings on a lyre
-instead (`g3form=strings`), which ring with their bands. The pillars are no longer offered (a project or preset that asks for
-them gets the rings). It is still off by default.
+five tilted rings with little stars running round them, in the look's colours; the star look can have seven strings of light
+falling from Vega to a gold bridge instead (`g3form=strings`), which ring with their bands. The pillars are no longer offered (a
+project or preset that asks for them gets the rings). It is still off by default.
+
+Since 2026-12-20 the 3D layer has three more things in its background in each look, each with its own switch (P > 3D > in the
+background; all on unless switched off), drawn behind the spectrum and placed round the middle:
+
+| look | things | settings |
+| --- | --- | --- |
+| star | a celestial grid (the pole up and to the left, the ecliptic in gold, turning slowly); ringed planets near and far; spiral galaxies near and far | `g3dome`, `g3planet`, `g3galaxy` |
+| default | a grid floor under the rings, a ring of light running out over it on each kick; wireframe solids turning at depth; streaks of light flying past | `g3floor`, `g3solids`, `g3streaks` |
+| cute | candy stars tumbling, hopping on the kick; striped candy planets, bobbing on the beat; ribbons near and far, across and aslant | `g3candy`, `g3cplanet`, `g3ribbon` |
 
 The default look's 0 dB dashes and label beside the waveforms are off since 2026-12-20; `dbline=1` (P > show > 0 dB lines)
 brings them back.

@@ -137,10 +137,10 @@ function fakeGl(calls) {
   const uniforms = new Map(); let prog = null, vao = null, src = {};
   const want = { // name: [arguments, check]
     uniformMatrix4fv: (l, t, v) => l && t === false && v.length === 16 && Array.from(v).every(Number.isFinite), uniformMatrix3fv: (l, t, v) => l && t === false && v.length === 9 && Array.from(v).every(Number.isFinite),
-    uniform4fv: (l, v) => l && v.length === 4 && Array.from(v).every(Number.isFinite), uniform3fv: (l, v) => l && v.length === 3 && Array.from(v).every(Number.isFinite),
+    uniform4fv: (l, v) => l && v.length === 4 && Array.from(v).every(Number.isFinite), uniform3fv: (l, v) => l && v.length > 0 && v.length % 3 === 0 && Array.from(v).every(Number.isFinite),
     uniform1f: (l, x) => l && Number.isFinite(x), uniform1i: (l, x) => l && Number.isInteger(x),
     drawElements: (m, n, t, o) => vao && prog && m === 4 && n > 0 && t === C.UNSIGNED_INT && o === 0, drawArrays: (m, f, n) => vao && prog && [0, 4].includes(m) && n > 0,
-    vertexAttribPointer: (loc, n, t) => [0, 1, 2].includes(loc) && n >= 2 && n <= 4 && t === C.FLOAT,
+    vertexAttribPointer: (loc, n, t) => [0, 1, 2, 3, 4].includes(loc) && n >= 2 && n <= 4 && t === C.FLOAT,
     bufferData: (t, d, u) => [C.ARRAY_BUFFER, C.ELEMENT_ARRAY_BUFFER].includes(t) && ArrayBuffer.isView(d) && d.length > 0 && (u === C.STATIC_DRAW || u === C.DYNAMIC_DRAW && t === C.ARRAY_BUFFER),
     bufferSubData: (t, o, d) => t === C.ARRAY_BUFFER && o === 0 && ArrayBuffer.isView(d) && d.length > 0 && Array.from(d).every(Number.isFinite),
     viewport: (x, y, w, h) => x === 0 && y === 0 && w >= 16 && h >= 16,
@@ -149,7 +149,7 @@ function fakeGl(calls) {
   const gl = Object.assign(Object.create(WebGL2RenderingContext.prototype), C, {
     createShader: t => ({ t }), shaderSource: (s, x) => { s.src = x; src[s.t] = x; }, compileShader() {}, getShaderParameter: () => true, getShaderInfoLog: () => '',
     createProgram: () => ({ sh: [] }), attachShader: (p, s) => p.sh.push(s), linkProgram() {}, getProgramInfoLog: () => '',
-    getProgramParameter: (p, k) => k === C.ACTIVE_UNIFORMS ? (p.names = [...new Set(p.sh.flatMap(s => [...s.src.matchAll(/uniform \w+ ([\w, ]+);/g)].flatMap(m => m[1].split(/,\s*/))))]).length : true,
+    getProgramParameter: (p, k) => k === C.ACTIVE_UNIFORMS ? (p.names = [...new Set(p.sh.flatMap(s => [...s.src.matchAll(/uniform \w+ ([\w, ]+(?:\[\d+\])?);/g)].flatMap(m => m[1].split(/,\s*/).map(x => x.replace(/\[\d+\]$/, '[0]')))))]).length : true,
     getActiveUniform: (p, i) => ({ name: p.names[i] }), getUniformLocation: (p, n) => { const l = { n }; uniforms.set(l, n); return l; },
     useProgram: p => { prog = p; }, bindVertexArray: v => { vao = v; }, createVertexArray: () => ({}), createBuffer: () => ({}), bindBuffer() {}, enableVertexAttribArray() {}, disableVertexAttribArray() {}, vertexAttrib2f() {},
     clearColor() {}, clear() {}, enable() {}, disable() {}, blendFunc() {}, depthFunc() {}, depthMask() {}, cullFace() {}, activeTexture() {}, bindTexture() {},
@@ -162,7 +162,7 @@ function fakeGl(calls) {
 
 test('a frame with the 3D layer on: stars, 128 pillars and the model drawn through WebGL2, then laid into the view (the pillars, no longer offered since 2026-12-20, drawn by their code kept)', async () => {
   const p = (await loadPage('g3=on&g3pos=front')).withSong(), calls = [], f = fakeGl(calls);
-  p.run("g3Form = () => 'bars';");
+  p.run("g3Form = () => 'bars'; for (const k of [].concat(...Object.values(G3X))) opt[k] = 0;"); // (the background's other things: their own test)
   p.world.WebGL2RenderingContext = f.WebGL2RenderingContext;
   const mkCanvas = p.doc.createElement; p.doc.createElement = n => { const c = mkCanvas(n); if (n === 'canvas') { const g2 = c.getContext; c.getContext = (t, o) => t === 'webgl2' ? (c.glOpts = o, f.gl) : g2(t, o); } return c; };
   p.run("G3.bad = '';"); // (the page drew its first frame on loading, before this browser had WebGL2)
@@ -193,11 +193,11 @@ test('a frame with the 3D layer on: stars, 128 pillars and the model drawn throu
 });
 
 test('the spectrum as strings or rings (g3form; 83-gl3d-forms.js): bands turned to the camera and lights, drawn through WebGL2 in place of the pillars', async () => {
-  for (const [q, form, lights] of [['', 'rings', 15], ['&look=cute', 'rings', 15], ['&look=star', 'rings', 15], ['&look=star&g3form=strings', 'strings', 30], ['&g3form=strings', 'rings', 15], ['&look=cute&g3form=strings', 'rings', 15], ['&g3form=bars', 'rings', 15]]) {
+  for (const [q, form, lights] of [['', 'rings', 15], ['&look=cute', 'rings', 15], ['&look=star', 'rings', 15], ['&look=star&g3form=strings', 'strings', 21], ['&g3form=strings', 'rings', 15], ['&look=cute&g3form=strings', 'rings', 15], ['&g3form=bars', 'rings', 15]]) {
     const p = (await loadPage('g3=on&g3pos=front' + q)).withSong(), calls = [], f = fakeGl(calls);
     p.world.WebGL2RenderingContext = f.WebGL2RenderingContext;
     const mkCanvas = p.doc.createElement; p.doc.createElement = n => { const c = mkCanvas(n); if (n === 'canvas') { const g2 = c.getContext; c.getContext = (t, o) => t === 'webgl2' ? (c.glOpts = o, f.gl) : g2(t, o); } return c; };
-    p.run("G3.bad = '';"); p.run('F = features(4); frameView(1920, 1080); render();');
+    p.run("G3.bad = ''; for (const k of [].concat(...Object.values(G3X))) opt[k] = 0;"); p.run('F = features(4); frameView(1920, 1080); render();'); // (the background's other things: their own test)
     assert.equal(p.run('G3.bad'), ''); assert.equal(p.run('g3Form()'), form, q);
     const n = k => calls.filter(c => c[0] === k), sh = p.run('g3Shapes(F.tt, F.kick)'), segs = sh.lines.reduce((s, L) => s + (L.pts.length - 1) * (L.halo > 0 ? 12 : 6), 0);
     assert.equal(n('drawElements').length, 0, 'no pillars'); assert.equal(sh.lights.length, lights);
@@ -208,20 +208,26 @@ test('the spectrum as strings or rings (g3form; 83-gl3d-forms.js): bands turned 
   }
 });
 
-test('the strings: tied to the arms, ringing as a string with its bands, still with reduced motion; the rings: round their middle, turning, their lights running', async () => {
+test('the strings: falling from Vega to the bridge in one plane, ringing as a string with its bands, still with reduced motion; the rings: round their middle, turning, their lights running', async () => {
   const p = (await loadPage('g3=on&look=star&g3form=strings')).withSong(), J = v => JSON.parse(JSON.stringify(v)); // (the page's values come from another realm)
   p.run('render();'); assert.equal(p.run('g3Form()'), 'strings');
   p.run('F = features(6); songBands(F.tt);');
-  const S = p.run('Array.from({ length: 7 }, (_, k) => g3String(k))'), arm = p.run('(() => { const o = []; for (let i = 0; i <= 400; i++) { const t = i / 400, y = g3ArmY(t); o.push([g3ArmX(t), y, g3ArmZ(y)]); } return o; })()');
-  for (const s of S) { const a = arm.reduce((b, q) => Math.abs(q[1] - s.y) < Math.abs(b[1] - s.y) ? q : b); near(a[0], s.half, 2e-2); near(a[2], s.z, 2e-2); } // (each string's ends on the arms)
-  assert.ok(S.every((s, k) => k === 0 || s.y > S[k - 1].y), 'lowest at the foot');
+  const S = J(p.run('Array.from({ length: 7 }, (_, k) => g3String(k))')), G = J(p.run('G3S')), fan = J(p.run('g3Fan()')), nrm = [0, fan.down[2], -fan.down[1]]; // (the plane's normal: right x down)
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => a.map((v, i) => v - b[i]);
+  for (const s of S) { // from Vega to its foot on the bridge, in the plane; quivering in the plane, square to the string
+    assert.deepEqual(s.from, G.vega); near(Math.hypot(...sub(s.to, s.from)), G.len); near(dot(sub(s.to, G.vega), nrm), 0); near(dot(s.side, nrm), 0); near(dot(s.side, sub(s.to, s.from)), 0); near(Math.hypot(...s.side), 1); }
+  assert.ok(S.every((s, k) => k === 0 || s.to[0] > S[k - 1].to[0]), 'from the left'); assert.ok(S.every(s => s.to[1] < G.vega[1] - 3), 'falling from Vega above the middle');
+  assert.ok(S[3].to[2] > G.vega[2] + 1, 'the plane leans back: the bridge\'s middle comes towards the camera');
   const groups = p.run('g3Groups(64, 7)'); assert.deepEqual(J(groups).flat(), Array.from({ length: 64 }, (_, i) => i)); // (every band in one group)
   assert.deepEqual(J(p.run('g3Groups(8, 7)')).map(g => g.length), [1, 1, 1, 1, 1, 1, 2]);
   for (const tt of [6, 6.13]) {
-    const sh = p.run(`g3Shapes(${tt}, 0)`);
-    for (let k = 0; k < 7; k++) { const L = sh.lines[k].pts, s = S[k], e = p.run(`g3Level(g3Groups(NBAND, 7)[${k}])`), q = 0.4 * e * Math.cos(2 * Math.PI * s.rate * tt + s.phase);
-      near(L[0][0], -s.half); near(L[96][0], s.half); near(L[0][1], s.y); near(L[96][1], s.y); // (the ends stay where they are tied)
-      near(L[24][1], s.y + q * Math.sin(Math.PI * s.h * 0.25)); assert.ok(L.every(pt => pt[2] === s.z)); }
+    const sh = J(p.run(`g3Shapes(${tt}, 0)`)); assert.equal(sh.lines.length, 8, 'seven strings and the bridge'); assert.equal(sh.lights.length, S.reduce((n, s) => n + s.h - 1, 0) + 7 + 3, 'still points, pegs, Vega and its two');
+    for (let k = 0; k < 7; k++) { const L = sh.lines[k].pts, s = S[k], e = p.run(`g3Level(g3Groups(NBAND, 7)[${k}])`), q = G.amp * e * Math.cos(2 * Math.PI * s.rate * tt + s.phase);
+      for (let i = 0; i < 3; i++) { near(L[0][i], s.from[i]); near(L[96][i], s.to[i]); } // (the ends stay where they are tied)
+      const w = q * Math.sin(Math.PI * s.h * 0.25); for (let i = 0; i < 3; i++) near(L[24][i], s.from[i] + (s.to[i] - s.from[i]) * 0.25 + w * s.side[i]);
+      assert.ok(L.every(pt => Math.abs(dot(sub(pt, G.vega), nrm)) < 1e-9), 'in the plane'); }
+    const br = sh.lines[7].pts; assert.equal(br.length, G.bridgeSegs + 1); for (const pt of br) near(Math.hypot(...sub(pt, G.vega)), G.len);
+    const vg = sh.lights.find(L => Math.hypot(...sub(L.p, G.vega)) < 1e-9); assert.ok(vg && vg.size >= 0.55, 'Vega');
   }
   assert.ok(p.run('g3Shapes(6, 0).lines.slice(0, 7).some(L => Math.abs(L.pts[24][1] - L.pts[0][1]) > 1e-3)'), 'the strings ring');
   p.run('RMQ.matches = true;'); const st = p.run('[g3Shapes(6, 0), g3Shapes(9, 0)]'); assert.deepEqual(J(st[0].lines), J(st[1].lines), 'reduced motion: the strings stand still'); p.run('RMQ.matches = false;');
@@ -425,4 +431,40 @@ test('Blender: a skinned model\'s bones are keyed frame by frame as the page pla
   fs.writeFileSync(path.join(dir, 'page-anim.json'), JSON.stringify({ models: ['rig.glb', 'rig.gltf'], note: 'keyed on every frame of 2 bones', both_ways: true, checks }));
   const r = spawnSync(process.env.LYRA_BPY, [path.join(ROOT, 'tools/check-blender-anim.py'), ROOT, dir], { encoding: 'utf8', cwd: os.tmpdir(), timeout: 180000 });
   assert.match(r.stdout, /CHECK OK/, r.stdout + r.stderr);
+});
+
+// ---- more in the background (84-gl3d-more.js; Linn 2026-12-20: all nine, on unless set off, each with its own switch) ----
+test('more in the background: three things a look, each on its own switch, standing round the middle, still with reduced motion, drawn through WebGL2 and exported', async () => {
+  const J = v => JSON.parse(JSON.stringify(v));
+  const want = { default: ['g3floor', 'g3solids', 'g3streaks'], star: ['g3dome', 'g3planet', 'g3galaxy'], cute: ['g3candy', 'g3cplanet', 'g3ribbon'] };
+  for (const [look, keys] of Object.entries(want)) {
+    const p = (await loadPage(`g3=on&g3pos=front&look=${look}`)).withSong(), calls = [], f = fakeGl(calls);
+    p.world.WebGL2RenderingContext = f.WebGL2RenderingContext;
+    const mkCanvas = p.doc.createElement; p.doc.createElement = n => { const c = mkCanvas(n); if (n === 'canvas') { const g2 = c.getContext; c.getContext = (t, o) => t === 'webgl2' ? (c.glOpts = o, f.gl) : g2(t, o); } return c; };
+    p.run("G3.bad = '';"); p.run('F = features(4); frameView(1920, 1080); render();');
+    assert.deepEqual(J(p.run('g3XHere()')), keys, look); for (const k of keys) assert.equal(p.run(`opt.${k}`), 1, `${k} on unless set off`);
+    const size = X => X.back.length + X.front.length + X.sprites.length + X.lights.length + X.backLights.length + X.dots.length;
+    const cam = J(p.run('g3Cam(4)')), all = J(p.run(`g3More(4, 0.5, ${JSON.stringify(cam.eye)})`));
+    assert.ok(size(all) > 0, look);
+    for (const k of keys) { // each switch takes its own away, and only its own
+      p.run(`opt.${k} = 0;`); const less = J(p.run(`g3More(4, 0.5, ${JSON.stringify(cam.eye)})`)); assert.ok(size(less) < size(all) && size(less) > 0, `${look} ${k}`); p.run(`opt.${k} = 1;`); }
+    p.run(`for (const k of ${JSON.stringify(keys)}) opt[k] = 0;`); assert.equal(p.run(`g3MoreDraw(null, null, g3Cam(4), 4, 0, 1080)`), null, 'all off: nothing drawn'); p.run(`for (const k of ${JSON.stringify(keys)}) opt[k] = 1;`);
+    // standing round the middle: no ball or candy star behind the logo, seen from the camera's own place
+    const vp = J(p.run('(() => { const c = g3Cam(4); return Array.from(m4.mul(m4.persp(c.fovy, 16 / 9, 0.05, 200), m4.look(c.eye, c.at))); })()'));
+    const ndc = q => { const x = vp[0] * q[0] + vp[4] * q[1] + vp[8] * q[2] + vp[12], y = vp[1] * q[0] + vp[5] * q[1] + vp[9] * q[2] + vp[13], w = vp[3] * q[0] + vp[7] * q[1] + vp[11] * q[2] + vp[15]; return [x / w, y / w, w]; };
+    for (const s of all.sprites) { const [x, y, w] = ndc(s.c); assert.ok(w > 0 && (x / 0.36) ** 2 + (y / 0.64) ** 2 > 1, `${look}: a sprite at ${s.c} stands behind the logo`); }
+    // reduced motion: the same at any time
+    p.run('RMQ.matches = true;'); assert.deepEqual(J(p.run(`g3More(6, 0, ${JSON.stringify(cam.eye)})`)), J(p.run(`g3More(9, 0, ${JSON.stringify(cam.eye)})`)), `${look}: still`); p.run('RMQ.matches = false;');
+    // drawn: the WebGL calls grow by the background's, the sprites through their own program
+    const n = k => calls.filter(c => c[0] === k);
+    calls.length = 0; p.run('render();'); const withMore = n('drawArrays').length;
+    p.run(`for (const k of ${JSON.stringify(keys)}) opt[k] = 0;`); calls.length = 0; p.run('render();'); const without = n('drawArrays').length; p.run(`for (const k of ${JSON.stringify(keys)}) opt[k] = 1;`);
+    assert.ok(withMore > without, `${look}: ${withMore} > ${without}`);
+    if (all.sprites.length) { const named = [...f.uniforms.values()]; for (const u of ['cr', 'cu']) assert.ok(named.includes(u), u); }
+    // exported: which are on and where they stand
+    const x = J(p.run('g3Export(8, 45)')); assert.deepEqual(x.more.on, keys); assert.equal(x.more.look, look);
+    p.run(`opt.${keys[1]} = 0;`); assert.deepEqual(J(p.run('g3Export(8, 45)')).more.on, [keys[0], keys[2]]);
+  }
+  const p = await loadPage(''); assert.equal(p.run("pFix('g3planet', '0')"), 0); assert.equal(p.run("pFix('g3ribbon', 'x')"), 1); assert.equal(p.run('PDEF.g3galaxy'), 1);
+  assert.ok(p.run("TLKEYS.includes('g3floor') && TLKEYS.includes('g3candy')"), 'the timeline can switch them');
 });
