@@ -9,9 +9,10 @@
 LOOKS.push('star'); PCHO.look.push('star');
 Object.assign(PDEF, { sspec: 'astrolabe', sstars: 0.7, smeteor: 0.5, sturn: 0.4, smove: 0.6 }); Object.assign(PNUM, { sstars: [0, 1], smeteor: [0, 1], sturn: [0, 1], smove: [0, 1] });
 Object.assign(PCHO, { sspec: ['astrolabe', 'horizon', 'off'] });
+Object.assign(PDEF, { sbounce: 0.6 }); Object.assign(PNUM, { sbounce: [0, 1] }); // sbounce 0..1: how much the star waterfall jumps on the kicks (skWaterfall; 0: none)
 { // (the settings were read before this part added 'star' and its own settings: read those again)
   let s = {}; if (!WE) try { s = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { /* none yet, or storage off */ }
-  for (const k of ['look', 'sspec', 'sstars', 'smeteor', 'sturn', 'smove']) opt[k] = pFix(k, q.has(k) ? q.get(k) : s[k]);
+  for (const k of ['look', 'sspec', 'sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) opt[k] = pFix(k, q.has(k) ? q.get(k) : s[k]);
 }
 const STAR = {
   night: { name: 'night', theme: { bg: '#060A1C', fg: '#EEF1FA', faint: 'rgba(238,241,250,', axis: '#141B3D' },
@@ -38,6 +39,7 @@ const SKT = {
   ja: { o_lk_star: '星空（こと座）', l_sspec: 'スペクトラム', o_ss_astrolabe: 'アストロラーベ', o_ss_horizon: '地平線から', o_ss_off: 'オフ',
     l_sstars: '星', l_smeteor: '流れ星', l_sturn: '星空の回転', l_smove: '中央の動き', x_star: '星空はテーマに合わせて変わります：ダーク = 夜空、ライト = 星図（T キー）。' } };
 for (const l in SKT) if (I18N[l]) Object.assign(I18N[l], SKT[l]);
+for (const [l, v] of [['en', 'waterfall bounce'], ['zh-Hans', '瀑布跳动'], ['zh-Hant', '瀑布跳動'], ['ja', '滝の弾み']]) if (I18N[l]) I18N[l].l_sbounce = v;
 LKOFF.star = [...LKOFF.cute, 'bar', 'loud', 'ring']; // (the star look's own type layer has no beat clock or loudness, its spectrum is its own: 74-look.js > LKOFF)
 // a serif for the titles and the lyrics: Cormorant Garamond / EB Garamond / Noto Serif if installed, then the system's Mincho or Song faces
 const SERIF = '"Cormorant Garamond", "EB Garamond", "Noto Serif", "Source Serif 4", Georgia, "Times New Roman"';
@@ -390,20 +392,29 @@ function skType() { // the title (top left: spaced serif, a hairline with a smal
 // ---------- the default look's switches, in this look's style: waterfall (the spectrum's last 2.4 s as rows of stars going back to the
 // horizon), waves (the two channels as thin lines of light at mid-height), meters (graduated scales at the edges with a star for the peak)
 // and the vectorscope (a small star chart under the title)
-function skWaterfall(P) {
+function skWaterfall(P) { // (the bounce, sbounce: on each kick the rows jump up and settle, the near ones first and the far ones a moment
+  // later, a wave going back into the distance; the dots swell and brighten with it, the snares and hats add a little swell; from the song's
+  // time, so exports draw the same; none with reduced motion or with sbounce 0, the waterfall then exactly as before)
   const ROWS = 16, SPAN = 2.4, dt = SPAN / ROWS, now = specNow(), K0 = Math.floor(now / dt), fr = now / dt - K0, N = NBAND, chart = P.name === 'chart';
-  const yh = 1020, yb = VY1 - 30;
+  const yh = 1020, yb = VY1 - 30, bo = F && !skStill() ? +opt.sbounce / 0.6 : 0, tt = F ? F.tt : 0;
   ctx.save(); if (!chart) ctx.globalCompositeOperation = 'lighter';
   for (let k = ROWS; k >= -1; k--) { // far (old) -> near (new); k = -1: the live row
     const u = k < 0 ? 0 : (k + fr) / ROWS; if (u > 1 || !specAt(k < 0 ? now : (K0 - k) * dt)) continue;
     const z = (1 - u) ** 1.6, y = yh + (yb - yh) * z, hw = 560 + 1000 * z, fade = Math.min(1, (1 - u) / 0.15);
+    const [jump, pop] = bo > 0 ? skBounce(tt - 0.3 * u) : [0, 0], lift = bo * jump * (10 + 34 * z), sw = 1 + 0.5 * bo * pop, br = 0.3 * bo * pop;
     for (let c = 0; c < 2; c++) { const sp = c ? spR : spL;
       for (let b = 0; b < N; b += 2) { const v = F ? wfLvl(Math.max(sp[b], sp[b + 1] || 0), b) : sp[b]; if (v < 0.04) continue;
-        const x = W / 2 + (c ? 1 : -1) * (b + 1) / N * hw, r = (1.2 + 5 * v) * (0.4 + 0.6 * z);
-        ctx.globalAlpha = fade * (0.25 + 0.75 * v) * (0.4 + 0.6 * z); ctx.fillStyle = skMix(P.spec, v);
-        if (v > 0.7 && z > 0.6) sk4(ctx, x, y - v * 30 * z, r * 3, r * 1.4, ctx.fillStyle); else { ctx.beginPath(); ctx.arc(x, y - v * 30 * z, r, 0, TAU); ctx.fill(); } } }
+        const x = W / 2 + (c ? 1 : -1) * (b + 1) / N * hw, r = (1.2 + 5 * v) * (0.4 + 0.6 * z) * sw, yy = y - v * 30 * z - lift * (0.55 + 0.45 * v);
+        ctx.globalAlpha = Math.min(1, fade * ((0.25 + 0.75 * v) * (0.4 + 0.6 * z) + br * v)); ctx.fillStyle = skMix(P.spec, Math.min(1, v + 0.25 * br));
+        if (v + 0.3 * br > 0.7 && z > 0.6) sk4(ctx, x, yy, r * 3, r * 1.4, ctx.fillStyle); else { ctx.beginPath(); ctx.arc(x, yy, r, 0, TAU); ctx.fill(); } } }
   }
   ctx.restore();
+}
+function skBounce(t) { // [jump, swell] at song time t: each kick of the last 0.6 s as a quick rise and a slower fall (peak 1 at 60 ms), by its
+  // strength; the swell adds the snares and hats at half (song.kicks, song.hits)
+  if (!song || !song.kicks) return [0, 0];
+  const T0 = 0.06, pk = a => a <= 0 ? 0 : a / T0 * Math.exp(1 - a / T0), sum = (ev, w) => { let s = 0; if (ev) for (let j = Math.max(0, lowerBound(ev, t - 0.6)); j < ev.length && ev[j].t <= t; j++) s += w * ev[j].s * pk(t - ev[j].t); return s; };
+  const kk = sum(song.kicks, 1); return [Math.min(1.2, kk), Math.min(1.2, kk + sum(song.hits, 0.5))];
 }
 function skWaves(P) {
   const ym = H / 2, len = 520, step = 8, chart = P.name === 'chart';
@@ -476,19 +487,19 @@ lookPanel = (prev => function () { // P > LOOK: the star look's own settings und
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const rng2 = id => `<input type="range" id="o_${id}" min="0" max="1" step="0.05">`;
   document.getElementById('o_lookset').insertAdjacentHTML('afterend', `<div id="o_starset">` + row(tr('l_sspec'), `<select id="o_sspec">${['astrolabe', 'horizon', 'off'].map(k => `<option value="${k}">${tr('o_ss_' + k)}</option>`).join('')}</select>`)
-    + row(tr('l_sstars'), rng2('sstars'), 'sstars') + row(tr('l_smeteor'), rng2('smeteor'), 'smeteor') + row(tr('l_sturn'), rng2('sturn'), 'sturn') + row(tr('l_smove'), rng2('smove'), 'smove') + `<small>${tr('x_star')}</small></div>`);
+    + row(tr('l_sstars'), rng2('sstars'), 'sstars') + row(tr('l_smeteor'), rng2('smeteor'), 'smeteor') + row(tr('l_sturn'), rng2('sturn'), 'sturn') + row(tr('l_smove'), rng2('smove'), 'smove') + row(tr('l_sbounce'), rng2('sbounce'), 'sbounce') + `<small>${tr('x_star')}</small></div>`);
   document.getElementById('o_sspec').addEventListener('change', e => { setOpt('sspec', e.target.value); e.target.blur(); });
-  for (const k of ['sstars', 'smeteor', 'sturn', 'smove']) document.getElementById('o_' + k).addEventListener('input', e => setOpt(k, e.target.value));
+  for (const k of ['sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) document.getElementById('o_' + k).addEventListener('input', e => setOpt(k, e.target.value));
 })(lookPanel);
 lookSync = (prev => function () {
   prev();
   const $ = id => document.getElementById('o_' + id); if (!$('look') || !$('starset') || !$('lookset')) return;
   $('lookset').hidden = opt.look !== 'cute'; $('starset').hidden = opt.look !== 'star'; $('sspec').value = opt.sspec;
-  for (const k of ['sstars', 'smeteor', 'sturn', 'smove']) { if (document.activeElement !== $(k)) $(k).value = opt[k]; const o = document.getElementById('v_' + k); if (o) o.textContent = Math.round(opt[k] * 100) + '%'; }
+  for (const k of ['sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) { if (document.activeElement !== $(k)) $(k).value = opt[k]; const o = document.getElementById('v_' + k); if (o) o.textContent = Math.round(opt[k] * 100) + '%'; }
 })(lookSync);
 if (!WE && window.lyraBridge && window.lyraBridge.look) { const prev = window.lyraBridge.look;
   window.lyraBridge.look = async function (a = {}) { // (the star look's palette and spectrum, and its settings beside the cute look's)
     const r = await prev.call(this, a);
     if (opt.look === 'star') { r.palette = light ? 'chart' : 'night'; r.spectrum = opt.sspec; }
-    Object.assign(r.settings, { sspec: opt.sspec, sstars: opt.sstars, smeteor: opt.smeteor, sturn: opt.sturn, smove: opt.smove }); return r;
+    Object.assign(r.settings, { sspec: opt.sspec, sstars: opt.sstars, smeteor: opt.smeteor, sturn: opt.sturn, smove: opt.smove, sbounce: opt.sbounce }); return r;
   }; }
