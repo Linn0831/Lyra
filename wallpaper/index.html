@@ -1473,12 +1473,22 @@ function hardware() {
 // the beat clock under the spectrum: one bar of the meter in steps (beats x subdivision), the downbeat and each beat's first step
 // marked, the playhead on the beat grid. A step lights as the playhead passes it, as bright as the sound there and coloured by
 // the band that leads (cyan: the lows, magenta: the highs, violet: both); the steps ahead still show the bar before, dimmer. With no song the clock
-// runs at the idle tempo: the beats in cyan, the broken bars in magenta
+// runs at the idle tempo: the beats in cyan, the broken bars in magenta. It has no panel of its own and sits at the foot of the view (Linn 2026-12-20,
+// "4 透明挪到底下"): 100 above the foot, clear of the lyrics; while the HUD shows (the status line and the seek bar: paused, or the mouse moved) it
+// rises above it, easing up and back down as the HUD comes and goes. An export has no HUD: always at the foot
+let bbY = null, bbT = 0;
+function beatBarY() {
+  const foot = Math.max(VY1 - 100, lyrBlock().barY); // (lyrBlock: the lyrics' rows end above this, 32-lyrics.js)
+  if (xp || WE || !hudEl || hudEl.hidden || q.get('hud') === '0') return bbY = foot; // (?hud=0: no HUD)
+  let aim = foot; const calm = hudEl.classList && hudEl.classList.contains ? hudEl.classList.contains('calm') : false;
+  if (!calm) { const r = hudEl.getBoundingClientRect(); if (r.height > 0 && isFinite(r.top)) aim = Math.max(lyrBlock().barY, Math.min(foot, VY0 + r.top * (devicePixelRatio || 1) / VS - 80)); }
+  const now = performance.now(), k = bbY === null ? 1 : Math.min(1, (now - bbT) / 1000 * 8); bbT = now;
+  return bbY = bbY === null || Math.abs(aim - bbY) < 0.5 ? aim : bbY + (aim - bbY) * k;
+}
 function beatBar() {
   const map = clockMap(), ck = clockAt(F ? F.ct : idleSec, map), m = ck.m, ns = m.steps; // F.ct: the clock's time (the wallpaper's runs on its own)
   const pitch = Math.min(46, 1104 / ns), cw = Math.round(pitch * 34 / 46), sg = pitch - cw, tot = ns * pitch - sg;
-  const x0 = W / 2 - tot / 2, y = lyrBlock().barY, cur = ck.step; // (1206, or lower to clear the lyrics' rows: 32-lyrics.js)
-  ctx.fillStyle = T.bg; ctx.fillRect(x0 - 24, y - 34, tot + 48, 34 + 74);
+  const x0 = W / 2 - tot / 2, y = Math.round(beatBarY()), cur = ck.step; // (no panel: what is behind it shows between the steps)
   ctx.font = `14px ${MONO}`; ctx.textAlign = 'center';
   for (let i = 0, beatNo = 0; i < ns; i++) {
     const x = x0 + i * pitch, ac = m.acc[i];

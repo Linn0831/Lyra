@@ -189,6 +189,14 @@ test('with the 3D layer on, every layer hides what is behind it: the 3D layer be
     }
   }
 });
+test('the beat clock has no panel and sits at the foot of the view, clear of the lyrics (Linn 2026-12-20: "4 透明挪到底下")', async () => {
+  for (const theme of ['light', 'dark']) {
+    const d = await draw(page, `theme=${theme}&waterfall=1`, 3), VY1 = d.run('VY1'), y = d.run('beatBarY()'), bg = d.run('T.bg');
+    assert.equal(y, Math.max(VY1 - 100, d.run('lyrBlock().barY')), theme);
+    const steps = d.trace.filter(r => r[1] === 'strokeRect' && r[3] === y + 1); assert.ok(steps.length >= 8, theme + steps.length); // (the steps' outlines, on that row)
+    let fill = null; assert.ok(!d.trace.some(r => { if (r[1] === 'set fillStyle') fill = r[2]; return r[1] === 'fillRect' && fill === bg && r[3] === y - 34 && r[5] === 108; }), theme); // (no panel under them)
+  }
+});
 test('a disc picture in the cute look is a solid print between the far clouds and the near ones, never mixed with them', async () => {
   const pre = "userPic = { pic: mk(400, 400), name: 'test', blob: null, crop: null, kept: false };";
   for (const q of ['disc=behind', 'disc=behind&theme=light', 'disc=dial', 'disc=dial&theme=light', 'disc=behind&waterfall=1']) {
