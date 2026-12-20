@@ -170,6 +170,25 @@ test('the audio parts in the cute look follow the default look\'s switches, draw
   assert.equal(seen.size, 9);
   const idle = await draw(page, 'look=cute&waterfall=1&ring=1&scope=1'); assert.equal(idle.sha, (await draw(page, 'look=cute&waterfall=1&ring=1&scope=1')).sha);
 });
+test('with the 3D layer on, every layer hides what is behind it: the 3D layer between the sky and its sea of clouds (cute), the waterfall solid down to the foot, the default ring on its own ground', async () => {
+  const mark = "g3Layer = pos => { ctx.fillRect(-7, -7, 1, pos === 'back' ? 1 : 2); };"; // (the 3D layer as a marker in the trace: no WebGL here)
+  const at = (a, f) => a.trace.findIndex(f), marker = n => r => r[1] === 'fillRect' && r[2] === -7 && r[5] === n;
+  for (const theme of ['light', 'dark']) {
+    for (const pos of ['back', 'front']) {
+      const a = await draw(page, `look=cute&theme=${theme}&waterfall=1&g3=on&g3pos=${pos}`, 3, mark), sea = a.run("lkScene(LOOK.on, 'sea').traceID"), sky = a.run('lkScene(LOOK.on).traceID');
+      const iSky = at(a, r => r[1] === 'drawImage' && r[2] === sky), iSea = at(a, r => r[1] === 'drawImage' && r[2] === sea), iBack = at(a, marker(1)), iFront = at(a, marker(2));
+      assert.ok(iSky >= 0 && iSea > iSky && iBack > iSky && iBack < iSea, theme); // (in front of the sky, behind the sea of clouds)
+      assert.ok(iFront > iSea, theme);
+      const foot = a.trace.filter(r => r[1] === 'lineTo' && r[3] === a.run('VY1') + 80); assert.ok(foot.length >= 2 * 12, theme + foot.length); // (each row down to the foot, both corners: 2.4 s of rows)
+    }
+    for (const g3 of ['off', 'on']) {
+      const d = await draw(page, `theme=${theme}&waterfall=1&ring=1&g3=${g3}`, 3, mark), ground = d.trace.filter(r => r[1] === 'arc' && r[4] === 276 + 74 + 22);
+      assert.equal(ground.length > 0, g3 === 'on', theme + g3); // (the ring's ground only with the 3D layer on)
+      assert.ok(d.trace.filter(r => r[1] === 'lineTo' && r[3] === d.run('VY1') + 90).length >= 2 * 30, theme); // (the default waterfall down to the foot)
+      if (g3 === 'on') { const iFront = at(d, marker(2)), waves = at(d, r => r[1] === 'fillText' && r[2] === '0 dB'); assert.ok(iFront >= 0 && iFront < waves, theme); } // (the 3D layer's front behind the waveforms)
+    }
+  }
+});
 test('a disc picture in the cute look is a solid print between the far clouds and the near ones, never mixed with them', async () => {
   const pre = "userPic = { pic: mk(400, 400), name: 'test', blob: null, crop: null, kept: false };";
   for (const q of ['disc=behind', 'disc=behind&theme=light', 'disc=dial', 'disc=dial&theme=light', 'disc=behind&waterfall=1']) {

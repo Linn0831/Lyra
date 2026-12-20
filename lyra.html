@@ -1377,6 +1377,7 @@ if (!WE && q.get('hud') === '0') document.documentElement.classList.add('nohud')
 function paper() { // the background: the theme's colour, or nothing
   if (xp ? xp.clear : QCLEAR) ctx.clearRect(VX0, VY0, VX1 - VX0, VY1 - VY0); else { ctx.fillStyle = T.bg; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0); }
 }
+const g3Shows = () => !WE && opt.g3 === 'on' && +opt.g3amt > 0; // (the 3D layer is on: 80-gl3d.js)
 function backdrop() {
   paper(); g3Layer('back'); // (the 3D layer: 80-gl3d.js)
   ctx.strokeStyle = T.faint + (guides ? '0.09)' : '0.045)'); ctx.lineWidth = 1;
@@ -1391,6 +1392,7 @@ function backdrop() {
   ctx.strokeStyle = T.faint + '0.22)'; ctx.lineWidth = 2; ctx.strokeRect(-470, -470, 940, 940);
   ctx.setLineDash([4, 10]); ctx.strokeRect(-510, -510, 1020, 1020); ctx.setLineDash([]);
   ctx.restore();
+  g3Layer('front'); // (the 3D layer's 'front': over the grid and the axis lozenge, behind every part that shows the sound, the waveforms included)
   // The waveforms fold into the left and right sides of the spectrum.
   const xl = W / 2 - 470, xr = W / 2 + 470, ym = YM();
   if (opt.waves) for (const [a, e, dir] of [[240, xl - 30, 1], [W - 240, xr + 30, -1]]) { // dir: towards the spectrum
@@ -1413,7 +1415,6 @@ function backdrop() {
     }
     ctx.stroke();
   }
-  g3Layer('front');
 }
 const CLIP = 30;
 const YM = () => H / 2;
@@ -1552,7 +1553,9 @@ function waterfall() {
     const p = new Path2D(); p.moveTo(x0, y); let px = x0, py = y;
     for (let i = 1; i <= M; i++) { const x = x0 + i / M * 2 * hw, yy = y - lv[i] * amp; p.quadraticCurveTo(px, py, (px + x) / 2, (py + yy) / 2); px = x; py = yy; }
     p.lineTo(px, py);
-    ctx.globalAlpha = 1; ctx.fillStyle = T.bg; ctx.fill(p); // the ridge hides what is behind it
+    const body = new Path2D(p), foot = VY1 + 90, hf = 560 + 1000 * (foot - yh) / (yb - yh); body.lineTo(W / 2 + hf, foot); body.lineTo(W / 2 - hf, foot); body.closePath();
+    ctx.globalAlpha = 1; ctx.fillStyle = T.bg; ctx.fill(body); // the ridge hides what is behind it, down to the foot of the view (sides on the rows' perspective): the rows behind,
+    // the grid, a cover, the 3D layer; only its line and the ridges further back show
     const g = ctx.createLinearGradient(x0, 0, x0 + 2 * hw, 0);
     g.addColorStop(0, A.magenta + '00'); g.addColorStop(0.12, A.magenta); g.addColorStop(0.3, mid); g.addColorStop(0.5, A.cyan); g.addColorStop(0.7, mid); g.addColorStop(0.88, A.magenta); g.addColorStop(1, A.magenta + '00');
     ctx.globalAlpha = (light ? 0.85 : 0.72) * Math.min(1, (1 - u) / 0.15) * (0.2 + 0.8 * z ** 0.6); ctx.strokeStyle = g; ctx.lineWidth = 1 + 2 * z; ctx.lineJoin = 'round'; ctx.stroke(p);
@@ -1566,6 +1569,8 @@ function ring() {
   for (let k = 1; k <= 4; k++) if (specAt(now - k * 0.1)) for (let b = 0; b < NBAND; b++) { pk[b] = Math.max(pk[b], spL[b]); pk[NBAND + b] = Math.max(pk[NBAND + b], spR[b]); }
   if (!specAt(now)) return;
   ctx.save(); ctx.translate(fx, fy); ctx.lineCap = 'butt';
+  if (g3Shows() && !(opt.disc === 'behind' && discPic())) { ctx.fillStyle = T.bg; ctx.beginPath(); ctx.arc(0, 0, R0 + LEN + 22, 0, TAU); ctx.arc(0, 0, R0 - 6, 0, TAU, true); ctx.fill(); } // (with the 3D layer
+  // on: the ring's own ground, so the 3D layer passes behind the bars and never shows between them; a large disc is that ground already)
   for (let c = 0; c < 2; c++) for (let b = 0; b < NBAND; b++) {
     const v = Math.min(1, (c ? spR : spL)[b]), p = Math.min(1, Math.max(v, pk[c * NBAND + b])), a = Math.PI / 2 + (c ? -1 : 1) * (b + 0.5) / NBAND * Math.PI;
     const ca = Math.cos(a), sa = Math.sin(a), r1 = R0 + 4 + LEN * v ** 0.8;
@@ -2931,12 +2936,12 @@ const bytesReader = u8 => (o, n) => Promise.resolve(u8.subarray(o, Math.min(u8.l
 
 // ---------- the disc (round 7): the song's embedded cover, or a picture of His own, spinning like a record while the song plays (33⅓ rpm on the
 // song's clock, so a still, a pause and a video export all hold the same turn; still when the system asks for less motion, P > DISC > spin).
-// Placement (P > DISC): a record in the lower right corner (the default), a faint one inside the dial ring, or a large faint one behind the
+// Placement (P > DISC): a record in the lower right corner (the default), one inside the dial ring, or a large one behind the
 // whole logo; off. Nothing is drawn without a picture, so with no cover the look is round 6's ----------
 const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 let NOW = null; // the song loaded: { title, artist, album, cover (a square canvas, or null) }
 let userPic = null; // the user's own picture for the disc: { pic (a square canvas), name, blob (its file), crop (the circle chosen, or null), kept (in this browser) }
-const DISC = { corner: { x: 2185, y: 1078, r: 140, a: 1 }, dial: { r: 186, a: 0.5 }, behind: { x: W / 2, y: H / 2, r: 600, a: 0.2 } };
+const DISC = { corner: { x: 2185, y: 1078, r: 140, a: 1 }, dial: { r: 186, a: 1 }, behind: { x: W / 2, y: H / 2, r: 600, a: 1, veil: 0.4 } }; // (solid everywhere since 2026-12-20, Linn: what is behind a disc never shows through it; behind: under a veil of the paper so the spectrum and the lyrics read)
 function discPic() { const c = NOW && NOW.cover, u = userPic && userPic.pic; return opt.dsrc === 'image' ? u || c : c || u; }
 const discRpm = () => opt.spin === 'auto' ? (RMQ && RMQ.matches ? 0 : 100 / 3) : opt.spin === '45' ? 45 : opt.spin === '33' ? 100 / 3 : opt.spin === 'man' ? opt.rpm : 0; // (man: P > DISC's slider, round 9)
 let discPh = 0; // the turn kept when the speed is changed in the panel (the disc does not jump; 0 in a render)
@@ -2959,7 +2964,7 @@ async function picOf(blob, crop) { // a picture -> a square canvas (256 to 1600 
 }
 function disc(where) {
   if (WE || opt.disc !== where || (where === 'corner' && narrow() && xp.shape !== 'tall')) return; const pic = discPic(); if (!pic) return;
-  const G = DISC[where], r = G.r, ang = discAngle(), label = opt.dstyle === 'label', a = G.a * (where !== 'corner' && light ? 0.8 : 1);
+  const G = DISC[where], r = G.r, ang = discAngle(), label = opt.dstyle === 'label', a = G.a;
   const [x, y] = where === 'dial' ? [W / 2, H / 2] : where === 'corner' && narrow() ? [W / 2, H + 330] : [G.x, G.y]; // (a tall export: under the composition, centred)
   const circ = rr => { ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); };
   ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a;
@@ -2974,6 +2979,7 @@ function disc(where) {
   for (const s of [0, Math.PI]) { ctx.save(); ctx.rotate(-D45 + s); const gr = ctx.createLinearGradient(0, -r * 0.3, 0, r * 0.3);
     gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r, -r * 0.3); ctx.lineTo(r, r * 0.3); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  if (G.veil) { ctx.fillStyle = T.bg; ctx.globalAlpha = G.veil; ctx.fillRect(-r, -r, 2 * r, 2 * r); ctx.globalAlpha = a; } // (the veil)
   ctx.restore();
   if (opt.dhole) { circ(r * 0.045); ctx.fillStyle = T.bg; ctx.fill(); ctx.strokeStyle = T.faint + '0.5)'; ctx.lineWidth = 1.5; ctx.stroke(); } // the spindle hole (P > DISC: with or without)
   const k = F ? Math.min(1, F.kick) : 0; // the rim: a hairline ring, split cyan / magenta on the kicks; four 45° ticks
@@ -4267,7 +4273,7 @@ function render() {
   if (solo || only === 'logo') { paper(); logoGroup(fx); if (fx) fxApply(fx.all); hud(); return; }
   field.amount = F ? 1 : 0.3;
   if (F) field.advance(F.tt, WE ? 'live' : 'song', WE ? live.feed : songBands); else field.advance(idleSec, 'idle', idleBands);
-  if (LK) lookBack(); else { backdrop(); if (opt.waterfall) waterfall(); disc('behind'); if (opt.particles) field.draw(); disc('dial'); dial(); if (opt.ring) ring(); hardware(); disc('corner'); }
+  if (LK) lookBack(); else { backdrop(); disc('behind'); if (opt.waterfall) waterfall(); if (opt.particles) field.draw(); disc('dial'); dial(); if (opt.ring) ring(); hardware(); disc('corner'); } // (a large disc behind the waterfall's ridges, as the looks have it)
   if (fx) fxApply(fx.back);
   if (only !== 'around') logoGroup(fx);
   typeLayer();
@@ -6263,7 +6269,9 @@ function lkSun(g, x, y, r, halo) { // a soft pastel sun: a warm disc, rounded ra
   g.lineWidth = Math.max(3, r * 0.07); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.stroke();
   g.restore();
 }
-function lkScene(P) {
+function lkScene(P, part = 'sky') { // the drawn sky, in two pictures: the sky itself (sun or moon, rainbow, stars, small clouds up high) and the sea of clouds
+  // at its foot (part 'sea', transparent above it), so that the 3D layer can go between them: in front of the sky, behind the sea
+  if (part === 'sea') { lkScene(P); return LOOK.cache['sea-' + P.name]; }
   return lkCached('scene-' + P.name, W, H, g => {
     const r = rng(P.name === 'day' ? 2026 : 1216), day = P.name === 'day';
     const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, P.sky[0]); sky.addColorStop(0.55, P.sky[1]); sky.addColorStop(1, P.sky[2]);
@@ -6285,10 +6293,11 @@ function lkScene(P) {
       g.globalAlpha = 1; }
     for (let i = 0; i < 26; i++) lkStar(g, r() * W, r() * H * 0.6, 8 + 18 * r() * r(), day ? 'rgba(255,255,255,0.9)' : P.star, r() * 0.6);
     for (let i = 0; i < 7; i++) lkPuff(g, r() * W, 140 + r() * 520, 220 + 300 * r(), 70 + 50 * r(), P.cloud, P.shade, r); // small clouds up high
-    const rows = [[1010, P.shade, 0.75], [1110, lkMix(P.shade, P.cloud, 0.5), 0.9], [1230, P.cloud, 1], [1350, P.cloud, 1]]; // the sea of clouds
-    for (const [y, c, a] of rows) { g.globalAlpha = a; for (let x = -200; x < W + 300; x += 260 + 140 * r()) lkPuff(g, x, y + 30 * r(), 360 + 260 * r(), 120 + 70 * r(), c, lkMix(c, P.shade, 0.6), r);
-      g.fillStyle = c; g.fillRect(0, y + 40, W, H - y); }
-    g.globalAlpha = 1;
+    const sea = mk(W, H), s = sea.getContext('2d'); LOOK.cache['sea-' + P.name] = sea; // the sea of clouds: solid, the far rows melted into the sky by their colours
+    const skyAt = y => { const u = y / H; return u < 0.55 ? lkMix(P.sky[0], P.sky[1], u / 0.55) : lkMix(P.sky[1], P.sky[2], (u - 0.55) / 0.45); };
+    const rows = [[1010, P.shade, 0.75], [1110, lkMix(P.shade, P.cloud, 0.5), 0.9], [1230, P.cloud, 1], [1350, P.cloud, 1]];
+    for (const [y, c0, a] of rows) { const c = lkMix(skyAt(y), c0, a); for (let x = -200; x < W + 300; x += 260 + 140 * r()) lkPuff(s, x, y + 30 * r(), 360 + 260 * r(), 120 + 70 * r(), c, lkMix(c, lkMix(skyAt(y), P.shade, a), 0.6), r);
+      s.fillStyle = c; s.fillRect(0, y + 40, W, H - y); }
   });
 }
 function lkClouds(P) { // three loose clouds to drift across the view
@@ -6360,8 +6369,9 @@ function lkKV(P, tt, kick, between = () => {}) { // the key visual: His picture 
     const vw = VX1 - VX0, vh = VY1 - VY0, s = Math.max(vw / pic.width, vh / pic.height) * k, w = pic.width * s, h = pic.height * s;
     ctx.drawImage(pic, (VX0 + VX1) / 2 - w / 2 + ox, (VY0 + VY1) / 2 - h / 2 + oy, w, h);
   };
-  if (!own || card) cover(lkScene(P), card ? 1.04 + (z - 1.06) * 0.4 : z, sx * (card ? 0.5 : 1), sy * (card ? 0.5 : 1));
-  between();
+  const sk = [card ? 1.04 + (z - 1.06) * 0.4 : z, sx * (card ? 0.5 : 1), sy * (card ? 0.5 : 1)];
+  if (!own || card) cover(lkScene(P), ...sk);
+  between(() => { if (!own || card) cover(lkScene(P, 'sea'), ...sk); }); // (between: what goes between the sky and its sea of clouds, and the sea's turn)
   if (!own) return;
   if (!card) { cover(own, z, sx, sy); // a wash at the foot, so the lyrics read over any picture
     const wash = ctx.createLinearGradient(0, H * 0.66, 0, VY1); wash.addColorStop(0, P.card + '0)'); wash.addColorStop(1, P.card + '0.55)');
@@ -6414,7 +6424,9 @@ function lkBubbles(P, tt, kick) { // bubbles rising from the foot of the view, s
 // the waves (a soft ribbon), the meters (candy tubes), the loudness (a pill), the beat (the beat dots), the ring's peaks (little stars)
 // and the vectorscope (a bubble). All from the song's time, like the rest
 const lkWf = new Float32Array(2 * 64 + 3), lkPkL = new Float32Array(64), lkPkR = new Float32Array(64);
-function lkWaterfall(P) { // the spectrum of the last 2.4 s as rounded hills on the cloud sea: the live one at the front, older ones going back to the horizon, each hiding those behind it (left channel left, lows in the middle, as in the default look)
+function lkWaterfall(P) { // the spectrum of the last 2.4 s as rounded hills on the cloud sea: the live one at the front, older ones going back to the horizon (left channel left,
+  // lows in the middle, as in the default look). Each row is solid from its ridge down to the foot of the view, widening as the rows come near, so it hides the rows
+  // behind it and everything further back (the sky, the sun, the 3D layer, a cover): only each ridge's top shows, shaded at its foot, nothing through it
   const ROWS = 16, SPAN = 2.4, dt = SPAN / ROWS, now = specNow(), K0 = Math.floor(now / dt), fr = now / dt - K0, N = NBAND, M = 2 * N + 2;
   const yh = 1010, yb = VY1 + 40, lv = lkWf, c0 = P.candy[0], c2 = P.candy[2], c4 = P.candy[4];
   ctx.save(); ctx.lineJoin = 'round';
@@ -6429,7 +6441,9 @@ function lkWaterfall(P) { // the spectrum of the last 2.4 s as rounded hills on 
     p.lineTo(px, py);
     const fog = 0.25 + 0.6 * (1 - z), g = ctx.createLinearGradient(x0, 0, x0 + 2 * hw, 0); // far hills melt into the clouds
     for (const [o, c] of [[0, c4], [0.25, c2], [0.5, c0], [0.75, c2], [1, c4]]) g.addColorStop(o, lkMix(lkMix(c, '#FFFFFF', 0.35), P.cloud, fog));
-    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fill(p); // solid: each hill hides what is behind it (a cover too), nothing shows through
+    const body = new Path2D(p), foot = VY1 + 80, hf = 640 + 1000 * (foot - yh) / (yb - yh); body.lineTo(W / 2 + hf, foot); body.lineTo(W / 2 - hf, foot); body.closePath(); // (down to the foot, its sides on the rows' own perspective)
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fill(body);
+    const sh = ctx.createLinearGradient(0, y - amp, 0, y + 26 + 40 * z); sh.addColorStop(0, P.shade + '00'); sh.addColorStop(1, P.shade + 'B0'); ctx.fillStyle = sh; ctx.fill(body); // (each ridge shaded at its foot, so the rows read apart)
     ctx.globalAlpha = fade; ctx.strokeStyle = P.glow + (0.5 + 0.45 * z).toFixed(3) + ')'; ctx.lineWidth = 2 + 4 * z; ctx.stroke(p);
   }
   ctx.restore();
@@ -6517,9 +6531,12 @@ function lkDisc(P, where) { // the disc in the look (P > DISC, behind or dial): 
 }
 function lookBack() {
   const P = LOOK.on, tt = lkTime(), kick = lkKick(), full = LOOK.kv && opt.kvfit !== 'card';
-  if (xp ? xp.clear : QCLEAR) { ctx.clearRect(VX0, VY0, VX1 - VX0, VY1 - VY0); g3Layer('back'); lkDrift(P, tt, 'far'); lkDisc(P, 'behind'); }
-  else lkKV(P, tt, kick, () => { if (!full) g3Layer('back'); lkDrift(P, tt, 'far'); if (!full) lkDisc(P, 'behind'); }); // (the large disc behind His picture in a card)
-  if (full) { g3Layer('back'); lkDisc(P, 'behind'); } // (over His full picture, which would hide them; the 3D layer: 80-gl3d.js, 'back' over the sky)
+  // back to front: the sky (sun or moon, rainbow) and the far clouds, pale and high up; the 3D layer ('back', 80-gl3d.js); the sea of clouds; a large disc;
+  // the near clouds; the 3D layer ('front'); the hills of the waterfall, solid down to the foot; the sparkles and the sound parts; the ring and the badge
+  // (lookFront, from logo()). Each one hides what is behind it: only the far clouds are see-through, and nothing but the sky is behind them
+  if (xp ? xp.clear : QCLEAR) { ctx.clearRect(VX0, VY0, VX1 - VX0, VY1 - VY0); lkDrift(P, tt, 'far'); g3Layer('back'); lkDisc(P, 'behind'); }
+  else lkKV(P, tt, kick, sea => { lkDrift(P, tt, 'far'); if (!full) g3Layer('back'); sea(); if (!full) lkDisc(P, 'behind'); }); // (the large disc behind His picture in a card)
+  if (full) { g3Layer('back'); lkDisc(P, 'behind'); } // (over His full picture, which would hide them)
   const g = ctx.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 900); // a soft light in the middle that breathes with the kick
   g.addColorStop(0, P.glow + (0.22 + 0.25 * kick).toFixed(3) + ')'); g.addColorStop(1, P.glow + '0)');
   ctx.fillStyle = g; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
