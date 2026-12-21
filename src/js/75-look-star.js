@@ -400,7 +400,7 @@ function skWaterfall(P) { // (the bounce, sbounce: on each kick the rows jump up
   ctx.save(); if (!chart) ctx.globalCompositeOperation = 'lighter';
   for (let k = ROWS; k >= -1; k--) { // far (old) -> near (new); k = -1: the live row
     const u = k < 0 ? 0 : (k + fr) / ROWS; if (u > 1 || !specAt(k < 0 ? now : (K0 - k) * dt)) continue;
-    const z = (1 - u) ** 1.6, y = yh + (yb - yh) * z, hw = 560 + 1000 * z, fade = Math.min(1, (1 - u) / 0.15);
+    const z = (1 - u) ** 1.6, y = yh + (yb - yh) * z, hw = wfHW(560 + 1000 * z, z), fade = Math.min(1, (1 - u) / 0.15);
     const [jump, pop] = bo > 0 ? skBounce(tt - 0.3 * u) : [0, 0], lift = bo * jump * (10 + 34 * z), sw = 1 + 0.5 * bo * pop, br = 0.3 * bo * pop;
     for (let c = 0; c < 2; c++) { const sp = c ? spR : spL;
       for (let b = 0; b < N; b += 2) { const v = F ? wfLvl(Math.max(sp[b], sp[b + 1] || 0), b) : sp[b]; if (v < 0.04) continue;

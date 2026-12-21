@@ -280,3 +280,10 @@ test('the star waterfall jumps on the kicks (sbounce): a quick rise and a slower
   // the default and cute looks' waterfalls are their own
   for (const q of ['waterfall=1', 'look=cute&waterfall=1']) assert.equal((await draw(page, q, t0 + 0.06)).sha, (await draw(page, q + '&sbounce=0', t0 + 0.06)).sha, q);
 });
+test('the waterfalls fill the width: every row at least as wide as the view, fanning out a little near (wfHW)', async () => {
+  const { run } = await draw(page, 'look=star&waterfall=1', 0.52);
+  const half = run('(VX1 - VX0) / 2');
+  for (const z of [0, 0.3, 0.7, 1]) { const hw = run(`wfHW(560 + 1000 * ${z}, ${z})`); assert.ok(hw >= half, String(z)); assert.ok(hw >= 560 + 1000 * z, String(z)); }
+  assert.ok(run('wfHW(560, 1)') > run('wfHW(560, 0)')); // (near rows a little wider)
+  assert.equal(run('wfHW(3000, 0.5)'), 3000); // (a row already wider than the view keeps its width)
+});
