@@ -203,7 +203,7 @@ const WEPROPS = [
   { key: 'idle', type: 'combo', value: '1', options: [['0'], ['0.5'], ['1'], ['2'], ['4']] },
   { key: 'meters', type: 'bool', value: true }, { key: 'waves', type: 'bool', value: true }, { key: 'dbline', type: 'bool', value: false },
   { key: 'bar', type: 'bool', value: true },
-  { key: 'loud', type: 'bool', value: false }, { key: 'particles', type: 'bool', value: true }, { key: 'marks', type: 'bool', value: true },
+  { key: 'loud', type: 'bool', value: false }, { key: 'particles', type: 'bool', value: true }, { key: 'marks', type: 'bool', value: false },
   { key: 'waterfall', type: 'bool', value: false }, { key: 'ring', type: 'bool', value: false },
 ];
 // @@SHARED-END

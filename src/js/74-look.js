@@ -5,7 +5,8 @@
 // beat dots and the lyrics in a rounded face. Settings: look default|cute; kvfit full|card (the key visual covers the view, or sits in a
 // rounded card); cspec auto|ring|bars|off (auto: the ring with no picture of His own, the bars with one, so the bars keep clear of a face);
 // cbadge moon|candy (what the badge holds: the crescent, or Lyra's logo 星星糖; either one rocks on the beat and hops on the kick);
-// csparkle 0..1 (the stars and their bursts on the hits); cbubble 0..1 (how many bubbles); kvmove 0..1 (how far the key visual moves). The key visual comes
+// csparkle 0..1 (the stars and their bursts on the hits); cbubble 0..1 (how many bubbles); kvmove 0..1 (how far the key visual moves); cinst, cnotes
+// 0 | 1 (music in the clouds: 75-look-notes.js). The key visual comes
 // from, the first that gives one: the one chosen in P > LOOK (kept in this browser), ?kv=URL, or the bridge / MCP (lyra_look, from a file
 // path). Everything moves from the song's time (a video export is frame-exact); with reduced motion it holds still. Not in the wallpaper ----------
 const LOOK = { on: null, A0: { ...A }, kv: null, kvName: '', kvFrom: '', kvBlob: null, cache: {} };
@@ -278,7 +279,7 @@ function lkWaterfall(P) { // the spectrum of the last 2.4 s as rounded hills on 
   ctx.save(); ctx.lineJoin = 'round';
   for (let k = ROWS; k >= -1; k--) { // far (old) -> near (new); k = -1: the live row
     const u = k < 0 ? 0 : (k + fr) / ROWS; if (u > 1 || !specAt(k < 0 ? now : (K0 - k) * dt)) continue;
-    const z = (1 - u) ** 1.6, y = yh + (yb - yh) * z, hw = 640 + 1000 * z, fade = Math.min(1, (1 - u) / 0.15), amp = (20 + 210 * z) * fade, x0 = W / 2 - hw; // (the farthest row rises from the horizon)
+    const z = (1 - u) ** 1.6, y = yh + (yb - yh) * z, hw = wfHW(640 + 1000 * z, z), fade = Math.min(1, (1 - u) / 0.15), amp = (20 + 210 * z) * fade, x0 = W / 2 - hw; // (the farthest row rises from the horizon)
     for (let c = 0; c < 2; c++) { const sp = c ? spR : spL; let a = F ? wfLvl(sp[0], 0) : sp[0], q = a;
       for (let b = 0; b < N; b++) { const nx = b + 1 < N ? (F ? wfLvl(sp[b + 1], b + 1) : sp[b + 1]) : q; lv[c ? N + 2 + b : N - b] = (0.25 * a + 0.5 * q + 0.25 * nx) * Math.min(1, (N - b) / 5); a = q; q = nx; } }
     lv[0] = lv[M] = 0; lv[N + 1] = (lv[N] + lv[N + 2]) / 2;
@@ -287,7 +288,7 @@ function lkWaterfall(P) { // the spectrum of the last 2.4 s as rounded hills on 
     p.lineTo(px, py);
     const fog = 0.25 + 0.6 * (1 - z), g = ctx.createLinearGradient(x0, 0, x0 + 2 * hw, 0); // far hills melt into the clouds
     for (const [o, c] of [[0, c4], [0.25, c2], [0.5, c0], [0.75, c2], [1, c4]]) g.addColorStop(o, lkMix(lkMix(c, '#FFFFFF', 0.35), P.cloud, fog));
-    const body = new Path2D(p), foot = VY1 + 80, hf = 640 + 1000 * (foot - yh) / (yb - yh); body.lineTo(W / 2 + hf, foot); body.lineTo(W / 2 - hf, foot); body.closePath(); // (down to the foot, its sides on the rows' own perspective)
+    const body = new Path2D(p), foot = VY1 + 80, hf = wfHW(640 + 1000 * (foot - yh) / (yb - yh), (foot - yh) / (yb - yh)); body.lineTo(W / 2 + hf, foot); body.lineTo(W / 2 - hf, foot); body.closePath(); // (down to the foot, its sides on the rows' own perspective)
     ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fill(body);
     const sh = ctx.createLinearGradient(0, y - amp, 0, y + 26 + 40 * z); sh.addColorStop(0, P.shade + '00'); sh.addColorStop(1, P.shade + 'B0'); ctx.fillStyle = sh; ctx.fill(body); // (each ridge shaded at its foot, so the rows read apart)
     ctx.globalAlpha = fade; ctx.strokeStyle = P.glow + (0.5 + 0.45 * z).toFixed(3) + ')'; ctx.lineWidth = 2 + 4 * z; ctx.stroke(p);
@@ -377,16 +378,16 @@ function lkDisc(P, where) { // the disc in the look (P > DISC, behind or dial): 
 }
 function lookBack() {
   const P = LOOK.on, tt = lkTime(), kick = lkKick(), full = LOOK.kv && opt.kvfit !== 'card';
-  // back to front: the sky (sun or moon, rainbow) and the far clouds, pale and high up; the 3D layer ('back', 80-gl3d.js); the sea of clouds; a large disc;
-  // the near clouds; the 3D layer ('front'); the hills of the waterfall, solid down to the foot; the sparkles and the sound parts; the ring and the badge
+  // back to front: the sky (sun or moon, rainbow) and the far clouds, pale and high up; the clouds shaped as instruments (75-look-notes.js); the 3D layer ('back', 80-gl3d.js); the sea of clouds; a large disc;
+  // the rising notes (75-look-notes.js); the near clouds; the 3D layer ('front'); the hills of the waterfall, solid down to the foot; the sparkles and the sound parts; the ring and the badge
   // (lookFront, from logo()). Each one hides what is behind it: only the far clouds are see-through, and nothing but the sky is behind them
-  if (xp ? xp.clear : QCLEAR) { ctx.clearRect(VX0, VY0, VX1 - VX0, VY1 - VY0); lkDrift(P, tt, 'far'); g3Layer('back'); lkDisc(P, 'behind'); }
-  else lkKV(P, tt, kick, sea => { lkDrift(P, tt, 'far'); if (!full) g3Layer('back'); sea(); if (!full) lkDisc(P, 'behind'); }); // (the large disc behind His picture in a card)
+  if (xp ? xp.clear : QCLEAR) { ctx.clearRect(VX0, VY0, VX1 - VX0, VY1 - VY0); lkDrift(P, tt, 'far'); lnBack(P, tt); g3Layer('back'); lkDisc(P, 'behind'); }
+  else lkKV(P, tt, kick, sea => { lkDrift(P, tt, 'far'); lnBack(P, tt); if (!full) g3Layer('back'); sea(); if (!full) lkDisc(P, 'behind'); }); // (the large disc behind His picture in a card)
   if (full) { g3Layer('back'); lkDisc(P, 'behind'); } // (over His full picture, which would hide them)
   const g = ctx.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 900); // a soft light in the middle that breathes with the kick
   g.addColorStop(0, P.glow + (0.22 + 0.25 * kick).toFixed(3) + ')'); g.addColorStop(1, P.glow + '0)');
   ctx.fillStyle = g; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
-  lkDrift(P, tt, 'near'); g3Layer('front'); if (opt.waterfall) lkWaterfall(P); lkTwinkles(P, tt); lkBubbles(P, tt, kick); // (the 3D layer's 'front': over the clouds, under the sound parts)
+  lnNear(P); lkDrift(P, tt, 'near'); g3Layer('front'); if (opt.waterfall) lkWaterfall(P); lkTwinkles(P, tt); lkBubbles(P, tt, kick); // (the 3D layer's 'front': over the clouds, under the sound parts)
   if (opt.waves) lkWaves(P); if (opt.meters) lkMeters(P); lkDisc(P, 'dial'); disc('corner');
 }
 const lkSpec = () => opt.cspec !== 'auto' ? opt.cspec : LOOK.kv ? 'bars' : 'ring';
@@ -492,10 +493,12 @@ function lookPanel() { // P > LOOK: at the top of the panel
     + row(tr('l_cspec'), sel('cspec', ['auto', 'ring', 'bars', 'off'].map(k => [k, tr('o_cs_' + k)]))) + row(tr('l_cbadge'), sel('cbadge', ['moon', 'candy'].map(k => [k, tr('o_cb_' + k)])))
     + row(tr('l_csparkle'), rng2('csparkle', 0, 1, 0.05), 'csparkle')
     + row(tr('l_cbubble'), rng2('cbubble', 0, 1, 0.05), 'cbubble') + row(tr('l_kvmove'), rng2('kvmove', 0, 1, 0.05), 'kvmove')
+    + `<div class="chk">${PLOOKB.map(k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`).join('')}</div>`
     + `<div class="chk"><button id="o_kvpick">${tr('b_kv_pick')}</button><button id="o_kvclear">${tr('b_kv_clear')}</button></div><small id="o_kvinfo"></small></div><small>${tr('x_look')}</small>`);
   const $ = id => document.getElementById('o_' + id);
   for (const k of ['look', 'kvfit', 'cspec', 'cbadge']) $(k).addEventListener('change', e => { setOpt(k, e.target.value); e.target.blur(); });
   for (const k of ['csparkle', 'cbubble', 'kvmove']) $(k).addEventListener('input', e => setOpt(k, e.target.value));
+  for (const k of PLOOKB) $(k).addEventListener('change', e => { setOpt(k, e.target.checked ? 1 : 0); e.target.blur(); });
   $('kvpick').addEventListener('click', e => { e.target.blur(); pickFiles('image').then(async es => { if (!es.length) return;
     try { await lookKV(es[0].file, es[0].file.name); } catch (er) { note(() => [tr('s_look'), er.message]); } }); });
   $('kvclear').addEventListener('click', e => { e.target.blur(); lookKVClear(); });
@@ -504,6 +507,7 @@ function lookSync() {
   const $ = id => document.getElementById('o_' + id); if (!$('look')) return;
   const out = (id, s) => { const o = document.getElementById('v_' + id); if (o) o.textContent = s; };
   for (const k of ['look', 'kvfit', 'cspec', 'cbadge']) $(k).value = opt[k];
+  for (const k of PLOOKB) $(k).checked = !!+opt[k];
   for (const k of ['csparkle', 'cbubble', 'kvmove']) { if (document.activeElement !== $(k)) $(k).value = opt[k]; out(k, Math.round(opt[k] * 100) + '%'); }
   $('lookset').hidden = opt.look === 'default';
   $('kvclear').disabled = LOOK.kvFrom !== 'own';
@@ -517,6 +521,6 @@ if (!WE) Object.assign(window.lyraBridge, {
     if (a.clear) lookKVClear();
     else if (a.base64) { const b = Uint8Array.from(atob(a.base64), ch => ch.charCodeAt(0)); await lookKV(new Blob([b], { type: a.type || 'image/png' }), a.name || 'key visual'); }
     return { look: opt.look, looks: LOOKS, palette: opt.look === 'cute' ? (light ? 'day' : 'night') : null, keyVisual: LOOK.kv ? { name: LOOK.kvName, from: LOOK.kvFrom, width: LOOK.kv.width, height: LOOK.kv.height } : null,
-      spectrum: opt.look === 'cute' ? lkSpec() : null, settings: { kvfit: opt.kvfit, cspec: opt.cspec, cbadge: opt.cbadge, csparkle: opt.csparkle, cbubble: opt.cbubble, kvmove: opt.kvmove } };
+      spectrum: opt.look === 'cute' ? lkSpec() : null, settings: { kvfit: opt.kvfit, cspec: opt.cspec, cbadge: opt.cbadge, csparkle: opt.csparkle, cbubble: opt.cbubble, kvmove: opt.kvmove, cinst: opt.cinst, cnotes: opt.cnotes } };
   } });
 lkBoot();

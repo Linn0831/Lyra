@@ -449,10 +449,18 @@ test('more in the background: three things a look, each on its own switch, stand
     for (const k of keys) { // each switch takes its own away, and only its own
       p.run(`opt.${k} = 0;`); const less = J(p.run(`g3More(4, 0.5, ${JSON.stringify(cam.eye)})`)); assert.ok(size(less) < size(all) && size(less) > 0, `${look} ${k}`); p.run(`opt.${k} = 1;`); }
     p.run(`for (const k of ${JSON.stringify(keys)}) opt[k] = 0;`); assert.equal(p.run(`g3MoreDraw(null, null, g3Cam(4), 4, 0, 1080)`), null, 'all off: nothing drawn'); p.run(`for (const k of ${JSON.stringify(keys)}) opt[k] = 1;`);
-    // standing round the middle: no ball or candy star behind the logo, seen from the camera's own place
-    const vp = J(p.run('(() => { const c = g3Cam(4); return Array.from(m4.mul(m4.persp(c.fovy, 16 / 9, 0.05, 200), m4.look(c.eye, c.at))); })()'));
-    const ndc = q => { const x = vp[0] * q[0] + vp[4] * q[1] + vp[8] * q[2] + vp[12], y = vp[1] * q[0] + vp[5] * q[1] + vp[9] * q[2] + vp[13], w = vp[3] * q[0] + vp[7] * q[1] + vp[11] * q[2] + vp[15]; return [x / w, y / w, w]; };
-    for (const s of all.sprites) { const [x, y, w] = ndc(s.c); assert.ok(w > 0 && (x / 0.36) ** 2 + (y / 0.64) ** 2 > 1, `${look}: a sprite at ${s.c} stands behind the logo`); }
+    // standing all round the middle (Linn 2026-12-21: "前面有,但是背后没有"): from the camera turned to any side, things in view, few of them behind the logo
+    p.run('opt.g3spin = 0;');
+    for (const yaw of [0, 90, 180, 270]) {
+      p.run(`opt.g3yaw = ${yaw};`); const c = J(p.run('g3Cam(4)')), X = J(p.run(`g3More(4, 0.5, ${JSON.stringify(c.eye)})`));
+      const vp = J(p.run('(() => { const c = g3Cam(4); return Array.from(m4.mul(m4.persp(c.fovy, 16 / 9, 0.05, 200), m4.look(c.eye, c.at))); })()'));
+      const ndc = q => { const x = vp[0] * q[0] + vp[4] * q[1] + vp[8] * q[2] + vp[12], y = vp[1] * q[0] + vp[5] * q[1] + vp[9] * q[2] + vp[13], w = vp[3] * q[0] + vp[7] * q[1] + vp[11] * q[2] + vp[15]; return [x / w, y / w, w]; };
+      const pts = [...X.sprites.map(s => s.c), ...X.lights.map(L => L.p), ...X.back.flatMap(L => L.pts.filter((_, i) => i % 8 === 0))].map(ndc), seen = pts.filter(([x, y, w]) => w > 0 && Math.abs(x) < 1 && Math.abs(y) < 1);
+      assert.ok(seen.length >= 20, `${look} from ${yaw} degrees: ${seen.length} points in view`);
+      const sp = X.sprites.map(s => ndc(s.c)).filter(([x, y, w]) => w > 0 && Math.abs(x) < 1 && Math.abs(y) < 1), hid = sp.filter(([x, y]) => (x / 0.36) ** 2 + (y / 0.64) ** 2 < 1);
+      if (X.sprites.length) assert.ok(sp.length >= 2 && hid.length <= Math.max(1, sp.length / 4), `${look} from ${yaw} degrees: ${sp.length} balls or stars in view, ${hid.length} behind the logo`);
+    }
+    p.run('opt.g3yaw = 0; opt.g3spin = 3;');
     // reduced motion: the same at any time
     p.run('RMQ.matches = true;'); assert.deepEqual(J(p.run(`g3More(6, 0, ${JSON.stringify(cam.eye)})`)), J(p.run(`g3More(9, 0, ${JSON.stringify(cam.eye)})`)), `${look}: still`); p.run('RMQ.matches = false;');
     // drawn: the WebGL calls grow by the background's, the sprites through their own program
