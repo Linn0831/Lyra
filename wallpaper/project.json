@@ -393,7 +393,7 @@
         "order": 122,
         "text": "ui_marks",
         "type": "bool",
-        "value": true
+        "value": false
       },
       "waterfall": {
         "order": 123,

@@ -81,7 +81,8 @@ background; all on unless switched off), drawn behind the spectrum and placed ro
 | cute | candy stars tumbling, hopping on the kick; striped candy planets, bobbing on the beat; ribbons near and far, across and aslant | `g3candy`, `g3cplanet`, `g3ribbon` |
 
 The default look's 0 dB dashes and label beside the waveforms are off since 2026-12-20; `dbline=1` (P > show > 0 dB lines)
-brings them back.
+brings them back. So are its corner marks (the code strips at the top, the print marks at the foot), since 2026-12-21:
+`marks=1` (P > show > corner marks) brings them back.
 
 The settings a look does not use are greyed in the settings window under that look, with a note after them. The cute look does
 not use `shatter`, `travel`, `frame`, `width`, `idle`, `particles`, `marks`, `subjsize`, `subjy` or `subjpulse` (the default

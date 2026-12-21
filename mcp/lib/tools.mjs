@@ -41,7 +41,7 @@ export const HELP = {
   shatter: 'how far the spectrum\'s pieces fly on a hit', travel: 'how far the pieces move outwards', frame: 'how strongly a kick tints the block frames',
   width: 'how wide the particles spread', idle: 'between hits, how many bars the spectrum stays broken and then whole (0: short bursts only)',
   meters: 'show the level meters', waves: 'show the waveforms', dbline: 'show the 0 dB dashes and label beside the waveforms (default look; off unless set)', bar: 'show the beat clock', loud: 'show the loudness readout', particles: 'show the particles',
-  marks: 'show the corner marks', lang: 'language of the page\'s own text: auto (the browser\'s; English unless it is Chinese), en, zh-Hans or zh-Hant', waterfall: 'extra: spectrum waterfall', ring: 'extra: spectrum ring round the dial',
+  marks: 'show the corner marks (default look: the code strips at the top and the print marks at the foot; off unless set)', lang: 'language of the page\'s own text: auto (the browser\'s; English unless it is Chinese), en, zh-Hans or zh-Hant', waterfall: 'extra: spectrum waterfall', ring: 'extra: spectrum ring round the dial',
   scope: 'extra: vectorscope', disc: 'the record with the song\'s cover: corner (lower right), dial (inside the dial), behind (large, behind the spectrum) or off',
   dstyle: 'the record\'s look: picture (picture disc) or label (black vinyl with the cover as its label)', spin: 'the record\'s speed: auto, 33, 45, man (uses rpm) or 0',
   rpm: 'the record\'s speed when spin is man', dhole: 'show the record\'s spindle hole', dcap: 'show the song title beside the record', dsrc: 'the record\'s picture: cover (from the song) or image',

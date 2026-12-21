@@ -38,7 +38,9 @@ function fxStack() { // read opt.fx after a URL override, setOpt or the panel's 
 // meter=N/D (N 2-7, D 4 | 8), group=3+3 (empty: each beat, 6/8 3+3, 7/8 2+2+3 ...), sub=8 | 16 | t (three steps a beat),
 // bpm=auto | 40-300, offset=ms of the first downbeat (+-250), sens (gain on the levels, 1 = as analysed), shatter (how far the
 // pieces fly), travel (radial displacement), frame (the kick that tints the block frames), width (the particles' spread),
-// idle (bars broken, then as many whole; 0: round 3's short bursts), meters / waves / bar / loud / particles / marks = 0 | 1,
+// idle (bars broken, then as many whole; 0: round 3's short bursts), meters / waves / bar / loud / particles = 0 | 1,
+// marks = 0 | 1: the print marks in the four corners (the code strips at the top, the marks at the foot), off unless set: they ran under
+// the page's status line when it shows (Linn 2026-12-21, "可以试试去掉"),
 // dbline = 0 | 1: the 0 dB dashes and label beside the waveforms (off unless set: Linn 2026-12-20, "0db这块其实不太好看,暂时可以选择去掉"),
 // lang=auto | en | zh-Hans | zh-Hant (auto: the browser's language; zh-CN, zh-TW ... are understood too, every other language is English;
 // Linn 2026-12-20: "语言暂时先只作繁体简体,还有英文");
@@ -51,7 +53,7 @@ function fxStack() { // read opt.fx after a URL override, setOpt or the panel's 
 // (60: a full fade, as before; 6: both stay within 6 dB of full level) (the groundwork, 2026-12-16).
 // The Wallpaper Engine build keeps nothing in the browser: its settings are WE's user properties (WEPROPS, weProp)
 const PDEF = { meter: '4/4', group: '', sub: '16', bpm: 'auto', offset: 0, sens: 1, shatter: 1, travel: 0.5, frame: 0.68, width: 1, idle: 1,
-  meters: 1, waves: 1, dbline: 0, bar: 1, loud: 1, particles: 1, marks: 1, lang: 'auto', waterfall: 0, ring: 0, scope: 0,
+  meters: 1, waves: 1, dbline: 0, bar: 1, loud: 1, particles: 1, marks: 0, lang: 'auto', waterfall: 0, ring: 0, scope: 0,
   disc: 'corner', dstyle: 'picture', spin: 'auto', rpm: 16, dhole: 1, dcap: 1, dsrc: 'cover', lyr: 1, lpos: 'low', lsize: 'm', xfade: 8, xfunit: 's', xfbars: 4, xfdip: 60, hist: 1, fx: '',
   subj: 'on', subjsize: 1100, subjy: 0, subjtint: 'fg', subjpulse: 0.4, lshow: 3, lorder: '', lscale: 65,
   g3: 'off', g3pos: 'back', g3stars: 1, g3bars: 1, g3form: 'auto', g3dome: 1, g3planet: 1, g3galaxy: 1, g3floor: 1, g3solids: 1, g3streaks: 1, g3candy: 1, g3cplanet: 1, g3ribbon: 1, g3model: 1, g3yaw: 0, g3pitch: 14, g3dist: 9, g3fov: 45, g3h: 0.6, g3spin: 3, g3push: 0.5, g3amt: 1, g3msize: 1, g3anim: 'loop', g3abars: 4, g3clip: 1 }; // (lyrics in several languages: 73-lyrics-lang.js) // (the groundwork: the subject, 72-subject.js)
