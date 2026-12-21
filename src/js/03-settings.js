@@ -77,13 +77,14 @@ function pFix(k, v) { // a stored, typed or URL value -> a valid one (else the d
   if (PDISC[k]) { v = v.toLowerCase(); if (k === 'disc' && (v === '0' || v === 'false')) v = 'off'; return PDISC[k].includes(v) ? v : d; }
   if (k === 'g3form' && String(v).toLowerCase() === 'bars') return 'rings'; // (the pillars are no longer offered: 83-gl3d-forms.js)
   if (PCHO[k]) { v = v.toLowerCase(); return PCHO[k].includes(v) ? v : d; }
-  if (PSHOW.includes(k) || P3B.includes(k)) return v === '0' || v === 'false' ? 0 : 1;
+  if (PSHOW.includes(k) || P3B.includes(k) || PLOOKB.includes(k)) return v === '0' || v === 'false' ? 0 : 1;
   if (PEXTRA.includes(k)) return v === '1' || v === 'true' || v === 1 || v === true ? 1 : 0;
   const x = parseFloat(v); if (isNaN(x)) return d;
   const y = Math.min(PNUM[k][1], Math.max(PNUM[k][0], x)); return ['xfade', 'xfbars', 'xfdip', 'subjsize', 'subjy', 'lshow', 'lscale', 'g3clip'].includes(k) ? Math.round(y) : k === 'rpm' ? Math.round(y * 10) / 10 : k.startsWith('g3') ? Math.round(y * 1000) / 1000 : y;
 }
 // the looks (74-look.js): look default | cute, and the cute look's own settings
-Object.assign(PDEF, { look: 'default', kvfit: 'full', cspec: 'auto', cbadge: 'moon', csparkle: 0.6, cbubble: 0.6, kvmove: 0.5 }); Object.assign(PNUM, { csparkle: [0, 1], cbubble: [0, 1], kvmove: [0, 1] });
+Object.assign(PDEF, { look: 'default', kvfit: 'full', cspec: 'auto', cbadge: 'moon', csparkle: 0.6, cbubble: 0.6, kvmove: 0.5, cinst: 1, cnotes: 1 }); Object.assign(PNUM, { csparkle: [0, 1], cbubble: [0, 1], kvmove: [0, 1] });
+const PLOOKB = ['cinst', 'cnotes']; // (the cute look's music in the clouds, 0 | 1: 75-look-notes.js)
 Object.assign(PCHO, { look: ['default', 'cute'], kvfit: ['full', 'card'], cspec: ['auto', 'ring', 'bars', 'off'], cbadge: ['moon', 'candy'] });
 let savedFx = '';
 const opt = (() => { let s = {}; if (!WE) try { s = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { /* none yet, or storage off */ }

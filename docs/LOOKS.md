@@ -36,6 +36,8 @@ Only use pictures you may use. Nothing is uploaded: the picture stays in the bro
 | `cbadge` | `moon`, `candy` | `moon` | what the badge in the middle of the ring holds: a crescent moon, or Lyra's cute logo 星星糖 |
 | `csparkle` | 0 to 1 | 0.6 | how many stars twinkle, and burst on the song's hits |
 | `cbubble` | 0 to 1 | 0.6 | how many bubbles rise (0: none) |
+| `cinst` | 0 or 1 | 1 | clouds shaped as instruments high up at the sides: a quaver that hops on the beat, a drum that swells and is struck on the kick, a lyre whose strings shiver with the highs |
+| `cnotes` | 0 or 1 | 1 | candy notes rising out of the sea of clouds on some of the snare and hat hits, bigger for a bigger hit (none with reduced motion) |
 | `kvmove` | 0 to 1 | 0.5 | how far the key visual moves with the beat and the sections |
 
 The record disc still works in the cute look (`disc` corner or behind; `dial` puts it in the middle in place of the badge).

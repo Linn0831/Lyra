@@ -219,3 +219,21 @@ test('a disc picture in the cute look is a solid print between the far clouds an
   }
   assert.notEqual((await draw(page, 'look=cute&disc=behind', 0.52, pre)).sha, (await draw(page, 'look=cute&disc=behind', 0.52, 'mk(400, 400);')).sha);
 });
+test('music in the cute look\'s clouds (Linn 2026-12-21): instrument clouds behind the sea of clouds, rising notes in front of it, each with its own switch (no band of toys)', async () => {
+  const mark = ['lnInstruments', 'lnRise'].map((f, i) => `{ const o = ${f}; ${f} = (...a) => { ctx.fillRect(-9, -9, 1, ${i + 1}); return o(...a); }; }`).join(' ');
+  const at = (a, n) => a.trace.findIndex(r => r[1] === 'fillRect' && r[2] === -9 && r[5] === n);
+  for (const theme of ['light', 'dark']) {
+    const a = await draw(page, `look=cute&theme=${theme}`, 3, mark), sky = a.run('lkScene(LOOK.on).traceID'), sea = a.run("lkScene(LOOK.on, 'sea').traceID");
+    const iSky = a.trace.findIndex(r => r[1] === 'drawImage' && r[2] === sky), iSea = a.trace.findIndex(r => r[1] === 'drawImage' && r[2] === sea);
+    assert.ok(iSky >= 0 && at(a, 1) > iSky && at(a, 1) < iSea, theme); // (the instrument clouds: in front of the sky, behind the sea of clouds)
+    assert.ok(at(a, 2) > iSea, theme); // (the notes: in front of the sea of clouds)
+    assert.deepEqual(JSON.parse(a.run('JSON.stringify([opt.cinst, opt.cnotes, opt.cband])')), [1, 1, null]); // (both on by default; no band)
+    const off = await draw(page, `look=cute&theme=${theme}&cinst=0&cnotes=0`, 3, mark);
+    assert.deepEqual([1, 2].map(n => at(off, n)), [-1, -1], theme); assert.notEqual(off.sha, (await draw(page, `look=cute&theme=${theme}`, 3)).sha);
+    for (const [k, n] of [['cinst', 1], ['cnotes', 2]]) { const one = await draw(page, `look=cute&theme=${theme}&${k}=0`, 3, mark); assert.equal(at(one, n), -1, k); }
+  }
+  const d = await draw(page, '', 3, mark); assert.deepEqual([1, 2].map(n => at(d, n)), [-1, -1]); // (not in the default look)
+  const { run } = await draw(page, 'look=cute&cinst=false&cnotes=0');
+  assert.deepEqual(JSON.parse(run('JSON.stringify([opt.cinst, opt.cnotes])')), [0, 0]);
+  assert.deepEqual(JSON.parse(run("JSON.stringify(lyraBridge.set({ cnotes: 1 }))")).set, { cnotes: 1 });
+});
