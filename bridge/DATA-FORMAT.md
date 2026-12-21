@@ -139,8 +139,10 @@ The strings and rings follow the bands of the two channels averaged, as the page
 
 `more` (since 2026-12-20): the other things in the 3D layer's background that are on, three a look (star: `dome`, `planets`,
 `galaxies`; default: `floor`, `solids`, `streaks`; cute: `candy`, `candy_planets`, `ribbons`), with `on` (their settings),
-`colors` and, for each, where it stands and how it moves, in words a script or an AI can build from. The bridge's Blender and
-After Effects scripts do not build them yet.
+`colors` and, for each, where it stands and how it moves, in words a script or an AI can build from. Since 2026-12-21 `placing`
+says how they stand all round the middle, the planet, galaxy, solid, candy and candy-planet lists give each one's centre (and
+`kind` for the planets), the floor is centred under the rings at `[0, -3.8, 0]`, and its horizon ring and kick rings are centred
+on the far side from the camera. The bridge's Blender and After Effects scripts do not build them yet.
 `bridge/blender/lyra_blender.py` builds them under `LYRA_3D`, and `bridge/ae/lyra_ae.jsx` (since 2026-12-18) as 3D layers under a
 null `LYRA 3D`, moved by expressions on `LYRA DATA` (see the bridge README).
 

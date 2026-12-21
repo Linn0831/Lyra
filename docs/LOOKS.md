@@ -76,9 +76,12 @@ background; all on unless switched off), drawn behind the spectrum and placed ro
 
 | look | things | settings |
 | --- | --- | --- |
-| star | a celestial grid (the pole up and to the left, the ecliptic in gold, turning slowly); ringed planets near and far; spiral galaxies near and far | `g3dome`, `g3planet`, `g3galaxy` |
-| default | a grid floor under the rings, a ring of light running out over it on each kick; wireframe solids turning at depth; streaks of light flying past | `g3floor`, `g3solids`, `g3streaks` |
-| cute | candy stars tumbling, hopping on the kick; striped candy planets, bobbing on the beat; ribbons near and far, across and aslant | `g3candy`, `g3cplanet`, `g3ribbon` |
+| star | a celestial grid all round (the pole up and to the left, the ecliptic in gold, turning slowly); planets near and far, banded gas giants, cratered rocks, icy ones with polar caps and plain ones, some ringed, one in five with a moon; spiral galaxies near and far | `g3dome`, `g3planet`, `g3galaxy` |
+| default | a grid floor round the upright under the rings; a horizon ring and, on each kick, a ring of light running out over the floor, both right behind the rings from wherever the camera looks; wireframe solids turning at depth; streaks of light flying towards the camera | `g3floor`, `g3solids`, `g3streaks` |
+| cute | candy stars tumbling, hopping on the kick; candy planets (stripes, sprinkles, swirls and glossy plain ones), bobbing on the beat; ribbon loops near and far round the middle, across and aslant | `g3candy`, `g3cplanet`, `g3ribbon` |
+
+Since 2026-12-21 these stand all round the middle, not only on the far side from the first camera place, so the camera finds them
+from any side as it turns; the planets are lit from one place in the world, so from the far side they show as crescents.
 
 The default look's 0 dB dashes and label beside the waveforms are off since 2026-12-20; `dbline=1` (P > show > 0 dB lines)
 brings them back.
