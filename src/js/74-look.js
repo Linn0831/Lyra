@@ -278,7 +278,7 @@ function lkWaterfall(P) { // the spectrum of the last 2.4 s as rounded hills on 
   ctx.save(); ctx.lineJoin = 'round';
   for (let k = ROWS; k >= -1; k--) { // far (old) -> near (new); k = -1: the live row
     const u = k < 0 ? 0 : (k + fr) / ROWS; if (u > 1 || !specAt(k < 0 ? now : (K0 - k) * dt)) continue;
-    const z = (1 - u) ** 1.6, y = yh + (yb - yh) * z, hw = 640 + 1000 * z, fade = Math.min(1, (1 - u) / 0.15), amp = (20 + 210 * z) * fade, x0 = W / 2 - hw; // (the farthest row rises from the horizon)
+    const z = (1 - u) ** 1.6, y = yh + (yb - yh) * z, hw = wfHW(640 + 1000 * z, z), fade = Math.min(1, (1 - u) / 0.15), amp = (20 + 210 * z) * fade, x0 = W / 2 - hw; // (the farthest row rises from the horizon)
     for (let c = 0; c < 2; c++) { const sp = c ? spR : spL; let a = F ? wfLvl(sp[0], 0) : sp[0], q = a;
       for (let b = 0; b < N; b++) { const nx = b + 1 < N ? (F ? wfLvl(sp[b + 1], b + 1) : sp[b + 1]) : q; lv[c ? N + 2 + b : N - b] = (0.25 * a + 0.5 * q + 0.25 * nx) * Math.min(1, (N - b) / 5); a = q; q = nx; } }
     lv[0] = lv[M] = 0; lv[N + 1] = (lv[N] + lv[N + 2]) / 2;
@@ -287,7 +287,7 @@ function lkWaterfall(P) { // the spectrum of the last 2.4 s as rounded hills on 
     p.lineTo(px, py);
     const fog = 0.25 + 0.6 * (1 - z), g = ctx.createLinearGradient(x0, 0, x0 + 2 * hw, 0); // far hills melt into the clouds
     for (const [o, c] of [[0, c4], [0.25, c2], [0.5, c0], [0.75, c2], [1, c4]]) g.addColorStop(o, lkMix(lkMix(c, '#FFFFFF', 0.35), P.cloud, fog));
-    const body = new Path2D(p), foot = VY1 + 80, hf = 640 + 1000 * (foot - yh) / (yb - yh); body.lineTo(W / 2 + hf, foot); body.lineTo(W / 2 - hf, foot); body.closePath(); // (down to the foot, its sides on the rows' own perspective)
+    const body = new Path2D(p), foot = VY1 + 80, hf = wfHW(640 + 1000 * (foot - yh) / (yb - yh), (foot - yh) / (yb - yh)); body.lineTo(W / 2 + hf, foot); body.lineTo(W / 2 - hf, foot); body.closePath(); // (down to the foot, its sides on the rows' own perspective)
     ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fill(body);
     const sh = ctx.createLinearGradient(0, y - amp, 0, y + 26 + 40 * z); sh.addColorStop(0, P.shade + '00'); sh.addColorStop(1, P.shade + 'B0'); ctx.fillStyle = sh; ctx.fill(body); // (each ridge shaded at its foot, so the rows read apart)
     ctx.globalAlpha = fade; ctx.strokeStyle = P.glow + (0.5 + 0.45 * z).toFixed(3) + ')'; ctx.lineWidth = 2 + 4 * z; ctx.stroke(p);

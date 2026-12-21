@@ -186,12 +186,14 @@ const bandCol = b => b < 16 ? A.cyan : b < 40 ? (light ? A.violet : A.violetL) :
 // and compressed (wfLvl), or a linear spectrum would show the bass alone.
 const wfLvl = (v, b) => Math.max(0, Math.min(1, (v * (1 + 12 * (b / NBAND) ** 1.5)) ** 0.55 * 1.08 - 0.08));
 const wfLv = new Float32Array(2 * 64 + 3);
+const wfHW = (hw, z) => Math.max(hw, ((VX1 - VX0) / 2 + 40) * (1 + 0.18 * z)); // a waterfall row's half width (z: 0 far, 1 near): its perspective's, but never short of the view,
+// fanning out a little as the rows come near (Linn 2026-12-21: rows across the whole width, no empty sides at the back)
 function waterfall() {
   const ROWS = 36, SPAN = 2.4, dt = SPAN / ROWS, now = specNow(), K0 = Math.floor(now / dt), fr = now / dt - K0, N = NBAND, M = 2 * N + 2;
   const yh = 1040, yb = VY1 + 70, lv = wfLv, mid = light ? A.violet : A.violetL;
   for (let k = ROWS; k >= -1; k--) { // far (old) -> near (new); k = -1: the live row
     const u = k < 0 ? 0 : (k + fr) / ROWS; if (u > 1 || !specAt(k < 0 ? now : (K0 - k) * dt)) continue;
-    const z = (1 - u) ** 1.8, y = yh + (yb - yh) * z, hw = 560 + 1000 * z, amp = 14 + 196 * z, x0 = W / 2 - hw;
+    const z = (1 - u) ** 1.8, y = yh + (yb - yh) * z, hw = wfHW(560 + 1000 * z, z), amp = 14 + 196 * z, x0 = W / 2 - hw;
     if (x0 > VX1 || y - amp > VY1) continue;
     // lv: the levels from the far left (the left channel's highs) through the axis (the lows) to the far right, each eased with its neighbours
     for (let c = 0; c < 2; c++) { const sp = c ? spR : spL; let p = F ? wfLvl(sp[0], 0) : sp[0], q = p;
@@ -200,7 +202,7 @@ function waterfall() {
     const p = new Path2D(); p.moveTo(x0, y); let px = x0, py = y;
     for (let i = 1; i <= M; i++) { const x = x0 + i / M * 2 * hw, yy = y - lv[i] * amp; p.quadraticCurveTo(px, py, (px + x) / 2, (py + yy) / 2); px = x; py = yy; }
     p.lineTo(px, py);
-    const body = new Path2D(p), foot = VY1 + 90, hf = 560 + 1000 * (foot - yh) / (yb - yh); body.lineTo(W / 2 + hf, foot); body.lineTo(W / 2 - hf, foot); body.closePath();
+    const body = new Path2D(p), foot = VY1 + 90, hf = wfHW(560 + 1000 * (foot - yh) / (yb - yh), (foot - yh) / (yb - yh)); body.lineTo(W / 2 + hf, foot); body.lineTo(W / 2 - hf, foot); body.closePath();
     ctx.globalAlpha = 1; ctx.fillStyle = T.bg; ctx.fill(body); // the ridge hides what is behind it, down to the foot of the view (sides on the rows' perspective): the rows behind,
     // the grid, a cover, the 3D layer; only its line and the ridges further back show
     const g = ctx.createLinearGradient(x0, 0, x0 + 2 * hw, 0);

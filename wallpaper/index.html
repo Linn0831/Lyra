@@ -717,12 +717,14 @@ const bandCol = b => b < 16 ? A.cyan : b < 40 ? (light ? A.violet : A.violetL) :
 // and compressed (wfLvl), or a linear spectrum would show the bass alone.
 const wfLvl = (v, b) => Math.max(0, Math.min(1, (v * (1 + 12 * (b / NBAND) ** 1.5)) ** 0.55 * 1.08 - 0.08));
 const wfLv = new Float32Array(2 * 64 + 3);
+const wfHW = (hw, z) => Math.max(hw, ((VX1 - VX0) / 2 + 40) * (1 + 0.18 * z)); // a waterfall row's half width (z: 0 far, 1 near): its perspective's, but never short of the view,
+// fanning out a little as the rows come near (Linn 2026-12-21: rows across the whole width, no empty sides at the back)
 function waterfall() {
   const ROWS = 36, SPAN = 2.4, dt = SPAN / ROWS, now = specNow(), K0 = Math.floor(now / dt), fr = now / dt - K0, N = NBAND, M = 2 * N + 2;
   const yh = 1040, yb = VY1 + 70, lv = wfLv, mid = light ? A.violet : A.violetL;
   for (let k = ROWS; k >= -1; k--) { // far (old) -> near (new); k = -1: the live row
     const u = k < 0 ? 0 : (k + fr) / ROWS; if (u > 1 || !specAt(k < 0 ? now : (K0 - k) * dt)) continue;
-    const z = (1 - u) ** 1.8, y = yh + (yb - yh) * z, hw = 560 + 1000 * z, amp = 14 + 196 * z, x0 = W / 2 - hw;
+    const z = (1 - u) ** 1.8, y = yh + (yb - yh) * z, hw = wfHW(560 + 1000 * z, z), amp = 14 + 196 * z, x0 = W / 2 - hw;
     if (x0 > VX1 || y - amp > VY1) continue;
     // lv: the levels from the far left (the left channel's highs) through the axis (the lows) to the far right, each eased with its neighbours
     for (let c = 0; c < 2; c++) { const sp = c ? spR : spL; let p = F ? wfLvl(sp[0], 0) : sp[0], q = p;
@@ -731,7 +733,7 @@ function waterfall() {
     const p = new Path2D(); p.moveTo(x0, y); let px = x0, py = y;
     for (let i = 1; i <= M; i++) { const x = x0 + i / M * 2 * hw, yy = y - lv[i] * amp; p.quadraticCurveTo(px, py, (px + x) / 2, (py + yy) / 2); px = x; py = yy; }
     p.lineTo(px, py);
-    const body = new Path2D(p), foot = VY1 + 90, hf = 560 + 1000 * (foot - yh) / (yb - yh); body.lineTo(W / 2 + hf, foot); body.lineTo(W / 2 - hf, foot); body.closePath();
+    const body = new Path2D(p), foot = VY1 + 90, hf = wfHW(560 + 1000 * (foot - yh) / (yb - yh), (foot - yh) / (yb - yh)); body.lineTo(W / 2 + hf, foot); body.lineTo(W / 2 - hf, foot); body.closePath();
     ctx.globalAlpha = 1; ctx.fillStyle = T.bg; ctx.fill(body); // the ridge hides what is behind it, down to the foot of the view (sides on the rows' perspective): the rows behind,
     // the grid, a cover, the 3D layer; only its line and the ridges further back show
     const g = ctx.createLinearGradient(x0, 0, x0 + 2 * hw, 0);
@@ -5542,7 +5544,7 @@ function lkWaterfall(P) { // the spectrum of the last 2.4 s as rounded hills on 
   ctx.save(); ctx.lineJoin = 'round';
   for (let k = ROWS; k >= -1; k--) { // far (old) -> near (new); k = -1: the live row
     const u = k < 0 ? 0 : (k + fr) / ROWS; if (u > 1 || !specAt(k < 0 ? now : (K0 - k) * dt)) continue;
-    const z = (1 - u) ** 1.6, y = yh + (yb - yh) * z, hw = 640 + 1000 * z, fade = Math.min(1, (1 - u) / 0.15), amp = (20 + 210 * z) * fade, x0 = W / 2 - hw; // (the farthest row rises from the horizon)
+    const z = (1 - u) ** 1.6, y = yh + (yb - yh) * z, hw = wfHW(640 + 1000 * z, z), fade = Math.min(1, (1 - u) / 0.15), amp = (20 + 210 * z) * fade, x0 = W / 2 - hw; // (the farthest row rises from the horizon)
     for (let c = 0; c < 2; c++) { const sp = c ? spR : spL; let a = F ? wfLvl(sp[0], 0) : sp[0], q = a;
       for (let b = 0; b < N; b++) { const nx = b + 1 < N ? (F ? wfLvl(sp[b + 1], b + 1) : sp[b + 1]) : q; lv[c ? N + 2 + b : N - b] = (0.25 * a + 0.5 * q + 0.25 * nx) * Math.min(1, (N - b) / 5); a = q; q = nx; } }
     lv[0] = lv[M] = 0; lv[N + 1] = (lv[N] + lv[N + 2]) / 2;
@@ -5551,7 +5553,7 @@ function lkWaterfall(P) { // the spectrum of the last 2.4 s as rounded hills on 
     p.lineTo(px, py);
     const fog = 0.25 + 0.6 * (1 - z), g = ctx.createLinearGradient(x0, 0, x0 + 2 * hw, 0); // far hills melt into the clouds
     for (const [o, c] of [[0, c4], [0.25, c2], [0.5, c0], [0.75, c2], [1, c4]]) g.addColorStop(o, lkMix(lkMix(c, '#FFFFFF', 0.35), P.cloud, fog));
-    const body = new Path2D(p), foot = VY1 + 80, hf = 640 + 1000 * (foot - yh) / (yb - yh); body.lineTo(W / 2 + hf, foot); body.lineTo(W / 2 - hf, foot); body.closePath(); // (down to the foot, its sides on the rows' own perspective)
+    const body = new Path2D(p), foot = VY1 + 80, hf = wfHW(640 + 1000 * (foot - yh) / (yb - yh), (foot - yh) / (yb - yh)); body.lineTo(W / 2 + hf, foot); body.lineTo(W / 2 - hf, foot); body.closePath(); // (down to the foot, its sides on the rows' own perspective)
     ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fill(body);
     const sh = ctx.createLinearGradient(0, y - amp, 0, y + 26 + 40 * z); sh.addColorStop(0, P.shade + '00'); sh.addColorStop(1, P.shade + 'B0'); ctx.fillStyle = sh; ctx.fill(body); // (each ridge shaded at its foot, so the rows read apart)
     ctx.globalAlpha = fade; ctx.strokeStyle = P.glow + (0.5 + 0.45 * z).toFixed(3) + ')'; ctx.lineWidth = 2 + 4 * z; ctx.stroke(p);
@@ -6264,7 +6266,7 @@ function skWaterfall(P) { // (the bounce, sbounce: on each kick the rows jump up
   ctx.save(); if (!chart) ctx.globalCompositeOperation = 'lighter';
   for (let k = ROWS; k >= -1; k--) { // far (old) -> near (new); k = -1: the live row
     const u = k < 0 ? 0 : (k + fr) / ROWS; if (u > 1 || !specAt(k < 0 ? now : (K0 - k) * dt)) continue;
-    const z = (1 - u) ** 1.6, y = yh + (yb - yh) * z, hw = 560 + 1000 * z, fade = Math.min(1, (1 - u) / 0.15);
+    const z = (1 - u) ** 1.6, y = yh + (yb - yh) * z, hw = wfHW(560 + 1000 * z, z), fade = Math.min(1, (1 - u) / 0.15);
     const [jump, pop] = bo > 0 ? skBounce(tt - 0.3 * u) : [0, 0], lift = bo * jump * (10 + 34 * z), sw = 1 + 0.5 * bo * pop, br = 0.3 * bo * pop;
     for (let c = 0; c < 2; c++) { const sp = c ? spR : spL;
       for (let b = 0; b < N; b += 2) { const v = F ? wfLvl(Math.max(sp[b], sp[b + 1] || 0), b) : sp[b]; if (v < 0.04) continue;
