@@ -12,6 +12,7 @@ if (!WE && q.get('hud') === '0') document.documentElement.classList.add('nohud')
 function paper() { // the background: the theme's colour, or nothing
   if (xp ? xp.clear : QCLEAR) ctx.clearRect(VX0, VY0, VX1 - VX0, VY1 - VY0); else { ctx.fillStyle = T.bg; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0); }
 }
+const g3Shows = () => !WE && opt.g3 === 'on' && +opt.g3amt > 0; // (the 3D layer is on: 80-gl3d.js)
 function backdrop() {
   paper(); g3Layer('back'); // (the 3D layer: 80-gl3d.js)
   ctx.strokeStyle = T.faint + (guides ? '0.09)' : '0.045)'); ctx.lineWidth = 1;
@@ -26,15 +27,18 @@ function backdrop() {
   ctx.strokeStyle = T.faint + '0.22)'; ctx.lineWidth = 2; ctx.strokeRect(-470, -470, 940, 940);
   ctx.setLineDash([4, 10]); ctx.strokeRect(-510, -510, 1020, 1020); ctx.setLineDash([]);
   ctx.restore();
+  g3Layer('front'); // (the 3D layer's 'front': over the grid and the axis lozenge, behind every part that shows the sound, the waveforms included)
   // The waveforms fold into the left and right sides of the spectrum.
   const xl = W / 2 - 470, xr = W / 2 + 470, ym = YM();
   if (opt.waves) for (const [a, e, dir] of [[240, xl - 30, 1], [W - 240, xr + 30, -1]]) { // dir: towards the spectrum
     // (the wallpaper has no samples: its curve is drawn from the live bands, live.wave)
     const len = Math.abs(e - a), ch = F && !WE && (dir > 0 ? song.chL : song.chR), lc = F && WE ? (dir > 0 ? 0 : 1) : -1;
-    ctx.strokeStyle = A.magenta; ctx.lineWidth = 1.5; ctx.setLineDash([6, 7]);
-    for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(a + dir * len * 0.36, ym + sg * CLIP); ctx.lineTo(e, ym + sg * CLIP); ctx.stroke(); }
-    ctx.setLineDash([]); ctx.font = `14px ${MONO}`; ctx.fillStyle = A.magenta; ctx.textAlign = dir > 0 ? 'left' : 'right';
-    ctx.fillText('0 dB', a + dir * len * 0.36, ym - CLIP - 8); ctx.textAlign = 'left';
+    if (opt.dbline) { // the 0 dB dashes and their label (off unless set: Linn 2026-12-20, "0db这块其实不太好看,暂时可以选择去掉")
+      ctx.strokeStyle = A.magenta; ctx.lineWidth = 1.5; ctx.setLineDash([6, 7]);
+      for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(a + dir * len * 0.36, ym + sg * CLIP); ctx.lineTo(e, ym + sg * CLIP); ctx.stroke(); }
+      ctx.setLineDash([]); ctx.font = `14px ${MONO}`; ctx.fillStyle = A.magenta; ctx.textAlign = dir > 0 ? 'left' : 'right';
+      ctx.fillText('0 dB', a + dir * len * 0.36, ym - CLIP - 8); ctx.textAlign = 'left';
+    }
     ctx.strokeStyle = A.cyan; ctx.lineWidth = 3; ctx.lineJoin = 'miter'; ctx.beginPath();
     let held = 0, until = -1;
     for (let s2 = 0; s2 <= len; s2 += 2) {
@@ -48,7 +52,6 @@ function backdrop() {
     }
     ctx.stroke();
   }
-  g3Layer('front');
 }
 const CLIP = 30;
 const YM = () => H / 2;
@@ -106,12 +109,22 @@ function hardware() {
 // the beat clock under the spectrum: one bar of the meter in steps (beats x subdivision), the downbeat and each beat's first step
 // marked, the playhead on the beat grid. A step lights as the playhead passes it, as bright as the sound there and coloured by
 // the band that leads (cyan: the lows, magenta: the highs, violet: both); the steps ahead still show the bar before, dimmer. With no song the clock
-// runs at the idle tempo: the beats in cyan, the broken bars in magenta
+// runs at the idle tempo: the beats in cyan, the broken bars in magenta. It has no panel of its own and sits at the foot of the view (Linn 2026-12-20,
+// "4 透明挪到底下"): 100 above the foot, clear of the lyrics; while the HUD shows (the status line and the seek bar: paused, or the mouse moved) it
+// rises above it, easing up and back down as the HUD comes and goes. An export has no HUD: always at the foot
+let bbY = null, bbT = 0;
+function beatBarY() {
+  const foot = Math.max(VY1 - 100, lyrBlock().barY); // (lyrBlock: the lyrics' rows end above this, 32-lyrics.js)
+  if (xp || WE || !hudEl || hudEl.hidden || q.get('hud') === '0') return bbY = foot; // (?hud=0: no HUD)
+  let aim = foot; const calm = hudEl.classList && hudEl.classList.contains ? hudEl.classList.contains('calm') : false;
+  if (!calm) { const r = hudEl.getBoundingClientRect(); if (r.height > 0 && isFinite(r.top)) aim = Math.max(lyrBlock().barY, Math.min(foot, VY0 + r.top * (devicePixelRatio || 1) / VS - 80)); }
+  const now = performance.now(), k = bbY === null ? 1 : Math.min(1, (now - bbT) / 1000 * 8); bbT = now;
+  return bbY = bbY === null || Math.abs(aim - bbY) < 0.5 ? aim : bbY + (aim - bbY) * k;
+}
 function beatBar() {
   const map = clockMap(), ck = clockAt(F ? F.ct : idleSec, map), m = ck.m, ns = m.steps; // F.ct: the clock's time (the wallpaper's runs on its own)
   const pitch = Math.min(46, 1104 / ns), cw = Math.round(pitch * 34 / 46), sg = pitch - cw, tot = ns * pitch - sg;
-  const x0 = W / 2 - tot / 2, y = lyrBlock().barY, cur = ck.step; // (1206, or lower to clear the lyrics' rows: 32-lyrics.js)
-  ctx.fillStyle = T.bg; ctx.fillRect(x0 - 24, y - 34, tot + 48, 34 + 74);
+  const x0 = W / 2 - tot / 2, y = Math.round(beatBarY()), cur = ck.step; // (no panel: what is behind it shows between the steps)
   ctx.font = `14px ${MONO}`; ctx.textAlign = 'center';
   for (let i = 0, beatNo = 0; i < ns; i++) {
     const x = x0 + i * pitch, ac = m.acc[i];
@@ -187,7 +200,9 @@ function waterfall() {
     const p = new Path2D(); p.moveTo(x0, y); let px = x0, py = y;
     for (let i = 1; i <= M; i++) { const x = x0 + i / M * 2 * hw, yy = y - lv[i] * amp; p.quadraticCurveTo(px, py, (px + x) / 2, (py + yy) / 2); px = x; py = yy; }
     p.lineTo(px, py);
-    ctx.globalAlpha = 1; ctx.fillStyle = T.bg; ctx.fill(p); // the ridge hides what is behind it
+    const body = new Path2D(p), foot = VY1 + 90, hf = 560 + 1000 * (foot - yh) / (yb - yh); body.lineTo(W / 2 + hf, foot); body.lineTo(W / 2 - hf, foot); body.closePath();
+    ctx.globalAlpha = 1; ctx.fillStyle = T.bg; ctx.fill(body); // the ridge hides what is behind it, down to the foot of the view (sides on the rows' perspective): the rows behind,
+    // the grid, a cover, the 3D layer; only its line and the ridges further back show
     const g = ctx.createLinearGradient(x0, 0, x0 + 2 * hw, 0);
     g.addColorStop(0, A.magenta + '00'); g.addColorStop(0.12, A.magenta); g.addColorStop(0.3, mid); g.addColorStop(0.5, A.cyan); g.addColorStop(0.7, mid); g.addColorStop(0.88, A.magenta); g.addColorStop(1, A.magenta + '00');
     ctx.globalAlpha = (light ? 0.85 : 0.72) * Math.min(1, (1 - u) / 0.15) * (0.2 + 0.8 * z ** 0.6); ctx.strokeStyle = g; ctx.lineWidth = 1 + 2 * z; ctx.lineJoin = 'round'; ctx.stroke(p);
@@ -201,6 +216,8 @@ function ring() {
   for (let k = 1; k <= 4; k++) if (specAt(now - k * 0.1)) for (let b = 0; b < NBAND; b++) { pk[b] = Math.max(pk[b], spL[b]); pk[NBAND + b] = Math.max(pk[NBAND + b], spR[b]); }
   if (!specAt(now)) return;
   ctx.save(); ctx.translate(fx, fy); ctx.lineCap = 'butt';
+  if (g3Shows() && !(opt.disc === 'behind' && discPic())) { ctx.fillStyle = T.bg; ctx.beginPath(); ctx.arc(0, 0, R0 + LEN + 22, 0, TAU); ctx.arc(0, 0, R0 - 6, 0, TAU, true); ctx.fill(); } // (with the 3D layer
+  // on: the ring's own ground, so the 3D layer passes behind the bars and never shows between them; a large disc is that ground already)
   for (let c = 0; c < 2; c++) for (let b = 0; b < NBAND; b++) {
     const v = Math.min(1, (c ? spR : spL)[b]), p = Math.min(1, Math.max(v, pk[c * NBAND + b])), a = Math.PI / 2 + (c ? -1 : 1) * (b + 0.5) / NBAND * Math.PI;
     const ca = Math.cos(a), sa = Math.sin(a), r1 = R0 + 4 + LEN * v ** 0.8;

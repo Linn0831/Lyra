@@ -109,7 +109,7 @@ function render() {
   if (solo || only === 'logo') { paper(); logoGroup(fx); if (fx) fxApply(fx.all); hud(); return; }
   field.amount = F ? 1 : 0.3;
   if (F) field.advance(F.tt, WE ? 'live' : 'song', WE ? live.feed : songBands); else field.advance(idleSec, 'idle', idleBands);
-  if (LK) lookBack(); else { backdrop(); if (opt.waterfall) waterfall(); disc('behind'); if (opt.particles) field.draw(); disc('dial'); dial(); if (opt.ring) ring(); hardware(); disc('corner'); }
+  if (LK) lookBack(); else { backdrop(); disc('behind'); if (opt.waterfall) waterfall(); if (opt.particles) field.draw(); disc('dial'); dial(); if (opt.ring) ring(); hardware(); disc('corner'); } // (a large disc behind the waterfall's ridges, as the looks have it)
   if (fx) fxApply(fx.back);
   if (only !== 'around') logoGroup(fx);
   typeLayer();

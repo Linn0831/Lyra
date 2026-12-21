@@ -70,8 +70,7 @@ async function prjPending(s) { // setSong: a project waiting for this song (afte
 function prjShow(r) { note(() => [tr('pj_title'), r.error || tr('pj_opened').replace('{list}', r.applied.join(', ') || '-') + (r.notes.length ? ' · ' + r.notes.join(' · ') : '')]); }
 const PJT = { en: { pj_title: 'PROJECT', pj_saved: 'saved as {name}', pj_opened: 'opened: {list}', pj_wait: 'open {name} to apply it', pj_nosong: 'open a song first' },
   'zh-Hans': { pj_title: '工程', pj_saved: '已存为 {name}', pj_opened: '已打开：{list}', pj_wait: '打开 {name} 后套用', pj_nosong: '先打开一首歌' },
-  'zh-Hant': { pj_title: '工程', pj_saved: '已存為 {name}', pj_opened: '已開啟：{list}', pj_wait: '開啟 {name} 後套用', pj_nosong: '先開啟一首歌' },
-  ja: { pj_title: 'プロジェクト', pj_saved: '{name} に保存しました', pj_opened: '読み込み：{list}', pj_wait: '{name} を開くと適用されます', pj_nosong: '先に曲を開いてください' } };
+  'zh-Hant': { pj_title: '工程', pj_saved: '已存為 {name}', pj_opened: '已開啟：{list}', pj_wait: '開啟 {name} 後套用', pj_nosong: '先開啟一首歌' } };
 for (const l in I18N) Object.assign(I18N[l], PJT.en, PJT[l] || {});
 if (!WE) Object.assign(window.lyraBridge, {
   // the project of the open song (subject: false leaves the picture out), and one applied to it

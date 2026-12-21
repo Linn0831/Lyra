@@ -39,8 +39,9 @@ function fxStack() { // read opt.fx after a URL override, setOpt or the panel's 
 // bpm=auto | 40-300, offset=ms of the first downbeat (+-250), sens (gain on the levels, 1 = as analysed), shatter (how far the
 // pieces fly), travel (radial displacement), frame (the kick that tints the block frames), width (the particles' spread),
 // idle (bars broken, then as many whole; 0: round 3's short bursts), meters / waves / bar / loud / particles / marks = 0 | 1,
-// lang=auto | en | de | es | fr | id | it | ja | ko | pl | pt | ru | th | tr | vi | zh-Hans | zh-Hant (auto: the browser's language;
-// zh-CN, zh-TW, pt-BR ... are understood too);
+// dbline = 0 | 1: the 0 dB dashes and label beside the waveforms (off unless set: Linn 2026-12-20, "0db这块其实不太好看,暂时可以选择去掉"),
+// lang=auto | en | zh-Hans | zh-Hant (auto: the browser's language; zh-CN, zh-TW ... are understood too, every other language is English;
+// Linn 2026-12-20: "语言暂时先只作繁体简体,还有英文");
 // waterfall / ring / scope = 0 | 1: the extras (round 6, off by default: the spectrum waterfall, the spectrum ring round the dial, the vectorscope);
 // disc = corner | dial | behind | off, dstyle = picture | label, spin = auto | 33 | 45 | man | 0, dcap = 0 | 1, dsrc = cover | image: the disc (round 7);
 // rpm = 1-78: the disc's speed when spin = man, dhole = 0 | 1: its spindle hole, crop = x,y,s: the circle cut from its picture (renders) (round 9);
@@ -50,15 +51,15 @@ function fxStack() { // read opt.fx after a URL override, setOpt or the panel's 
 // (60: a full fade, as before; 6: both stay within 6 dB of full level) (the groundwork, 2026-12-16).
 // The Wallpaper Engine build keeps nothing in the browser: its settings are WE's user properties (WEPROPS, weProp)
 const PDEF = { meter: '4/4', group: '', sub: '16', bpm: 'auto', offset: 0, sens: 1, shatter: 1, travel: 0.5, frame: 0.68, width: 1, idle: 1,
-  meters: 1, waves: 1, bar: 1, loud: 1, particles: 1, marks: 1, lang: 'auto', waterfall: 0, ring: 0, scope: 0,
+  meters: 1, waves: 1, dbline: 0, bar: 1, loud: 1, particles: 1, marks: 1, lang: 'auto', waterfall: 0, ring: 0, scope: 0,
   disc: 'corner', dstyle: 'picture', spin: 'auto', rpm: 16, dhole: 1, dcap: 1, dsrc: 'cover', lyr: 1, lpos: 'low', lsize: 'm', xfade: 8, xfunit: 's', xfbars: 4, xfdip: 60, hist: 1, fx: '',
   subj: 'on', subjsize: 1100, subjy: 0, subjtint: 'fg', subjpulse: 0.4, lshow: 3, lorder: '', lscale: 65,
-  g3: 'off', g3pos: 'back', g3stars: 1, g3bars: 1, g3form: 'auto', g3model: 1, g3yaw: 0, g3pitch: 14, g3dist: 9, g3fov: 45, g3h: 0.6, g3spin: 3, g3push: 0.5, g3amt: 1, g3msize: 1, g3anim: 'loop', g3abars: 4, g3clip: 1 }; // (lyrics in several languages: 73-lyrics-lang.js) // (the groundwork: the subject, 72-subject.js)
+  g3: 'off', g3pos: 'back', g3stars: 1, g3bars: 1, g3form: 'auto', g3dome: 1, g3planet: 1, g3galaxy: 1, g3floor: 1, g3solids: 1, g3streaks: 1, g3candy: 1, g3cplanet: 1, g3ribbon: 1, g3model: 1, g3yaw: 0, g3pitch: 14, g3dist: 9, g3fov: 45, g3h: 0.6, g3spin: 3, g3push: 0.5, g3amt: 1, g3msize: 1, g3anim: 'loop', g3abars: 4, g3clip: 1 }; // (lyrics in several languages: 73-lyrics-lang.js) // (the groundwork: the subject, 72-subject.js)
 const PNUM = { offset: [-250, 250], sens: [0.25, 4], shatter: [0, 2], travel: [0, 1.2], frame: [0.3, 1], width: [0, 3], rpm: [1, 78], xfade: [0, 60], xfbars: [1, 32], xfdip: [0, 60], subjsize: [200, 2400], subjy: [-400, 400], subjpulse: [0, 1], lshow: [1, 4], lscale: [30, 100],
   g3yaw: [-360, 360], g3pitch: [-80, 80], g3dist: [2, 60], g3fov: [15, 110], g3h: [-10, 10], g3spin: [-45, 45], g3push: [0, 2], g3amt: [0, 1], g3msize: [0.1, 10], g3abars: [0.25, 64], g3clip: [1, 32] }; // (the 3D layer: 80-gl3d.js)
 const PDISC = { disc: ['corner', 'dial', 'behind', 'off'], dstyle: ['picture', 'label'], spin: ['auto', '33', '45', 'man', '0'], dsrc: ['cover', 'image'] };
-const PCHO = { lpos: ['low', 'top'], lsize: ['s', 'm', 'l'], xfunit: ['s', 'bar'], subj: ['on', 'off'], subjtint: ['fg', 'own'], g3: ['off', 'on'], g3pos: ['back', 'front'], g3form: ['auto', 'bars', 'strings', 'rings'], g3anim: ['loop', 'bars', 'off'] }; // (round 8: lyrics)
-const PSHOW = ['meters', 'waves', 'bar', 'loud', 'particles', 'marks', 'dcap', 'lyr', 'dhole', 'hist'], PEXTRA = ['waterfall', 'ring', 'scope'], P3B = ['g3stars', 'g3bars', 'g3model'], IDLES = [0, 0.5, 1, 2, 4], PKEY = 'lyra';
+const PCHO = { lpos: ['low', 'top'], lsize: ['s', 'm', 'l'], xfunit: ['s', 'bar'], subj: ['on', 'off'], subjtint: ['fg', 'own'], g3: ['off', 'on'], g3pos: ['back', 'front'], g3form: ['auto', 'rings', 'strings'], g3anim: ['loop', 'bars', 'off'] }; // (round 8: lyrics)
+const PSHOW = ['meters', 'waves', 'dbline', 'bar', 'loud', 'particles', 'marks', 'dcap', 'lyr', 'dhole', 'hist'], PEXTRA = ['waterfall', 'ring', 'scope'], P3B = ['g3stars', 'g3bars', 'g3model', 'g3dome', 'g3planet', 'g3galaxy', 'g3floor', 'g3solids', 'g3streaks', 'g3candy', 'g3cplanet', 'g3ribbon'], IDLES = [0, 0.5, 1, 2, 4], PKEY = 'lyra';
 function pFix(k, v) { // a stored, typed or URL value -> a valid one (else the default)
   const d = PDEF[k];
   if (v === undefined || v === null || String(v).trim() === '') return d;
@@ -72,6 +73,7 @@ function pFix(k, v) { // a stored, typed or URL value -> a valid one (else the d
   if (k === 'idle') return IDLES.includes(parseFloat(v)) ? parseFloat(v) : d;
   if (k === 'lang') return v.toLowerCase() === 'auto' ? 'auto' : /^(en|de|es|fr|id|in|it|ja|ko|pl|pt|ru|th|tr|vi|zh)([-_]|$)/i.test(v) ? langOf(v) : d;
   if (PDISC[k]) { v = v.toLowerCase(); if (k === 'disc' && (v === '0' || v === 'false')) v = 'off'; return PDISC[k].includes(v) ? v : d; }
+  if (k === 'g3form' && String(v).toLowerCase() === 'bars') return 'rings'; // (the pillars are no longer offered: 83-gl3d-forms.js)
   if (PCHO[k]) { v = v.toLowerCase(); return PCHO[k].includes(v) ? v : d; }
   if (PSHOW.includes(k) || P3B.includes(k)) return v === '0' || v === 'false' ? 0 : 1;
   if (PEXTRA.includes(k)) return v === '1' || v === 'true' || v === 1 || v === true ? 1 : 0;

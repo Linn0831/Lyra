@@ -39,7 +39,7 @@ A cue's or text's `at` can also name a section role from `lyra_phrases`: `"drop"
 the first build). Such a timeline fits any song, and `lyra_scene` saves it with the look as a scene file to use on the next song. A look alone
 (no cues or texts) is a preset: `lyra_preset` saves it as a `.lyra-preset.json` file, lists such files and puts one on the player; it is
 the file people export from the settings window.
-For a 3D look, `lyra_set` `g3=on` turns on the 3D layer (stars, the spectrum as strings on a lyre, tilted rings or a ring of pillars: `g3form`, by default the look's own, and a model the person gives as a
+For a 3D look, `lyra_set` `g3=on` turns on the 3D layer (stars, the spectrum as tilted rings, every look's own, or in the star look strings of light falling from Vega: `g3form`; the pillars are no longer offered; three more things in the background a look, each on its own switch: `g3dome` `g3planet` `g3galaxy`, `g3floor` `g3solids` `g3streaks`, `g3candy` `g3cplanet` `g3ribbon`; and a model the person gives as a
 `.glb` with `lyra_3d`); the camera is the settings `g3yaw`, `g3pitch`, `g3dist`, `g3fov`, `g3h`, `g3spin` (degrees a bar) and `g3push`, and
 timeline cues can move it. `lyra_3d` says whether the person's browser draws it (it needs WebGL2) and where the camera is at a time. With the 3D layer on, `lyra_export` and `lyra_data` also write that camera
 frame by frame (`cam_x` … `cam_fov`; `camera: true` asks for it with the layer off), and the Blender and After Effects scripts

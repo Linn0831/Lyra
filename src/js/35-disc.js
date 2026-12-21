@@ -1,11 +1,11 @@
 // ---------- the disc (round 7): the song's embedded cover, or a picture of His own, spinning like a record while the song plays (33⅓ rpm on the
 // song's clock, so a still, a pause and a video export all hold the same turn; still when the system asks for less motion, P > DISC > spin).
-// Placement (P > DISC): a record in the lower right corner (the default), a faint one inside the dial ring, or a large faint one behind the
+// Placement (P > DISC): a record in the lower right corner (the default), one inside the dial ring, or a large one behind the
 // whole logo; off. Nothing is drawn without a picture, so with no cover the look is round 6's ----------
 const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 let NOW = null; // the song loaded: { title, artist, album, cover (a square canvas, or null) }
 let userPic = null; // the user's own picture for the disc: { pic (a square canvas), name, blob (its file), crop (the circle chosen, or null), kept (in this browser) }
-const DISC = { corner: { x: 2185, y: 1078, r: 140, a: 1 }, dial: { r: 186, a: 0.5 }, behind: { x: W / 2, y: H / 2, r: 600, a: 0.2 } };
+const DISC = { corner: { x: 2185, y: 1078, r: 140, a: 1 }, dial: { r: 186, a: 1 }, behind: { x: W / 2, y: H / 2, r: 600, a: 1, veil: 0.4 } }; // (solid everywhere since 2026-12-20, Linn: what is behind a disc never shows through it; behind: under a veil of the paper so the spectrum and the lyrics read)
 function discPic() { const c = NOW && NOW.cover, u = userPic && userPic.pic; return opt.dsrc === 'image' ? u || c : c || u; }
 const discRpm = () => opt.spin === 'auto' ? (RMQ && RMQ.matches ? 0 : 100 / 3) : opt.spin === '45' ? 45 : opt.spin === '33' ? 100 / 3 : opt.spin === 'man' ? opt.rpm : 0; // (man: P > DISC's slider, round 9)
 let discPh = 0; // the turn kept when the speed is changed in the panel (the disc does not jump; 0 in a render)
@@ -28,7 +28,7 @@ async function picOf(blob, crop) { // a picture -> a square canvas (256 to 1600 
 }
 function disc(where) {
   if (WE || opt.disc !== where || (where === 'corner' && narrow() && xp.shape !== 'tall')) return; const pic = discPic(); if (!pic) return;
-  const G = DISC[where], r = G.r, ang = discAngle(), label = opt.dstyle === 'label', a = G.a * (where !== 'corner' && light ? 0.8 : 1);
+  const G = DISC[where], r = G.r, ang = discAngle(), label = opt.dstyle === 'label', a = G.a;
   const [x, y] = where === 'dial' ? [W / 2, H / 2] : where === 'corner' && narrow() ? [W / 2, H + 330] : [G.x, G.y]; // (a tall export: under the composition, centred)
   const circ = rr => { ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); };
   ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a;
@@ -43,6 +43,7 @@ function disc(where) {
   for (const s of [0, Math.PI]) { ctx.save(); ctx.rotate(-D45 + s); const gr = ctx.createLinearGradient(0, -r * 0.3, 0, r * 0.3);
     gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r, -r * 0.3); ctx.lineTo(r, r * 0.3); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  if (G.veil) { ctx.fillStyle = T.bg; ctx.globalAlpha = G.veil; ctx.fillRect(-r, -r, 2 * r, 2 * r); ctx.globalAlpha = a; } // (the veil)
   ctx.restore();
   if (opt.dhole) { circ(r * 0.045); ctx.fillStyle = T.bg; ctx.fill(); ctx.strokeStyle = T.faint + '0.5)'; ctx.lineWidth = 1.5; ctx.stroke(); } // the spindle hole (P > DISC: with or without)
   const k = F ? Math.min(1, F.kick) : 0; // the rim: a hairline ring, split cyan / magenta on the kicks; four 45° ticks

@@ -132,17 +132,18 @@ test('the default and cute looks draw as before with the star look in the player
   assert.equal((await draw(wall)).sha, (await draw(wall, 'look=star')).sha);
 });
 test('the star look\'s settings are ordinary settings: checked, described and set through the bridge', async () => {
-  const { run } = await draw(page, 'look=STAR&sspec=nope&sstars=7&smeteor=-1&sturn=0.25&smove=9');
+  const { run } = await draw(page, 'look=STAR&sspec=nope&sstars=7&smeteor=-1&sturn=0.25&smove=9&sbounce=-3');
+  assert.equal(run('opt.sbounce'), 0); assert.equal(run('PDEF.sbounce'), 0.6); assert.equal(run("I18N['zh-Hans'].l_sbounce"), '瀑布跳动');
   assert.deepEqual(JSON.parse(run('JSON.stringify([opt.look, opt.sspec, opt.sstars, opt.smeteor, opt.sturn, opt.smove])')), ['star', 'astrolabe', 1, 0, 0.25, 1]);
   assert.equal(run('PDEF.smove'), 0.6);
   const d = JSON.parse(run('JSON.stringify(lyraBridge.describe().options)'));
   assert.deepEqual(d.look.choices, ['default', 'cute', 'star']); assert.deepEqual(d.sspec.choices, ['astrolabe', 'horizon', 'off']);
   assert.match(run("lyrFont(46, 'ほし')"), /^500 46px "Cormorant Garamond"/);
-  assert.deepEqual(JSON.parse(run("JSON.stringify(lyraBridge.set({ sspec: 'horizon', sturn: 1, smove: 0.3 }))")).set, { sspec: 'horizon', sturn: 1, smove: 0.3 });
+  assert.deepEqual(JSON.parse(run("JSON.stringify(lyraBridge.set({ sspec: 'horizon', sturn: 1, smove: 0.3, sbounce: 0.8 }))")).set, { sspec: 'horizon', sturn: 1, smove: 0.3, sbounce: 0.8 });
   const lk = JSON.parse(run('let r; lyraBridge.look({}).then(x => r = x); null') || 'null'); void lk;
   await new Promise(r => setTimeout(r, 0));
   const r = JSON.parse(run('JSON.stringify(r)'));
-  assert.equal(r.look, 'star'); assert.equal(r.palette, 'night'); assert.equal(r.spectrum, 'horizon'); assert.equal(r.settings.sturn, 1); assert.equal(r.settings.smove, 0.3);
+  assert.equal(r.look, 'star'); assert.equal(r.palette, 'night'); assert.equal(r.spectrum, 'horizon'); assert.equal(r.settings.sturn, 1); assert.equal(r.settings.smove, 0.3); assert.equal(r.settings.sbounce, 0.8);
   assert.deepEqual(r.looks, ['default', 'cute', 'star']);
 });
 test('a subject in the star look goes in the middle of the astrolabe, not over the view', async () => {
@@ -179,10 +180,10 @@ test('a disc picture in the star look is a solid plate, in front of the sky and 
     } else if (hills) { const h = tr.filter(r => r[2] === 'drawImage' && r[3] === hills).map(r => r[0]); assert.ok(Math.max(...h) < at[0], q); } // (dial: over the hills, in the astrolabe)
   }
   assert.notEqual((await draw(page, 'look=star&disc=behind', 0.52, pre)).sha, (await draw(page, 'look=star&disc=behind', 0.52, 'mk(400, 400);')).sha);
-  // the default look's disc is as it was (faint, its own)
+  // the default look's disc (its own, 35-disc.js) is solid too since 2026-12-20, under a veil of the paper
   const d = await draw(page, 'disc=behind', 0.52, pre), id = d.run('userPic.pic.traceID'), tr = d.trace.map((r, i) => [i, ...r]);
   const at = tr.find(r => r[2] === 'drawImage' && r[3] === id)[0], alpha = tr.filter(r => r[0] < at && r[2] === 'set globalAlpha').pop();
-  assert.equal(alpha[3], 0.2);
+  assert.equal(alpha[3], 1);
 });
 test('meteors at the end of their flight never ask for a NaN colour (the test song at about 33.6 s did)', async () => {
   const a = await draw(page, 'look=star&smeteor=1', 0.52), n0 = a.trace.length;
@@ -202,7 +203,7 @@ test('the 3D layer in the cute and star looks: once behind the look\'s picture a
     const o = await draw(page, `look=${look}&g3=on&${theme}`, 0.52), P = o.run(`(${look === 'cute' ? 'CUTE' : 'STAR'}).${pal}.g3`);
     assert.equal(o.run('LOOK.on.name'), pal);
     const G = own(o.run('g3Pal()')); for (const k in own(P)) assert.deepEqual(G[k], own(P)[k], `${look} ${pal} ${k}`);
-    const x = o.run("opt.g3stars = 1; opt.g3bars = 1; opt.g3form = 'bars'; g3Export(8, 45)");
+    const x = o.run("opt.g3stars = 1; opt.g3bars = 1; g3Form = () => 'bars'; g3Export(8, 45)"); // (the pillars, no longer offered: their code kept)
     assert.deepEqual(own(x.stars.palette), own(P.stars).map(c => c.toUpperCase()));
     assert.equal(x.pillars.colors[0], hex(own(o.run('g3BarCol(3.5 / 63)'))));
     assert.equal(x.pillars.colors[0], hex(own(o.run(`g3rgb('${P.bars[0]}')`)).map((v, i, a) => v + (own(o.run(`g3rgb('${P.bars[1]}')`))[i] - v) * (3.5 / 63 * (P.bars.length - 1) % 1)))); // (the lowest band: the palette's first colour, a little toward its second)
@@ -260,4 +261,22 @@ test('the middle of the astrolabe moves with the beat: orbits, the alidade, ripp
   assert.equal(ops(d, 'ellipse'), 0); assert.ok(d.trace.some(r => r[1] === 'drawImage' && r[2] === id));
   // the default and cute looks are as they were (the setting is the star look's own)
   for (const q of ['', 'look=cute']) assert.equal((await draw(page, q, 0.52)).sha, (await draw(page, q + '&smove=0', 0.52)).sha, q);
+});
+
+test('the star waterfall jumps on the kicks (sbounce): a quick rise and a slower fall, the far rows later; none with sbounce 0', async () => {
+  const base = 'look=star&waterfall=1&smove=0', a = await draw(page, base, 0.52), { run } = a;
+  const k = JSON.parse(run('JSON.stringify(song.kicks.map(e => [e.t, e.s]))')).find(([t]) => t > 0.3 && t < 4), [t0, s0] = k;
+  const at = t => JSON.parse(run(`JSON.stringify(skBounce(${t}))`));
+  assert.ok(at(t0 - 0.001)[0] < 0.05); // (before the kick: no jump from it; the swell may hold a hat or a snare)
+  const peak = at(t0 + 0.06); assert.ok(peak[0] >= s0 * 0.99 && peak[1] >= peak[0], JSON.stringify(peak)); // (at 60 ms: the kick's strength)
+  assert.ok(at(t0 + 0.02)[0] < peak[0] && at(t0 + 0.25)[0] < peak[0] * 0.5, 'rise and fall');
+  for (const t of [t0 + 0.06, t0 + 0.3, 1.7, 2.04]) {
+    const x = await draw(page, base, t); assert.equal(x.sha, (await draw(page, base, t)).sha, String(t)); // (from the song's time alone; every number finite)
+    const z = await draw(page, base + '&sbounce=0', t), still = await draw(page, base, t, 'skBounce = () => [0, 0];');
+    assert.equal(z.sha, still.sha, String(t)); // (sbounce 0: as with no bounce at all)
+  }
+  assert.notEqual((await draw(page, base, t0 + 0.06)).sha, (await draw(page, base + '&sbounce=0', t0 + 0.06)).sha);
+  assert.notEqual((await draw(page, base + '&sbounce=1', t0 + 0.06)).sha, (await draw(page, base, t0 + 0.06)).sha);
+  // the default and cute looks' waterfalls are their own
+  for (const q of ['waterfall=1', 'look=cute&waterfall=1']) assert.equal((await draw(page, q, t0 + 0.06)).sha, (await draw(page, q + '&sbounce=0', t0 + 0.06)).sha, q);
 });

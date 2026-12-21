@@ -28,6 +28,9 @@ Lyra's own look, named after the constellation Lyra (the lyre). It is a third ch
 - **The default look's switches** work here too, in this look's style: the waterfall (the last 2.4 s of the spectrum as rows of
   stars going back to the hills), the waves (thin lines of light at mid-height), the meters (graduated scales at the edges with a
   star for the peak) and the vectorscope (a small star chart under the title).
+- **The waterfall's bounce** (`sbounce`): on each kick the rows of stars jump up and settle, the near rows first and the far ones a
+  moment later, so the jump runs back into the distance; the stars swell and brighten with it, and the snares and hats add a little
+  swell. `sbounce=0` leaves the waterfall as it was.
 - **The light theme** turns it into a star chart: ink on paper, with a grid round the pole (press T to switch).
 
 Switch in the settings panel (P > look), with `?look=star` in the address, or through the MCP server (`lyra_look` with
@@ -42,12 +45,13 @@ Switch in the settings panel (P > look), with `?look=star` in the address, or th
 | `smeteor` | 0 to 1 (0.5) | how many meteors fly on the hits (0: none) |
 | `sturn` | 0 to 1 (0.4) | how fast the sky turns |
 | `smove` | 0 to 1 (0.6) | how much moves in the middle of the astrolabe with the beat (0: none) |
+| `sbounce` | 0 to 1 (0.6) | how much the waterfall jumps on the kicks (0: none) |
 
 Everything moves from the song's time, so a video export draws the same frame every time. With reduced motion turned on in the
 system, it holds still. It is not in the Wallpaper Engine version.
 
-The 3D layer (P > 3D) works in the star look too, in the night sky's or the star chart's colours, its spectrum seven strings on a
-lyre (Lyra's own; `g3form` picks the rings or the pillars instead), `back` over the sky and the
+The 3D layer (P > 3D) works in the star look too, in the night sky's or the star chart's colours, its spectrum five tilted rings
+by default (`g3form=strings` gives seven strings of light falling from Vega to a gold bridge instead, offered in the star look only), with a celestial grid, planets and galaxies behind them (`g3dome`, `g3planet`, `g3galaxy`), `back` over the sky and the
 Milky Way, behind the stars, Lyra and the hills, `front` over the hills. The star look does not use `bar`, `loud`, `ring` or the
 default look's broken blocks, particles, corner marks and subject placing; the settings window greys them (see [LOOKS.md](LOOKS.md)).
 

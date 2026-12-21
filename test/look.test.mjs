@@ -112,6 +112,13 @@ test('the default look is the player as it was: look=default changes nothing, an
   assert.equal((await draw(page, 'we=1')).sha, (await draw(page, 'we=1&look=cute')).sha); // (not in the wallpaper)
   assert.equal((await draw(wall)).sha, (await draw(wall, 'look=cute')).sha);
 });
+test('the default look\'s 0 dB dashes and label are off unless dbline=1 (Linn 2026-12-20: "0db这块其实不太好看,暂时可以选择去掉")', async () => {
+  const zero = d => d.trace.filter(e => e[1] === 'fillText' && e[2] === '0 dB').length;
+  assert.equal(zero(await draw(page, '', 0.52)), 0);
+  assert.equal(zero(await draw(page, 'dbline=1', 0.52)), 2); // (one each side)
+  assert.equal(zero(await draw(page, 'dbline=1&waves=0', 0.52)), 0);
+  assert.equal(zero(await draw(wall)), 0);
+});
 test('the cute look: the same frame twice, a new one as the song moves, day and night, ring and bars', async () => {
   const seen = new Set();
   for (const q of ['look=cute', 'look=cute&theme=light', 'look=cute&cspec=bars', 'look=cute&kvfit=card&cbubble=0&csparkle=0', 'look=cute&only=logo&bg=clear', 'look=cute&only=around']) {
@@ -169,6 +176,33 @@ test('the audio parts in the cute look follow the default look\'s switches, draw
   }
   assert.equal(seen.size, 9);
   const idle = await draw(page, 'look=cute&waterfall=1&ring=1&scope=1'); assert.equal(idle.sha, (await draw(page, 'look=cute&waterfall=1&ring=1&scope=1')).sha);
+});
+test('with the 3D layer on, every layer hides what is behind it: the 3D layer between the sky and its sea of clouds (cute), the waterfall solid down to the foot, the default ring on its own ground', async () => {
+  const mark = "g3Layer = pos => { ctx.fillRect(-7, -7, 1, pos === 'back' ? 1 : 2); };"; // (the 3D layer as a marker in the trace: no WebGL here)
+  const at = (a, f) => a.trace.findIndex(f), marker = n => r => r[1] === 'fillRect' && r[2] === -7 && r[5] === n;
+  for (const theme of ['light', 'dark']) {
+    for (const pos of ['back', 'front']) {
+      const a = await draw(page, `look=cute&theme=${theme}&waterfall=1&g3=on&g3pos=${pos}`, 3, mark), sea = a.run("lkScene(LOOK.on, 'sea').traceID"), sky = a.run('lkScene(LOOK.on).traceID');
+      const iSky = at(a, r => r[1] === 'drawImage' && r[2] === sky), iSea = at(a, r => r[1] === 'drawImage' && r[2] === sea), iBack = at(a, marker(1)), iFront = at(a, marker(2));
+      assert.ok(iSky >= 0 && iSea > iSky && iBack > iSky && iBack < iSea, theme); // (in front of the sky, behind the sea of clouds)
+      assert.ok(iFront > iSea, theme);
+      const foot = a.trace.filter(r => r[1] === 'lineTo' && r[3] === a.run('VY1') + 80); assert.ok(foot.length >= 2 * 12, theme + foot.length); // (each row down to the foot, both corners: 2.4 s of rows)
+    }
+    for (const g3 of ['off', 'on']) { // (dbline=1: the 0 dB label marks the waveforms, where that setting exists)
+      const d = await draw(page, `theme=${theme}&waterfall=1&ring=1&g3=${g3}&dbline=1`, 3, mark), ground = d.trace.filter(r => r[1] === 'arc' && r[4] === 276 + 74 + 22);
+      assert.equal(ground.length > 0, g3 === 'on', theme + g3); // (the ring's ground only with the 3D layer on)
+      assert.ok(d.trace.filter(r => r[1] === 'lineTo' && r[3] === d.run('VY1') + 90).length >= 2 * 30, theme); // (the default waterfall down to the foot)
+      if (g3 === 'on') { const iFront = at(d, marker(2)), waves = at(d, r => r[1] === 'fillText' && r[2] === '0 dB'); assert.ok(iFront >= 0 && iFront < waves, theme); } // (the 3D layer's front behind the waveforms)
+    }
+  }
+});
+test('the beat clock has no panel and sits at the foot of the view, clear of the lyrics (Linn 2026-12-20: "4 透明挪到底下")', async () => {
+  for (const theme of ['light', 'dark']) {
+    const d = await draw(page, `theme=${theme}&waterfall=1`, 3), VY1 = d.run('VY1'), y = d.run('beatBarY()'), bg = d.run('T.bg');
+    assert.equal(y, Math.max(VY1 - 100, d.run('lyrBlock().barY')), theme);
+    const steps = d.trace.filter(r => r[1] === 'strokeRect' && r[3] === y + 1); assert.ok(steps.length >= 8, theme + steps.length); // (the steps' outlines, on that row)
+    let fill = null; assert.ok(!d.trace.some(r => { if (r[1] === 'set fillStyle') fill = r[2]; return r[1] === 'fillRect' && fill === bg && r[3] === y - 34 && r[5] === 108; }), theme); // (no panel under them)
+  }
 });
 test('a disc picture in the cute look is a solid print between the far clouds and the near ones, never mixed with them', async () => {
   const pre = "userPic = { pic: mk(400, 400), name: 'test', blob: null, crop: null, kept: false };";
