@@ -191,7 +191,7 @@ test('with the 3D layer on, every layer hides what is behind it: the 3D layer be
     for (const g3 of ['off', 'on']) { // (dbline=1: the 0 dB label marks the waveforms, where that setting exists)
       const d = await draw(page, `theme=${theme}&waterfall=1&ring=1&g3=${g3}&dbline=1`, 3, mark), ground = d.trace.filter(r => r[1] === 'arc' && r[4] === 276 + 74 + 22);
       assert.equal(ground.length > 0, g3 === 'on', theme + g3); // (the ring's ground only with the 3D layer on)
-      assert.ok(d.trace.filter(r => r[1] === 'lineTo' && r[3] === d.run('VY1') + 90).length >= 2 * 30, theme); // (the default waterfall down to the foot)
+      assert.ok(d.trace.filter(r => r[1] === 'lineTo' && r[3] === d.run('VY1') + 90).length >= 2 * 24, theme); // (the default waterfall down to the foot; the far half every other row since 2026-12-22)
       if (g3 === 'on') { const iFront = at(d, marker(2)), waves = at(d, r => r[1] === 'fillText' && r[2] === '0 dB'); assert.ok(iFront >= 0 && iFront < waves, theme); } // (the 3D layer's front behind the waveforms)
     }
   }
@@ -219,7 +219,7 @@ test('a disc picture in the cute look is a solid print between the far clouds an
   }
   assert.notEqual((await draw(page, 'look=cute&disc=behind', 0.52, pre)).sha, (await draw(page, 'look=cute&disc=behind', 0.52, 'mk(400, 400);')).sha);
 });
-test('music in the cute look\'s clouds (Linn 2026-12-21): instrument clouds behind the sea of clouds, rising notes in front of it, each with its own switch (no band of toys)', async () => {
+test('music in the cute look\'s clouds (Linn 2026-12-21, 2026-12-22): instrument clouds drifting behind the sea of clouds, rising notes in front of it, each with its own switch (no band of toys)', async () => {
   const mark = ['lnInstruments', 'lnRise'].map((f, i) => `{ const o = ${f}; ${f} = (...a) => { ctx.fillRect(-9, -9, 1, ${i + 1}); return o(...a); }; }`).join(' ');
   const at = (a, n) => a.trace.findIndex(r => r[1] === 'fillRect' && r[2] === -9 && r[5] === n);
   for (const theme of ['light', 'dark']) {
@@ -245,4 +245,12 @@ test('the cute look\'s spectrum can show the ring and the bars together (Linn 20
   assert.equal(caps(both), caps(ring)); assert.equal(bars(both), bars(bar));
   assert.equal(both.run('opt.cspec'), 'both'); assert.equal(both.run('lkRing()'), true);
   assert.deepEqual(JSON.parse(both.run('JSON.stringify(lyraBridge.describe().options.cspec.choices)')), ['auto', 'ring', 'bars', 'both', 'off']);
+});
+test('the waterfalls fade into what is behind them towards the horizon, the near rows solid (Linn 2026-12-22: "瀑布,应该做一个向远方就淡出")', async () => {
+  for (const q of ['look=cute&waterfall=1', 'waterfall=1', 'waterfall=1&theme=light']) {
+    const a = await draw(page, q, 3);
+    const stops = a.trace.filter(r => r[1] === 'addColorStop' && /^rgba\(0,0,0,/.test(r[3])).map(r => [r[2], r[3]]);
+    assert.deepEqual(stops.slice(0, 5), [[0, 'rgba(0,0,0,0)'], [0.3, 'rgba(0,0,0,0.1)'], [0.6, 'rgba(0,0,0,0.45)'], [0.85, 'rgba(0,0,0,0.85)'], [1, 'rgba(0,0,0,1)']], q); // (the mask: clear at the horizon, solid 200 below it)
+    assert.ok(a.trace.some(r => r[1] === 'drawImage' && r[2] === a.run("fxBuffer('wf', cv.width, cv.height).canvas.traceID")), q); // (the rows' layer put on the view)
+  }
 });

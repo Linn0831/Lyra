@@ -271,7 +271,8 @@ function lkBubbles(P, tt, kick) { // bubbles rising from the foot of the view, s
 // the waves (a soft ribbon), the meters (candy tubes), the loudness (a pill), the beat (the beat dots), the ring's peaks (little stars)
 // and the vectorscope (a bubble). All from the song's time, like the rest
 const lkWf = new Float32Array(2 * 64 + 3), lkPkL = new Float32Array(64), lkPkR = new Float32Array(64);
-function lkWaterfall(P) { // the spectrum of the last 2.4 s as rounded hills on the cloud sea: the live one at the front, older ones going back to the horizon (left channel left,
+function lkWaterfall(P) { wfFar(1010, () => lkWaterfallRows(P)); } // (wfFar, 10-layers.js: the far rows fade into the sky and the clouds)
+function lkWaterfallRows(P) { // the spectrum of the last 2.4 s as rounded hills on the cloud sea: the live one at the front, older ones going back to the horizon (left channel left,
   // lows in the middle, as in the default look). Each row is solid from its ridge down to the foot of the view, widening as the rows come near, so it hides the rows
   // behind it and everything further back (the sky, the sun, the 3D layer, a cover): only each ridge's top shows, shaded at its foot, nothing through it
   const ROWS = 16, SPAN = 2.4, dt = SPAN / ROWS, now = specNow(), K0 = Math.floor(now / dt), fr = now / dt - K0, N = NBAND, M = 2 * N + 2;
@@ -381,8 +382,8 @@ function lookBack() {
   // back to front: the sky (sun or moon, rainbow) and the far clouds, pale and high up; the clouds shaped as instruments (75-look-notes.js); the 3D layer ('back', 80-gl3d.js); the sea of clouds; a large disc;
   // the rising notes (75-look-notes.js); the near clouds; the 3D layer ('front'); the hills of the waterfall, solid down to the foot; the sparkles and the sound parts; the ring and the badge
   // (lookFront, from logo()). Each one hides what is behind it: only the far clouds are see-through, and nothing but the sky is behind them
-  if (xp ? xp.clear : QCLEAR) { ctx.clearRect(VX0, VY0, VX1 - VX0, VY1 - VY0); lkDrift(P, tt, 'far'); lnBack(P, tt); g3Layer('back'); lkDisc(P, 'behind'); }
-  else lkKV(P, tt, kick, sea => { lkDrift(P, tt, 'far'); lnBack(P, tt); if (!full) g3Layer('back'); sea(); if (!full) lkDisc(P, 'behind'); }); // (the large disc behind His picture in a card)
+  if (xp ? xp.clear : QCLEAR) { ctx.clearRect(VX0, VY0, VX1 - VX0, VY1 - VY0); lnBack(P, tt, 0); lkDrift(P, tt, 'far'); lnBack(P, tt, 1); g3Layer('back'); lkDisc(P, 'behind'); }
+  else lkKV(P, tt, kick, sea => { lnBack(P, tt, 0); lkDrift(P, tt, 'far'); lnBack(P, tt, 1); if (!full) g3Layer('back'); sea(); if (!full) lkDisc(P, 'behind'); }); // (the large disc behind His picture in a card)
   if (full) { g3Layer('back'); lkDisc(P, 'behind'); } // (over His full picture, which would hide them)
   const g = ctx.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 900); // a soft light in the middle that breathes with the kick
   g.addColorStop(0, P.glow + (0.22 + 0.25 * kick).toFixed(3) + ')'); g.addColorStop(1, P.glow + '0)');

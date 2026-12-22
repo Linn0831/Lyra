@@ -188,11 +188,23 @@ const wfLvl = (v, b) => Math.max(0, Math.min(1, (v * (1 + 12 * (b / NBAND) ** 1.
 const wfLv = new Float32Array(2 * 64 + 3);
 const wfHW = (hw, z) => Math.max(hw, ((VX1 - VX0) / 2 + 40) * (1 + 0.18 * z)); // a waterfall row's half width (z: 0 far, 1 near): its perspective's, but never short of the view,
 // fanning out a little as the rows come near (Linn 2026-12-21: rows across the whole width, no empty sides at the back)
-function waterfall() {
+function wfFar(yh, rows) { // the waterfall's rows drawn on a layer of their own, then faded towards the horizon: the far rows melt into what is behind them
+  // (no line across the view where the farthest row cuts the 3D layer, a cloud or a planet off), the near rows stay solid and hide it
+  // (Linn 2026-12-22: "瀑布,应该做一个向远方就淡出,不然的话,这个分界现在好奇怪"; "标准预设的瀑布,也该优化一下在远方淡出之类的")
+  const main = ctx, w = cv.width, h = cv.height, g = fxBuffer('wf', w, h);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(VS, 0, 0, VS, VOX, VOY);
+  try { ctx = g; rows(); } finally { ctx = main; }
+  const m = g.createLinearGradient(0, yh - 30, 0, yh + 200); // (0 above the horizon, all there 200 below it: the far half of the rows, bunched up there)
+  for (const [o, a] of [[0, 0], [0.3, 0.1], [0.6, 0.45], [0.85, 0.85], [1, 1]]) m.addColorStop(o, `rgba(0,0,0,${a})`);
+  g.save(); g.globalCompositeOperation = 'destination-in'; g.fillStyle = m; g.fillRect(VX0 - 10, VY0 - 10, VX1 - VX0 + 20, VY1 - VY0 + 220); g.restore();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(g.canvas, 0, 0); ctx.restore();
+}
+function waterfall() { wfFar(1040, waterfallRows); }
+function waterfallRows() {
   const ROWS = 36, SPAN = 2.4, dt = SPAN / ROWS, now = specNow(), K0 = Math.floor(now / dt), fr = now / dt - K0, N = NBAND, M = 2 * N + 2;
   const yh = 1040, yb = VY1 + 70, lv = wfLv, mid = light ? A.violet : A.violetL;
   for (let k = ROWS; k >= -1; k--) { // far (old) -> near (new); k = -1: the live row
-    const u = k < 0 ? 0 : (k + fr) / ROWS; if (u > 1 || !specAt(k < 0 ? now : (K0 - k) * dt)) continue;
+    const u = k < 0 ? 0 : (k + fr) / ROWS; if (u > 1 || (u > 0.5 && (K0 - k) % 2) || !specAt(k < 0 ? now : (K0 - k) * dt)) continue; // (the far half: every other row, each slice keeping its place)
     const z = (1 - u) ** 1.8, y = yh + (yb - yh) * z, hw = wfHW(560 + 1000 * z, z), amp = 14 + 196 * z, x0 = W / 2 - hw;
     if (x0 > VX1 || y - amp > VY1) continue;
     // lv: the levels from the far left (the left channel's highs) through the axis (the lows) to the far right, each eased with its neighbours
