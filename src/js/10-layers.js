@@ -188,28 +188,52 @@ const wfLvl = (v, b) => Math.max(0, Math.min(1, (v * (1 + 12 * (b / NBAND) ** 1.
 const wfLv = new Float32Array(2 * 64 + 3);
 const wfHW = (hw, z) => Math.max(hw, ((VX1 - VX0) / 2 + 40) * (1 + 0.18 * z)); // a waterfall row's half width (z: 0 far, 1 near): its perspective's, but never short of the view,
 // fanning out a little as the rows come near (Linn 2026-12-21: rows across the whole width, no empty sides at the back)
-function waterfall() {
-  const ROWS = 36, SPAN = 2.4, dt = SPAN / ROWS, now = specNow(), K0 = Math.floor(now / dt), fr = now / dt - K0, N = NBAND, M = 2 * N + 2;
-  const yh = 1040, yb = VY1 + 70, lv = wfLv, mid = light ? A.violet : A.violetL;
+function wfFar(yh, rows) { // the waterfall's rows drawn on a layer of their own, then faded towards the horizon: the far rows melt into what is behind them
+  // (no line across the view where the farthest row cuts the 3D layer, a cloud or a planet off), the near rows stay solid and hide it
+  // (Linn 2026-12-22: "瀑布,应该做一个向远方就淡出,不然的话,这个分界现在好奇怪"; "标准预设的瀑布,也该优化一下在远方淡出之类的")
+  const main = ctx, w = cv.width, h = cv.height, g = fxBuffer('wf', w, h);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(VS, 0, 0, VS, VOX, VOY);
+  try { ctx = g; rows(); } finally { ctx = main; }
+  const m = g.createLinearGradient(0, yh - 30, 0, yh + 200); // (0 above the horizon, all there 200 below it: the far half of the rows, bunched up there)
+  for (const [o, a] of [[0, 0], [0.3, 0.1], [0.6, 0.45], [0.85, 0.85], [1, 1]]) m.addColorStop(o, `rgba(0,0,0,${a})`);
+  g.save(); g.globalCompositeOperation = 'destination-in'; g.fillStyle = m; g.fillRect(VX0 - 10, VY0 - 10, VX1 - VX0 + 20, VY1 - VY0 + 220); g.restore();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(g.canvas, 0, 0); ctx.restore();
+}
+function wfFloor() { // the 3D layer's floor as seen from its camera (80-gl3d.js > g3Cam; the grid floor lies 3.8 below the middle, 84-gl3d-more.js): where a row at a
+  // given distance on the floor sits on screen and how big things are there, so the waterfall lies on that floor with the grid, horizon to horizon,
+  // as the camera turns and is pushed in on the kicks (with the 3D layer off, the same floor from the same settings)
+  const vh = VY1 - VY0, cy = (VY0 + VY1) / 2, def = { eye: [0, 0.6 + 9 * Math.sin(0.244), 0], pitch: 14, fovy: 45 * Math.PI / 180 };
+  let c = typeof g3Cam === 'function' ? g3Cam(F ? F.tt : idleSec) : def; if (c.eye[1] + 3.8 < 0.5 || c.pitch < 2) c = def; // (looking up or from under the floor: the default view)
+  const p = c.pitch * Math.PI / 180, f = (vh / 2) / Math.tan(c.fovy / 2), eh = c.eye[1] + 3.8, sp = Math.sin(p), cp = Math.cos(p);
+  const near = eh / Math.tan(Math.min(1.45, p + c.fovy / 2)) * 1.05; // (the nearest distance still in view, at the foot)
+  return { y: D => cy + f * Math.tan(Math.atan(eh / D) - p), s: D => f / (D * cp + eh * sp), near, far: Math.max(near * 2, 44) };
+}
+function waterfall() { // the spectrum of the last 2.4 s as ridges lying on the 3D layer's floor (Linn 2026-12-22 chose this of three sketches: "1好点"), the live one
+  // nearest; lines only, over the floor and its grid, the far rows fading into the distance (wfFar); nothing over the dial and the ring of light round it (or a large cover behind it),
+  // the nearest rows thin and faint, under the lyrics and the beat clock
+  const fl = wfFloor(); wfFar(fl.y(fl.far), () => waterfallRows(fl));
+}
+function waterfallRows(fl) {
+  const ROWS = 22, SPAN = 2.4, dt = SPAN / ROWS, now = specNow(), K0 = Math.floor(now / dt), fr = now / dt - K0, N = NBAND, M = 2 * N + 2, lv = wfLv, mid = light ? A.violet : A.violetL;
+  ctx.save(); const cut = new Path2D(); cut.rect(VX0 - 50, VY0 - 50, VX1 - VX0 + 100, VY1 - VY0 + 200); cut.arc(W / 2, H / 2, opt.disc === 'behind' && discPic() ? DISC.behind.r + 12 : 430, 0, TAU); ctx.clip(cut, 'evenodd'); // (not over the dial, nor over a large cover behind it)
+  ctx.lineJoin = 'round';
   for (let k = ROWS; k >= -1; k--) { // far (old) -> near (new); k = -1: the live row
     const u = k < 0 ? 0 : (k + fr) / ROWS; if (u > 1 || !specAt(k < 0 ? now : (K0 - k) * dt)) continue;
-    const z = (1 - u) ** 1.8, y = yh + (yb - yh) * z, hw = wfHW(560 + 1000 * z, z), amp = 14 + 196 * z, x0 = W / 2 - hw;
-    if (x0 > VX1 || y - amp > VY1) continue;
+    const D = fl.near * (fl.far / fl.near) ** u, y = fl.y(D), s = fl.s(D), hw = Math.min(s * 40, (VX1 - VX0) / 2 + 200), amp = Math.min(150, s * 1.2), x0 = W / 2 - hw; // (the floor runs 40 each way)
+    if (y - amp > VY1 + 20) continue;
     // lv: the levels from the far left (the left channel's highs) through the axis (the lows) to the far right, each eased with its neighbours
-    for (let c = 0; c < 2; c++) { const sp = c ? spR : spL; let p = F ? wfLvl(sp[0], 0) : sp[0], q = p;
-      for (let b = 0; b < N; b++) { const nx = b + 1 < N ? (F ? wfLvl(sp[b + 1], b + 1) : sp[b + 1]) : q; lv[c ? N + 2 + b : N - b] = (0.25 * p + 0.5 * q + 0.25 * nx) * Math.min(1, (N - b) / 5); p = q; q = nx; } }
+    for (let c = 0; c < 2; c++) { const sp = c ? spR : spL; let a = F ? wfLvl(sp[0], 0) : sp[0], q = a;
+      for (let b = 0; b < N; b++) { const nx = b + 1 < N ? (F ? wfLvl(sp[b + 1], b + 1) : sp[b + 1]) : q; lv[c ? N + 2 + b : N - b] = (0.25 * a + 0.5 * q + 0.25 * nx) * Math.min(1, (N - b) / 5); a = q; q = nx; } }
     lv[0] = lv[M] = 0; lv[N + 1] = (lv[N] + lv[N + 2]) / 2;
-    const p = new Path2D(); p.moveTo(x0, y); let px = x0, py = y;
-    for (let i = 1; i <= M; i++) { const x = x0 + i / M * 2 * hw, yy = y - lv[i] * amp; p.quadraticCurveTo(px, py, (px + x) / 2, (py + yy) / 2); px = x; py = yy; }
-    p.lineTo(px, py);
-    const body = new Path2D(p), foot = VY1 + 90, hf = wfHW(560 + 1000 * (foot - yh) / (yb - yh), (foot - yh) / (yb - yh)); body.lineTo(W / 2 + hf, foot); body.lineTo(W / 2 - hf, foot); body.closePath();
-    ctx.globalAlpha = 1; ctx.fillStyle = T.bg; ctx.fill(body); // the ridge hides what is behind it, down to the foot of the view (sides on the rows' perspective): the rows behind,
-    // the grid, a cover, the 3D layer; only its line and the ridges further back show
+    const path = new Path2D(); path.moveTo(x0, y); let px = x0, py = y;
+    for (let i = 1; i <= M; i++) { const x = x0 + i / M * 2 * hw, yy = y - lv[i] * amp; path.quadraticCurveTo(px, py, (px + x) / 2, (py + yy) / 2); px = x; py = yy; }
+    path.lineTo(px, py);
     const g = ctx.createLinearGradient(x0, 0, x0 + 2 * hw, 0);
-    g.addColorStop(0, A.magenta + '00'); g.addColorStop(0.12, A.magenta); g.addColorStop(0.3, mid); g.addColorStop(0.5, A.cyan); g.addColorStop(0.7, mid); g.addColorStop(0.88, A.magenta); g.addColorStop(1, A.magenta + '00');
-    ctx.globalAlpha = (light ? 0.85 : 0.72) * Math.min(1, (1 - u) / 0.15) * (0.2 + 0.8 * z ** 0.6); ctx.strokeStyle = g; ctx.lineWidth = 1 + 2 * z; ctx.lineJoin = 'round'; ctx.stroke(p);
+    g.addColorStop(0, A.magenta); g.addColorStop(0.3, mid); g.addColorStop(0.5, A.cyan); g.addColorStop(0.7, mid); g.addColorStop(1, A.magenta);
+    ctx.globalAlpha = (light ? 0.9 : 0.8) * Math.min(1, (1 - u) / 0.2) * (u < 0.15 ? 0.45 + 0.55 * u / 0.15 : 1); // (the nearest rows fainter: they pass under the lyrics and the beat clock)
+    ctx.strokeStyle = g; ctx.lineWidth = 1 + 1.2 * (1 - u) ** 2; ctx.stroke(path);
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 1; ctx.restore();
 }
 // the spectrum ring: the bands as radial bars round the dial (left channel on the left half, right on the right; lows at the bottom,
 // highs at the top), each with a held peak (the most of the last 0.4 s); outside the dial's own arcs, inside the spectrum
