@@ -8160,9 +8160,10 @@ function g3MoreData() {
     return pts; });
   G3MD.so = g3Round(2103, 9, 10, 22, 0.15, 0.4).map((q, i) => ({ kind: i % 2 ? 'oct' : 'ico', c: q.p, s: 0.8 + 0.6 * q.a })); // solids (default look)
   G3MD.candy = g3Round(2104, 24, 9, 24, 0.22, 0.42).map((q, i) => ({ c: q.p, r: 0.4 + 0.4 * q.a, a0: TAU * q.b, spin: (q.c - 0.5) * 0.8, ph: TAU * q.a, col: i, hop: 0.6 + 0.4 * q.c })); // candy stars (cute look)
-  // candy planets (cute look): 14 round the middle, all above the sea of clouds (two in three high, clear of the badge as they pass it; the rest low, beside it); soft pastel jelly with a little face (Linn 2026-12-22 picked C
+  // candy planets (cute look): 14 round the middle, all above the sea of clouds (two in three high, clear of the badge as they pass it; the rest low, beside it),
+  // turned 132 degrees so that from the first camera place four faces show, none behind the badge, under the BPM box or a candy star (and a few degrees either way too); soft pastel jelly with a little face (Linn 2026-12-22 picked C
   // of three sketches: "B / C"); kinds: 1 wavy stripes, 6 big dots, 7 swirl, 8 plain with a cream belt; some with a fat candy ring
-  G3MD.cp = g3Round(2105, 14, 12, 34, 0.2, 0.28, true).map((q, i) => ({ c: i % 3 ? q.p : [q.p[0], 0.6 - 0.25 * q.d + (0.03 + 0.07 * q.b) * (q.d + 9), q.p[2]], r: 0.6 + (0.6 + 1.0 * q.a) * q.d / 22, kind: [1, 6, 7, 8, 1, 7, 6][i % 7], col: i % 5, seed: (i * 3) % 5, ring: q.c < 0.35 ? 1.9 : 0, tilt: [-25 + 50 * q.b, -20 + 40 * q.a] }));
+  G3MD.cp = g3Round(2105, 14, 12, 34, 0.2, 0.28, true).map((q, i) => ({ c: g3Turn(i % 3 ? q.p : [q.p[0], 0.6 - 0.25 * q.d + (0.03 + 0.07 * q.b) * (q.d + 9), q.p[2]], 0, 0, 132), r: 0.6 + (0.6 + 1.0 * q.a) * q.d / 22, kind: [1, 6, 7, 8, 1, 7, 6][i % 7], col: i % 5, seed: (i * 3) % 5, ring: q.c < 0.35 ? 1.9 : 0, tilt: [-25 + 50 * q.b, -20 + 40 * q.a] }));
   // ribbons (cute look): five soft loops round the whole scene, near and far, high and low, each tilted a little (so they cross the view aslant)
   G3MD.rb = [[15, 5.5, 8, -6, 4], [22, -6.5, -10, 9, 0], [30, 9, 14, 4, 2], [18, -2.5, -5, -14, 3], [38, 2, 6, 12, 1]].map(([R, y, ax, az, col], i) => ({ R, y, tilt: [ax, az], col, ph: 1.3 * i }));
   G3MD.streaks = []; const r3 = rng(2003);
@@ -8227,7 +8228,7 @@ function g3More(tt, kick, eye) {
   if (g3XOn('g3candy')) { const pal = (P.beads || P.bars).map(rgb); // tumbling slowly, a hop on the kick
     for (const S of D.candy) X.sprites.push({ c: g3Add(S.c, [0, 0.35 * kick * S.hop, 0]), r: S.r, kind: 2, col: pal[S.col % pal.length], col2: [1, 1, 1], a: 0.92, ang: S.a0 + S.spin * T0, squash: still ? 1 : 0.72 + 0.28 * Math.cos(0.6 * tt + S.ph) }); }
   if (g3XOn('g3cplanet')) { const beat = still ? 0 : g3Beat(tt), pal = g3CandyPal(), night = typeof LOOK === 'object' && LOOK.on && LOOK.on.name === 'night';
-    const shade = night ? [0.55, 0.6, 0.95] : [0.66, 0.74, 1]; X.ol = night ? [0.62, 0.86, 1] : [0.45, 0.78, 1]; // (the shadow side a cool pastel, as the clouds' shading; the outline the clouds' blue)
+    const shade = night ? [0.78, 0.7, 0.95] : [1, 0.8, 0.88]; X.ol = night ? [0.62, 0.86, 1] : [0.45, 0.78, 1]; // (the shadow side a warm pastel, pink by day and lavender by night, never grey; the outline the clouds' blue)
     D.cp.forEach((Q, i) => { const c = g3Add(Q.c, [0, 0.22 * Math.sin(Math.PI * beat + 1.3 * i), 0]); // (a ringed one's square is 1.9 times as big, the ring drawn in it round the ball)
       X.sprites.push({ c, r: Q.ring ? Q.ring * Q.r : Q.r, kind: Q.kind, col: shade, col2: g3Mix(pal[(Q.seed + 1) % 5], [1, 1, 1], 0.3), a: 1, rim: Q.ring ? 2 + Math.max(-0.45, Math.min(0.45, Q.tilt[1] * Math.PI / 180)) : 0, stripe: Q.seed });
     }); }
@@ -8256,6 +8257,7 @@ precision highp float; in vec4 vc; in vec4 vc2; flat in vec4 vk; in vec2 uv; uni
 vec3 pc(float x) { int i = int(mod(floor(x + 0.5), 5.0) + 0.5); return pal[i > 4 ? 0 : i]; } // (a colour of the palette by a whole number: rounded first, so a seed that comes as 2.9999 is still 3)
 vec3 pp(float x) { return mix(pc(x), vec3(1.0), 0.18); } // (and paler)
 const vec3 CREAM = vec3(1.0, 0.97, 0.93), INK = vec3(0.36, 0.3, 0.52);
+float odd(float x) { float f = fract(x), e = min(abs(f - 0.5), min(f, 1.0 - f)), w = clamp(fwidth(x), 1e-4, 0.25); return mix(0.5, step(0.5, f), clamp(e / w, 0.0, 1.0)); } // (1 on the odd half of each whole x, 0 on the even, blended over a pixel at the edges: no jagged stripes)
 float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
@@ -8264,11 +8266,11 @@ void main() { float r = length(uv), k = floor(vk.x + 0.5), sd = floor(vk.w + 0.5
   if (k == 1.0 || k > 5.5) { // candy planets (cute look): pastel jelly (1 wavy stripes, 6 big dots, 7 swirl, 8 a cream belt) with a little face upright to the camera, maybe a fat candy ring
     bool ring = vk.z > 1.0; vec2 b = uv * (ring ? 1.9 : 1.0); float rb = length(b), px = max(fwidth(rb), 1e-4), ba = 1.0 - smoothstep(1.0 - 1.5 * px, 1.0, rb); vec3 bc = vec3(0.0);
     if (ba > 0.0) { vec3 n = vec3(b, sqrt(max(0.0, 1.0 - rb * rb))), base = pp(sd), col; float lat = dot(n, upv), l = dot(n, ld), lon = atan(n.x, n.z);
-      if (k < 1.5) { float band = floor((lat + 0.1 * sin(3.0 * lon + sd)) * 1.9 + 4.0 + sd); col = mod(band, 2.0) < 0.5 ? base : CREAM; if (mod(band, 4.0) > 2.5) col = pp(sd + 2.0); }
-      else if (k < 6.5) { vec3 p = n * 1.55 + sd * 0.37, f = fract(p) - 0.5, cl = floor(p); col = mix(base, mod(cl.x + cl.y + cl.z, 2.0) < 0.5 ? CREAM : pp(sd + 2.0), 1.0 - smoothstep(0.25, 0.27, length(f))); }
-      else if (k < 7.5) { vec3 s = normalize(cross(upv, vec3(0.0, 0.0, 1.0)) + vec3(1e-4)); col = mod(floor(atan(dot(n, cross(upv, s)), dot(n, s)) * 0.9549 + lat * 2.2 + sd), 2.0) < 0.5 ? base : CREAM; }
-      else col = abs(lat) < 0.16 ? CREAM : base;
-      col = mix((col * 0.74 + vc.rgb * 0.26) * 0.95, col, smoothstep(-0.22, 0.02, l)) + 0.18 * smoothstep(0.72, 1.0, rb) * smoothstep(0.0, 0.5, l); // (cel light: the shadow side a cool pastel)
+      if (k < 1.5) { float t = (lat + 0.1 * sin(3.0 * lon + sd)) * 1.9 + 4.0 + sd; col = mix(base, fract(t * 0.25) > 0.5 ? pp(sd + 2.0) : CREAM, odd(t * 0.5)); }
+      else if (k < 6.5) { vec3 p = n * 1.55 + sd * 0.37, f = fract(p) - 0.5, cl = floor(p); float w = max(fwidth(length(f)), 0.01); col = mix(base, mod(cl.x + cl.y + cl.z, 2.0) < 0.5 ? CREAM : pp(sd + 2.0), 1.0 - smoothstep(0.26 - w, 0.26 + w, length(f))); }
+      else if (k < 7.5) { vec3 s = normalize(cross(upv, vec3(0.0, 0.0, 1.0)) + vec3(1e-4)); col = mix(base, CREAM, odd((atan(dot(n, cross(upv, s)), dot(n, s)) * 0.9549 + lat * 2.2 + sd) * 0.5)); }
+      else { float w = max(fwidth(lat), 1e-4); col = mix(base, CREAM, 1.0 - smoothstep(0.16 - w, 0.16 + w, abs(lat))); }
+      col = mix((col * 0.7 + vc.rgb * 0.3) * 0.93, col, smoothstep(-0.22, 0.02, l)) + 0.18 * smoothstep(0.72, 1.0, rb) * smoothstep(0.0, 0.5, l); // (cel light: the shadow side a warm pastel)
       col = mix(col, ol, 0.85 * smoothstep(0.9, 0.97, rb)); // (a soft outline in the clouds' blue)
       vec2 u2 = normalize(ld.xy + vec2(1e-4)), v2 = vec2(-u2.y, u2.x), q = b - 0.48 * u2; // (the candy shine, towards the light)
       float sh = max(1.0 - smoothstep(0.82, 1.0, length(vec2(dot(q, v2) / 0.27, dot(q, u2) / 0.12))), 1.0 - smoothstep(0.75, 1.0, length(b - 0.66 * u2 - 0.2 * v2) / 0.055));
@@ -8367,7 +8369,7 @@ function g3MoreExport() {
   if (on.includes('g3streaks')) out.streaks = { count: 140, tunnel: [6, 13], speed: 9, rules: 'always towards the camera: along the line from the far side through the middle to it, 9 units a second; length 0.6 + 4.5 * min(1, all bands)' };
   if (on.includes('g3candy')) out.candy = { count: D.candy.length, list: D.candy.map(S => ({ center: at(S.c), size: r3(S.r) })), rules: 'five-pointed stars in the look\'s bead colours, turning slowly in their plane and squashed as they tumble; a hop of 0.35 * kick' };
   if (on.includes('g3cplanet')) out.candy_planets = { kinds: '1 wavy stripes, 6 big dots, 7 swirl, 8 plain with a cream belt', list: D.cp.map(Q => ({ center: at(Q.c), radius: r3(Q.r), kind: Q.kind, ring: Q.ring, tilt: Q.tilt.map(r3), face: ['round eyes', 'smiling eyes', 'asleep'][Q.seed % 3] })),
-    rules: 'all above the sea of clouds; pastel jelly in the look\'s bead and bar colours (near-white ones left out), the shadow side a cool pastel, a soft outline in the clouds\' blue, a candy shine towards the light; a little face (eyes, pink cheeks, a smile unless asleep) upright to the camera, fading out where the planet is under 34 pixels across its radius and gone under 20; where ring is set, a fat candy ring ring times the radius across, tilted tilt[1] degrees in the view, its lower half in front of the ball; bobbing 0.22 on the beat' };
+    rules: 'all above the sea of clouds; pastel jelly in the look\'s bead and bar colours (near-white ones left out), the shadow side a warm pastel (pink by day, lavender by night), a soft outline in the clouds\' blue, a candy shine towards the light; a little face (eyes, pink cheeks, a smile unless asleep) upright to the camera, fading out where the planet is under 34 pixels across its radius and gone under 20; where ring is set, a fat candy ring ring times the radius across, tilted tilt[1] degrees in the view, its lower half in front of the ball; bobbing 0.22 on the beat' };
   if (on.includes('g3ribbon')) out.ribbons = { list: D.rb.map(R => ({ radius: R.R, height: R.y, tilt: R.tilt })), rules: 'loops round the upright, tilted tilt_x then tilt_z degrees; two strands each, waving 0.5 + 0.9 * min(1, mids), the radius breathing 1.6 three times round; small stars on the first strand' };
   return out;
 }
