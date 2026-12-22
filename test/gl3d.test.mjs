@@ -476,3 +476,15 @@ test('more in the background: three things a look, each on its own switch, stand
   const p = await loadPage(''); assert.equal(p.run("pFix('g3planet', '0')"), 0); assert.equal(p.run("pFix('g3ribbon', 'x')"), 1); assert.equal(p.run('PDEF.g3galaxy'), 1);
   assert.ok(p.run("TLKEYS.includes('g3floor') && TLKEYS.includes('g3candy')"), 'the timeline can switch them');
 });
+
+test('the background sprites pick their colours by whole numbers that do not flicker: kind and seed come flat and are rounded before indexing the palette', async () => {
+  const p = await loadPage('g3=on&look=cute'), vs = p.run('G3VS_S'), fs = p.run('G3FS_S');
+  // (blended between a sprite's corners, a seed of 3 can come as 2.9999 on one pixel and 3.0001 on the next; on a real GPU the candy planets then
+  // flickered between two colours, Linn 2026-12-22 "它一直会切换颜色,在那闪". A software renderer does not show it, so the source is checked)
+  assert.match(vs, /flat out vec4 vk;/);
+  assert.match(fs, /flat in vec4 vk;/);
+  assert.match(fs, /sd = floor\(vk\.w \+ 0\.5\)/);
+  const uses = fs.match(/pal\[[^\]]*\]/g);
+  assert.deepEqual(uses, ['pal[5]', 'pal[i > 4 ? 0 : i]'], 'the palette is read only through pc(), which rounds');
+  assert.doesNotMatch(fs, /int\(mod\((?!floor\(x \+ 0\.5\))/, 'no whole number made from an unrounded float');
+});

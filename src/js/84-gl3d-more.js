@@ -156,21 +156,24 @@ function g3More(tt, kick, eye) {
   return X;
 }
 
-// ---- drawn through WebGL2: the lines and lights as the rings' (83-gl3d-forms.js), the sprites as squares turned to the camera. A ball's light
+// ---- drawn through WebGL2: the lines and lights as the rings' (83-gl3d-forms.js), the sprites as squares turned to the camera. A sprite's kind and
+// seed come flat (not blended between its corners) and are rounded before they pick a colour: blended, a seed of 3 could come as 2.9999 on one
+// pixel and 3.0001 on the next, and the candy planets flickered between two colours (Linn 2026-12-22: "它一直会切换颜色,在那闪"). A ball's light
 // comes from one place in the world (ld, in the camera's space), so seen from the far side a planet is a crescent; up (upv) is the world's
 // up in the camera's space (bands and caps run round it).
 const G3VS_S = `#version 300 es
 layout(location=0) in vec3 c; layout(location=1) in vec4 col; layout(location=2) in vec4 q; layout(location=3) in vec4 k; layout(location=4) in vec4 col2;
-uniform mat4 vp; uniform vec3 cr; uniform vec3 cu; out vec4 vc; out vec4 vc2; out vec4 vk; out vec2 uv;
+uniform mat4 vp; uniform vec3 cr; uniform vec3 cu; out vec4 vc; out vec4 vc2; flat out vec4 vk; out vec2 uv;
 void main() { vec2 s = vec2(q.x, q.y * k.y); float ca = cos(q.w), sa = sin(q.w); vec2 r = vec2(ca * s.x - sa * s.y, sa * s.x + ca * s.y);
   gl_Position = vp * vec4(c + q.z * (r.x * cr + r.y * cu), 1.0); vc = col; vc2 = col2; vk = k; uv = q.xy; }`;
 const G3FS_S = `#version 300 es
-precision highp float; in vec4 vc; in vec4 vc2; in vec4 vk; in vec2 uv; uniform vec3 pal[5]; uniform vec3 ld; uniform vec3 upv; out vec4 o;
+precision highp float; in vec4 vc; in vec4 vc2; flat in vec4 vk; in vec2 uv; uniform vec3 pal[5]; uniform vec3 ld; uniform vec3 upv; out vec4 o;
+vec3 pc(float x) { int i = int(mod(floor(x + 0.5), 5.0) + 0.5); return pal[i > 4 ? 0 : i]; } // (a colour of the palette by a whole number: rounded first, so a seed that comes as 2.9999 is still 3)
 float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
     mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
-void main() { float r = length(uv), k = vk.x, sd = vk.w; vec3 rgb; float a;
+void main() { float r = length(uv), k = floor(vk.x + 0.5), sd = floor(vk.w + 0.5); vec3 rgb; float a;
   if (k < 1.5 || k > 2.5) { if (r > 1.0) discard; vec3 n = vec3(uv, sqrt(max(0.0, 1.0 - r * r))); float lat = dot(n, upv), l = dot(n, ld);
     if (k < 0.5 || (k > 2.5 && k < 5.5)) { vec3 base = vc.rgb; // planets: plain (0), banded (3), rocky (4), icy (5)
       if (k > 2.5 && k < 3.5) base *= 0.78 + 0.22 * sin((lat + 0.12 * n3(n * 3.0 + sd)) * 16.0 + sd);
@@ -178,10 +181,10 @@ void main() { float r = length(uv), k = vk.x, sd = vk.w; vec3 rgb; float a;
       else if (k > 4.5) base = mix(base, vec3(1.0), 0.85 * smoothstep(0.62, 0.75, abs(lat)) + 0.15 * n3(n * 3.0 + sd));
       rgb = mix(vc2.rgb, base, smoothstep(-0.2, 0.55, l)) + vk.z * pow(r, 5.0) * mix(vc.rgb, vec3(1.0), 0.4) * (0.35 + 0.65 * smoothstep(-0.3, 0.4, l)); }
     else { vec3 base; // candy: stripes (1), sprinkles (6), swirl (7), with a soft light and a shine
-      if (k < 1.5) base = pal[int(mod(floor((lat * 0.5 + 0.5) * 6.0) + sd, 5.0))];
-      else if (k < 6.5) { vec3 p = n * 3.2 + sd, f = fract(p) - 0.5, cl = floor(p); base = length(f) < 0.22 ? pal[int(mod(cl.x + 2.0 * cl.y + 3.0 * cl.z + 1.0, 5.0))] : pal[int(mod(sd, 5.0))]; }
+      if (k < 1.5) base = pc(floor((lat * 0.5 + 0.5) * 6.0) + sd);
+      else if (k < 6.5) { vec3 p = n * 3.2 + sd, f = fract(p) - 0.5, cl = floor(p); base = length(f) < 0.22 ? pc(cl.x + 2.0 * cl.y + 3.0 * cl.z + 1.0) : pc(sd); }
       else { vec3 s = normalize(cross(upv, vec3(0.0, 0.0, 1.0)) + vec3(1e-4)); float an = atan(dot(n, cross(upv, s)), dot(n, s));
-        base = mod(floor(an * 0.9549 + lat * 3.0 + sd), 2.0) < 0.5 ? pal[int(mod(sd, 5.0))] : vec3(1.0); }
+        base = mod(floor(an * 0.9549 + lat * 3.0 + sd), 2.0) < 0.5 ? pc(sd) : vec3(1.0); }
       rgb = base * (0.62 + 0.38 * max(0.0, l)) + 0.5 * pow(max(0.0, dot(n, normalize(ld + vec3(0.0, 0.0, 1.0)))), 24.0); }
     a = vc.a * (1.0 - smoothstep(0.96, 1.0, r)); }
   else { float an = atan(uv.x, uv.y), m = 0.5 + 0.5 * cos(5.0 * an), d = r / mix(0.48, 1.0, pow(m, 1.5)); if (d > 1.0) discard; // candy star
