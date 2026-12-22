@@ -288,9 +288,9 @@ test('the waterfalls fill the width: every row at least as wide as the view, fan
   assert.equal(run('wfHW(3000, 0.5)'), 3000); // (a row already wider than the view keeps its width)
 });
 
-test('the star look\'s middle emblem (slyre): atlas by default, light and inlay, each from the song\'s time; plain is the logo; a subject still takes its place', async () => {
+test('the star look\'s middle emblem (slyre): light by default (Linn\'s pick), atlas and inlay, each from the song\'s time; plain is the logo; a subject still takes its place', async () => {
   const { run } = await draw(page, 'look=star&slyre=nope', 0.52);
-  assert.equal(run('opt.slyre'), 'atlas'); assert.deepEqual(JSON.parse(run('JSON.stringify(PCHO.slyre)')), ['atlas', 'light', 'inlay', 'plain']);
+  assert.equal(run('opt.slyre'), 'light'); assert.deepEqual(JSON.parse(run('JSON.stringify(PCHO.slyre)')), ['atlas', 'light', 'inlay', 'plain']);
   assert.equal(run("I18N['zh-Hans'].o_sl_atlas"), '古星图'); assert.equal(run("I18N['zh-Hant'].l_slyre"), '中間圖標');
   const seen = new Set();
   for (const k of ['atlas', 'light', 'inlay', 'plain']) for (const th of ['', '&theme=light']) for (const t of [0.02, 0.52, 2.04]) { // (0.02: before the first bar, no beat yet)
@@ -302,6 +302,6 @@ test('the star look\'s middle emblem (slyre): atlas by default, light and inlay,
   for (const k of ['atlas', 'light', 'inlay']) assert.equal((await draw(page, `look=star&slyre=${k}`, 0.52, subj)).shaN, (await draw(page, 'look=star&slyre=plain', 0.52, subj)).shaN, k); // (shaN: the same apart from the names of things drawn before)
   for (const k of ['atlas', 'light', 'inlay']) assert.equal((await draw(page, `look=star&slyre=${k}`, 0.52, 'brandLyre = () => { throw Error(\'logo\'); };')).song, true, k); // (the logo is not drawn)
   const r = JSON.parse(run('let r; lyraBridge.look({}).then(x => r = x); null') || 'null'); void r; await new Promise(f => setTimeout(f, 0));
-  assert.equal(JSON.parse(run('JSON.stringify(r)')).settings.slyre, 'atlas');
+  assert.equal(JSON.parse(run('JSON.stringify(r)')).settings.slyre, 'light');
   for (const q of ['', 'look=cute']) assert.equal((await draw(page, q, 0.52)).sha, (await draw(page, q + '&slyre=light', 0.52)).sha, q); // (the other looks as they were)
 });

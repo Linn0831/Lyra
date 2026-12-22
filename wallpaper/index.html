@@ -6752,12 +6752,12 @@ function brandCandy(g, p, o = {}) { // 星星糖 in its 256 x 256 box. p: a, b (
 // ---------- the middle of the star look, richer (Reverie, 2026-12-22; Linn: "除了中间这个天琴图标,或许能再丰富点?"): slyre picks how the
 // constellation in the middle of the astrolabe is drawn when there is no subject. atlas: as on an old star atlas, the lyre's own figure in fine
 // ink behind the stars (sound box, two horns, the yoke) with seven strings from the yoke, the lines broken at the stars, each star by its
-// magnitude with fine rays and its Greek letter; light: the lines as light (a soft glow under a fine core), a faint nebula in the body that
+// magnitude with fine rays and its Greek letter; light (the default, Linn's pick 2026-12-22): the lines as light (a soft glow under a fine core), a faint nebula in the body that
 // breathes with the lows, five strings of light with a spark running down one of them on each beat, the stars with diffraction spikes; inlay:
 // the lines as tapered engraved strokes with a gold inlay, a light running along the inlay over each beat, the stars as cut gems, the body
 // finely hatched. plain: Lyra's logo, 星琴, as before (76-brand.js brandLyre). The logo itself (brand/, the demo page) is not changed. Drawn
 // in the logo's 256 box (the same star places), from the song's time; still with reduced motion. Not in the wallpaper ----------
-PCHO.slyre = ['atlas', 'light', 'inlay', 'plain']; Object.assign(PDEF, { slyre: 'atlas' });
+PCHO.slyre = ['atlas', 'light', 'inlay', 'plain']; Object.assign(PDEF, { slyre: 'light' }); // (Linn 2026-12-22 picked light)
 { let s = {}; if (!WE) try { s = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { /* none yet, or storage off */ }
   opt.slyre = pFix('slyre', q.has('slyre') ? q.get('slyre') : s.slyre); }
 for (const [l, v] of [['en', ['middle emblem', 'star atlas', 'starlight', 'gold inlay', 'logo']], ['zh-Hans', ['中间图标', '古星图', '星光', '金镶', '标志']],
@@ -6837,21 +6837,22 @@ function seLight(g, P, o) { // the lines as light, a nebula in the body, strings
   g.save(); g.beginPath(); body.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.clip(); // the nebula, inside the body
   const neb = P.neb || [P.glow, P.glow, P.glow];
   [[100, 140, 70, 0], [118, 180, 60, 1], [92, 196, 50, 2]].forEach(([x, y, r, i]) => { const dx = o.still ? 0 : 8 * Math.sin(tt * 0.3 + i * 2), dy = o.still ? 0 : 6 * Math.cos(tt * 0.23 + i);
-    const h = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r * (1 + 0.25 * low)); h.addColorStop(0, neb[i] + ((chart ? 0.08 : 0.22) + (chart ? 0.12 : 0.25) * low).toFixed(3) + ')'); h.addColorStop(1, neb[i] + '0)');
+    const h = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r * (1 + 0.25 * low)); h.addColorStop(0, neb[i] + ((chart ? 0.045 : 0.22) + (chart ? 0.06 : 0.25) * low).toFixed(3) + ')'); h.addColorStop(1, neb[i] + '0)');
     g.fillStyle = h; g.fillRect(x - r * 1.5 + dx, y - r * 1.5 + dy, r * 3, r * 3); });
   g.restore();
-  g.strokeStyle = (chart ? P.dim : P.glow) + (chart ? '0.14)' : '0.2)'); g.lineWidth = 12; seLines(g, () => 0); // the lines: a soft glow under a fine core
-  g.strokeStyle = (chart ? P.dim : P.glow) + (chart ? '0.2)' : '0.3)'); g.lineWidth = 6; seLines(g, () => 0);
+  g.strokeStyle = (chart ? P.dim : P.glow) + (chart ? '0.05)' : '0.2)'); g.lineWidth = 12; seLines(g, () => 0); // the lines: a soft glow under a fine core (fainter on paper)
+  g.strokeStyle = (chart ? P.dim : P.glow) + (chart ? '0.1)' : '0.3)'); g.lineWidth = 6; seLines(g, () => 0);
   g.strokeStyle = chart ? P.ink : '#FFFFFF'; g.lineWidth = 2; seLines(g, () => 0);
   if (o.lit && o.lit[0] >= 0 && o.lit[1] > 0.01) { const [a, b] = BRAND.LINES[o.lit[0] % BRAND.LINES.length]; g.globalAlpha = Math.min(1, o.lit[1]); g.strokeStyle = P.gold; g.lineWidth = 4;
     g.beginPath(); g.moveTo(...R[a]); g.lineTo(...R[b]); g.stroke(); g.globalAlpha = 1; }
   const [bt] = typeof skClock === 'function' ? skClock(tt) : [tt * 2], cur = Math.floor(bt), f = bt - cur; // five strings of light; a spark runs down one each beat
   for (let i = 0; i < 5; i++) { const u = (i + 1) / 6, a = seMix(R.zeta, R.delta, u), b = seMix(R.beta, R.gamma, u);
-    g.strokeStyle = (chart ? P.dim : P.glow) + ((chart ? 0.35 : 0.3) + 0.55 * lv[i]).toFixed(3) + ')'; g.lineWidth = 1 + 1.2 * lv[i];
+    g.strokeStyle = (chart ? P.dim : P.glow) + ((chart ? 0.3 : 0.3) + (chart ? 0.4 : 0.55) * lv[i]).toFixed(3) + ')'; g.lineWidth = 1 + 1.2 * lv[i];
     seString(g, a, b, o.still ? 0 : lv[i] * 3 * Math.sin(tt * (22 + 6 * i) + i));
     if (!o.still && ((cur % 5) + 5) % 5 === i) { const p = seMix(a, b, skEase(f)), al = 1 - f;
-      const h = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], 14); h.addColorStop(0, P.glow + (0.9 * al).toFixed(3) + ')'); h.addColorStop(1, P.glow + '0)');
-      g.fillStyle = h; g.fillRect(p[0] - 14, p[1] - 14, 28, 28); g.globalAlpha = al; g.fillStyle = chart ? P.gold : '#FFFFFF'; g.beginPath(); g.arc(p[0], p[1], 2.4, 0, TAU); g.fill(); g.globalAlpha = 1; } }
+      const h = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], 20); h.addColorStop(0, P.glow + (0.95 * al).toFixed(3) + ')'); h.addColorStop(1, P.glow + '0)');
+      g.fillStyle = h; g.fillRect(p[0] - 20, p[1] - 20, 40, 40); g.globalAlpha = al; g.fillStyle = chart ? P.gold : '#FFFFFF'; g.beginPath(); g.arc(p[0], p[1], 3.4, 0, TAU); g.fill();
+      seRays(g, p[0], p[1], 9, 0.9, chart ? P.gold : '#FFFFFF', 4); g.globalAlpha = 1; } }
   for (const k of ['eps', 'zeta', 'delta', 'gamma', 'beta']) { const [x, y] = R[k], r = seRad(k), tw = o.still ? 0.5 : 0.5 + 0.5 * Math.sin(tt * (3 + r) + r * 7); // diffraction spikes
     seRays(g, x, y, r * (3.4 + 1.2 * tw + 1.5 * o.hi), 1.1, (chart ? P.dim : P.glow) + '0.9)', 4); seRays(g, x, y, r * 1.6, 0.8, (chart ? P.dim : P.glow) + '0.6)', 4, D45); }
   seStars(g, P, false, 0); seVega(g, P, o.kick, true);

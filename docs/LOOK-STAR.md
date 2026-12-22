@@ -46,7 +46,7 @@ Switch in the settings panel (P > look), with `?look=star` in the address, or th
 | `sturn` | 0 to 1 (0.4) | how fast the sky turns |
 | `smove` | 0 to 1 (0.6) | how much moves in the middle of the astrolabe with the beat (0: none) |
 | `sbounce` | 0 to 1 (0.6) | how much the waterfall jumps on the kicks (0: none) |
-| `slyre` | `atlas` (default), `light`, `inlay`, `plain` | how the constellation in the middle is drawn (see below) |
+| `slyre` | `light` (default), `atlas`, `inlay`, `plain` | how the constellation in the middle is drawn (see below) |
 
 Everything moves from the song's time, so a video export draws the same frame every time. With reduced motion turned on in the
 system, it holds still. It is not in the Wallpaper Engine version.
@@ -60,10 +60,10 @@ default look's broken blocks, particles, corner marks and subject placing; the s
 
 With no subject, the middle of the astrolabe holds the constellation Lyra, drawn one of four ways (P > LOOK > middle emblem):
 
-- `atlas` (default): as on an old star atlas. The lyre's own figure in fine gold behind the stars (the sound box, two horns, the yoke and
+- `atlas`: as on an old star atlas. The lyre's own figure in fine gold behind the stars (the sound box, two horns, the yoke and
   a bridge), seven strings from the yoke to the bridge, each trembling with its band; the lines broken at the stars, each star sized by its
   magnitude with fine rays, and its Greek letter beside it.
-- `light`: the lines as light, a soft glow under a fine core; a faint nebula in the lyre's body that breathes with the lows; five strings of
+- `light` (default, chosen by Linn on 2026-12-22): the lines as light, a soft glow under a fine core; a faint nebula in the lyre's body that breathes with the lows; five strings of
   light, a spark running down one of them on each beat; the stars with diffraction spikes that twinkle with the highs; a ring round Vega on the kick.
 - `inlay`: engraved, tapered strokes with a gold inlay, a light running along the beat's line; the stars as cut gems, Vega a faceted gold star;
   the body finely hatched; three gold strings.
