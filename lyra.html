@@ -5890,7 +5890,7 @@ if (!WE) Object.assign(window.lyraBridge, {
 // and of the sketches, "我感觉1,2比较好,3似乎这样有点奇怪,不太适合直接拿出真实乐器,最好只是用云彩,或者别的什么,摆成乐器的样子,这样才有童话感"): two parts, each
 // with its own switch, both on by default, both 2D (74-look.js > lookBack). The third sketch, a band of toy instruments on the clouds, is not made:
 // cinst = 0 | 1: clouds shaped as instruments (a quaver, a clef, a drum, a lyre for Lyra, a keyboard, a trumpet, a bell, headphones), drawn like the
-//   drifting clouds and drifting with them in three layers, far (small, faint, slow) to near (big, solid, faster, half sunk in the sea of clouds), all behind
+//   drifting clouds and drifting with them in three layers, far (small, faint, slow) to near (big, solid, faster, their foot sunk in the sea of clouds), all behind
 //   the 3D layer's 'back' and the sea; a few in view at a time; they move with the music only a little (2026-12-22: "它应该要能移动,有近有远,和其它云混在一起");
 // cnotes = 0 | 1: candy notes (♩ ♪ ♫) rising out of the sea of clouds, one for some of the song's hits (the snares and hats; seeded per hit, so
 //   scrubbing and a video export draw the same), bigger for a bigger hit, all bobbing on the kick; few in a quiet part, many in a busy one.
@@ -5941,7 +5941,7 @@ const LN_KINDS = { // the instruments as clouds: puffs of mixed sizes laid out i
 };
 function lnCloudPic(P, k) { return lkCached(`ln-${k}-${P.name}`, 520, 520, g => { // one instrument cloud, drawn the way the drifting clouds are: white puffs shaded below, no rim
   const rnd = rng([...k].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 100000), cs = LN_KINDS[k](rnd), puffs = dy => { g.beginPath(); for (const [x, y, r] of cs) { g.moveTo(x + r, y + dy * r); g.arc(x, y + dy * r, r, 0, TAU); } };
-  g.fillStyle = P.name === 'day' ? lkMix(P.shade, P.sky[0], 0.5) : P.shade; puffs(0.2); // (by day a little deeper than the drifting clouds' shade: white on a pale sky) g.fill(); g.fillStyle = P.cloud; puffs(0); g.fill();
+  g.fillStyle = P.name === 'day' ? lkMix(P.shade, P.sky[0], 0.5) : P.shade; puffs(0.2); g.fill(); g.fillStyle = P.cloud; puffs(0); g.fill(); // (by day the shade a little deeper than the drifting clouds': white on a pale sky)
   const soft = lkMix(P.cloud, P.shade, 0.75); g.fillStyle = soft; g.strokeStyle = soft; g.lineCap = 'round'; g.lineWidth = 6; // (the touch of shadow that tells what it is)
   if (k === 'drum') { g.lineWidth = 5; g.beginPath(); g.ellipse(260, 262, 100, 26, 0, 0, TAU); g.stroke(); }
   if (k === 'piano') for (const x of [100, 140, 220, 260, 300, 380, 420]) { g.beginPath(); g.roundRect(x - 9, 236, 18, 46, 8); g.fill(); }
@@ -5952,7 +5952,7 @@ function lnCloudPic(P, k) { return lkCached(`ln-${k}-${P.name}`, 520, 520, g => 
 const LN_LAYERS = [ // the instrument clouds in three layers among the drifting clouds (74-look.js > lkDrift): far ones small, faint and slow, near ones big, solid and faster
   { y: 330, s: 0.5, a: 0.62, v: 10, kinds: ['clef', 'piano', 'bell'], off: 0 }, // (far: drawn before the far clouds, which can pass in front of them)
   { y: 600, s: 0.75, a: 0.94, v: 16, kinds: ['lyre', 'trumpet', 'headphones'], off: 1500 },
-  { y: 880, s: 1, a: 1, v: 24, kinds: ['quaver', 'drum'], off: 3100 } ]; // (near: low, half sunk in the sea of clouds drawn after them)
+  { y: 790, s: 1, a: 1, v: 24, kinds: ['quaver', 'drum'], off: 3100 } ]; // (near: low, their foot sunk in the sea of clouds drawn after them)
 function lnInstruments(P, tt, layers) { // cinst: (lookBack) each drifts across the view and comes round again, from the song's time only (a scrub or a video export draws
   // the same); with the music only a little: the quaver and the clef hop on the beat, the bell swings beat by beat, the drum and the headphones swell on the kick, the lyre's strings shiver
   const still = lnStill(), kick = still ? 0 : lkKick(), hat = lnHat(), hi = still ? 0 : lnBands(3)[2], bt = still ? 0 : lkBeats(tt), fr = bt - Math.floor(bt), span = VX1 - VX0 + 3000;

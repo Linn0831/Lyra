@@ -254,3 +254,15 @@ test('the waterfalls fade into what is behind them towards the horizon, the near
     assert.ok(a.trace.some(r => r[1] === 'drawImage' && r[2] === a.run("fxBuffer('wf', cv.width, cv.height).canvas.traceID")), q); // (the rows' layer put on the view)
   }
 });
+test('each instrument cloud is filled with its puffs, day and night (not only its small marks)', async () => {
+  const a = await draw(page, 'look=cute', 3), kinds = JSON.parse(a.run('JSON.stringify(Object.keys(LN_KINDS))'));
+  assert.ok(kinds.length >= 8);
+  for (const pal of ['day', 'night']) for (const k of kinds) {
+    a.run(`delete LOOK.cache['ln-${k}-${pal}']`); // (made afresh here, so its drawing is in the trace: the page's first frame may have made it before)
+    const id = a.run(`lnCloudPic(CUTE.${pal}, '${k}').traceID`), cloud = a.run(`CUTE.${pal}.cloud`), rows = a.trace.filter(r => r[0] === id);
+    const i = rows.findIndex(r => r[1] === 'set fillStyle' && r[2] === cloud); assert.ok(i >= 0, pal + k); // (the white puffs: set, traced, filled)
+    const j = rows.findIndex((r, n) => n > i && r[1] === 'fill'), arcs = rows.slice(i, j).filter(r => r[1] === 'arc').length;
+    assert.ok(j > i && arcs >= 10, `${pal} ${k}: ${arcs} puffs before the fill`);
+    const sh = rows.slice(0, i).filter(r => r[1] === 'fill').length; assert.ok(sh >= 1, pal + k + ' shade'); // (and their shade under them)
+  }
+});
