@@ -1,9 +1,9 @@
 // ---------- music in the cute look's clouds (Reverie, 2026-12-21; Linn: "可爱背后的云彩,可以显示一些乐器的形状,或者用其它什么元素,来显示乐器,音符",
 // and of the sketches, "我感觉1,2比较好,3似乎这样有点奇怪,不太适合直接拿出真实乐器,最好只是用云彩,或者别的什么,摆成乐器的样子,这样才有童话感"): two parts, each
 // with its own switch, both on by default, both 2D (74-look.js > lookBack). The third sketch, a band of toy instruments on the clouds, is not made:
-// cinst = 0 | 1: clouds shaped as instruments, high up at the sides (a quaver, a drum, a lyre for Lyra), between the far clouds and the 3D
-//   layer's 'back': the quaver hops on each beat, the drum swells and its two candy sticks come down on the kick, the lyre's strings shiver
-//   with the highs and the hi-hats;
+// cinst = 0 | 1: clouds shaped as instruments (a quaver, a clef, a drum, a lyre for Lyra, a keyboard, a trumpet, a bell, headphones), drawn like the
+//   drifting clouds and drifting with them in three layers, far (small, faint, slow) to near (big, solid, faster, their foot sunk in the sea of clouds), all behind
+//   the 3D layer's 'back' and the sea; a few in view at a time; they move with the music only a little (2026-12-22: "它应该要能移动,有近有远,和其它云混在一起");
 // cnotes = 0 | 1: candy notes (♩ ♪ ♫) rising out of the sea of clouds, one for some of the song's hits (the snares and hats; seeded per hit, so
 //   scrubbing and a video export draw the same), bigger for a bigger hit, all bobbing on the kick; few in a quiet part, many in a busy one.
 // Neither with His picture filling the view (they would sit over it). With reduced motion they hold still (and no notes rise). ----------
@@ -28,40 +28,60 @@ function lnQ(x0, y0, cx, cy, x1, y1, n, r0, r1) { const o = []; for (let i = 0; 
   o.push([v * v * x0 + 2 * v * u * cx + u * u * x1, v * v * y0 + 2 * v * u * cy + u * u * y1, r0 + (r1 - r0) * u]); } return o; }
 function lnRing(cx, cy, rx, ry, n, r, rot = 0) { const o = []; for (let i = 0; i < n; i++) { const a = TAU * i / n, x = Math.cos(a) * rx, y = Math.sin(a) * ry; // puffs round an ellipse
   o.push([cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot), r]); } return o; }
-const LN_SHAPES = { // the instruments as clouds of round puffs ([x, y, r]), in a 520 x 520 box
-  note: () => [...lnRing(200, 385, 60, 40, 8, 40, -0.4), [200, 385, 58], ...lnQ(262, 372, 262, 240, 262, 105, 7, 26, 24), ...lnQ(262, 105, 365, 150, 345, 300, 7, 30, 17)],
-  drum: () => [...lnQ(140, 400, 260, 440, 380, 400, 8, 38, 38), ...lnQ(140, 260, 130, 330, 140, 400, 4, 34, 36), ...lnQ(380, 260, 390, 330, 380, 400, 4, 34, 36),
-    [200, 330, 70], [260, 340, 74], [320, 330, 70], ...lnRing(260, 250, 118, 40, 14, 30)],
-  lyre: () => [...lnQ(150, 400, 260, 470, 370, 400, 8, 40, 40), ...lnQ(150, 400, 85, 250, 150, 140, 7, 36, 26), ...lnQ(150, 140, 180, 95, 128, 78, 3, 24, 19),
-    ...lnQ(370, 400, 435, 250, 370, 140, 7, 36, 26), ...lnQ(370, 140, 340, 95, 392, 78, 3, 24, 19), ...lnQ(150, 165, 260, 150, 370, 165, 8, 20, 20)] };
-function lnCloudPic(P, k) { return lkCached(`ln-${k}-${P.name}`, 520, 520, g => { // one instrument cloud: a candy rim with a soft glow (so it reads against the white clouds), the puffs shaded below
-  const cs = LN_SHAPES[k](), puffs = (dx, dy, grow) => { g.beginPath(); for (const [x, y, r] of cs) { g.moveTo(x + dx + r + grow, y + dy); g.arc(x + dx, y + dy, r + grow, 0, TAU); } };
-  g.save(); g.shadowColor = P.blush + '0.75)'; g.shadowBlur = 26; g.fillStyle = lkMix(P.candy[k === 'drum' ? 4 : k === 'lyre' ? 2 : 0], P.cloud, 0.25); puffs(0, 4, 8); g.fill(); g.restore();
-  g.fillStyle = P.shade; g.beginPath(); for (const [x, y, r] of cs) { const dy = 8 + r * 0.12; g.moveTo(x + r, y + dy); g.arc(x, y + dy, r, 0, TAU); } g.fill();
-  g.fillStyle = P.cloud; puffs(0, 0, 0); g.fill();
-  if (k === 'drum') { g.fillStyle = P.name === 'day' ? '#F4FAFF' : '#F6F2FF'; g.beginPath(); g.ellipse(260, 250, 112, 34, 0, 0, TAU); g.fill(); // the skin, and a zigzag of lacing
-    g.strokeStyle = P.shade; g.lineWidth = 5; g.stroke(); g.strokeStyle = lkMix(P.shade, P.candy[4], 0.5); g.lineWidth = 7; g.lineJoin = 'round'; g.beginPath();
-    for (let i = 0; i <= 8; i++) g.lineTo(160 + i * 25, i % 2 ? 380 : 300); g.stroke(); }
+function lnL(rnd, x0, y0, cx, cy, x1, y1, r0, r1 = r0) { // puffs of mixed sizes along a curve, about one every 0.6 of a radius, a little off the line
+  const len = Math.hypot(cx - x0, cy - y0) + Math.hypot(x1 - cx, y1 - cy), n = Math.max(2, Math.round(len / (0.6 * (r0 + r1) / 2)) + 1);
+  return lnQ(x0, y0, cx, cy, x1, y1, n, r0, r1).map(([x, y, r]) => [x + (rnd() - 0.5) * 0.3 * r, y + (rnd() - 0.5) * 0.3 * r, r * (0.78 + 0.45 * rnd())]);
+}
+const lnS = (x0, y0, x1, y1) => [x0, y0, (x0 + x1) / 2, (y0 + y1) / 2, x1, y1]; // (a straight piece for lnL)
+const LN_KINDS = { // the instruments as clouds: puffs of mixed sizes laid out in an instrument's shape ([x, y, r], in a 520 x 520 box), with only a
+  // touch of shadow to tell what it is (marks): from far off they are clouds, and the shape shows as you look (Linn 2026-12-21: "最好只是用云彩,或者别的什么,
+  // 摆成乐器的样子,这样才有童话感"; 2026-12-22: "它应该要能移动,有近有远,和其它云混在一起,然后可以再多做几种")
+  quaver: r => [...lnRing(200, 390, 55, 38, 7, 38, -0.4), [200, 390, 54], ...lnL(r, ...lnS(262, 372, 262, 110), 26, 22), ...lnL(r, 262, 110, 365, 150, 340, 300, 30, 16)],
+  clef: r => [...lnL(r, 262, 64, 335, 112, 250, 192, 24), ...lnL(r, 250, 192, 155, 255, 205, 335, 26), ...lnL(r, 205, 335, 265, 405, 325, 330, 26),
+    ...lnL(r, 325, 330, 332, 262, 258, 268, 22), ...lnL(r, ...lnS(268, 62, 250, 455), 18), ...lnL(r, 250, 455, 244, 505, 205, 470, 20)],
+  drum: r => [...lnL(r, ...lnS(150, 400, 370, 400), 42), ...lnL(r, ...lnS(146, 280, 146, 395), 36), ...lnL(r, ...lnS(374, 280, 374, 395), 36), [205, 335, 66], [260, 345, 72], [315, 335, 66],
+    ...lnRing(260, 262, 116, 38, 13, 30), ...lnL(r, ...lnS(168, 160, 226, 236), 13, 10), ...lnL(r, ...lnS(352, 160, 294, 236), 13, 10)],
+  lyre: r => [...lnL(r, 150, 400, 260, 470, 370, 400, 40), ...lnL(r, 150, 400, 85, 250, 150, 140, 36, 24), ...lnL(r, 150, 140, 180, 95, 128, 78, 24, 18),
+    ...lnL(r, 370, 400, 435, 250, 370, 140, 36, 24), ...lnL(r, 370, 140, 340, 95, 392, 78, 24, 18), ...lnL(r, ...lnS(150, 165, 370, 165), 20)],
+  piano: r => [...lnL(r, ...lnS(70, 238, 450, 238), 36), ...lnL(r, ...lnS(70, 330, 450, 330), 32), ...lnL(r, ...lnS(52, 250, 52, 320), 30), ...lnL(r, ...lnS(468, 250, 468, 320), 30),
+    ...[110, 190, 260, 330, 410].map(x => [x, 285, 52])],
+  trumpet: r => [...lnL(r, ...lnS(70, 262, 330, 262), 22), ...[185, 225, 265].map(x => [x, 218, 17]), ...lnL(r, 330, 252, 385, 245, 440, 188, 22, 34),
+    ...lnL(r, 330, 272, 385, 280, 440, 336, 22, 34), [385, 262, 40], ...lnRing(452, 262, 24, 76, 8, 30), [60, 262, 24]],
+  bell: r => [...lnL(r, 175, 385, 185, 195, 260, 172, 36, 30), ...lnL(r, 345, 385, 335, 195, 260, 172, 36, 30), ...lnL(r, ...lnS(150, 395, 370, 395), 38),
+    [260, 300, 78], [260, 230, 56], ...lnL(r, ...lnS(260, 165, 260, 112), 20), [260, 96, 26], [260, 438, 24]],
+  headphones: r => [...lnL(r, 140, 300, 260, 50, 380, 300, 24), ...lnRing(140, 340, 30, 50, 7, 32), [140, 340, 46], ...lnRing(380, 340, 30, 50, 7, 32), [380, 340, 46]]
+};
+function lnCloudPic(P, k) { return lkCached(`ln-${k}-${P.name}`, 520, 520, g => { // one instrument cloud, drawn the way the drifting clouds are: white puffs shaded below, no rim
+  const rnd = rng([...k].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 100000), cs = LN_KINDS[k](rnd), puffs = dy => { g.beginPath(); for (const [x, y, r] of cs) { g.moveTo(x + r, y + dy * r); g.arc(x, y + dy * r, r, 0, TAU); } };
+  const day = P.name === 'day'; // (by day the shade deeper than the drifting clouds', so the white shapes read against white clouds: Linn 2026-12-22, "白天加深放大一点")
+  g.fillStyle = day ? lkMix(P.shade, '#6FA8DD', 0.55) : P.shade; puffs(day ? 0.26 : 0.2); g.fill(); g.fillStyle = P.cloud; puffs(0); g.fill();
+  const soft = day ? lkMix(P.cloud, '#7FAEDB', 0.7) : lkMix(P.cloud, P.shade, 0.75); g.fillStyle = soft; g.strokeStyle = soft; g.lineCap = 'round'; g.lineWidth = 6; // (the touch of shadow that tells what it is)
+  if (k === 'drum') { g.lineWidth = 5; g.beginPath(); g.ellipse(260, 262, 100, 26, 0, 0, TAU); g.stroke(); }
+  if (k === 'piano') for (const x of [100, 140, 220, 260, 300, 380, 420]) { g.beginPath(); g.roundRect(x - 9, 236, 18, 46, 8); g.fill(); }
+  if (k === 'trumpet') { g.beginPath(); g.ellipse(458, 262, 12, 50, 0, 0, TAU); g.fill(); }
+  if (k === 'bell') { g.beginPath(); g.arc(260, 438, 14, 0, TAU); g.fill(); }
+  if (k === 'headphones') { g.fillStyle = lkMix(P.cloud, P.candy[4], 0.22); for (const x of [140, 380]) { g.beginPath(); g.ellipse(x, 340, 22, 36, 0, 0, TAU); g.fill(); } }
 }); }
-function lnInstruments(P, tt) { // cinst: (lookBack, after the far clouds)
-  const still = lnStill(), b = lnBands(3), kick = still ? 0 : lkKick(), hat = lnHat(), bt = still ? 0 : lkBeats(tt), fr = bt - Math.floor(bt);
-  [['note', 400, 470, 0.86], ['drum', 670, 690, 0.68], ['lyre', 2230, 600, 0.86]].forEach(([k, x, y, s], i) => {
-    const pic = lnCloudPic(P, k), bob = still ? 0 : Math.sin(tt * 0.55 + i * 1.9) * 10, rot = still ? 0 : Math.sin(tt * 0.32 + i * 1.3) * 0.05;
-    let sc = s, dy = bob;
-    if (k === 'note' && !still) dy -= 26 * (1 - fr) ** 4; // a hop on each beat
-    if (k === 'drum') sc *= 1 + 0.09 * kick; // it swells on the kick
-    if (k === 'lyre') sc *= 1 + 0.04 * b[2];
-    ctx.save(); ctx.translate(x, y + dy); ctx.rotate(rot); ctx.scale(sc, sc); ctx.drawImage(pic, -260, -260); ctx.lineCap = 'round';
-    if (k === 'lyre') { const v = still ? 0 : b[2] * 0.8 + hat * 0.6; // its strings shiver with the highs
-      for (let j = 0; j < 5; j++) { const sx = 200 + j * 30 - 260, amp = 9 * v * Math.sin(tt * 47 + j * 2.1); ctx.strokeStyle = P.candy[j]; ctx.lineWidth = 7;
-        ctx.beginPath(); ctx.moveTo(sx, 182 - 260); ctx.quadraticCurveTo(sx + amp, 287 - 260, sx, 392 - 260); ctx.stroke(); }
-      lkStar(ctx, 0, -320, 22 + 26 * hat, P.candy[4], still ? 0 : tt * 0.4); }
-    if (k === 'drum') for (const d of [-1, 1]) { // two candy sticks that come down on the kick
-      const tx = d * 52, ty = -18 - 90 * (1 - kick), hx = d * 190, hy = -200 - 40 * (1 - kick);
-      ctx.strokeStyle = P.candy[d < 0 ? 0 : 4]; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
-      ctx.fillStyle = P.cloud; ctx.beginPath(); ctx.arc(tx, ty, 17, 0, TAU); ctx.fill(); }
-    ctx.restore();
-  });
+const LN_LAYERS = [ // the instrument clouds in three layers among the drifting clouds (74-look.js > lkDrift): far ones small, faint and slow, near ones big, solid and faster
+  { y: 330, s: 0.66, a: 0.62, ad: 0.88, v: 10, kinds: ['clef', 'piano', 'bell'], off: 0 }, // (far: drawn before the far clouds, which can pass in front of them; ad: by day)
+  { y: 600, s: 0.85, a: 0.94, v: 16, kinds: ['lyre', 'trumpet', 'headphones'], off: 1500 },
+  { y: 790, s: 1.05, a: 1, v: 24, kinds: ['quaver', 'drum'], off: 3100 } ]; // (near: low, their foot sunk in the sea of clouds drawn after them)
+function lnInstruments(P, tt, layers) { // cinst: (lookBack) each drifts across the view and comes round again, from the song's time only (a scrub or a video export draws
+  // the same); with the music only a little: the quaver and the clef hop on the beat, the bell swings beat by beat, the drum and the headphones swell on the kick, the lyre's strings shiver
+  const still = lnStill(), kick = still ? 0 : lkKick(), hat = lnHat(), hi = still ? 0 : lnBands(3)[2], bt = still ? 0 : lkBeats(tt), fr = bt - Math.floor(bt), span = VX1 - VX0 + 3000;
+  for (const li of layers) { const L = LN_LAYERS[li], n = L.kinds.length;
+    L.kinds.forEach((k, i) => {
+      const x = VX0 - 300 + (((i / n) * span + L.off + tt * L.v) % span + span) % span; if (x > VX1 + 300) return;
+      let y = L.y + (i % 2 ? 26 : -18) + (still ? 0 : Math.sin(tt * 0.4 + i * 2.3 + li) * 7), sc = L.s, rot = 0;
+      if ((k === 'quaver' || k === 'clef') && !still) y -= 9 * (1 - fr) ** 4;
+      if (k === 'bell') rot = 0.09 * Math.sin(Math.PI * bt);
+      if (k === 'drum' || k === 'headphones') sc *= 1 + 0.035 * kick;
+      const pic = lnCloudPic(P, k); ctx.save(); ctx.globalAlpha = P.name === 'day' && L.ad ? L.ad : L.a; ctx.translate(x, y); if (rot) { ctx.translate(0, -90 * sc); ctx.rotate(rot); ctx.translate(0, 90 * sc); }
+      ctx.scale(sc, sc); ctx.drawImage(pic, -260, -260);
+      if (k === 'lyre') { const v = 0.5 * hi + 0.4 * hat; ctx.strokeStyle = lkMix(P.cloud, P.shade, 0.7); ctx.lineWidth = 5; ctx.lineCap = 'round'; // (its strings: a shadow that shivers with the highs)
+        for (let j = 0; j < 5; j++) { const sx = 200 + j * 30 - 260, amp = 6 * v * Math.sin(tt * 47 + j * 2.1); ctx.beginPath(); ctx.moveTo(sx, 185 - 260); ctx.quadraticCurveTo(sx + amp, 287 - 260, sx, 390 - 260); ctx.stroke(); } }
+      ctx.restore();
+    }); }
 }
 function lnGlyph(kind, s) { // ♩ (0), ♪ (1), ♫ (2) as one path, the (first) head at the origin
   const p = new Path2D(), head = (x, y) => p.ellipse(x, y, s * 0.62, s * 0.44, -0.42, 0, TAU);
@@ -87,5 +107,5 @@ function lnRise(P) { // cnotes: (lookBack, before the near clouds) notes rising 
     if (age < 0.35) lkStar(ctx, x + s * 1.6, y - s * 2.4, 14 * (1 - age / 0.35), '#FFFFFF', 0); // (a glint as it comes out)
   }
 }
-function lnBack(P, tt) { if (+opt.cinst && !(LOOK.kv && opt.kvfit !== 'card')) lnInstruments(P, tt); } // (lookBack: after the far clouds)
+function lnBack(P, tt, stage) { if (+opt.cinst && !(LOOK.kv && opt.kvfit !== 'card')) lnInstruments(P, tt, stage ? [1, 2] : [0]); } // (lookBack: stage 0 before the far clouds, 1 after them)
 function lnNear(P) { if (+opt.cnotes && !(LOOK.kv && opt.kvfit !== 'card')) lnRise(P); } // (lookBack: before the near clouds)

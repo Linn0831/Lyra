@@ -476,3 +476,32 @@ test('more in the background: three things a look, each on its own switch, stand
   const p = await loadPage(''); assert.equal(p.run("pFix('g3planet', '0')"), 0); assert.equal(p.run("pFix('g3ribbon', 'x')"), 1); assert.equal(p.run('PDEF.g3galaxy'), 1);
   assert.ok(p.run("TLKEYS.includes('g3floor') && TLKEYS.includes('g3candy')"), 'the timeline can switch them');
 });
+
+test('the background sprites pick their colours by whole numbers that do not flicker: kind and seed come flat and are rounded before indexing the palette', async () => {
+  const p = await loadPage('g3=on&look=cute'), vs = p.run('G3VS_S'), fs = p.run('G3FS_S');
+  // (blended between a sprite's corners, a seed of 3 can come as 2.9999 on one pixel and 3.0001 on the next; on a real GPU the candy planets then
+  // flickered between two colours, Linn 2026-12-22 "它一直会切换颜色,在那闪". A software renderer does not show it, so the source is checked)
+  assert.match(vs, /flat out vec4 vk;/);
+  assert.match(fs, /flat in vec4 vk;/);
+  assert.match(fs, /sd = floor\(vk\.w \+ 0\.5\)/);
+  const uses = fs.match(/pal\[[^\]]*\]/g);
+  assert.deepEqual(uses, ['pal[5]', 'pal[i > 4 ? 0 : i]'], 'the palette is read only through pc(), which rounds');
+  assert.doesNotMatch(fs, /int\(mod\((?!floor\(x \+ 0\.5\))/, 'no whole number made from an unrounded float');
+});
+
+test('the cute look\'s candy planets: pastel jelly with a little face that fades out when small, all above the sea of clouds, no near-white colour by night', async () => {
+  // (Linn 2026-12-22 picked C of three sketches, the jelly with little faces; the faces upright to the camera and gone on a far, small planet)
+  for (const theme of ['light', 'dark']) {
+    const p = await loadPage(`g3=on&look=cute&theme=${theme}&g3spin=0`), fs = p.run('G3FS_S');
+    assert.match(fs, /fwidth\(rb\)/); assert.match(fs, /smoothstep\(20\.0, 34\.0, 1\.0 \/ px\)/, 'the face fades by the planet\'s size on screen');
+    const pal = p.run('g3CandyPal()'); assert.equal(pal.length, 5);
+    for (const c of pal) assert.ok(0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] < 0.86, `${c} is too pale to show a pattern`);
+    for (const yaw of [0, 90, 180, 270]) {
+      const r = p.run(`(() => { opt.g3yaw = ${yaw}; F = null; const c = g3Cam(0), X = g3More(0, 0, c.eye), D = g3MoreData(), vp = m4.mul(m4.persp(c.fovy, 16 / 9, 0.05, 200), m4.look(c.eye, c.at));
+        return X.sprites.slice(D.candy.length, D.candy.length + D.cp.length).map((s, i) => { const v = s.c, w = vp[3] * v[0] + vp[7] * v[1] + vp[11] * v[2] + vp[15];
+          return { kind: s.kind, ring: s.rim > 1, hasRing: !!D.cp[i].ring, w, x: (vp[0] * v[0] + vp[4] * v[1] + vp[8] * v[2] + vp[12]) / w, y: (vp[1] * v[0] + vp[5] * v[1] + vp[9] * v[2] + vp[13]) / w }; }); })()`);
+      for (const s of r) { assert.ok([1, 6, 7, 8].includes(s.kind), `kind ${s.kind}`); assert.equal(s.ring, s.hasRing); if (s.w > 0 && Math.abs(s.x) < 1.1 && s.y > -1.1) assert.ok(s.y > -0.12, `a planet at ${s.y.toFixed(2)} sits in the sea of clouds (yaw ${yaw})`); }
+    }
+    p.run('opt.g3yaw = 0;');
+  }
+});

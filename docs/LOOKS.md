@@ -32,11 +32,11 @@ Only use pictures you may use. Nothing is uploaded: the picture stays in the bro
 | --- | --- | --- | --- |
 | `look` | `default`, `cute` | `default` | the whole look |
 | `kvfit` | `full`, `card` | `full` | the key visual covers the view, or sits in a card |
-| `cspec` | `auto`, `ring`, `bars`, `off` | `auto` | the spectrum; `auto`: the ring with no picture of your own, the bars with one (so they keep clear of a face in the middle) |
+| `cspec` | `auto`, `ring`, `bars`, `both`, `off` | `auto` | the spectrum; `auto`: the ring with no picture of your own, the bars with one (so they keep clear of a face in the middle); `both`: the ring and the bars together |
 | `cbadge` | `moon`, `candy` | `moon` | what the badge in the middle of the ring holds: a crescent moon, or Lyra's cute logo 星星糖 |
 | `csparkle` | 0 to 1 | 0.6 | how many stars twinkle, and burst on the song's hits |
 | `cbubble` | 0 to 1 | 0.6 | how many bubbles rise (0: none) |
-| `cinst` | 0 or 1 | 1 | clouds shaped as instruments high up at the sides: a quaver that hops on the beat, a drum that swells and is struck on the kick, a lyre whose strings shiver with the highs |
+| `cinst` | 0 or 1 | 1 | clouds shaped as instruments (a quaver, a clef, a drum, a lyre, a keyboard, a trumpet, a bell, headphones), drifting across with the other clouds, far ones small and faint, near ones big and half sunk in the sea of clouds; they move with the music only a little |
 | `cnotes` | 0 or 1 | 1 | candy notes rising out of the sea of clouds on some of the snare and hat hits, bigger for a bigger hit (none with reduced motion) |
 | `kvmove` | 0 to 1 | 0.5 | how far the key visual moves with the beat and the sections |
 
@@ -80,7 +80,7 @@ background; all on unless switched off), drawn behind the spectrum and placed ro
 | --- | --- | --- |
 | star | a celestial grid all round (the pole up and to the left, the ecliptic in gold, turning slowly); planets near and far, banded gas giants, cratered rocks, icy ones with polar caps and plain ones, some ringed, one in five with a moon; spiral galaxies near and far | `g3dome`, `g3planet`, `g3galaxy` |
 | default | a grid floor round the upright under the rings; a horizon ring and, on each kick, a ring of light running out over the floor, both right behind the rings from wherever the camera looks; wireframe solids turning at depth; streaks of light flying towards the camera | `g3floor`, `g3solids`, `g3streaks` |
-| cute | candy stars tumbling, hopping on the kick; candy planets (stripes, sprinkles, swirls and glossy plain ones), bobbing on the beat; ribbon loops near and far round the middle, across and aslant | `g3candy`, `g3cplanet`, `g3ribbon` |
+| cute | candy stars tumbling, hopping on the kick; candy planets, pastel jelly with a little face (wavy stripes, big dots, swirls and a cream belt; some with a fat candy ring), all above the sea of clouds and bobbing on the beat; ribbon loops near and far round the middle, across and aslant | `g3candy`, `g3cplanet`, `g3ribbon` |
 
 Since 2026-12-21 these stand all round the middle, not only on the far side from the first camera place, so the camera finds them
 from any side as it turns; the planets are lit from one place in the world, so from the far side they show as crescents.
