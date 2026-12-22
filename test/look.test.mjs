@@ -177,7 +177,7 @@ test('the audio parts in the cute look follow the default look\'s switches, draw
   assert.equal(seen.size, 9);
   const idle = await draw(page, 'look=cute&waterfall=1&ring=1&scope=1'); assert.equal(idle.sha, (await draw(page, 'look=cute&waterfall=1&ring=1&scope=1')).sha);
 });
-test('with the 3D layer on, every layer hides what is behind it: the 3D layer between the sky and its sea of clouds (cute), the waterfall solid down to the foot, the default ring on its own ground', async () => {
+test('with the 3D layer on, every layer hides what is behind it: the 3D layer between the sky and its sea of clouds (cute), the cute waterfall solid down to the foot, the default ring on its own ground', async () => {
   const mark = "g3Layer = pos => { ctx.fillRect(-7, -7, 1, pos === 'back' ? 1 : 2); };"; // (the 3D layer as a marker in the trace: no WebGL here)
   const at = (a, f) => a.trace.findIndex(f), marker = n => r => r[1] === 'fillRect' && r[2] === -7 && r[5] === n;
   for (const theme of ['light', 'dark']) {
@@ -191,7 +191,7 @@ test('with the 3D layer on, every layer hides what is behind it: the 3D layer be
     for (const g3 of ['off', 'on']) { // (dbline=1: the 0 dB label marks the waveforms, where that setting exists)
       const d = await draw(page, `theme=${theme}&waterfall=1&ring=1&g3=${g3}&dbline=1`, 3, mark), ground = d.trace.filter(r => r[1] === 'arc' && r[4] === 276 + 74 + 22);
       assert.equal(ground.length > 0, g3 === 'on', theme + g3); // (the ring's ground only with the 3D layer on)
-      assert.ok(d.trace.filter(r => r[1] === 'lineTo' && r[3] === d.run('VY1') + 90).length >= 2 * 24, theme); // (the default waterfall down to the foot; the far half every other row since 2026-12-22)
+      assert.equal(d.trace.filter(r => r[1] === 'lineTo' && r[3] === d.run('VY1') + 90).length, 0, theme); // (the default waterfall: lines on the 3D floor since 2026-12-22, no ground down to the foot)
       if (g3 === 'on') { const iFront = at(d, marker(2)), waves = at(d, r => r[1] === 'fillText' && r[2] === '0 dB'); assert.ok(iFront >= 0 && iFront < waves, theme); } // (the 3D layer's front behind the waveforms)
     }
   }
@@ -265,4 +265,16 @@ test('each instrument cloud is filled with its puffs, day and night (not only it
     assert.ok(j > i && arcs >= 10, `${pal} ${k}: ${arcs} puffs before the fill`);
     const sh = rows.slice(0, i).filter(r => r[1] === 'fill').length; assert.ok(sh >= 1, pal + k + ' shade'); // (and their shade under them)
   }
+});
+test('the default waterfall lies on the 3D layer\'s floor, in its camera\'s view, with nothing over the dial (Linn 2026-12-22: "1好点")', async () => {
+  for (const q of ['waterfall=1&g3=on', 'waterfall=1&g3=on&theme=light', 'waterfall=1', 'waterfall=1&g3=on&g3pitch=30&g3fov=60']) {
+    const d = await draw(page, q, 3), fl = JSON.parse(d.run('(() => { const f = wfFloor(); return JSON.stringify({ far: f.y(f.far), near: f.y(f.near), mid: f.y(Math.sqrt(f.near * f.far)) }); })()'));
+    assert.ok(fl.far < fl.mid && fl.mid < fl.near, q); // (farther on the floor: higher on screen)
+    const cam = JSON.parse(d.run('JSON.stringify(g3Cam(F.tt))')), p = cam.pitch * Math.PI / 180, vh = d.run('VY1 - VY0'), cy = d.run('(VY0 + VY1) / 2');
+    const horizon = cy - (vh / 2) / Math.tan(cam.fovy / 2) * Math.tan(p); assert.ok(fl.far > horizon && fl.far - horizon < 320, `${q}: ${fl.far} ${horizon}`); // (the far rows a little below the floor's own horizon, where its grid fades out)
+    const clip = d.trace.find(r => r[1] === 'clip' && r[3] === 'evenodd'); assert.ok(clip, q); // (the dial cut out of the rows)
+    assert.ok(d.trace.filter(r => r[1] === 'arc' && r[2] === 1280 && r[3] === 720 && r[4] === 430).length >= 1, q);
+  }
+  const c = await draw(page, 'waterfall=1&g3=on&disc=behind', 3, "userPic = { pic: mk(800, 800), name: 'test', blob: null, crop: null, kept: false };");
+  assert.ok(c.trace.some(r => r[1] === 'arc' && r[2] === 1280 && r[3] === 720 && r[4] === c.run('DISC.behind.r') + 12)); // (a large cover behind: the rows keep off it)
 });
