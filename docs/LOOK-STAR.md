@@ -46,6 +46,7 @@ Switch in the settings panel (P > look), with `?look=star` in the address, or th
 | `sturn` | 0 to 1 (0.4) | how fast the sky turns |
 | `smove` | 0 to 1 (0.6) | how much moves in the middle of the astrolabe with the beat (0: none) |
 | `sbounce` | 0 to 1 (0.6) | how much the waterfall jumps on the kicks (0: none) |
+| `slyre` | `atlas` (default), `light`, `inlay`, `plain` | how the constellation in the middle is drawn (see below) |
 
 Everything moves from the song's time, so a video export draws the same frame every time. With reduced motion turned on in the
 system, it holds still. It is not in the Wallpaper Engine version.
@@ -54,6 +55,22 @@ The 3D layer (P > 3D) works in the star look too, in the night sky's or the star
 by default (`g3form=strings` gives seven strings of light falling from Vega to a gold bridge instead, offered in the star look only), with a celestial grid, planets and galaxies behind them (`g3dome`, `g3planet`, `g3galaxy`), `back` over the sky and the
 Milky Way, behind the stars, Lyra and the hills, `front` over the hills. The star look does not use `bar`, `loud`, `ring` or the
 default look's broken blocks, particles, corner marks and subject placing; the settings window greys them (see [LOOKS.md](LOOKS.md)).
+
+## The middle emblem (`slyre`)
+
+With no subject, the middle of the astrolabe holds the constellation Lyra, drawn one of four ways (P > LOOK > middle emblem):
+
+- `atlas` (default): as on an old star atlas. The lyre's own figure in fine gold behind the stars (the sound box, two horns, the yoke and
+  a bridge), seven strings from the yoke to the bridge, each trembling with its band; the lines broken at the stars, each star sized by its
+  magnitude with fine rays, and its Greek letter beside it.
+- `light`: the lines as light, a soft glow under a fine core; a faint nebula in the lyre's body that breathes with the lows; five strings of
+  light, a spark running down one of them on each beat; the stars with diffraction spikes that twinkle with the highs; a ring round Vega on the kick.
+- `inlay`: engraved, tapered strokes with a gold inlay, a light running along the beat's line; the stars as cut gems, Vega a faceted gold star;
+  the body finely hatched; three gold strings.
+- `plain`: Lyra's logo, 星琴, as before.
+
+In all of them Vega breathes with the kick and the beat's line lights up with the constellation's. The logo itself (`brand/`, the site's icon,
+the demo page) stays as it is.
 
 ## Fonts
 

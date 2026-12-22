@@ -155,12 +155,12 @@ test('a subject in the star look goes in the middle of the astrolabe, not over t
 });
 test('Lyra\'s logos in the player (76-brand.js): 星琴 in the middle of the star look, 星星糖 in the cute look\'s badge when chosen (cbadge=candy), neither in the default look', async () => {
   const on = 'LOOK.cache = {};', off = 'LOOK.cache = {}; brandLyre = () => {}; brandCandy = () => {};'; // (the same frame with the logos left out)
-  for (const q of ['look=star', 'look=star&theme=light', 'look=cute&cbadge=candy', 'look=cute&theme=dark&cbadge=candy'])
+  for (const q of ['look=star&slyre=plain', 'look=star&theme=light&slyre=plain', 'look=cute&cbadge=candy', 'look=cute&theme=dark&cbadge=candy']) // (slyre plain: the logo in the star look's middle)
     assert.notEqual((await draw(page, q, 0.52, on)).sha, (await draw(page, q, 0.52, off)).sha, q);
-  for (const q of ['', 'theme=light', 'waterfall=1&scope=1', 'look=star&sspec=horizon', 'look=cute&cspec=bars', 'look=cute', 'look=cute&theme=dark']) // (the crescent by default)
+  for (const q of ['', 'theme=light', 'waterfall=1&scope=1', 'look=star&sspec=horizon', 'look=star', 'look=star&slyre=inlay', 'look=cute&cspec=bars', 'look=cute', 'look=cute&theme=dark']) // (the crescent by default; the star look's richer middle draws no logo)
     assert.equal((await draw(page, q, 0.52, on)).sha, (await draw(page, q, 0.52, off)).sha, q);
   const subj = "subjUse(mk(400, 300), 'test', 'own'); "; // (a subject of His own takes the logo's place)
-  for (const q of ['look=star', 'look=cute&cbadge=candy']) assert.equal((await draw(page, q, 0.52, subj + on)).sha, (await draw(page, q, 0.52, subj + off)).sha, q);
+  for (const q of ['look=star&slyre=plain', 'look=cute&cbadge=candy']) assert.equal((await draw(page, q, 0.52, subj + on)).sha, (await draw(page, q, 0.52, subj + off)).sha, q);
   const still = await draw(page, 'look=star', 0.52, on), again = await draw(page, 'look=star', 0.52, on); assert.equal(still.sha, again.sha);
 });
 test('a disc picture in the star look is a solid plate, in front of the sky and its faint stars, behind Lyra and the hills, never mixed with them', async () => {
@@ -251,9 +251,9 @@ test('the middle of the astrolabe moves with the beat: orbits, the alidade, ripp
   const rings = o => o.trace.filter(r => r[1] === 'arc' && r[2] === 0 && r[3] === 0 && r[4] > 150 && r[4] < 250 && r[4] !== 200 && r[4] !== 248 && r[5] === 0 && Math.abs(r[6] - 2 * Math.PI) < 1e-9).length;
   assert.ok(rings(a) >= 1 && rings(a) <= live, `${rings(a)} of ${live}`); assert.equal(rings(await draw(page, 'look=star&smove=0', 0.52)), 0);
   // the logo's line lit with the constellation's
-  const lit = await draw(page, 'look=star', 0.52, "brandLyre = (f => function (g, p, o) { __lit = o.lit; return f(g, p, o); })(brandLyre);");
+  const lit = await draw(page, 'look=star&slyre=plain', 0.52, "brandLyre = (f => function (g, p, o) { __lit = o.lit; return f(g, p, o); })(brandLyre);");
   const L = JSON.parse(lit.run('JSON.stringify(__lit)')); assert.equal(L[0], lit.run('skBeat()')); assert.ok(L[1] > 0 && L[1] <= 0.6);
-  const L0 = await draw(page, 'look=star&smove=0', 0.52, "brandLyre = (f => function (g, p, o) { __lit = o.lit; return f(g, p, o); })(brandLyre);");
+  const L0 = await draw(page, 'look=star&slyre=plain&smove=0', 0.52, "brandLyre = (f => function (g, p, o) { __lit = o.lit; return f(g, p, o); })(brandLyre);");
   assert.equal(L0.run('__lit'), null);
   // with the dial disc: nothing over its picture (no orbits, alidade or rose), the pointers and the ripples outside it
   const pre = "userPic = { pic: mk(400, 400), name: 'test', blob: null, crop: null, kept: false };";
@@ -286,4 +286,22 @@ test('the waterfalls fill the width: every row at least as wide as the view, fan
   for (const z of [0, 0.3, 0.7, 1]) { const hw = run(`wfHW(560 + 1000 * ${z}, ${z})`); assert.ok(hw >= half, String(z)); assert.ok(hw >= 560 + 1000 * z, String(z)); }
   assert.ok(run('wfHW(560, 1)') > run('wfHW(560, 0)')); // (near rows a little wider)
   assert.equal(run('wfHW(3000, 0.5)'), 3000); // (a row already wider than the view keeps its width)
+});
+
+test('the star look\'s middle emblem (slyre): atlas by default, light and inlay, each from the song\'s time; plain is the logo; a subject still takes its place', async () => {
+  const { run } = await draw(page, 'look=star&slyre=nope', 0.52);
+  assert.equal(run('opt.slyre'), 'atlas'); assert.deepEqual(JSON.parse(run('JSON.stringify(PCHO.slyre)')), ['atlas', 'light', 'inlay', 'plain']);
+  assert.equal(run("I18N['zh-Hans'].o_sl_atlas"), '古星图'); assert.equal(run("I18N['zh-Hant'].l_slyre"), '中間圖標');
+  const seen = new Set();
+  for (const k of ['atlas', 'light', 'inlay', 'plain']) for (const th of ['', '&theme=light']) for (const t of [0.02, 0.52, 2.04]) { // (0.02: before the first bar, no beat yet)
+    const a = await draw(page, `look=star&slyre=${k}${th}`, t); assert.equal(a.sha, (await draw(page, `look=star&slyre=${k}${th}`, t)).sha, k + th + t);
+    if (t === 0.52) seen.add(a.sha);
+  }
+  assert.equal(seen.size, 8); // (four kinds, night and chart: all different)
+  const subj = "subjUse(mk(400, 300), 'test', 'own'); ";
+  for (const k of ['atlas', 'light', 'inlay']) assert.equal((await draw(page, `look=star&slyre=${k}`, 0.52, subj)).shaN, (await draw(page, 'look=star&slyre=plain', 0.52, subj)).shaN, k); // (shaN: the same apart from the names of things drawn before)
+  for (const k of ['atlas', 'light', 'inlay']) assert.equal((await draw(page, `look=star&slyre=${k}`, 0.52, 'brandLyre = () => { throw Error(\'logo\'); };')).song, true, k); // (the logo is not drawn)
+  const r = JSON.parse(run('let r; lyraBridge.look({}).then(x => r = x); null') || 'null'); void r; await new Promise(f => setTimeout(f, 0));
+  assert.equal(JSON.parse(run('JSON.stringify(r)')).settings.slyre, 'atlas');
+  for (const q of ['', 'look=cute']) assert.equal((await draw(page, q, 0.52)).sha, (await draw(page, q + '&slyre=light', 0.52)).sha, q); // (the other looks as they were)
 });
