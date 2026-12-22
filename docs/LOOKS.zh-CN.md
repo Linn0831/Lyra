@@ -28,7 +28,7 @@
 | --- | --- | --- | --- |
 | `look` | `default`、`cute` | `default` | 整个外观 |
 | `kvfit` | `full`、`card` | `full` | 主视觉铺满画面，还是放进卡片 |
-| `cspec` | `auto`、`ring`、`bars`、`off` | `auto` | 频谱样式；`auto`：没有自己的图时用环形，有图时用底部柱状（不挡住画面中间的脸） |
+| `cspec` | `auto`、`ring`、`bars`、`both`、`off` | `auto` | 频谱样式；`auto`：没有自己的图时用环形，有图时用底部柱状（不挡住画面中间的脸）；`both`：环形和柱状一起 |
 | `cbadge` | `moon`、`candy` | `moon` | 环形中间的徽章里放什么：月牙，或 Lyra 的可爱版标志「星星糖」 |
 | `csparkle` | 0 到 1 | 0.6 | 星星的数量，以及在鼓点上迸出的星星 |
 | `cbubble` | 0 到 1 | 0.6 | 气泡的数量（0 就是没有） |

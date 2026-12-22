@@ -85,7 +85,7 @@ function pFix(k, v) { // a stored, typed or URL value -> a valid one (else the d
 // the looks (74-look.js): look default | cute, and the cute look's own settings
 Object.assign(PDEF, { look: 'default', kvfit: 'full', cspec: 'auto', cbadge: 'moon', csparkle: 0.6, cbubble: 0.6, kvmove: 0.5, cinst: 1, cnotes: 1 }); Object.assign(PNUM, { csparkle: [0, 1], cbubble: [0, 1], kvmove: [0, 1] });
 const PLOOKB = ['cinst', 'cnotes']; // (the cute look's music in the clouds, 0 | 1: 75-look-notes.js)
-Object.assign(PCHO, { look: ['default', 'cute'], kvfit: ['full', 'card'], cspec: ['auto', 'ring', 'bars', 'off'], cbadge: ['moon', 'candy'] });
+Object.assign(PCHO, { look: ['default', 'cute'], kvfit: ['full', 'card'], cspec: ['auto', 'ring', 'bars', 'both', 'off'], cbadge: ['moon', 'candy'] });
 let savedFx = '';
 const opt = (() => { let s = {}; if (!WE) try { s = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { /* none yet, or storage off */ }
   if (s.rpm === undefined && String(s.xfade) === '4') delete s.xfade; // (settings kept before round 9: round 8's default crossfade, 4 s, follows the new one)

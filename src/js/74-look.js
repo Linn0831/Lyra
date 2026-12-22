@@ -3,7 +3,7 @@
 // with the dark one), the key visual (His own picture, or a drawn sky with no figure in it) moving gently with the beat and the sections,
 // drifting clouds, bubbles, twinkling stars, a candy-coloured spectrum (capsules round a badge that moves with the music, or a row of rounded bars), a title card,
 // beat dots and the lyrics in a rounded face. Settings: look default|cute; kvfit full|card (the key visual covers the view, or sits in a
-// rounded card); cspec auto|ring|bars|off (auto: the ring with no picture of His own, the bars with one, so the bars keep clear of a face);
+// rounded card); cspec auto|ring|bars|both|off (auto: the ring with no picture of His own, the bars with one, so the bars keep clear of a face; both: the two together);
 // cbadge moon|candy (what the badge holds: the crescent, or Lyra's logo 星星糖; either one rocks on the beat and hops on the kick);
 // csparkle 0..1 (the stars and their bursts on the hits); cbubble 0..1 (how many bubbles); kvmove 0..1 (how far the key visual moves); cinst, cnotes
 // 0 | 1 (music in the clouds: 75-look-notes.js). The key visual comes
@@ -33,15 +33,15 @@ const ROUNDF = { '': ROUND + ', "Segoe UI", sans-serif', ja: ROUND + ', "Yu Goth
   ko: ROUND + ', Jua, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif', th: ROUND + ', "Leelawadee UI", Tahoma, sans-serif' };
 const LKT = {
   en: { s_look: 'look', l_look: 'look', o_lk_default: 'default', o_lk_cute: 'cute (pastel sky)', l_kvfit: 'key visual', o_kv_full: 'fills the view', o_kv_card: 'in a card',
-    l_cspec: 'spectrum', o_cs_auto: 'auto', o_cs_ring: 'ring', o_cs_bars: 'bars', o_cs_off: 'off', l_csparkle: 'stars', l_kvmove: 'movement', l_cbubble: 'bubbles', l_cbadge: 'badge', o_cb_moon: 'crescent moon', o_cb_candy: '星星糖 (Lyra\'s logo)',
+    l_cspec: 'spectrum', o_cs_auto: 'auto', o_cs_ring: 'ring', o_cs_bars: 'bars', o_cs_both: 'ring and bars', o_cs_off: 'off', l_csparkle: 'stars', l_kvmove: 'movement', l_cbubble: 'bubbles', l_cbadge: 'badge', o_cb_moon: 'crescent moon', o_cb_candy: '星星糖 (Lyra\'s logo)',
     b_kv_pick: 'choose a key visual…', b_kv_clear: 'remove', kv_none: 'key visual: a drawn sky (choose your own illustration: PNG, JPEG, WebP)', kv_on: 'key visual: {name}',
     kv_bad: 'Could not read {name} as a picture.', x_look: 'The cute look follows the theme: light = day sky, dark = night sky (key T).' },
   'zh-Hans': { s_look: '外观', l_look: '外观', o_lk_default: '默认', o_lk_cute: '可爱（粉彩天空）', l_kvfit: '主视觉', o_kv_full: '铺满画面', o_kv_card: '放进卡片',
-    l_cspec: '频谱', o_cs_auto: '自动', o_cs_ring: '环形', o_cs_bars: '柱状', o_cs_off: '关', l_csparkle: '星星', l_kvmove: '动感', l_cbubble: '气泡', l_cbadge: '徽章', o_cb_moon: '月牙', o_cb_candy: '星星糖（Lyra 标志）',
+    l_cspec: '频谱', o_cs_auto: '自动', o_cs_ring: '环形', o_cs_bars: '柱状', o_cs_both: '环形加柱状', o_cs_off: '关', l_csparkle: '星星', l_kvmove: '动感', l_cbubble: '气泡', l_cbadge: '徽章', o_cb_moon: '月牙', o_cb_candy: '星星糖（Lyra 标志）',
     b_kv_pick: '选择主视觉…', b_kv_clear: '移除', kv_none: '主视觉：画出来的天空（可以换成你自己的插画：PNG、JPEG、WebP）', kv_on: '主视觉：{name}',
     kv_bad: '无法把 {name} 读成图片。', x_look: '可爱外观跟随主题：浅色 = 白天的天空，深色 = 夜空（T 键）。' },
   'zh-Hant': { s_look: '外觀', l_look: '外觀', o_lk_default: '預設', o_lk_cute: '可愛（粉彩天空）', l_kvfit: '主視覺', o_kv_full: '鋪滿畫面', o_kv_card: '放進卡片',
-    l_cspec: '頻譜', o_cs_auto: '自動', o_cs_ring: '環形', o_cs_bars: '柱狀', o_cs_off: '關', l_csparkle: '星星', l_kvmove: '動感', l_cbubble: '氣泡', l_cbadge: '徽章', o_cb_moon: '月牙', o_cb_candy: '星星糖（Lyra 標誌）',
+    l_cspec: '頻譜', o_cs_auto: '自動', o_cs_ring: '環形', o_cs_bars: '柱狀', o_cs_both: '環形加柱狀', o_cs_off: '關', l_csparkle: '星星', l_kvmove: '動感', l_cbubble: '氣泡', l_cbadge: '徽章', o_cb_moon: '月牙', o_cb_candy: '星星糖（Lyra 標誌）',
     b_kv_pick: '選擇主視覺…', b_kv_clear: '移除', kv_none: '主視覺：畫出來的天空（可以換成你自己的插畫：PNG、JPEG、WebP）', kv_on: '主視覺：{name}',
     kv_bad: '無法把 {name} 讀成圖片。', x_look: '可愛外觀跟隨主題：淺色 = 白天的天空，深色 = 夜空（T 鍵）。' },
   ja: { s_look: 'ルック', l_look: 'ルック', o_lk_default: 'デフォルト', o_lk_cute: 'キュート（パステルの空）', l_kvfit: 'キービジュアル', o_kv_full: '全面に', o_kv_card: 'カードに',
@@ -390,15 +390,17 @@ function lookBack() {
   lnNear(P); lkDrift(P, tt, 'near'); g3Layer('front'); if (opt.waterfall) lkWaterfall(P); lkTwinkles(P, tt); lkBubbles(P, tt, kick); // (the 3D layer's 'front': over the clouds, under the sound parts)
   if (opt.waves) lkWaves(P); if (opt.meters) lkMeters(P); lkDisc(P, 'dial'); disc('corner');
 }
-const lkSpec = () => opt.cspec !== 'auto' ? opt.cspec : LOOK.kv ? 'bars' : 'ring';
-function lookFront() { // the spectrum in the look (from logo()): candy capsules round the badge, or a row of rounded bars
+const lkSpec = () => opt.cspec !== 'auto' ? opt.cspec : LOOK.kv ? 'bars' : 'ring'; // ('both': the ring and the bars together, Linn 2026-12-22: "频谱的柱状环形,如果同时显示,可以吗")
+const lkRing = () => ['ring', 'both'].includes(lkSpec());
+function lookFront() { // the spectrum in the look (from logo()): candy capsules round the badge, a row of rounded bars, or both
   const P = LOOK.on, mode = lkSpec(), kick = lkKick(), still = RMQ && RMQ.matches;
   if (mode === 'off') return;
   if (!specAt(specNow(), spectrumLeft, spectrumRight)) { spectrumLeft.fill(0); spectrumRight.fill(0); }
   const N = NBAND / 2, lvl = (b, i) => Math.sqrt(Math.min(1, Math.max(0, Math.max(b[2 * i], b[2 * i + 1])) * (1 + i / N)));
+  const pks = !!opt.ring; if (pks) lkPeaks(); // (P > extras > ring: the held peaks, once a frame)
   ctx.save(); ctx.lineCap = 'round';
-  if (mode === 'ring') {
-    ctx.translate(W / 2, H / 2); const R0 = 236, LIM = 150, tt = lkTime(), pks = !!opt.ring, badge = !(opt.disc === 'dial' && discPic()); if (pks) lkPeaks();
+  if (mode === 'ring' || mode === 'both') { ctx.save();
+    ctx.translate(W / 2, H / 2); const R0 = 236, LIM = 150, tt = lkTime(), badge = !(opt.disc === 'dial' && discPic());
     if (badge) lkBadgeGlow(P, still ? 0 : kick);
     for (const side of [-1, 1]) { const b = side < 0 ? spectrumLeft : spectrumRight;
       for (let i = 0; i < N; i++) {
@@ -412,8 +414,9 @@ function lookFront() { // the spectrum in the look (from logo()): candy capsules
       lkBadgeLive(P, tt, still ? 0 : kick, still, still ? [0, 0, 0] : band); }
     ctx.setLineDash([1, 22]); ctx.lineWidth = 7; ctx.strokeStyle = P.glow + (0.55 + 0.4 * kick).toFixed(3) + ')'; // a dotted orbit that turns
     ctx.save(); ctx.rotate(still ? 0 : tt * 0.12); ctx.beginPath(); ctx.arc(0, 0, R0 + LIM + 62, 0, TAU); ctx.stroke(); ctx.restore(); ctx.setLineDash([]);
-  } else { // bars: from the middle out (left channel left), at the foot of the view
-    const base = VY1 - 40, step = 34, bw = 20, MAXH = 132, pks = !!opt.ring; if (pks) lkPeaks();
+    ctx.restore(); }
+  if (mode === 'bars' || mode === 'both') { // bars: from the middle out (left channel left), at the foot of the view
+    const base = VY1 - 40, step = 34, bw = 20, MAXH = 132;
     for (const side of [-1, 1]) { const b = side < 0 ? spectrumLeft : spectrumRight;
       for (let i = 0; i < N; i++) {
         const v = lvl(b, i), h = 14 + v * MAXH + kick * 10, x = W / 2 + side * (i + 0.5) * step - bw / 2;
@@ -427,7 +430,7 @@ function lookFront() { // the spectrum in the look (from logo()): candy capsules
 }
 function lookBursts() { // star bursts on the song's hits (from bursts()): seeded per hit, so scrubbing and exports draw the same
   const amt = +opt.csparkle; if (!F || WE || amt <= 0 || (RMQ && RMQ.matches)) return;
-  const P = LOOK.on, LF = 1.1, ev = song.hits, ring = lkSpec() === 'ring', cols = [P.star, P.candy[4], P.candy[0], P.candy[2]];
+  const P = LOOK.on, LF = 1.1, ev = song.hits, ring = lkRing(), cols = [P.star, P.candy[4], P.candy[0], P.candy[2]];
   for (let j = Math.max(0, lowerBound(ev, F.tt - LF)); j < ev.length && ev[j].t <= F.tt; j++) {
     const e = ev[j], age = F.tt - e.t, r = rng(5150 + j * 13), n = Math.round((2 + 9 * e.s * e.g) * amt), grow = 1 - Math.exp(-5 * age);
     for (let k = 0; k < n; k++) {
@@ -490,7 +493,7 @@ function lookPanel() { // P > LOOK: at the top of the panel
   const rng2 = (id, a, b, st) => `<input type="range" id="o_${id}" min="${a}" max="${b}" step="${st}">`;
   panelEl.insertAdjacentHTML('afterbegin', `<h4>${tr('s_look')}</h4>` + row(tr('l_look'), sel('look', LOOKS.map(k => [k, tr('o_lk_' + k)])))
     + `<div id="o_lookset">` + row(tr('l_kvfit'), sel('kvfit', [['full', tr('o_kv_full')], ['card', tr('o_kv_card')]]))
-    + row(tr('l_cspec'), sel('cspec', ['auto', 'ring', 'bars', 'off'].map(k => [k, tr('o_cs_' + k)]))) + row(tr('l_cbadge'), sel('cbadge', ['moon', 'candy'].map(k => [k, tr('o_cb_' + k)])))
+    + row(tr('l_cspec'), sel('cspec', ['auto', 'ring', 'bars', 'both', 'off'].map(k => [k, tr('o_cs_' + k)]))) + row(tr('l_cbadge'), sel('cbadge', ['moon', 'candy'].map(k => [k, tr('o_cb_' + k)])))
     + row(tr('l_csparkle'), rng2('csparkle', 0, 1, 0.05), 'csparkle')
     + row(tr('l_cbubble'), rng2('cbubble', 0, 1, 0.05), 'cbubble') + row(tr('l_kvmove'), rng2('kvmove', 0, 1, 0.05), 'kvmove')
     + `<div class="chk">${PLOOKB.map(k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`).join('')}</div>`

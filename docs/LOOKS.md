@@ -32,7 +32,7 @@ Only use pictures you may use. Nothing is uploaded: the picture stays in the bro
 | --- | --- | --- | --- |
 | `look` | `default`, `cute` | `default` | the whole look |
 | `kvfit` | `full`, `card` | `full` | the key visual covers the view, or sits in a card |
-| `cspec` | `auto`, `ring`, `bars`, `off` | `auto` | the spectrum; `auto`: the ring with no picture of your own, the bars with one (so they keep clear of a face in the middle) |
+| `cspec` | `auto`, `ring`, `bars`, `both`, `off` | `auto` | the spectrum; `auto`: the ring with no picture of your own, the bars with one (so they keep clear of a face in the middle); `both`: the ring and the bars together |
 | `cbadge` | `moon`, `candy` | `moon` | what the badge in the middle of the ring holds: a crescent moon, or Lyra's cute logo 星星糖 |
 | `csparkle` | 0 to 1 | 0.6 | how many stars twinkle, and burst on the song's hits |
 | `cbubble` | 0 to 1 | 0.6 | how many bubbles rise (0: none) |

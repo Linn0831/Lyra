@@ -237,3 +237,12 @@ test('music in the cute look\'s clouds (Linn 2026-12-21): instrument clouds behi
   assert.deepEqual(JSON.parse(run('JSON.stringify([opt.cinst, opt.cnotes])')), [0, 0]);
   assert.deepEqual(JSON.parse(run("JSON.stringify(lyraBridge.set({ cnotes: 1 }))")).set, { cnotes: 1 });
 });
+test('the cute look\'s spectrum can show the ring and the bars together (Linn 2026-12-22: "频谱的柱状环形,如果同时显示,可以吗")', async () => {
+  const caps = a => a.trace.filter(r => r[1] === 'lineTo' && Math.hypot(r[2], r[3]) > 230 && Math.hypot(r[2], r[3]) < 460).length; // (the ring's capsules, drawn round the middle)
+  const bars = a => a.trace.filter(r => r[1] === 'roundRect' && r[4] === 20).length; // (the bars: 20 wide)
+  const ring = await draw(page, 'look=cute&cspec=ring', 3), bar = await draw(page, 'look=cute&cspec=bars', 3), both = await draw(page, 'look=cute&cspec=both', 3);
+  assert.ok(caps(ring) >= 64 && bars(ring) === 0); assert.ok(bars(bar) >= 64 && caps(bar) < caps(ring));
+  assert.equal(caps(both), caps(ring)); assert.equal(bars(both), bars(bar));
+  assert.equal(both.run('opt.cspec'), 'both'); assert.equal(both.run('lkRing()'), true);
+  assert.deepEqual(JSON.parse(both.run('JSON.stringify(lyraBridge.describe().options.cspec.choices)')), ['auto', 'ring', 'bars', 'both', 'off']);
+});
