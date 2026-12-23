@@ -81,7 +81,7 @@ function subject() {
   ctx.restore();
 }
 function subjPanel() { // P > SUBJECT: its controls go in before the reset button
-  const at = document.getElementById('o_reset'); if (!at || document.getElementById('o_subjpick')) return;
+  const at = pGet('o_reset'); if (!at || pGet('o_subjpick')) return;
   const sel = (id, items) => `<select id="o_${id}">${items.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const rng = (id, a, b, st) => `<input type="range" id="o_${id}" min="${a}" max="${b}" step="${st}">`;
@@ -89,7 +89,7 @@ function subjPanel() { // P > SUBJECT: its controls go in before the reset butto
     + row(tr('l_subjsize'), rng('subjsize', 200, 2400, 10), 'subjsize') + row(tr('l_subjy'), rng('subjy', -400, 400, 5), 'subjy')
     + row(tr('l_subjtint'), sel('subjtint', [['fg', tr('o_st_fg')], ['own', tr('o_st_own')]])) + row(tr('l_subjpulse'), rng('subjpulse', 0, 1, 0.05), 'subjpulse')
     + `<div class="chk"><button id="o_subjpick">${tr('b_subj_pick')}</button><button id="o_subjclear">${tr('b_subj_clear')}</button></div><small id="o_sinfo"></small>`);
-  const $ = id => document.getElementById('o_' + id);
+  const $ = id => pGet('o_' + id);
   $('subj').addEventListener('change', e => { setOpt('subj', e.target.checked ? 'on' : 'off'); e.target.blur(); });
   for (const k of ['subjsize', 'subjy', 'subjpulse']) $(k).addEventListener('input', e => setOpt(k, e.target.value));
   $('subjtint').addEventListener('change', e => { setOpt('subjtint', e.target.value); e.target.blur(); });
@@ -98,10 +98,10 @@ function subjPanel() { // P > SUBJECT: its controls go in before the reset butto
   $('subjclear').addEventListener('click', e => { e.target.blur(); subjClear(); });
 }
 function subjSync() {
-  const $ = id => document.getElementById('o_' + id); if (!$('subjpick')) return;
-  const out = (id, s) => { const o = document.getElementById('v_' + id); if (o) o.textContent = s; };
+  const $ = id => pGet('o_' + id); if (!$('subjpick')) return;
+  const out = (id, s) => { const o = pGet('v_' + id); if (o) o.textContent = s; };
   $('subj').checked = opt.subj !== 'off'; $('subjtint').value = opt.subjtint;
-  for (const k of ['subjsize', 'subjy', 'subjpulse']) if (document.activeElement !== $(k)) $(k).value = opt[k];
+  for (const k of ['subjsize', 'subjy', 'subjpulse']) if (pDoc().activeElement !== $(k)) $(k).value = opt[k];
   out('subjsize', opt.subjsize + ' px'); out('subjy', (opt.subjy > 0 ? '+' : '') + opt.subjy + ' px'); out('subjpulse', Math.round(opt.subjpulse * 100) + '%');
   $('subjclear').disabled = SUBJ.from !== 'own';
   $('sinfo').textContent = !SUBJ.pic ? tr('sj_none') : tr(SUBJ.from === 'built' ? 'sj_built' : 'sj_on').replace('{name}', SUBJ.name);

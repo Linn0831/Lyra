@@ -90,11 +90,11 @@ function hud() {
   const txt = `${fmt(s)} / ${fmt(song.dur)}   ${tr('pb_bar')} ${bn}.${bt}   ${song.map.bpm.toFixed(1)} BPM   ${state}   ${pos}${plLoading ? `${tr('st_loading')} · ${plLoading}` : song.name}`;
   if (!lpanelEl.hidden) { const b = document.getElementById('l_play'); if (b && b.textContent !== (playing ? '❚❚' : '▶')) b.textContent = playing ? '❚❚' : '▶'; }
   if (txt !== hudTxt) ttEl.textContent = hudTxt = txt;
-  hudEl.classList.toggle('calm', playing && seekDrag === null && performance.now() - lastMove > 3000 && panelEl.hidden && xpanelEl.hidden && lpanelEl.hidden);
+  hudEl.classList.toggle('calm', playing && seekDrag === null && performance.now() - lastMove > 3000 && (panelEl.hidden || !!PWO.w) && xpanelEl.hidden && lpanelEl.hidden);
   drawSeek();
 }
 if (!WE) {
-  addEventListener('pointermove', () => { lastMove = performance.now(); });
+  for (const ev of ['pointermove', 'pointerdown']) addEventListener(ev, () => { lastMove = performance.now(); }); // (a finger's tap too)
   const at2 = e => { const r = seekEl.getBoundingClientRect(); return seekT(e.clientX - r.left, r.width); };
   seekEl.addEventListener('pointerdown', e => { if (!song || xp) return; e.preventDefault(); seekEl.setPointerCapture(e.pointerId);
     seekDrag = { was: playing }; if (playing) pause(); offset = at2(e); });

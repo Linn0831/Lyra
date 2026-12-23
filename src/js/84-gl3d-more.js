@@ -258,14 +258,14 @@ function g3MoreDraw(gl, vp, cam, tt, kick, h) { // (from g3Layer, before the spe
 
 // ---- P > 3D: the look's three switches under the spectrum's shape
 if (typeof g3Panel === 'function') g3Panel = (prev => function () {
-  prev(); const at = typeof document !== 'undefined' && document.getElementById('o_g3form'); if (!at || document.getElementById('o_g3dome')) return;
+  prev(); const at = typeof document !== 'undefined' && pGet('o_g3form'); if (!at || pGet('o_g3dome')) return;
   const row = at.closest ? at.closest('label') : at.parentNode, all = [].concat(...Object.values(G3X));
   row.insertAdjacentHTML('afterend', `<div class="chk" id="o_g3more"><span>${tr('l_g3more')}</span>` + all.map(k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`).join('') + '</div>');
-  for (const k of all) document.getElementById('o_' + k).addEventListener('change', e => { setOpt(k, e.target.checked ? 1 : 0); e.target.blur(); });
+  for (const k of all) pGet('o_' + k).addEventListener('change', e => { setOpt(k, e.target.checked ? 1 : 0); e.target.blur(); });
 })(g3Panel);
 if (typeof g3Sync === 'function') g3Sync = (prev => function () {
-  prev(); if (typeof document === 'undefined' || !document.getElementById('o_g3dome')) return;
-  const here = g3XHere(); for (const k of [].concat(...Object.values(G3X))) { const el = document.getElementById('o_' + k), lab = el && el.parentNode; if (!el) continue; el.checked = !!+opt[k]; if (lab) lab.hidden = !here.includes(k); }
+  prev(); if (typeof document === 'undefined' || !pGet('o_g3dome')) return;
+  const here = g3XHere(); for (const k of [].concat(...Object.values(G3X))) { const el = pGet('o_' + k), lab = el && el.parentNode; if (!el) continue; el.checked = !!+opt[k]; if (lab) lab.hidden = !here.includes(k); }
 })(g3Sync);
 
 // ---- for an export (meta.layer3d.more): which are on and where they stand, so an AI or a script can build them (not built by the bridge's scripts yet)

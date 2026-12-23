@@ -53,7 +53,7 @@ for (const l in LKT) if (I18N[l]) Object.assign(I18N[l], LKT[l]);
 // the subject goes in the badge, 72-subject.js): greyed in the settings window under that look, a note after them. The default look uses them all.
 // cute: the broken blocks, the particles, the corner marks, the idle breaking and the subject's own size, place and pulse; star: those and the beat
 // clock, the loudness and the spectrum ring (its own type layer and spectrum). The 3D layer works in every look (80-gl3d.js)
-const LKOFF = { cute: ['shatter', 'travel', 'frame', 'width', 'idle', 'particles', 'marks', 'subjsize', 'subjy', 'subjpulse'] };
+const LKOFF = { cute: ['shatter', 'travel', 'frame', 'width', 'idle', 'particles', 'marks', 'dbline', 'subjsize', 'subjy', 'subjpulse'] };
 const LKOFFT = { en: { x_lkoff_cute: 'Greyed: the cute look does not use these.', x_lkoff_star: 'Greyed: the star look does not use these.' },
   'zh-Hans': { x_lkoff_cute: '标灰的几项可爱外观用不到。', x_lkoff_star: '标灰的几项星空外观用不到。' },
   'zh-Hant': { x_lkoff_cute: '標灰的幾項可愛外觀用不到。', x_lkoff_star: '標灰的幾項星空外觀用不到。' },
@@ -64,7 +64,7 @@ function lkGrey() { // (from lookSync, after the other sections' syncs): grey wh
   const off = new Set(LKOFF[opt.look] || []), all = new Set(Object.values(LKOFF).flat()), note = tr('x_lkoff_' + opt.look), runs = [];
   for (const n of Array.from(panelEl.querySelectorAll('.lknote'))) n.remove();
   for (const k of all) {
-    const el = document.getElementById('o_' + k); if (!el) continue; const lab = el.closest ? el.closest('label') : null, no = off.has(k);
+    const el = pGet('o_' + k); if (!el) continue; const lab = el.closest ? el.closest('label') : null, no = off.has(k);
     if (no) { el.disabled = true; el.dataset.lkoff = '1'; } else if (el.dataset.lkoff) { el.disabled = false; delete el.dataset.lkoff; } // (only what this greyed)
     if (!lab) continue; lab.classList.toggle('lkoff', no); if (no) { lab.title = note; lab.dataset.lkt = '1'; } else if (lab.dataset.lkt) { lab.removeAttribute('title'); delete lab.dataset.lkt; }
     if (no) { const b = lab.parentElement && lab.parentElement.classList.contains('chk') ? lab.parentElement : lab; if (!runs.includes(b)) runs.push(b); }
@@ -488,7 +488,7 @@ async function lkBoot() { if (WE) return;
   await lkKVBuiltIn(); }
 
 function lookPanel() { // P > LOOK: at the top of the panel
-  if (!panelEl.innerHTML || document.getElementById('o_look')) return;
+  if (!panelEl.innerHTML || pGet('o_look')) return;
   const sel = (id, items) => `<select id="o_${id}">${items.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const rng2 = (id, a, b, st) => `<input type="range" id="o_${id}" min="${a}" max="${b}" step="${st}">`;
@@ -499,7 +499,7 @@ function lookPanel() { // P > LOOK: at the top of the panel
     + row(tr('l_cbubble'), rng2('cbubble', 0, 1, 0.05), 'cbubble') + row(tr('l_kvmove'), rng2('kvmove', 0, 1, 0.05), 'kvmove')
     + `<div class="chk">${PLOOKB.map(k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`).join('')}</div>`
     + `<div class="chk"><button id="o_kvpick">${tr('b_kv_pick')}</button><button id="o_kvclear">${tr('b_kv_clear')}</button></div><small id="o_kvinfo"></small></div><small>${tr('x_look')}</small>`);
-  const $ = id => document.getElementById('o_' + id);
+  const $ = id => pGet('o_' + id);
   for (const k of ['look', 'kvfit', 'cspec', 'cbadge']) $(k).addEventListener('change', e => { setOpt(k, e.target.value); e.target.blur(); });
   for (const k of ['csparkle', 'cbubble', 'kvmove']) $(k).addEventListener('input', e => setOpt(k, e.target.value));
   for (const k of PLOOKB) $(k).addEventListener('change', e => { setOpt(k, e.target.checked ? 1 : 0); e.target.blur(); });
@@ -508,11 +508,11 @@ function lookPanel() { // P > LOOK: at the top of the panel
   $('kvclear').addEventListener('click', e => { e.target.blur(); lookKVClear(); });
 }
 function lookSync() {
-  const $ = id => document.getElementById('o_' + id); if (!$('look')) return;
-  const out = (id, s) => { const o = document.getElementById('v_' + id); if (o) o.textContent = s; };
+  const $ = id => pGet('o_' + id); if (!$('look')) return;
+  const out = (id, s) => { const o = pGet('v_' + id); if (o) o.textContent = s; };
   for (const k of ['look', 'kvfit', 'cspec', 'cbadge']) $(k).value = opt[k];
   for (const k of PLOOKB) $(k).checked = !!+opt[k];
-  for (const k of ['csparkle', 'cbubble', 'kvmove']) { if (document.activeElement !== $(k)) $(k).value = opt[k]; out(k, Math.round(opt[k] * 100) + '%'); }
+  for (const k of ['csparkle', 'cbubble', 'kvmove']) { if (pDoc().activeElement !== $(k)) $(k).value = opt[k]; out(k, Math.round(opt[k] * 100) + '%'); }
   $('lookset').hidden = opt.look === 'default';
   $('kvclear').disabled = LOOK.kvFrom !== 'own';
   $('kvinfo').textContent = LOOK.kv ? tr('kv_on').replace('{name}', LOOK.kvName) : tr('kv_none');

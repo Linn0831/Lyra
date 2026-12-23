@@ -51,6 +51,8 @@ function fxStack() { // read opt.fx after a URL override, setOpt or the panel's 
 // up to a minute, 8 unless set); hist = 0 | 1: the play history (round 9); xfunit = s | bar: the crossfade's length in seconds (xfade) or in
 // bars (xfbars = 1-32 bars of the ending song, from its downbeat to its end), xfdip = 0-60: how many dB either song may dip at most during it
 // (60: a full fade, as before; 6: both stay within 6 dB of full level) (the groundwork, 2026-12-16).
+// opt holds the settings in force. Since 2026-12-23 each look keeps its own (all but the ones every look shares: LCSHARED), and opt takes them
+// when the look changes: 77-look-config.js, where a look's settings are also a file of lines to read, change, export and import.
 // The Wallpaper Engine build keeps nothing in the browser: its settings are WE's user properties (WEPROPS, weProp)
 const PDEF = { meter: '4/4', group: '', sub: '16', bpm: 'auto', offset: 0, sens: 1, shatter: 1, travel: 0.5, frame: 0.68, width: 1, idle: 1,
   meters: 1, waves: 1, dbline: 0, bar: 1, loud: 1, particles: 1, marks: 0, lang: 'auto', waterfall: 0, ring: 0, scope: 0,
@@ -87,11 +89,13 @@ Object.assign(PDEF, { look: 'default', kvfit: 'full', cspec: 'auto', cbadge: 'mo
 const PLOOKB = ['cinst', 'cnotes']; // (the cute look's music in the clouds, 0 | 1: 75-look-notes.js)
 Object.assign(PCHO, { look: ['default', 'cute'], kvfit: ['full', 'card'], cspec: ['auto', 'ring', 'bars', 'both', 'off'], cbadge: ['moon', 'candy'] });
 let savedFx = '';
+const lookFirst = keys => keys.includes('look') ? ['look', ...keys.filter(k => k !== 'look')] : keys; // (several settings at once: the look brings in its own settings, so it goes before the rest)
 const opt = (() => { let s = {}; if (!WE) try { s = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { /* none yet, or storage off */ }
   if (s.rpm === undefined && String(s.xfade) === '4') delete s.xfade; // (settings kept before round 9: round 8's default crossfade, 4 s, follows the new one)
   savedFx = pFix('fx', s.fx);
   const o = {}; for (const k in PDEF) o[k] = pFix(k, q.has(k) ? q.get(k) : s[k]); return o; })();
-const optSave = () => { if (!WE) try { localStorage.setItem(PKEY, JSON.stringify({ ...opt, fx: savedFx })); } catch (e) { /* storage off */ } };
+const LC = { on: false, looks: {}, undo: null, url: new Set() }; // each look's own settings (77-look-config.js fills it once every look is known)
+const optSave = () => { if (!WE) try { localStorage.setItem(PKEY, JSON.stringify({ ...opt, fx: savedFx })); } catch (e) { /* storage off */ } if (LC.on) lcKeep(); };
 // the meter: n beats of unit d (4: quarters, 8: eighths) in groups (each group's first beat is a beat of the bar: 6/8 = 3+3
 // counts two), each beat cut into steps (8th, 16th or a triplet). The clock counts quarter notes, the tempo's beat
 let MET = null;

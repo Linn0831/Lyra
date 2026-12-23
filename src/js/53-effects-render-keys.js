@@ -102,7 +102,7 @@ function render() {
   BRK = F ? F.brk : idleBRK();
   if (T !== panelT) { panelT = T; const ds = document.documentElement.style; // the panels' and the HUD's colours follow the theme
     for (const [v, c] of [['--bg', T.bg], ['--fg', T.fg], ['--dim', T.faint + '0.6)'], ['--line', T.faint + '0.3)'],
-      ['--hud-dim', light ? '#5E5F72' : '#888'], ['--hud-key', light ? T.fg : '#ddd'], ['--hud-acc', light ? '#0A7DB0' : A.cyan]]) ds.setProperty(v, c); }
+      ['--hud-dim', light ? '#5E5F72' : '#888'], ['--hud-key', light ? T.fg : '#ddd'], ['--hud-acc', light ? '#0A7DB0' : A.cyan]]) ds.setProperty(v, c); if (!WE) pwSkin(); }
   ctx.setTransform(VS, 0, 0, VS, VOX, VOY);
   const only = xp ? xp.only : QONLY; // the layer choice (a bridge export's, or ?only=): 'logo' the logo alone, 'around' everything but the logo
   const fx = fxStack();
@@ -134,7 +134,7 @@ function frame(ts) {
   tlpHere(); // (the timeline window's playhead readout)
   requestAnimationFrame(frame);
 }
-if (!WE) addEventListener('keydown', e => {
+function onKey(e) { // a key, in the page or in the settings' own small window (62-panel-out.js)
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, el = e.target;
   if (!cropEl.hidden) { // the circle chooser is up: Enter keeps, Escape cancels, its slider takes the arrows; nothing else acts
     if (k === 'Escape') cropClose(false); else if (k === 'Enter' && !(el.matches && el.matches('button'))) cropClose(true);
@@ -143,7 +143,8 @@ if (!WE) addEventListener('keydown', e => {
   if (el.matches && el.matches('input[type=text], input[type=number], textarea')) { if (k === 'Escape') el.blur(); return; }
   if (el.matches && el.matches('input, select, button') && [' ', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) return;
   if (k === 's' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!e.repeat) prjSave().catch(er => note(() => [tr('pj_title'), er.message])); return; } // (the project file: 74-project.js)
-  if (k === 'p' && !e.repeat) { panelEl.hidden = !panelEl.hidden; if (!panelEl.hidden) panelSync(); }
+  if (k === 'p' && !e.repeat) pwToggle();
+  if (k === '/' && !panelEl.hidden) { e.preventDefault(); pwFind(); return; } // (the settings window's search)
   if (k === 'e' && !e.repeat) { xpanelEl.hidden = !xpanelEl.hidden; if (!xpanelEl.hidden) lpanelEl.hidden = true; panelXSync(); }
   if (k === 'l' && !e.repeat) { lpanelEl.hidden = !lpanelEl.hidden; if (!lpanelEl.hidden && !xRun) xpanelEl.hidden = true; plSync(); }
   if (k === 'Escape' && !lpanelEl.hidden) lpanelEl.hidden = true;
@@ -155,7 +156,7 @@ if (!WE) addEventListener('keydown', e => {
   if (k === 'Escape' && !xpanelEl.hidden && !xRun) xpanelEl.hidden = true;
   if (xp) return; // exporting: the song's clock is the export's until it ends (or is cancelled)
   if (k === 'b' && !e.repeat) tap();
-  if (k === 'Escape' && !panelEl.hidden) panelEl.hidden = true;
+  if (k === 'Escape' && !panelEl.hidden && !PWO.w) panelEl.hidden = true; // (the small window stays: P or its own button closes it)
   if (k === 'g') guides = !guides;
   if (k === 't') light = !light;
   if (k === 's') solo = !solo;
@@ -170,7 +171,8 @@ if (!WE) addEventListener('keydown', e => {
   if (k === ' ') { e.preventDefault(); if (!e.repeat) { if (song) togglePlay(); else if (plStartId()) plPlay(plStartId()); else anim = !anim; } }
   if (k === 'ArrowRight') { if (song) seek(5); else { t = (t + 0.01) % 1; idleSec += 0.01 * LOOP; } }
   if (k === 'ArrowLeft') { if (song) seek(-5); else { t = (t + 0.99) % 1; idleSec -= 0.01 * LOOP; } }
-});
+}
+if (!WE) addEventListener('keydown', onKey);
 let taps = [];
 function tap() { // B: the manual tempo from the last taps (up to 8; a pause over 2 s starts over), from the third tap on
   const now = performance.now(); if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];

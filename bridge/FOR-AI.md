@@ -37,8 +37,10 @@ or time, for `bars` or `seconds`, with `place`, `size`, `anim`, `style` and `col
 as lines in the player's timeline window (key K), so keep labels and words short and readable.
 A cue's or text's `at` can also name a section role from `lyra_phrases`: `"drop"` (every drop), `"drop#2"`, `"build#1-1"` (a bar before
 the first build). Such a timeline fits any song, and `lyra_scene` saves it with the look as a scene file to use on the next song. A look alone
-(no cues or texts) is a preset: `lyra_preset` saves it as a `.lyra-preset.json` file, lists such files and puts one on the player; it is
-the file people export from the settings window.
+(no cues or texts) is a preset: `lyra_preset` saves it as a `.lyra-preset.json` file, lists such files and puts one on the player. Each look
+keeps its own settings, so switch the look first, then set (`lyra_describe`: `kept` says which settings are shared by every look). For the person to read and
+change by hand, write the look's settings file instead: copy `looks/cute.toml` (or `default`, `star`), keep only the lines that differ, and put it on with
+`lyra_preset` `open`; wrong lines come back with their numbers. People export and import the same file in the settings window (`docs/SETTINGS.md`).
 For a 3D look, `lyra_set` `g3=on` turns on the 3D layer (stars, the spectrum as tilted rings, every look's own, or in the star look strings of light falling from Vega: `g3form`; the pillars are no longer offered; three more things in the background a look, each on its own switch: `g3dome` `g3planet` `g3galaxy`, `g3floor` `g3solids` `g3streaks`, `g3candy` `g3cplanet` `g3ribbon`; and a model the person gives as a
 `.glb` with `lyra_3d`); the camera is the settings `g3yaw`, `g3pitch`, `g3dist`, `g3fov`, `g3h`, `g3spin` (degrees a bar) and `g3push`, and
 timeline cues can move it. `lyra_3d` says whether the person's browser draws it (it needs WebGL2) and where the camera is at a time. With the 3D layer on, `lyra_export` and `lyra_data` also write that camera

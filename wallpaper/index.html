@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lyra — Wallpaper Engine</title>
 <style>
   /* the interface face: Consolas has Latin (Vietnamese too) and Cyrillic but no CJK or Thai glyphs, so in those languages each one falls
@@ -22,6 +23,7 @@
   /* the HUD follows the theme (--hud-* set with the theme in render): round 5's key letters were a fixed #ddd, near-white on the light theme */
   #hud { position: fixed; left: 12px; right: 12px; bottom: 10px; font: 12px var(--mono); color: var(--hud-dim, #888); transition: opacity 0.4s; }
   #hud b { color: var(--hud-key, #ddd); font-weight: normal; }
+  #hud button { padding: 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; } #hud.calm button { pointer-events: none; } /* (P: also for a finger, where there are no keys) */
   #hud.calm { opacity: 0; } /* playing and the mouse still for a while: the HUD steps aside (it never shows in an export) */
   #tm { margin-bottom: 4px; color: var(--hud-acc, #12B6F0); white-space: pre; }
   #tt { display: block; margin-bottom: 3px; }
@@ -32,24 +34,23 @@
   #drop small { display: block; margin-top: 14px; font-size: 13px; letter-spacing: 0.08em; color: #888; }
   #drop[hidden] { display: none; }
   #drop.over div { border: 1px solid #F2479F; color: #F2479F; }
-  #panel, #xpanel, #lpanel { position: fixed; top: 12px; right: 12px; width: 318px; max-height: calc(100vh - 50px); overflow: auto; padding: 10px 14px 12px;
+  #xpanel, #lpanel { position: fixed; top: 12px; right: 12px; width: 318px; max-height: calc(100vh - 50px); overflow: auto; padding: 10px 14px 12px;
     font: 12px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid #12B6F0; box-sizing: border-box; }
-  #panel[hidden], #xpanel[hidden], #lpanel[hidden] { display: none; }
-  #panel h4, #xpanel h4, #lpanel h4 { margin: 10px 0 4px; font: inherit; color: #12B6F0; letter-spacing: 0.16em; }
-  #panel h4:first-child, #xpanel h4:first-child, #lpanel h4:first-child { margin-top: 0; }
-  #panel label, #xpanel label, #lpanel label { display: grid; grid-template-columns: 92px 1fr 48px; align-items: center; gap: 6px; margin: 3px 0; color: var(--dim); }
-  #panel output, #xpanel output, #lpanel output { text-align: right; color: var(--fg); }
-  #panel input[type=range], #xpanel input[type=range], #lpanel input[type=range] { width: 100%; margin: 0; accent-color: #12B6F0; }
-  #panel select, #panel input[type=text], #panel input[type=number], #panel button, #xpanel select, #xpanel input[type=text], #xpanel input[type=number], #xpanel button, #lpanel select, #lpanel input[type=text], #lpanel input[type=number], #lpanel button { box-sizing: border-box; width: 100%; font: inherit; color: var(--fg);
+  #xpanel[hidden], #lpanel[hidden] { display: none; }
+  #xpanel h4, #lpanel h4 { margin: 10px 0 4px; font: inherit; color: #12B6F0; letter-spacing: 0.16em; }
+  #xpanel h4:first-child, #lpanel h4:first-child { margin-top: 0; }
+  #xpanel label, #lpanel label { display: grid; grid-template-columns: 92px 1fr 48px; align-items: center; gap: 6px; margin: 3px 0; color: var(--dim); }
+  #xpanel output, #lpanel output { text-align: right; color: var(--fg); }
+  #xpanel input[type=range], #lpanel input[type=range] { width: 100%; margin: 0; accent-color: #12B6F0; }
+  #xpanel select, #xpanel input[type=text], #xpanel input[type=number], #xpanel button, #lpanel select, #lpanel input[type=text], #lpanel input[type=number], #lpanel button { box-sizing: border-box; width: 100%; font: inherit; color: var(--fg);
     background: transparent; border: 1px solid var(--line); padding: 1px 4px; }
-  #panel option, #xpanel option, #lpanel option { background: var(--bg); color: var(--fg); }
-  #panel input:disabled, #xpanel input:disabled, #lpanel input:disabled { opacity: 0.4; }
-  #panel .chk, #xpanel .chk, #lpanel .chk { display: grid; grid-template-columns: 1fr 1fr; }
-  #panel .chk label, #xpanel .chk label, #lpanel .chk label { grid-template-columns: 16px 1fr; margin: 2px 0; }
-  #panel .chk input, #xpanel .chk input, #lpanel .chk input { margin: 0; accent-color: #12B6F0; }
-  #panel button, #xpanel button, #lpanel button { margin-top: 10px; padding: 3px; cursor: pointer; color: #F2479F; border-color: #F2479F; letter-spacing: 0.12em; }
-  #panel small, #xpanel small, #lpanel small { display: block; margin-top: 8px; color: var(--dim); line-height: 1.45; }
-  #panel label.lkoff { opacity: 0.38; } #panel small.lknote { margin: 2px 0 8px; font-style: italic; } /* the settings the look does not use (74-look.js > lkGrey) */
+  #xpanel option, #lpanel option { background: var(--bg); color: var(--fg); }
+  #xpanel input:disabled, #lpanel input:disabled { opacity: 0.4; }
+  #xpanel .chk, #lpanel .chk { display: grid; grid-template-columns: 1fr 1fr; }
+  #xpanel .chk label, #lpanel .chk label { grid-template-columns: 16px 1fr; margin: 2px 0; }
+  #xpanel .chk input, #lpanel .chk input { margin: 0; accent-color: #12B6F0; }
+  #xpanel button, #lpanel button { margin-top: 10px; padding: 3px; cursor: pointer; color: #F2479F; border-color: #F2479F; letter-spacing: 0.12em; }
+  #xpanel small, #lpanel small { display: block; margin-top: 8px; color: var(--dim); line-height: 1.45; }
   #xpanel { right: auto; left: 12px; width: 340px; border-color: #F2479F; }
   #xd_list { max-height: 210px; overflow: auto; margin-top: 2px; }
   #xpanel .xdrow { display: grid; grid-template-columns: 16px 1fr 74px 26px; gap: 4px; align-items: center; margin: 2px 0; color: var(--dim); }
@@ -59,20 +60,6 @@
   #xpanel .xdrow small { grid-column: 2 / -1; margin-top: 0; }
   #xpanel .xdrow small:empty { display: none; }
   #xpanel .xdsmall { margin-top: 4px; color: var(--dim); border-color: var(--line); letter-spacing: 0.04em; }
-  #panel { display: flex; flex-direction: column; overflow: hidden; resize: both; padding: 0; min-width: 260px; min-height: 160px; max-width: calc(100vw - 8px); max-height: calc(100vh - 8px); }
-  #panel .pwhead { flex: none; padding: 8px 12px 6px; border-bottom: 1px solid var(--line); }
-  #panel .pwtitle { display: flex; align-items: center; gap: 8px; cursor: move; user-select: none; touch-action: none; }
-  #panel .pwtitle b { flex: none; color: #12B6F0; font-weight: normal; letter-spacing: 0.16em; }
-  #panel .pwtitle input { flex: 1; min-width: 60px; }
-  #panel .pwhead button { margin-top: 0; padding: 1px 6px; letter-spacing: 0.04em; }
-  #panel .pwtabs, #panel .pwmine { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; align-items: center; }
-  #panel .pwtabs button { color: var(--dim); border-color: var(--line); }
-  #panel .pwtabs button.on { color: var(--bg); background: #12B6F0; border-color: #12B6F0; }
-  #panel .pwmine select { flex: 1; min-width: 110px; }
-  #panel .pwhead small { margin-top: 4px; }
-  #panel .pwbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px 14px 12px; column-width: 300px; column-gap: 22px; }
-  #panel .pwbody section { break-inside: avoid; padding-top: 6px; }
-  #panel .pwbody section[hidden] { display: none; }
   #phstrip { position: fixed; left: 12px; right: 12px; bottom: 74px; padding: 8px 10px; font: 12px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid #12B6F0; box-sizing: border-box; }
   #phstrip[hidden] { display: none; }
   #phstrip canvas { display: block; width: 100%; height: 110px; cursor: crosshair; touch-action: none; }
@@ -143,6 +130,295 @@
   #lpanel #l_hlist { max-height: 24vh; }
   #lpanel #l_hnone:empty, #lpanel #l_hmsg:empty { display: none; }
 </style>
+<style>
+/* The settings window (P): docked at the foot, or out in a small window of its own (.out, src/js/62-panel-out.js), in the art of the look on screen
+   (src/js/61-panel-window.js builds it, 85-look-config.js says what is where).
+   First what every look has; then, for each look, its colours and faces as variables (.look-NAME, with .light or .dark) and its own drawing.
+   A new look needs one block of variables here. Every text colour stands at least 4.5:1 on its ground (test/look-config.test.mjs checks the pairs). */
+html.docked body { height: 100%; box-sizing: border-box; padding-bottom: var(--dock, 0px); }
+html.docked canvas#c { max-height: calc(100vh - var(--dock, 0px)); max-width: calc((100vh - var(--dock, 0px)) * 16 / 9); }
+html.docked #hud { bottom: calc(10px + var(--dock, 0px)); }
+html.docked #phstrip { bottom: calc(74px + var(--dock, 0px)); }
+html.docked #xpanel, html.docked #lpanel { max-height: calc(100vh - 50px - var(--dock, 0px)); }
+html.docked #tlpanel { max-height: calc(100vh - 24px - var(--dock, 0px)); overflow: auto; }
+html.docked #drop { bottom: var(--dock, 0px); }
+#panel { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100vh - 90px); overflow: hidden;
+  color: var(--ink); background: var(--wb); font: 16px/1.4 var(--f); -webkit-text-size-adjust: 100%; }
+#panel[hidden], #panel [hidden] { display: none !important; }
+#panel *, #panel *::before, #panel *::after { box-sizing: border-box; }
+#panel button, #panel select, #panel input, #panel textarea { font: inherit; color: inherit; margin: 0; }
+#panel button { display: inline-block; padding: 5px 13px; color: var(--btc); background: transparent; border: 1px solid var(--btl); border-radius: var(--r2); cursor: pointer; white-space: nowrap; }
+#panel button:hover { background: var(--hov); }
+#panel button.pri { color: var(--on2); background: var(--btc); border-color: var(--btc); }
+#panel button:disabled { opacity: 0.45; cursor: default; background: transparent; }
+#panel :focus-visible { outline: 2px solid var(--foc); outline-offset: 2px; }
+#panel select, #panel input[type=text], #panel input[type=number] { width: 100%; min-width: 0; height: 32px; padding: 0 10px; color: var(--ink); background-color: var(--fb); border: 1px solid var(--line); border-radius: var(--r2); }
+#panel select { appearance: none; -webkit-appearance: none; padding-right: 28px; text-overflow: ellipsis; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--acct) 50%), linear-gradient(-45deg, transparent 50%, var(--acct) 50%);
+  background-size: 6px 6px; background-position: right 16px center, right 10px center; background-repeat: no-repeat; }
+#panel option, #panel optgroup { color: var(--ink); background: var(--wbs); font-family: var(--f); }
+#panel ::placeholder { color: var(--dim); opacity: 1; }
+#panel input:disabled, #panel select:disabled { opacity: 0.45; cursor: default; }
+/* the top edge: drag it for the height */
+#panel .pwgrip { flex: none; position: relative; z-index: 2; height: 10px; margin-bottom: -10px; cursor: ns-resize; touch-action: none; }
+#panel .pwgrip::after { content: ""; position: absolute; left: 50%; top: 4px; width: 44px; height: 3px; margin-left: -22px; border-radius: 2px; background: var(--ink); opacity: 0.35; }
+#panel .pwgrip:hover::after, #panel .pwgrip:focus-visible::after { opacity: 0.8; }
+/* the title line and the settings file's line */
+#panel .pwtop { flex: none; position: relative; }
+#panel .pwbar { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 20px 4px; }
+#panel .pwemb { flex: none; width: 32px; height: 32px; }
+#panel .pwemb svg { display: block; width: 32px; height: 32px; }
+#panel.light .pwemb .night, #panel.dark .pwemb .day { display: none; }
+#panel .pwtt { flex: none; font-family: var(--fh); font-weight: var(--hw); font-size: 22px; letter-spacing: var(--ls); }
+#panel .pwsp { flex: 1; }
+#panel .pwseg { display: flex; flex: none; border: 1px solid var(--line); border-radius: var(--r2); background: var(--sgb); }
+#panel .pwseg button { padding: 5px 13px; color: var(--dim); border: 0; }
+#panel .pwseg button[aria-pressed=true] { color: var(--sgo); background: var(--sga); }
+#panel #pw_q { width: 170px; background-color: var(--sgb); }
+#panel #pw_pop, #panel #pw_fold, #panel #pw_x { border-color: transparent; color: var(--ink); padding: 5px 9px; }
+#panel #pw_x { font-size: 22px; line-height: 1; }
+#panel #pw_was { display: none; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#panel.folded #pw_was { display: block; }
+#panel.folded .pwseg, #panel.folded .pwfile, #panel.folded #pw_q { display: none; }
+#panel .pwfile { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; min-height: 46px; padding: 6px 20px; border-top: 1px solid var(--line); }
+#panel .pwfl { display: flex; align-items: center; gap: 10px; }
+#panel .pwfl span { flex: none; font-weight: var(--bw); }
+#panel .pwfl select { width: 190px; }
+#panel #pw_n { margin-right: auto; color: var(--top2); }
+#panel .pwbts, #panel .pwname { display: flex; flex-wrap: wrap; gap: 8px; }
+#panel .pwname input { width: 180px; }
+#panel .pwnews { flex: none; display: flex; align-items: center; gap: 12px; padding: 6px 20px; color: var(--ink); background: var(--fb); border-top: 1px solid var(--line); }
+#panel .pwnews button { padding: 2px 10px; }
+/* the categories, on one line */
+#panel .pwnav { flex: none; display: flex; align-items: center; min-height: 48px; padding: 5px 14px; overflow-x: auto; scrollbar-width: thin; background: var(--nb); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+#panel .pwnav button { position: relative; flex: none; display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 13px; color: var(--ink); border: 0; }
+#panel .pwnav b { font-weight: 400; }
+#panel .pwnav svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#panel .pwnav button[aria-selected=true] { color: var(--on); background: var(--acc); }
+#panel .pwnav button[aria-selected=true] b { font-weight: var(--bw); }
+#panel .pwsh { flex: none; margin: 0 4px 0 14px; padding-left: 16px; border-left: 1px solid var(--line); line-height: 24px; font-size: 14px; color: var(--dim); }
+#panel .pwsh i { font-style: normal; }
+#panel .pwsh i + i, #panel .pwown, #panel .pwnf, #panel .pwst, #panel .pwco { display: none; }
+/* a category: its title at the left, its groups beside it */
+#panel .pwmain, #panel .pwed { flex: 1 1 auto; height: var(--pwh, clamp(150px, 24vh, 300px)); min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 14px 24px 18px; }
+#panel .pwcat, #panel .pwed { display: flex; gap: 26px; }
+#panel .pwcat + .pwcat { margin-top: 18px; }
+#panel .pwhd { flex: none; width: 186px; }
+#panel h2 { margin: 0; font-family: var(--fh); font-weight: var(--hw); font-size: 32px; line-height: 1.18; letter-spacing: var(--ls); color: var(--h2c); }
+#panel:lang(en) h2 { font-size: 27px; }
+#panel .pwhd p { margin: 5px 0 10px; color: var(--dim); font-size: 15px; }
+#panel .pwcr { padding: 3px 10px !important; font-size: 14px !important; }
+#panel .pwgs { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 34px; }
+#panel .pwgr { flex: var(--w, 1) 1 270px; min-width: 0; }
+#panel h3 { margin: 0 0 6px; padding-bottom: 5px; font-family: var(--fh); font-weight: var(--bw); font-size: 18px; line-height: 1.3; letter-spacing: var(--ls); color: var(--ink); border-bottom: 1px solid var(--line); }
+#panel .pwrows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 0 26px; }
+#panel .pwno { display: none !important; }
+#panel .pwrow { position: relative; display: flex; align-items: center; min-height: 42px; }
+#panel .pwrow label { flex: 1; min-width: 0; display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; align-items: center; gap: 10px; color: var(--ink); line-height: 1.25; }
+#panel .pwrow.pwb label { display: flex; justify-content: space-between; cursor: pointer; }
+#panel .pwrow.pwb input { order: 2; }
+#panel output { min-width: 50px; text-align: right; font-family: var(--fn); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+#panel output:empty { display: none; }
+#panel .pwdot { flex: none; width: 22px; height: 22px; margin: 0 2px 0 -6px; padding: 0; border: 0; background: radial-gradient(circle, var(--ch) 0 4.5px, transparent 5px) !important; }
+#panel .pwdot:hover { background: radial-gradient(circle, var(--ch) 0 6.5px, transparent 7px) !important; }
+#panel .pwacts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 5px 0; }
+#panel .pwinfo { display: block; margin: 4px 0; font-size: 14px; color: var(--dim); overflow-wrap: anywhere; }
+#panel .pwacts, #panel .pwinfo { grid-column: 1 / -1; }
+#panel .pwinfo:empty { display: none; }
+#panel .lknote { display: none; }
+#panel .pwnone { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 6px 0; color: var(--ink); }
+/* sliders and switches: the browser's own controls, dressed */
+#panel input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; min-width: 0; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; --p: 0; --tw: 24px; }
+#panel input[type=range]::-webkit-slider-runnable-track { height: var(--trh); border-radius: var(--r3); background: var(--cut, linear-gradient(transparent, transparent)), var(--fil) 0 0 / calc(var(--tw) / 2 + var(--p) * (100% - var(--tw))) 100% no-repeat, linear-gradient(var(--trk), var(--trk)); }
+#panel input[type=range]::-moz-range-track { height: var(--trh); border-radius: var(--r3); background: var(--cut, linear-gradient(transparent, transparent)), var(--fil) 0 0 / calc(var(--tw) / 2 + var(--p) * (100% - var(--tw))) 100% no-repeat, linear-gradient(var(--trk), var(--trk)); }
+#panel input[type=range]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: var(--tw); height: var(--tdh); margin-top: calc((var(--trh) - var(--tdh)) / 2); border: 0; border-radius: var(--tr); background: var(--thstar, linear-gradient(transparent, transparent)), var(--thb); clip-path: var(--thc, none); }
+#panel input[type=range]::-moz-range-thumb { width: var(--tw); height: var(--tdh); border: 0; border-radius: var(--tr); background: var(--thstar, linear-gradient(transparent, transparent)), var(--thb); clip-path: var(--thc, none); }
+#panel input[type=checkbox] { flex: none; appearance: none; -webkit-appearance: none; position: relative; width: 44px; height: 24px; border-radius: var(--r3); background: var(--off); cursor: pointer; }
+#panel input[type=checkbox]::before { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: var(--r3); background: var(--kn); transition: left 0.12s; }
+#panel input[type=checkbox]:checked { background: var(--swon); }
+#panel input[type=checkbox]:checked::before { left: 23px; background: var(--knon); }
+/* the file as text */
+#panel .pwed { display: none; }
+#panel.texting .pwed { display: flex; }
+#panel.texting .pwmain { display: none; }
+#panel .pwedb { flex: 1; min-width: 0; display: flex; gap: 18px; }
+#panel .pwta { flex: 3 1 0; min-width: 0; display: flex; background: var(--eb); border: 1px solid var(--line); border-radius: var(--r4); overflow: hidden; }
+#panel .pwln { flex: none; width: 46px; padding: 8px 0; overflow: hidden; color: var(--dim); text-align: right; }
+#panel .pwln i { display: block; padding-right: 10px; font-style: normal; }
+#panel .pwln .bad { color: var(--badt); background: var(--bad); font-weight: 600; }
+#panel .pwln, #panel textarea { font: 14px/1.55 Consolas, "Cascadia Mono", Menlo, "Microsoft JhengHei", "Microsoft YaHei", "PingFang TC", "Noto Sans CJK TC", monospace !important; }
+#panel textarea { flex: 1; min-width: 0; height: 100%; padding: 8px 10px 8px 0; color: var(--ink); background: transparent; border: 0; resize: none; white-space: pre; tab-size: 4; }
+#panel textarea:focus-visible { outline: none; }
+#panel .pwta:focus-within { border-color: var(--foc); }
+#panel .pweds { flex: 2 1 0; min-width: 220px; display: flex; flex-direction: column; gap: 8px; }
+#panel #pw_errs { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow: auto; }
+#panel #pw_errs li { display: flex; align-items: baseline; gap: 10px; padding: 4px 0; }
+#panel #pw_errs li button { flex: none; padding: 1px 9px; color: var(--badt); border-color: var(--badt); }
+#panel #pw_errs .fine, #panel #pw_dirty { color: var(--dim); }
+
+/* ---- standard: hairlines, square corners, sliders in steps like a level meter */
+#panel.look-default { --f: "Noto Sans TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", system-ui, sans-serif; --fh: var(--f); --fn: Consolas, "Cascadia Mono", Menlo, monospace; --hw: 300; --bw: 600; --ls: 0.05em; --r2: 0; --r3: 0; --r4: 0;
+  --trh: 12px; --tw: 4px; --tdh: 22px; --tr: 0; --thb: var(--ink); --cut: repeating-linear-gradient(90deg, transparent 0 6px, var(--gap) 6px 8px); border-top: 1px solid var(--acct); }
+#panel.look-default:lang(zh-Hans) { --f: "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; }
+#panel.look-default:lang(en) { --f: "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif; }
+#panel.look-default.dark { --wb: #0B0C18; --wbs: #0B0C18; --ink: #F4F4FA; --dim: #A3A4B8; --top2: #A3A4B8; --line: rgba(255, 255, 255, 0.17); --acc: #12B6F0; --acct: #12B6F0; --on: #0B0C18; --on2: #0B0C18; --h2c: #F4F4FA; --btc: #FF6DB4; --btl: rgba(242, 71, 159, 0.6); --hov: rgba(242, 71, 159, 0.16);
+  --fb: #14152A; --nb: #10111F; --trk: #2C2D3D; --fil: linear-gradient(#12B6F0, #12B6F0); --off: #2C2D3D; --kn: #A3A4B8; --knon: #0B0C18; --swon: #12B6F0; --ch: #F2479F; --eb: #06070F; --bad: rgba(242, 71, 159, 0.22); --badt: #FF6DB4; --gap: #0B0C18; --foc: #12B6F0; --sga: #12B6F0; --sgo: #0B0C18; --sgb: transparent; }
+#panel.look-default.light { --wb: #F6F6F4; --wbs: #F6F6F4; --ink: #14152B; --dim: #5E5F72; --top2: #5E5F72; --line: rgba(20, 21, 43, 0.2); --acc: #0A7099; --acct: #0A7099; --on: #FFFFFF; --on2: #FFFFFF; --h2c: #14152B; --btc: #B0186A; --btl: rgba(176, 24, 106, 0.55); --hov: rgba(176, 24, 106, 0.1);
+  --fb: #FFFFFF; --nb: #EDEDEA; --trk: #D3D3D5; --fil: linear-gradient(#12A5DC, #12A5DC); --off: #C2C2C8; --kn: #5E5F72; --knon: #FFFFFF; --swon: #0A7099; --ch: #D42E86; --eb: #FFFFFF; --bad: rgba(242, 71, 159, 0.16); --badt: #B0186A; --gap: #F6F6F4; --foc: #0A7099; --sga: #0A7099; --sgo: #FFFFFF; --sgb: transparent; }
+#panel.look-default .pwnav button[aria-selected=true] { box-shadow: inset 0 -4px 0 var(--btc); }
+#panel.look-default .pwtop::before, #panel.look-default .pwtop::after { content: ""; position: absolute; top: 0; width: 22px; height: 22px; border: 0 solid var(--btc); pointer-events: none; }
+#panel.look-default .pwtop::before { left: 0; border-width: 3px 0 0 3px; }
+#panel.look-default .pwtop::after { right: 0; border-width: 3px 3px 0 0; }
+
+/* ---- cute: round and pastel, a strip of sky with a cloud edge above the categories */
+#panel.look-cute { --f: "Lyra Round", "Yuanti TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", system-ui, sans-serif; --fh: var(--f); --fn: var(--f); --hw: 400; --bw: 400; --ls: 0.02em; --r2: 16px; --r3: 13px; --r4: 18px;
+  --trh: 12px; --tw: 24px; --tdh: 24px; --tr: 50%; --thb: radial-gradient(circle, var(--swon) 0 4px, #FFFFFF 4.5px 9px, var(--swon) 9.5px); border-top: 6px solid var(--rim); border-radius: 30px 30px 0 0; }
+#panel.look-cute:lang(zh-Hans) { --f: "Lyra Round SC", "Yuanti SC", YouYuan, "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; }
+#panel.look-cute.light { --wb: #FEFEFF; --wbs: #FFFFFF; --rim: #FFFFFF; --ink: #36437C; --dim: #5C689A; --top2: #36437C; --line: #D5E3F8; --acc: #FF9CC8; --acct: #C93B7E; --on: #4A1534; --on2: #FFFFFF; --h2c: #C93B7E; --btc: #5159BE; --btl: #BFC6F3; --hov: #E4ECFF;
+  --fb: #EEF6FF; --nb: transparent; --trk: #DCE8FB; --fil: linear-gradient(90deg, #5CC3F5, #B9A8FF, #FF8FC1); --off: #C3CDEB; --kn: #FFFFFF; --knon: #FFFFFF; --swon: #FF7FB6; --ch: #F29A1E; --eb: #F5F9FF; --bad: #FFE0EE; --badt: #B92C6E; --foc: #C93B7E; --sga: #FF9CC8; --sgo: #4A1534; --sgb: #FFFFFF;
+  --sky: linear-gradient(90deg, #A6DBFF, #FFDCEC); --cl: #FEFEFF; }
+#panel.look-cute.dark { --wb: #303273; --wbs: #2F3172; --rim: #EDE8FF; --ink: #FFF6FB; --dim: #CBC3FA; --top2: #FFF6FB; --line: #555AA6; --acc: #FFA6D2; --acct: #FFB4DA; --on: #3A1A4A; --on2: #2A2D6B; --h2c: #FFC4E2; --btc: #C6E6FF; --btl: #7D86D2; --hov: #454A9B;
+  --fb: #383B85; --nb: transparent; --trk: #4A4E99; --fil: linear-gradient(90deg, #8FDCFF, #C6B6FF, #FFA6D2); --off: #565BA8; --kn: #CBC3FA; --knon: #FFF4DC; --swon: #F08BC0; --ch: #FFD67E; --eb: #292B66; --bad: #6B3D80; --badt: #FFB4DA; --foc: #FFD67E; --sga: #FFA6D2; --sgo: #3A1A4A; --sgb: #2F3172;
+  --sky: linear-gradient(90deg, #252A6C, #6E4A94); --cl: #303273; }
+#panel.look-cute .pwtop { padding-bottom: 18px; background: var(--sky); }
+#panel.look-cute .pwtop::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 18px; pointer-events: none; background: radial-gradient(circle at 24px 26px, var(--cl) 0 22px, transparent 22.5px) 0 0 / 96px 18px repeat-x, radial-gradient(circle at 70px 30px, var(--cl) 0 25px, transparent 25.5px) 0 0 / 96px 18px repeat-x, linear-gradient(transparent 12px, var(--cl) 12px); }
+#panel.look-cute .pwfile { border-top: 0; min-height: 40px; }
+#panel.look-cute .pwseg, #panel.look-cute #pw_q, #panel.look-cute .pwfile select, #panel.look-cute .pwfile button:not(.pri), #panel.look-cute .pwfile input { border-color: transparent; background-color: var(--wbs); }
+#panel.look-cute .pwfile button:disabled { opacity: 0.6; }
+#panel.look-cute .pwnav { border: 0; }
+#panel.look-cute .pwgs { gap: 14px; }
+#panel.look-cute .pwgr { padding: 12px 18px; background: var(--fb); border-radius: 22px; }
+#panel.look-cute .pwgr select, #panel.look-cute .pwgr input[type=text], #panel.look-cute .pwgr input[type=number] { background-color: var(--wbs); }
+#panel.look-cute h3 { padding-bottom: 0; border: 0; }
+#panel.look-cute input[type=checkbox] { width: 48px; height: 26px; }
+#panel.look-cute input[type=checkbox]::before { width: 20px; height: 20px; }
+#panel.look-cute input[type=checkbox]:checked::before { left: 25px; }
+
+/* ---- star: deep blue and old gold, a double hairline, a four-point star on the sliders, a small lozenge for "on" */
+#panel.look-star { --f: "Lyra Serif", "Songti TC", "Noto Serif CJK TC", PMingLiU, serif; --fh: "Lyra Garamond", var(--f); --fn: "Lyra Garamond", Georgia, serif; --hw: 500; --bw: 600; --ls: 0.07em; --r2: 2px; --r3: 2px; --r4: 2px;
+  --trh: 17px; --tw: 24px; --tdh: 24px; --tr: 0; --fil: linear-gradient(var(--fc), var(--fc)); --kn: var(--off); --knon: var(--fc); --swon: transparent; --thb: var(--fc); --thc: polygon(50% 2%, 58% 42%, 98% 50%, 58% 58%, 50% 98%, 42% 58%, 2% 50%, 42% 42%); border-top: 1px solid var(--gold); }
+#panel.look-star, #panel.look-star output { font-variant-numeric: lining-nums tabular-nums; }
+#panel.look-star:lang(zh-Hans) { --f: "Lyra Serif SC", "Songti SC", "Noto Serif CJK SC", SimSun, serif; }
+#panel.look-star:lang(en) { --f: "Lyra Garamond", Georgia, serif; font-size: 18px; }
+#panel.look-star.dark { --wb: #080D22; --wbs: #080D22; --gold: #C9A968; --ink: #EEF1FA; --dim: #A9B4D8; --top2: #A9B4D8; --line: rgba(201, 169, 104, 0.34); --acc: #131A3C; --acct: #F2D7A0; --on: #F2D7A0; --on2: #0B1230; --h2c: #F2D7A0; --btc: #F2D7A0; --btl: rgba(201, 169, 104, 0.6); --hov: rgba(201, 169, 104, 0.16);
+  --fb: #10173A; --nb: #0B1130; --trk: #5B668F; --fc: #F2D7A0; --off: #A9B4D8; --ch: #9CC6FF; --eb: #04081A; --bad: rgba(156, 80, 90, 0.38); --badt: #FFB9A8; --foc: #9CC6FF; --sga: #F2D7A0; --sgo: #0B1230; --sgb: transparent; }
+#panel.look-star.light { --wb: #F8F4EB; --wbs: #F8F4EB; --gold: #A8752A; --ink: #18203F; --dim: #555D7D; --top2: #555D7D; --line: rgba(24, 32, 63, 0.24); --acc: #FBF8F1; --acct: #7E510D; --on: #7E510D; --on2: #FBF8F1; --h2c: #18203F; --btc: #7E510D; --btl: rgba(126, 81, 13, 0.5); --hov: rgba(168, 117, 42, 0.16);
+  --fb: #FCFAF5; --nb: #ECE6D8; --trk: #9A9DAC; --fc: #A8752A; --off: #555D7D; --ch: #3C6FA8; --eb: #FDFBF6; --bad: rgba(180, 60, 40, 0.14); --badt: #A03420; --foc: #3C6FA8; --sga: #7E510D; --sgo: #FBF8F1; --sgb: transparent; }
+#panel.look-star::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: var(--line); pointer-events: none; }
+#panel.look-star input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(var(--fc), var(--fc)) 0 7px / calc(var(--tw) / 2 + var(--p) * (100% - var(--tw))) 3px no-repeat, linear-gradient(var(--trk), var(--trk)) 0 8px / 100% 1px no-repeat, repeating-linear-gradient(90deg, var(--trk) 0 1px, transparent 1px 12px) 0 12px / 100% 5px no-repeat; }
+#panel.look-star input[type=range]::-moz-range-track { background: linear-gradient(var(--fc), var(--fc)) 0 7px / calc(var(--tw) / 2 + var(--p) * (100% - var(--tw))) 3px no-repeat, linear-gradient(var(--trk), var(--trk)) 0 8px / 100% 1px no-repeat, repeating-linear-gradient(90deg, var(--trk) 0 1px, transparent 1px 12px) 0 12px / 100% 5px no-repeat; }
+#panel.look-star input[type=checkbox] { width: 26px; height: 26px; border: 1px solid var(--off); border-radius: 50%; background: transparent; }
+#panel.look-star input[type=checkbox]::before { display: none; }
+#panel.look-star input[type=checkbox]:checked { border-color: var(--gold); }
+#panel.look-star input[type=checkbox]:checked::before { display: block; left: 7px; top: 7px; width: 10px; height: 10px; border-radius: 0; background: var(--fc); transform: rotate(45deg); }
+#panel.look-star .pwnav button[aria-selected=true]::after { content: ""; position: absolute; left: 50%; bottom: -4px; width: 7px; height: 7px; margin-left: -4px; background: var(--gold); transform: rotate(45deg); }
+#panel.look-star output { font-size: 19px; }
+#panel.look-star h3 { font-size: 19px; }
+
+/* ---- out of the page, in a small window of its own: it fills that window, the categories down the left, one setting a line under a larger title.
+   (Narrow as a phone, it is laid out as the docked one is on a phone.) The window has a frame, so the look's own frame stays inside it */
+#panel.out { top: 0; max-height: none; border: 0; border-radius: 0; }
+#panel.out .pwgrip { display: none; }
+#panel.out .pwmain, #panel.out .pwed { height: auto; }
+#panel.out .pwcat { flex-direction: column; gap: 16px; }
+#panel.out .pwhd { width: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
+#panel.out .pwhd h2 { flex: 1 1 auto; font-size: 36px; }
+#panel.out .pwhd p { flex: 1 0 100%; order: 3; margin: 0; }
+#panel.out .pwgs { width: 100%; }
+#panel.out .pwgr { flex: 1 1 270px; }
+@media (min-width: 641px) {
+  #panel.out { display: grid; grid-template-columns: 212px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  #panel.out.navfold { grid-template-columns: 64px minmax(0, 1fr); }
+  #panel.out .pwtop { grid-column: 1 / -1; grid-row: 1; }
+  #panel.out .pwnews { grid-column: 1 / -1; grid-row: 2; }
+  #panel.out .pwfl select { width: 160px; }
+  #panel.out .pwbts button { padding: 5px 10px; }
+  #panel.out .pwnav { grid-column: 1; grid-row: 3; flex-direction: column; align-items: stretch; min-height: 0; padding: 12px 10px 6px; overflow: hidden auto; border: 0; }
+  #panel.out .pwnav button { height: 38px; }
+  #panel.out .pwnav b { overflow: hidden; text-overflow: ellipsis; }
+  #panel.out .pwown, #panel.out .pwsh { display: block; flex: none; margin: 0; padding: 0 13px 4px; border: 0; line-height: 20px; font-size: 14px; color: var(--dim); }
+  #panel.out .pwsh { padding-top: 14px; }
+  #panel.out .pwsh i { display: none; }
+  #panel.out .pwsh i + i { display: inline; }
+  #panel.out .pwnf { grid-column: 1; grid-row: 4; display: block; margin: 0; padding: 9px 23px 12px; text-align: left; color: var(--dim); background: var(--nb); border: 0; border-radius: 0; }
+  #panel.out .pwnf:hover { color: var(--ink); background: var(--nb); }
+  #panel.out .pwmain, #panel.out .pwed { grid-column: 2; grid-row: 3 / 5; padding: 20px 28px 24px; border-left: 1px solid var(--line); }
+  #panel.out .pwrow { min-height: 46px; }
+  #panel.out.texting .pwed { flex-direction: column; gap: 12px; overflow: hidden; }
+  #panel.out .pwedb { width: 100%; min-height: 0; flex: 1 1 0; }
+  #panel.out .pwta { min-height: 0; }
+  #panel.out.navfold .pwnav b, #panel.out.navfold .pwown, #panel.out.navfold .pwsh i { display: none; }
+  #panel.out.navfold .pwnav button { justify-content: center; padding: 0; }
+  #panel.out.navfold .pwsh { height: 1px; margin: 9px 10px; padding: 0; background: var(--line); }
+  #panel.out.navfold .pwnf { padding-left: 0; padding-right: 0; text-align: center; }
+  #panel.out.look-default .pwnav { padding-left: 0; }
+  #panel.out.look-default .pwnav button { margin-left: 10px; }
+  #panel.out.look-default .pwnav button[aria-selected=true] { box-shadow: -10px 0 0 var(--nb), -14px 0 0 var(--btc); }
+  #panel.out.look-default.navfold .pwnav button { margin-left: 8px; }
+  #panel.out.look-default::before, #panel.out.look-default::after { content: ""; position: absolute; z-index: 3; bottom: 0; width: 22px; height: 22px; border: 0 solid var(--btc); pointer-events: none; }
+  #panel.out.look-default::before { left: 0; border-width: 0 0 3px 3px; }
+  #panel.out.look-default::after { right: 0; border-width: 0 3px 3px 0; }
+  #panel.out.look-cute .pwmain, #panel.out.look-cute .pwed { border-left: 0; padding-left: 14px; }
+  #panel.out.look-star::before { z-index: 3; left: 5px; right: 5px; top: 5px; bottom: 5px; height: auto; background: none; border: 1px solid var(--line); }
+  #panel.out .pwco { display: block; position: absolute; z-index: 4; width: 7px; height: 7px; background: var(--gold, transparent); transform: rotate(45deg); pointer-events: none; }
+  #panel.out .pwco.a { left: 2px; top: 2px; } #panel.out .pwco.b { right: 2px; top: 2px; } #panel.out .pwco.c { left: 2px; bottom: 2px; } #panel.out .pwco.d { right: 2px; bottom: 2px; }
+  #panel.out.look-star .pwbar, #panel.out.look-star .pwfile { padding-left: 24px; padding-right: 24px; }
+  #panel.out.look-star .pwhd h2 { font-size: 40px; }
+  #panel.out.look-star .pwnav button { overflow: visible; }
+  #panel.out.look-star:not(.navfold) .pwnav button { padding-left: 58px; }
+  #panel.out.look-star:not(.navfold) .pwnav .pwic { display: none; }
+  #panel.out.look-star:not(.navfold) .pwnav .pwst { display: block; position: absolute; left: 0; top: 0; width: 60px; height: 38px; overflow: visible; pointer-events: none; stroke: none; fill: var(--ink); }
+  #panel.out.look-star .pwst .ln { stroke: var(--trk); stroke-width: 1; }
+  #panel.out.look-star .pwst .is { display: none; fill: var(--acct); }
+  #panel.out.look-star .pwnav button[aria-selected=true] .pwst .is { display: block; }
+  #panel.out.look-star .pwnav button[aria-selected=true] .pwst circle { display: none; }
+  #panel.out.look-star:not(.navfold) .pwnav button[aria-selected=true] { background: transparent; }
+  #panel.out.look-star:not(.navfold) .pwnav button[aria-selected=true]::after { display: none; }
+}
+
+/* narrower windows: the title above its groups; a phone: one setting a line, the categories to swipe through */
+@media (max-width: 920px) { #panel .pwbar { flex-wrap: wrap; row-gap: 6px; } #panel #pw_q { flex: 1 1 120px; } }
+@media (max-width: 1000px) {
+  #panel .pwcat, #panel.texting .pwed { flex-direction: column; gap: 10px; }
+  #panel .pwhd { width: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+  #panel h2, #panel:lang(en) h2 { font-size: 26px; }
+  #panel .pwhd p { margin: 0; }
+  #panel .pwgs { width: 100%; }
+  #panel .pwed { overflow: auto; }
+  #panel .pwedb { width: 100%; flex: 1 0 auto; }
+  #panel .pwta { min-height: 150px; }
+}
+@media (max-width: 640px) {
+  #panel { max-height: 66vh; }
+  #panel { font-size: 15px; }
+  #panel .pwbar { flex-wrap: wrap; gap: 6px; padding: 12px 12px 4px; }
+  #panel .pwemb, #panel .pwtt { display: none; }
+  #panel.folded .pwemb { display: block; }
+  #panel .pwseg button { padding: 5px 7px; }
+  #panel #pw_fold, #panel #pw_x { padding: 5px 6px; }
+  #panel #pw_q { order: 9; width: auto; flex: 1 1 100%; }
+  #panel #pw_was { flex: 1; }
+  #panel.folded .pwsp { display: none; }
+  #panel .pwfile { padding: 6px 12px; }
+  #panel .pwfl, #panel .pwfl select { width: 100%; }
+  #panel .pwfl select { flex: 1; }
+  #panel .pwbts, #panel .pwname { width: 100%; }
+  #panel .pwbts { gap: 6px; }
+  #panel .pwbts button { flex: 1 1 auto; padding: 5px 4px; text-align: center; }
+  #panel .pwname input { flex: 1; }
+  #panel .pwnav { padding: 4px 8px; }
+  #panel .pwmain, #panel .pwed { padding: 10px 14px 16px; flex-basis: 200px; }
+  #panel .pwgs { flex-direction: column; flex-wrap: nowrap; }
+  #panel .pwgr { flex: none; width: 100%; }
+  #panel .pwrow { min-height: 46px; }
+  #panel .pwedb { flex-direction: column; }
+  #panel .pwta { flex: none; height: 220px; }
+  #panel .pweds { min-width: 0; }
+}
+@media (max-width: 640px) { #panel:not(.out) #pw_pop { display: none; } } /* (a phone has no windows) */
+@media (hover: none) and (pointer: coarse) { #panel:not(.out) #pw_pop { display: none; } }
+@media (max-height: 560px) { #panel { max-height: 74vh; } #panel .pwmain, #panel .pwed { flex-basis: 120px; } }
+@media (prefers-reduced-motion: reduce) { #panel * { transition: none !important; } }
+</style>
 </head>
 <body>
 <canvas id="c" width="2560" height="1440"></canvas>
@@ -154,7 +430,7 @@
 <div id="tlpanel" hidden></div>
 <div id="drop" hidden><div><span id="dropT"></span><small id="dropS"></small></div></div>
 <div id="crop" hidden><div><h4 id="cropT"></h4><canvas id="cropC" width="720" height="720"></canvas><small id="cropH"></small><label><span id="cropZL"></span><input type="range" id="cropZ" min="1" max="8" step="0.01"></label><div class="row2"><button id="cropOK"></button><button id="cropNo"></button></div></div></div>
-<input type="file" id="pick" accept="audio/*,.mp3,.wav,.flac,.ogg,.opus,.m4a,image/*,.json,.lrc" multiple hidden>
+<input type="file" id="pick" accept="audio/*,.mp3,.wav,.flac,.ogg,.opus,.m4a,image/*,.json,.toml,.lrc" multiple hidden>
 <script>window.LYRA_WE = 1; // the Wallpaper Engine build, written by wallpaper/build.js from lyra.html: edit that, then rebuild</script>
 <script>
 // Single-file stereo spectrum. The foreground is computed from the current bands and time.
@@ -476,6 +752,8 @@ function fxStack() { // read opt.fx after a URL override, setOpt or the panel's 
 // up to a minute, 8 unless set); hist = 0 | 1: the play history (round 9); xfunit = s | bar: the crossfade's length in seconds (xfade) or in
 // bars (xfbars = 1-32 bars of the ending song, from its downbeat to its end), xfdip = 0-60: how many dB either song may dip at most during it
 // (60: a full fade, as before; 6: both stay within 6 dB of full level) (the groundwork, 2026-12-16).
+// opt holds the settings in force. Since 2026-12-23 each look keeps its own (all but the ones every look shares: LCSHARED), and opt takes them
+// when the look changes: 77-look-config.js, where a look's settings are also a file of lines to read, change, export and import.
 // The Wallpaper Engine build keeps nothing in the browser: its settings are WE's user properties (WEPROPS, weProp)
 const PDEF = { meter: '4/4', group: '', sub: '16', bpm: 'auto', offset: 0, sens: 1, shatter: 1, travel: 0.5, frame: 0.68, width: 1, idle: 1,
   meters: 1, waves: 1, dbline: 0, bar: 1, loud: 1, particles: 1, marks: 0, lang: 'auto', waterfall: 0, ring: 0, scope: 0,
@@ -512,11 +790,13 @@ Object.assign(PDEF, { look: 'default', kvfit: 'full', cspec: 'auto', cbadge: 'mo
 const PLOOKB = ['cinst', 'cnotes']; // (the cute look's music in the clouds, 0 | 1: 75-look-notes.js)
 Object.assign(PCHO, { look: ['default', 'cute'], kvfit: ['full', 'card'], cspec: ['auto', 'ring', 'bars', 'both', 'off'], cbadge: ['moon', 'candy'] });
 let savedFx = '';
+const lookFirst = keys => keys.includes('look') ? ['look', ...keys.filter(k => k !== 'look')] : keys; // (several settings at once: the look brings in its own settings, so it goes before the rest)
 const opt = (() => { let s = {}; if (!WE) try { s = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { /* none yet, or storage off */ }
   if (s.rpm === undefined && String(s.xfade) === '4') delete s.xfade; // (settings kept before round 9: round 8's default crossfade, 4 s, follows the new one)
   savedFx = pFix('fx', s.fx);
   const o = {}; for (const k in PDEF) o[k] = pFix(k, q.has(k) ? q.get(k) : s[k]); return o; })();
-const optSave = () => { if (!WE) try { localStorage.setItem(PKEY, JSON.stringify({ ...opt, fx: savedFx })); } catch (e) { /* storage off */ } };
+const LC = { on: false, looks: {}, undo: null, url: new Set() }; // each look's own settings (77-look-config.js fills it once every look is known)
+const optSave = () => { if (!WE) try { localStorage.setItem(PKEY, JSON.stringify({ ...opt, fx: savedFx })); } catch (e) { /* storage off */ } if (LC.on) lcKeep(); };
 // the meter: n beats of unit d (4: quarters, 8: eighths) in groups (each group's first beat is a beat of the bar: 6/8 = 3+3
 // counts two), each beat cut into steps (8th, 16th or a triplet). The clock counts quarter notes, the tempo's beat
 let MET = null;
@@ -2019,11 +2299,12 @@ const dropEntries = dt => { // the dropped files, with their handles where the b
 };
 if (!WE) addEventListener('dragover', e => { e.preventDefault(); if (plDragId) return; if (!busy && !dropEl.classList.contains('over')) { idle(); dropEl.classList.add('over'); } });
 if (!WE) addEventListener('dragleave', e => { if (e.relatedTarget) return; dropEl.classList.remove('over'); if (!busy) dropEl.hidden = true; });
-if (!WE) addEventListener('drop', e => { // (the wallpaper takes no files, no keys)
+function onDrop(e) { // files dropped on the page, or on the settings' own small window
   e.preventDefault(); dropEl.classList.remove('over'); if (plDragId) return;
   const p = dropEntries(e.dataTransfer); if (!busy) dropEl.hidden = true; // (songs into the playlist, the first one playing; a picture onto the disc; a .json list opened)
   p.then(es => { if (es.length) takeFiles(es, true); });
-});
+}
+if (!WE) addEventListener('drop', onDrop); // (the wallpaper takes no files, no keys)
 const openFiles = () => pickFiles('any').then(es => { if (es.length) takeFiles(es, true); });
 dropEl.addEventListener('click', () => { if (!busy) { dropEl.hidden = true; openFiles(); } }); // a message panel: click it away (and choose files)
 pick.addEventListener('change', () => { const es = Array.from(pick.files || []).map(file => ({ file, handle: null })); if (es.length) takeFiles(es, true); pick.value = ''; });
@@ -2227,7 +2508,7 @@ async function cropOpen() {
   f.getContext('2d').drawImage(im, 0, 0, f.width, f.height); if (im.close) im.close();
   CR.full = f; CR.of = of; CR.song = s; CR.blob = blob; CR.drag = null; CR.c = cropFix(QCROP || (of === 'image' ? userPic.crop : s.coverCrop), f.width, f.height);
   for (const [id, key] of [['cropT', 's_crop'], ['cropH', 'cr_hint'], ['cropZL', 'l_zoom'], ['cropOK', 'b_use'], ['cropNo', 'x_cancel']]) document.getElementById(id).textContent = tr(key);
-  cropEl.hidden = false; cropDraw();
+  cropEl.hidden = false; cropDraw(); if (PWO.w) try { window.focus(); } catch (_) { /* it stays behind the small window */ } // (the picture is in the page)
 }
 function cropDraw() { // the picture under the circle: what is outside it dimmed, the disc's four ticks, the spindle hole where it will come
   const f = CR.full, c = CR.c; if (!f || !c) return;
@@ -2390,15 +2671,17 @@ function plMatch(entries) { // FIND FILES: picked files -> the songs not open, b
 async function pickFiles(kind) { // [{ file, handle }] from the browser's chooser (handles where it has them); kind: 'any' | 'audio' | 'image' | 'list'
   const acc = { audio: ['audio/*', ['.mp3', '.wav', '.flac', '.ogg', '.opus', '.m4a', '.aac', '.aiff']], image: ['image/*', ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp']], list: ['application/json', ['.json']], lyrics: ['text/plain', ['.lrc', '.srt', '.ass', '.ssa']], model: ['model/gltf-binary', ['.glb', '.gltf']] };
   const kinds = kind === 'any' ? ['audio', 'image', 'list', 'lyrics', 'model'] : [kind], many = kind !== 'image' && kind !== 'list' && kind !== 'lyrics' && kind !== 'model';
-  if (window.showOpenFilePicker) {
-    try { const hs = await showOpenFilePicker({ multiple: many, types: kinds.map(k => ({ description: k, accept: { [acc[k][0]]: acc[k][1] } })) });
+  const w = pwAt(); // (the window that was clicked: the settings may be in one of their own)
+  if (w.showOpenFilePicker) {
+    try { const hs = await w.showOpenFilePicker({ multiple: many, types: kinds.map(k => ({ description: k, accept: { [acc[k][0]]: acc[k][1] } })) });
       return Promise.all(hs.map(async h => ({ file: await h.getFile(), handle: h }))); }
     catch (e) { if (e && e.name === 'AbortError') return []; /* else: the plain chooser */ }
   }
-  return new Promise(res => { const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = many; inp.accept = kinds.map(k => [acc[k][0], ...acc[k][1]].join(',')).join(',');
+  return new Promise(res => { const inp = w.document.createElement('input'); inp.type = 'file'; inp.multiple = many; inp.accept = kinds.map(k => [acc[k][0], ...acc[k][1]].join(',')).join(',');
     inp.addEventListener('change', () => res(Array.from(inp.files || []).map(file => ({ file, handle: null })))); inp.click(); });
 }
-async function takeFiles(entries, play = true) { // dropped or chosen files: songs into the list, a picture onto the disc, a .json list, project, scene or preset opened, .lrc lyrics to their songs
+async function takeFiles(entries, play = true) { // dropped or chosen files: songs into the list, a picture onto the disc, a .json list, project, scene or preset opened, a look's .toml put on, .lrc lyrics to their songs
+  const lk = WE ? null : entries.find(e => /\.toml$/i.test(e.file.name)); if (lk) { await lcTakeFile(lk.file); if (entries.length === 1) return; } // (a look's settings file: 85-look-config.js)
   const au = entries.filter(e => isAudio(e.file)), im = entries.filter(e => isImage(e.file) && !isAudio(e.file)), js = entries.filter(e => isList(e.file)), ly = entries.filter(e => isLyricFile(e.file.name)), md = entries.filter(e => /\.(glb|gltf)$/i.test(e.file.name));
   if (md.length && !WE) await g3Take(md[md.length - 1].file); // (a glTF model: the 3D layer, 80-gl3d.js)
   if (ly.length) await lyrTake(ly, au); // (before the songs: a song dropped with its .lrc shows it from its first line)
@@ -2673,11 +2956,11 @@ function hud() {
   const txt = `${fmt(s)} / ${fmt(song.dur)}   ${tr('pb_bar')} ${bn}.${bt}   ${song.map.bpm.toFixed(1)} BPM   ${state}   ${pos}${plLoading ? `${tr('st_loading')} · ${plLoading}` : song.name}`;
   if (!lpanelEl.hidden) { const b = document.getElementById('l_play'); if (b && b.textContent !== (playing ? '❚❚' : '▶')) b.textContent = playing ? '❚❚' : '▶'; }
   if (txt !== hudTxt) ttEl.textContent = hudTxt = txt;
-  hudEl.classList.toggle('calm', playing && seekDrag === null && performance.now() - lastMove > 3000 && panelEl.hidden && xpanelEl.hidden && lpanelEl.hidden);
+  hudEl.classList.toggle('calm', playing && seekDrag === null && performance.now() - lastMove > 3000 && (panelEl.hidden || !!PWO.w) && xpanelEl.hidden && lpanelEl.hidden);
   drawSeek();
 }
 if (!WE) {
-  addEventListener('pointermove', () => { lastMove = performance.now(); });
+  for (const ev of ['pointermove', 'pointerdown']) addEventListener(ev, () => { lastMove = performance.now(); }); // (a finger's tap too)
   const at2 = e => { const r = seekEl.getBoundingClientRect(); return seekT(e.clientX - r.left, r.width); };
   seekEl.addEventListener('pointerdown', e => { if (!song || xp) return; e.preventDefault(); seekEl.setPointerCapture(e.pointerId);
     seekDrag = { was: playing }; if (playing) pause(); offset = at2(e); });
@@ -3230,6 +3513,8 @@ function brDescribe() { // every setting: its value, its default and what it tak
     else if (k === 'meter') e.pattern = 'N/D: N 2 to 7, D 4 or 8';
     else if (k === 'group') e.pattern = 'group lengths joined by + that add up to N (empty: the usual grouping)';
     else if (k === 'fx') e.pattern = fxDescribe();
+    else if (P3B.includes(k) || PLOOKB.includes(k)) e.choices = [0, 1];
+    e.kept = LCSHARED.includes(k) ? 'shared by every look' : lcWho(k); // (else each of these looks has its own value: 85-look-config.js)
     o[k] = e;
   }
   return { options: o, theme: light ? 'light' : 'dark', themes: ['dark', 'light'], layers: ['all', 'logo', 'around'], backgrounds: ['solid', 'clear'],
@@ -3237,7 +3522,7 @@ function brDescribe() { // every setting: its value, its default and what it tak
 }
 function brSet(o = {}) { // settings by name (as brDescribe gives them) and theme: dark | light; returns what each became, and the names not taken
   const set = {}, skipped = [];
-  for (const k in o) {
+  for (const k of lookFirst(Object.keys(o))) { // (the look first: it brings in its own settings, then these go over them)
     if (k === 'theme' && (o[k] === 'light' || o[k] === 'dark')) { light = o[k] === 'light'; set.theme = o[k]; continue; }
     if (!Object.hasOwn(PDEF, k) || k === 'hist') { skipped.push(k); continue; }
     setOpt(k, o[k]); set[k] = opt[k];
@@ -3421,7 +3706,7 @@ function render() {
   BRK = F ? F.brk : idleBRK();
   if (T !== panelT) { panelT = T; const ds = document.documentElement.style; // the panels' and the HUD's colours follow the theme
     for (const [v, c] of [['--bg', T.bg], ['--fg', T.fg], ['--dim', T.faint + '0.6)'], ['--line', T.faint + '0.3)'],
-      ['--hud-dim', light ? '#5E5F72' : '#888'], ['--hud-key', light ? T.fg : '#ddd'], ['--hud-acc', light ? '#0A7DB0' : A.cyan]]) ds.setProperty(v, c); }
+      ['--hud-dim', light ? '#5E5F72' : '#888'], ['--hud-key', light ? T.fg : '#ddd'], ['--hud-acc', light ? '#0A7DB0' : A.cyan]]) ds.setProperty(v, c); if (!WE) pwSkin(); }
   ctx.setTransform(VS, 0, 0, VS, VOX, VOY);
   const only = xp ? xp.only : QONLY; // the layer choice (a bridge export's, or ?only=): 'logo' the logo alone, 'around' everything but the logo
   const fx = fxStack();
@@ -3453,7 +3738,7 @@ function frame(ts) {
   tlpHere(); // (the timeline window's playhead readout)
   requestAnimationFrame(frame);
 }
-if (!WE) addEventListener('keydown', e => {
+function onKey(e) { // a key, in the page or in the settings' own small window (62-panel-out.js)
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, el = e.target;
   if (!cropEl.hidden) { // the circle chooser is up: Enter keeps, Escape cancels, its slider takes the arrows; nothing else acts
     if (k === 'Escape') cropClose(false); else if (k === 'Enter' && !(el.matches && el.matches('button'))) cropClose(true);
@@ -3462,7 +3747,8 @@ if (!WE) addEventListener('keydown', e => {
   if (el.matches && el.matches('input[type=text], input[type=number], textarea')) { if (k === 'Escape') el.blur(); return; }
   if (el.matches && el.matches('input, select, button') && [' ', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) return;
   if (k === 's' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!e.repeat) prjSave().catch(er => note(() => [tr('pj_title'), er.message])); return; } // (the project file: 74-project.js)
-  if (k === 'p' && !e.repeat) { panelEl.hidden = !panelEl.hidden; if (!panelEl.hidden) panelSync(); }
+  if (k === 'p' && !e.repeat) pwToggle();
+  if (k === '/' && !panelEl.hidden) { e.preventDefault(); pwFind(); return; } // (the settings window's search)
   if (k === 'e' && !e.repeat) { xpanelEl.hidden = !xpanelEl.hidden; if (!xpanelEl.hidden) lpanelEl.hidden = true; panelXSync(); }
   if (k === 'l' && !e.repeat) { lpanelEl.hidden = !lpanelEl.hidden; if (!lpanelEl.hidden && !xRun) xpanelEl.hidden = true; plSync(); }
   if (k === 'Escape' && !lpanelEl.hidden) lpanelEl.hidden = true;
@@ -3474,7 +3760,7 @@ if (!WE) addEventListener('keydown', e => {
   if (k === 'Escape' && !xpanelEl.hidden && !xRun) xpanelEl.hidden = true;
   if (xp) return; // exporting: the song's clock is the export's until it ends (or is cancelled)
   if (k === 'b' && !e.repeat) tap();
-  if (k === 'Escape' && !panelEl.hidden) panelEl.hidden = true;
+  if (k === 'Escape' && !panelEl.hidden && !PWO.w) panelEl.hidden = true; // (the small window stays: P or its own button closes it)
   if (k === 'g') guides = !guides;
   if (k === 't') light = !light;
   if (k === 's') solo = !solo;
@@ -3489,7 +3775,8 @@ if (!WE) addEventListener('keydown', e => {
   if (k === ' ') { e.preventDefault(); if (!e.repeat) { if (song) togglePlay(); else if (plStartId()) plPlay(plStartId()); else anim = !anim; } }
   if (k === 'ArrowRight') { if (song) seek(5); else { t = (t + 0.01) % 1; idleSec += 0.01 * LOOP; } }
   if (k === 'ArrowLeft') { if (song) seek(-5); else { t = (t + 0.99) % 1; idleSec -= 0.01 * LOOP; } }
-});
+}
+if (!WE) addEventListener('keydown', onKey);
 let taps = [];
 function tap() { // B: the manual tempo from the last taps (up to 8; a pause over 2 s starts over), from the third tap on
   const now = performance.now(); if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
@@ -3499,6 +3786,7 @@ function tap() { // B: the manual tempo from the last taps (up to 8; a pause ove
 
 // ---------- the settings panel (P) ----------
 const panelEl = document.getElementById('panel'); let panelT = null;
+const pDoc = () => panelEl.ownerDocument || document, pGet = id => { const d = pDoc(); return document.getElementById(id) || (d !== document ? d.getElementById(id) : null); }; // (the document the settings window is in, the page's or the small window's, and a control of it by its id: 62-panel-out.js)
 function setOpt(k, v) { // a setting changed: keep it, save, and redo what hangs on it
   const rpm0 = k === 'spin' || k === 'rpm' ? discRpm() : 0;
   opt[k] = pFix(k, v); if (k === 'fx') savedFx = opt.fx; optSave();
@@ -3536,9 +3824,9 @@ function panelBuild() {
     + row(tr('l_loff'), rng('loff', -5, 5, 0.05), 'loff')
     + `<div class="chk"><button id="o_lrcpick">${tr('b_lrc_pick')}</button><button id="o_lrcclear">${tr('b_lrc_clear')}</button></div><small id="o_linfo"></small><small>${tr('x_lyr')}</small>`
     + `<h4>${tr('s_extra')}</h4><div class="chk">` + PEXTRA.map(k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`).join('') + `</div><small>${tr('x_extra')}</small>`
-    + `<button id="o_reset">${tr('reset')}</button>`
-    + `<small>${tr('foot')} meter=6/8 group=3+3 sub=8|16|t bpm=auto|175 offset sens shatter travel frame width idle=0|0.5|1|2|4 meters waves bar loud particles marks=0|1 dbline=0|1 waterfall ring scope=0|1 disc=corner|dial|behind|off dstyle=picture|label spin=auto|33|45|man|0 rpm=1..78 dhole=0|1 dcap=0|1 dsrc=cover|image crop=x,y,s lyr=0|1 lpos=low|top lsize=s|m|l xfade=0..60 xfunit=s|bar xfbars=1..32 xfdip=0..60 subj=on|off subjsize=200..2400 subjy=-400..400 subjtint=fg|own subjpulse=0..1 subject=URL lshow=1..4 lscale=30..100 lorder=main,ja-Latn,zh-Hans hist=0|1 lrc=URL loff=s fx=blur@back:0.4;invert@logo:1;static@all:0.2 lang=auto|en|zh-Hans|zh-Hant</small>`;
-  const $ = id => document.getElementById('o_' + id), done = el => { if (el.type !== 'range' && el.type !== 'text' && el.type !== 'number') el.blur(); };
+    + row(tr('l_fx'), '<input type="text" id="o_fx" spellcheck="false" placeholder="blur@back:0.4">')
+    + `<button id="o_reset">${tr('reset')}</button>`; // (the other sections' controls go in before this one; hidden in the window, which has its own)
+  const $ = id => pGet('o_' + id), done = el => { if (el.type !== 'range' && el.type !== 'text' && el.type !== 'number') el.blur(); };
   const on = (id, ev, fn) => $(id).addEventListener(ev, e => { fn(e.target); done(e.target); });
   on('lang', 'change', el => setOpt('lang', el.value));
   on('n', 'change', el => setOpt('meter', `${el.value}/${opt.meter.split('/')[1]}`));
@@ -3554,6 +3842,7 @@ function panelBuild() {
   for (const k in PDISC) on(k, 'change', el => setOpt(k, el.value));
   on('rpm', 'input', el => { const v = el.value; if (opt.spin !== 'man') setOpt('spin', 'man'); setOpt('rpm', v); }); // (moving the slider is choosing the manual speed)
   for (const k of ['lpos', 'lsize']) on(k, 'change', el => setOpt(k, el.value));
+  on('fx', 'change', el => { const x = lcTake1('fx', { v: el.value, raw: el.value }); if (x.bad) { pwSay(x.bad); return; } setOpt('fx', x.v); });
   on('loff', 'input', el => { lyrOffset(Math.round(+el.value * 1000)); panelSync(); });
   on('lrcpick', 'click', () => pickFiles('lyrics').then(async es => { if (!es.length) return; if (!song) { note(() => [tr('s_lyr'), tr('ly_nosong')]); return; }
     let text = ''; try { text = lrcText(new Uint8Array(await es[0].file.arrayBuffer())); } catch (e) { /* unreadable */ }
@@ -3564,18 +3853,18 @@ function panelBuild() {
   on('crop', 'click', () => cropOpen());
   on('imgclear', 'click', () => clearUserPic());
   lyrPanel(); subjPanel(); g3Panel(); lookPanel(); // (the subject's own section, before the reset button: 72-subject.js; the look's at the top: 74-look.js)
-  pwDress(); // (the panel as a window: title bar, tabs, search, my presets; 61-panel-window.js. The controls keep their handlers)
-  on('reset', 'click', () => { for (const k in PDEF) opt[k] = PDEF[k]; savedFx = ''; setOpt('meter', PDEF.meter); if (song) react(song); applyLang(); });
+  pwDress(); // (the controls into the settings window's categories: 61-panel-window.js. They keep their ids and handlers)
+  on('reset', 'click', () => lcReset()); // (the look's own settings to their defaults: 85-look-config.js)
 }
 function panelSync() { // the controls show the settings (and what auto picked)
   if (!panelEl.firstChild) panelBuild();
-  const $ = id => document.getElementById('o_' + id), out = (id, v) => { document.getElementById('v_' + id).textContent = v; }, m = meter();
+  const $ = id => pGet('o_' + id), out = (id, v) => { pGet('v_' + id).textContent = v; }, m = meter();
   $('lang').value = opt.lang;
   const [n, d] = opt.meter.split('/'); $('n').value = n; $('d').value = d; $('sub').value = opt.sub;
-  if (document.activeElement !== $('group')) $('group').value = opt.group; $('group').placeholder = m.g.every(x => x === 1) ? tr('ph_group_each') : tr('ph_group').replace('{g}', m.g.join('+'));
+  if (pDoc().activeElement !== $('group')) $('group').value = opt.group; $('group').placeholder = m.g.every(x => x === 1) ? tr('ph_group_each') : tr('ph_group').replace('{g}', m.g.join('+'));
   out('n', m.label.split(' ')[0]); out('steps', `${m.steps}`);
   $('bmode').value = opt.bpm === 'auto' ? 'auto' : 'man'; $('bpm').disabled = opt.bpm === 'auto';
-  if (document.activeElement !== $('bpm')) $('bpm').value = clockMap().bpm.toFixed(1); out('bpm', clockMap().bpm.toFixed(1));
+  if (pDoc().activeElement !== $('bpm')) $('bpm').value = clockMap().bpm.toFixed(1); out('bpm', clockMap().bpm.toFixed(1));
   for (const k of ['offset', 'shatter', 'travel', 'frame', 'width']) $(k).value = opt[k];
   $('sens').value = Math.log2(opt.sens);
   out('offset', `${opt.offset > 0 ? '+' : ''}${opt.offset}`); out('sens', `×${opt.sens.toFixed(2)}`); out('shatter', `×${opt.shatter.toFixed(2)}`);
@@ -3586,42 +3875,59 @@ function panelSync() { // the controls show the settings (and what auto picked)
   $('rpm').value = opt.rpm; $('rpm').style.opacity = opt.spin === 'man' ? '' : '0.4'; out('rpm', `${+discRpm().toFixed(1)}`); // (the speed in use; the slider's own when spin is manual)
   $('lpos').value = opt.lpos; $('lsize').value = opt.lsize;
   const Lc = LY.cur, lo = Lc ? Lc.off / 1000 : 0; $('loff').disabled = !Lc; $('lrcclear').disabled = !Lc; $('lrcpick').disabled = !song;
-  if (document.activeElement !== $('loff')) $('loff').value = lo; out('loff', `${lo > 0 ? '+' : ''}${lo.toFixed(2)} s`);
+  if (pDoc().activeElement !== $('loff')) $('loff').value = lo; out('loff', `${lo > 0 ? '+' : ''}${lo.toFixed(2)} s`);
   $('linfo').textContent = (Lc ? tr('ly_on').replace('{name}', Lc.name).replace('{n}', Lc.lines.filter(l => l.text).length) : song ? tr('ly_none') : tr('ly_nosong')) + (LY.msg ? ' · ' + LY.msg : '');
   const pic = discPic(); $('imgclear').disabled = !userPic; $('crop').disabled = !cropOf();
   $('dinfo').textContent = !pic ? tr('di_none') : pic === (NOW && NOW.cover) ? tr('di_cover') : tr('di_image').replace('{name}', userPic.name);
-  subjSync(); lyrPanelSync(); g3Sync(); lookSync();
+  if (pDoc().activeElement !== $('fx')) $('fx').value = opt.fx;
+  subjSync(); lyrPanelSync(); g3Sync(); lookSync(); pwSync();
 }
 function applyLang() { // the interface in opt.lang (auto: the browser's first language): the key line, the readout, the message, the panel
   LANG = opt.lang === 'auto' ? langOf(navigator.language) : opt.lang;
   document.documentElement.lang = LANG;
   if (WE) return; // (the wallpaper shows no interface text: its labels are WE's)
   document.getElementById('keys').innerHTML = [[tr('k_space'), 'h_play'], ['&larr; &rarr;', 'h_seek'], ['F', 'h_full'], ['S', 'h_letters'], ['G', 'h_guides'],
-    ['T', 'h_theme'], ['O', 'h_open'], ['L', 'h_list'], ['N', 'h_next'], ['P', 'h_settings'], ['B', 'h_tap'], ['E', 'h_export'], ['[ ]', 'h_inout'], ['M', 'h_phrases'], ['K', 'h_timeline'], ['Ctrl+S', 'h_project']].map(([k, h]) => `<b>${k}</b> ${tr(h)}`).join(' &nbsp; ');
+    ['T', 'h_theme'], ['O', 'h_open'], ['L', 'h_list'], ['N', 'h_next'], ['P', 'h_settings'], ['B', 'h_tap'], ['E', 'h_export'], ['[ ]', 'h_inout'], ['M', 'h_phrases'], ['K', 'h_timeline'], ['Ctrl+S', 'h_project']].map(([k, h]) => k === 'P' ? `<button type="button" id="keyP"><b>${k}</b> ${tr(h)}</button>` : `<b>${k}</b> ${tr(h)}`).join(' &nbsp; ');
+  const kp = document.getElementById('keyP'); if (kp && kp.addEventListener) kp.addEventListener('click', () => { pwToggle(); kp.blur(); }); // (P for a finger)
   hudTxt = '';
   if (noteF && !dropEl.hidden) note(noteF);
   if (panelEl.firstChild) { panelEl.innerHTML = ''; panelSync(); }
   if (xpanelEl.firstChild && !xRun) { xpanelEl.innerHTML = ''; panelXSync(); }
   if (lpanelEl.firstChild) { lpanelEl.innerHTML = ''; plSync(); }
 }
-// ---------- the settings window: the panel (P) as a window to move by its title bar and size from its corner, with a tab for each
-// of the panel's sections (and all of them, in columns when it is wide), a search over the settings, and the person's own
-// settings sets ("my presets": the look as set now, kept by name, loaded, removed, written to a .json and read back). The panel's
-// sections are found by their headings after the panel is built, so a section added there gets its tab without a change here ----------
+// ---------- the settings window (P): docked under the picture, which moves up to make room (Linn 2026-12-23, picking it from the drawings:
+// "B / 似乎更合适"). At the top the look, light or dark, and the look's settings file (how many are changed, copies under a name, export, import, the file as text, the
+// defaults), which folds to one line; under it one tab for each category (the look's own, then the ones every look shares), each setting in a group
+// under a heading, with a dot when it is not at its default (press it to put it back). A search looks through all of them. The window takes the look's own
+// art (src/panel.css). Which settings are where, and the settings file itself: 85-look-config.js. panelBuild (60-panel.js) makes the
+// controls; pwDress puts them in place, so a control keeps its id and its handlers. Out of the page, in a small window: 62-panel-out.js ----------
 const PWT = {
-  en: { pw_title: 'SETTINGS', pw_all: 'all', pw_find: 'find a setting', pw_mine: 'my presets', pw_pick: 'load a preset…', pw_name: 'preset name', pw_save: 'save', pw_del: 'remove',
-    pw_out: 'export', pw_in: 'import', pw_close: 'close (P)', pw_saved: 'saved “{name}”', pw_loaded: 'now “{name}”', pw_gone: 'removed “{name}”', pw_bad: 'not a Lyra preset file',
-    pw_noname: 'give the preset a name', pw_hint: 'drag the title bar to move it, the corner to size it; double-click the title to put it back. A preset keeps the look, not the song\'s tempo, meter, offset or language' },
-  'zh-Hans': { pw_title: '设置', pw_all: '全部', pw_find: '搜索设置', pw_mine: '我的方案', pw_pick: '换上一个方案…', pw_name: '方案名字', pw_save: '存', pw_del: '删除',
-    pw_out: '导出', pw_in: '导入', pw_close: '关闭（P）', pw_saved: '已存“{name}”', pw_loaded: '已换成“{name}”', pw_gone: '已删除“{name}”', pw_bad: '不是 Lyra 的设置方案文件',
-    pw_noname: '先给方案起个名字', pw_hint: '拖标题栏可移动，拖右下角可改大小；双击标题回到原位。方案只存画面，不存歌的速度、拍号、偏移和语言' },
-  'zh-Hant': { pw_title: '設定', pw_all: '全部', pw_find: '搜尋設定', pw_mine: '我的方案', pw_pick: '換上一個方案…', pw_name: '方案名字', pw_save: '存', pw_del: '刪除',
-    pw_out: '匯出', pw_in: '匯入', pw_close: '關閉（P）', pw_saved: '已存「{name}」', pw_loaded: '已換成「{name}」', pw_gone: '已刪除「{name}」', pw_bad: '不是 Lyra 的設定方案檔',
-    pw_noname: '先給方案取個名字', pw_hint: '拖標題列可移動，拖右下角可改大小；雙擊標題回到原位。方案只存畫面，不存歌的速度、拍號、偏移和語言' },
+  en: { pw_title: 'Settings', pw_find: 'find a setting ( / )', pw_close: 'close (P)', pw_fold: 'fold', pw_unfold: 'unfold', pw_light: 'light', pw_dark: 'dark', pw_look: 'look', pw_mode: 'light or dark',
+    pw_file: 'Settings file: {look}', pw_file_x: 'Each look has a settings file of its own. A preset is a copy of it kept under a name; choosing one puts its settings into this look.', pw_now: 'as set now', pw_mine: 'my presets', pw_mine_g: 'copies kept for this look', pw_other_g: 'copies for the other looks', pw_edited: '{name} (changed since)',
+    pw_same: 'all at their defaults', pw_diff: '{n} changed', pw_undo: 'undo', pw_save: 'save a copy', pw_del: 'remove this copy', pw_out: 'export', pw_in: 'import', pw_text: 'edit as text', pw_form: 'back to the form', pw_reset: 'defaults', pw_ok: 'save', pw_no: 'cancel', pw_name: 'name of the copy',
+    pw_saved: 'saved “{name}”', pw_loaded: 'now “{name}”', pw_gone: 'removed “{name}”', pw_back: 'put it back', pw_bad: 'not a Lyra preset file', pw_noname: 'give the preset a name', pw_wasreset: 'The {look} look is at its defaults. “Undo” brings yours back.', pw_undone: 'Back to the settings before.',
+    pw_took: 'The {look} look took {n} settings.', pw_errn: '{n} lines are wrong', pw_apply: 'apply', pw_text_x: 'This is the settings file itself: change it, then press apply (Ctrl+Enter). A line left out means the default.', pw_fine: 'Every line reads well.', pw_dirty: 'not applied yet',
+    pw_dot: 'not at its default; press to put it back', pw_catreset: 'these back to defaults', pw_none: 'No setting is called “{q}”.', pw_else: '“{name}” is in the {look} look', pw_go: 'switch to it', pw_grip: 'drag to change the height, double-click for the usual one', pw_cats: 'categories', pw_shared: 'the same in every look', pw_shared_s: 'every look', pw_line: 'line {n}', pw_was: '{look} · {what}',
+    pw_pop: 'pop out', pw_pop_x: 'the settings in a small window of their own, off the picture', pw_dock: 'dock', pw_dock_x: 'back to the foot of the picture (closing the small window does the same)', pw_nout: 'This browser could not open a small window, so the settings stay here.', pw_own: '{look} only', pw_nav: 'fold', pw_nav_x: 'fold or unfold the categories' },
+  'zh-Hans': { pw_title: '设置', pw_find: '搜索设置（/）', pw_close: '关闭（P）', pw_fold: '收起', pw_unfold: '展开', pw_light: '浅色', pw_dark: '深色', pw_look: '外观', pw_mode: '浅色或深色',
+    pw_file: '{look}的设置文件', pw_file_x: '每个外观有自己的一份设置文件。方案就是把这一份另存一个名字；选一个方案，就是把它的内容放进这个外观。', pw_now: '现在的设置', pw_mine: '我的方案', pw_mine_g: '这个外观存过的方案', pw_other_g: '其他外观的方案', pw_edited: '{name}（改过）',
+    pw_same: '和默认一样', pw_diff: '和默认不同 {n} 项', pw_undo: '复原', pw_save: '另存', pw_del: '删除方案', pw_out: '导出', pw_in: '导入', pw_text: '改文字', pw_form: '回到表单', pw_reset: '恢复默认', pw_ok: '存', pw_no: '取消', pw_name: '方案名字',
+    pw_saved: '已存“{name}”', pw_loaded: '已换成“{name}”', pw_gone: '已删除“{name}”', pw_back: '放回去', pw_bad: '不是 Lyra 的设置方案文件', pw_noname: '先给方案起个名字', pw_wasreset: '{look}外观已恢复默认，按“复原”可以回到刚才的。', pw_undone: '已回到上一份设置。',
+    pw_took: '{look}外观套用了 {n} 项设置。', pw_errn: '有 {n} 行写错了', pw_apply: '套用', pw_text_x: '这份就是设置文件本身，改完按“套用”（Ctrl+Enter）。没写的行用默认值。', pw_fine: '每一行都看得懂。', pw_dirty: '还没套用',
+    pw_dot: '和默认不同，按一下改回去', pw_catreset: '这一类恢复默认', pw_none: '没有叫“{q}”的设置。', pw_else: '“{name}”在{look}外观里', pw_go: '换过去', pw_grip: '拖动改高度，双击回到原来的高度', pw_cats: '分类', pw_shared: '三个外观共用', pw_shared_s: '共用', pw_line: '第 {n} 行', pw_was: '{look} · {what}',
+    pw_pop: '拖出去', pw_pop_x: '把设置放到一个独立的小窗口里，画面整个空出来', pw_dock: '放回底部', pw_dock_x: '把设置放回画面底部（关掉小窗口也一样）', pw_nout: '这个浏览器开不了小窗口，设置还是放在底部。', pw_own: '{look}自己的', pw_nav: '收起分类', pw_nav_x: '收起或展开分类' },
+  'zh-Hant': { pw_title: '設定', pw_find: '搜尋設定（/）', pw_close: '關閉（P）', pw_fold: '收起', pw_unfold: '展開', pw_light: '淺色', pw_dark: '深色', pw_look: '外觀', pw_mode: '淺色或深色',
+    pw_file: '{look}的設定檔', pw_file_x: '每個外觀有自己的一份設定檔。方案就是把這一份另存一個名字；選一個方案，就是把它的內容放進這個外觀。', pw_now: '現在的設定', pw_mine: '我的方案', pw_mine_g: '這個外觀存過的方案', pw_other_g: '其他外觀的方案', pw_edited: '{name}（改過）',
+    pw_same: '和預設一樣', pw_diff: '和預設不同 {n} 項', pw_undo: '復原', pw_save: '另存', pw_del: '刪除方案', pw_out: '匯出', pw_in: '匯入', pw_text: '改文字', pw_form: '回到表單', pw_reset: '恢復預設', pw_ok: '存', pw_no: '取消', pw_name: '方案名字',
+    pw_saved: '已存「{name}」', pw_loaded: '已換成「{name}」', pw_gone: '已刪除「{name}」', pw_back: '放回去', pw_bad: '不是 Lyra 的設定方案檔', pw_noname: '先給方案取個名字', pw_wasreset: '{look}外觀已恢復預設，按「復原」可以回到剛才的。', pw_undone: '已回到上一份設定。',
+    pw_took: '{look}外觀套用了 {n} 項設定。', pw_errn: '有 {n} 行寫錯了', pw_apply: '套用', pw_text_x: '這份就是設定檔本身，改完按「套用」（Ctrl+Enter）。沒寫的行用預設值。', pw_fine: '每一行都看得懂。', pw_dirty: '還沒套用',
+    pw_dot: '和預設不同，按一下改回去', pw_catreset: '這一類恢復預設', pw_none: '沒有叫「{q}」的設定。', pw_else: '「{name}」在{look}外觀裡', pw_go: '換過去', pw_grip: '拖動改高度，雙擊回到原來的高度', pw_cats: '分類', pw_shared: '三個外觀共用', pw_shared_s: '共用', pw_line: '第 {n} 行', pw_was: '{look} · {what}',
+    pw_pop: '拖出去', pw_pop_x: '把設定放到一個獨立的小視窗裡，畫面整個空出來', pw_dock: '放回底部', pw_dock_x: '把設定放回畫面底部（關掉小視窗也一樣）', pw_nout: '這個瀏覽器開不了小視窗，設定還是放在底部。', pw_own: '{look}自己的', pw_nav: '收起分類', pw_nav_x: '收起或展開分類' },
 };
 for (const l in PWT) Object.assign(I18N[l], PWT[l]);
-// my presets, kept in the browser: { name: { setting: value } }. The song's own clock (meter, tempo, offset), the language, the
-// crossfade and the history stay out, so a preset changes how it looks and nothing else
+// my presets, kept in the browser: { name: { setting: value } }: a copy of one look's settings under a name, the look with it. The song's own clock (meter,
+// tempo, offset), the language, the crossfade and the history were never in one; a file from before 2026-12-23 may hold sens, lyr, lshow and lorder (shared by
+// every look since), and still sets them. A scene (79-scene.js) keeps the settings of presetKeys
 const PRESET_SKIP = ['lang', 'meter', 'group', 'sub', 'bpm', 'offset', 'hist', 'xfade', 'xfunit', 'xfbars', 'xfdip'], PRESET_KEY = 'lyra.presets';
 const presetKeys = () => Object.keys(PDEF).filter(k => !PRESET_SKIP.includes(k));
 function presetAll() { try { const o = JSON.parse(localStorage.getItem(PRESET_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (_) { return {}; } }
@@ -3629,20 +3935,21 @@ function presetKeep(all) { localStorage.setItem(PRESET_KEY, JSON.stringify(all))
 const presetName = n => String(n == null ? '' : n).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 40);
 function presetSave(name) {
   name = presetName(name); if (!name) throw new Error(tr('pw_noname'));
-  const all = presetAll(); all[name] = Object.fromEntries(presetKeys().map(k => [k, opt[k]])); presetKeep(all); return name;
+  const all = presetAll(); all[name] = { look: opt.look, ...lcNow() }; presetKeep(all); return name;
 }
-function presetUse(settings) { // a preset's settings onto the player (each made valid; unknown ones and the song's clock left out)
-  const sens0 = opt.sens, took = [];
-  for (const k of presetKeys()) if (settings && settings[k] !== undefined) { opt[k] = pFix(k, settings[k]); took.push(k); }
-  savedFx = opt.fx; if (song && opt.sens !== sens0) react(song);
-  setOpt('width', opt.width); // (saves, and redraws the panel)
+function presetUse(settings) { // a preset's (or a scene's) settings onto its look, or the look on screen when it names none: each made valid; the ones that look does not have, unknown ones and the song's clock left out
+  settings = settings || {}; const to = settings.look === undefined ? opt.look : pFix('look', settings.look), sens0 = opt.sens, took = [];
+  lcMark(to); if (settings.look !== undefined) { setOpt('look', to); took.push('look'); }
+  for (const k of [...lcUsed(to), ...LCSHARED.filter(k => k !== 'look' && !PRESET_SKIP.includes(k))]) if (settings[k] !== undefined) { opt[k] = pFix(k, settings[k]); LC.url.delete(k); took.push(k); }
+  if (took.includes('fx')) savedFx = opt.fx; if (song && opt.sens !== sens0) react(song);
+  field.width = opt.width; optSave(); panelSync();
   return took;
 }
 function presetLoad(name) { const p = presetAll()[name]; if (!p) throw new Error(`no preset "${name}"`); presetUse(p); return name; }
 function presetDelete(name) { const all = presetAll(); if (!all[name]) throw new Error(`no preset "${name}"`); delete all[name]; presetKeep(all); return name; }
 function presetFile(name) { const p = presetAll()[name]; if (!p) throw new Error(`no preset "${name}"`); return { format: 'lyra-preset', version: 1, name, settings: p }; }
 function presetRead(data, fallback = 'preset') { // a preset file (or a bare { setting: value } object) -> saved under its name
-  const o = typeof data === 'string' ? JSON.parse(data) : data;
+  const o = typeof data === 'string' ? JSON.parse(data.replace(/^\uFEFF/, '')) : data;
   const s = o && o.format === 'lyra-preset' ? o.settings : o && !o.format ? o : null;
   if (!s || typeof s !== 'object' || Array.isArray(s)) throw new Error(tr('pw_bad'));
   const keep = Object.fromEntries(presetKeys().filter(k => s[k] !== undefined).map(k => [k, pFix(k, s[k])]));
@@ -3650,81 +3957,261 @@ function presetRead(data, fallback = 'preset') { // a preset file (or a bare { s
   const name = presetName(o.name) || presetName(fallback) || 'preset', all = presetAll(); all[name] = keep; presetKeep(all); return name;
 }
 function presetTake(o, file) { // a preset file dropped onto the player: kept under its name and put on the player
-  try { const n = presetRead(o, String(file || '').replace(/(\.lyra-preset)?\.json$/i, '')); presetLoad(n); PW.cur = n; pwKeep(); pwMsg = tr('pw_loaded').replace('{name}', n);
+  try { const n = presetRead(o, String(file || '').replace(/(\.lyra-preset)?\.json$/i, '')); presetLoad(n); PW.cur = n; pwKeep(); pwSay(tr('pw_loaded').replace('{name}', n));
     note(() => [tr('pw_mine'), tr('pw_loaded').replace('{name}', n)]); } catch (e) { note(() => [tr('pw_mine'), e.message]); }
 }
-// the window
-let PW = (() => { try { return Object.assign({ tab: 'all', q: '' }, JSON.parse(!WE && localStorage.getItem('lyra.pwin') || '{}')); } catch (_) { return { tab: 'all', q: '' }; } })(), pwMsg = '';
-function pwKeep() { try { localStorage.setItem('lyra.pwin', JSON.stringify(PW)); } catch (_) {} }
-function pwPlace() { // the window where it was put (kept inside the view), at the size it was given
-  if (WE || !panelEl.style) return;
-  const vw = innerWidth || 1280, vh = innerHeight || 720;
-  if (PW.w) panelEl.style.width = Math.min(vw - 8, Math.max(260, PW.w)) + 'px'; else panelEl.style.width = '';
-  if (PW.h) panelEl.style.height = Math.min(vh - 8, Math.max(160, PW.h)) + 'px'; else panelEl.style.height = '';
-  if (PW.x !== undefined) { panelEl.style.left = Math.max(0, Math.min(vw - 120, PW.x)) + 'px'; panelEl.style.top = Math.max(0, Math.min(vh - 40, PW.y)) + 'px'; panelEl.style.right = 'auto'; }
-  else { panelEl.style.left = ''; panelEl.style.top = ''; panelEl.style.right = ''; }
-}
-function pwDress() { // called at the end of panelBuild: the title bar on top, the panel's sections in a scrolling body, one tab each
+const presetSame = p => { const S = lcNow(); return (p.look === undefined || p.look === opt.look) && Object.keys(S).every(k => p[k] === undefined || pFix(k, p[k]) === S[k]); }; // (a copy that is what the look has now)
+
+// ---- the window's own state: which category, folded or not, the height, the copy last put on; out: last used in a small window of its own, ow and oh its size, nav: its categories folded (62-panel-out.js); kept in this browser
+let PW = (() => { let s = {}; try { s = JSON.parse(!WE && localStorage.getItem('lyra.pwin') || '{}') || {}; } catch (_) { /* none */ }
+  return s.v === 2 ? { v: 2, cat: s.cat, fold: !!s.fold, h: +s.h || 0, cur: s.cur || '', out: !!s.out, nav: !!s.nav, ow: +s.ow || 0, oh: +s.oh || 0, q: '' } : { v: 2, cat: '', fold: !WE && innerWidth <= 640, h: 0, cur: s.cur || '', out: false, nav: false, ow: 0, oh: 0, q: '' }; })(); // (before 2026-12-23 it was a floating window: its place and size are left behind; on a phone the top starts folded)
+const PWS = { msg: '', act: null, text: null, errs: [], dirty: false, kb: false, naming: false }; // (not kept: the line of news and its button, the file as text, whether the keyboard is in use)
+function pwKeep() { const { q: _, ...s } = PW; try { localStorage.setItem('lyra.pwin', JSON.stringify(s)); } catch (_) { /* storage off */ } }
+const pwEsc = x => String(x).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), pwT = (k, p) => lcTr(k, p), pw$ = id => panelEl.querySelector('#' + id);
+function pwSay(msg, act = null) { PWS.msg = msg; PWS.act = act; pwSync(); } // act: [label, what it does]
+const PWICON = { cloud: '<path d="M6.5 18h11a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.3 4.4 4.4 0 0 0 6.5 18Z"/>', moon: '<path d="M19.5 14.2A8 8 0 1 1 9.8 4.5a6.4 6.4 0 0 0 9.7 9.7Z"/>', bars: '<path d="M5 19v-6M9.7 19V6M14.3 19v-9M19 19v-4"/>',
+  disc: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>', words: '<path d="M5 7h14M5 12h10M5 17h12"/>', cube: '<path d="M12 3.8 19 7.8v8.4l-7 4-7-4V7.8Z"/><path d="M5 7.8l7 4 7-4M12 11.8v8.4"/>', shard: '<path d="M4 5h7l-3 6H4ZM14 4h6v7l-6-2ZM4 14l7 2-2 4H4ZM14 13l6 3v4h-7Z"/>',
+  mid: '<circle cx="12" cy="12" r="8"/><path d="M9 12h6M12 9v6"/>', star: '<path d="M12 3C12.7 8.6 15.4 11.3 21 12 15.4 12.7 12.7 15.4 12 21 11.3 15.4 8.6 12.7 3 12 8.6 11.3 11.3 8.6 12 3Z"/>', astro: '<circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3.8v3M12 17.2v3M3.8 12h3M17.2 12h3"/>',
+  metro: '<path d="M9 4h6l3 16H6ZM12 15l5-8M7 15h10"/>', file: '<path d="M7 3.8h7l4 4v12.4H7ZM14 3.8v4h4M10 12h5M10 16h5"/>', globe: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 2.6 3 13.4 0 16M12 4c-3 2.6-3 13.4 0 16"/>' };
+const PWEMB = { // the small picture before the title: the look's own
+  default: '<svg viewBox="0 0 40 40" fill="none" stroke-width="2.5"><path d="M20 5a15 15 0 0 1 15 15" stroke="#F2479F"/><path d="M20 35A15 15 0 0 1 5 20" stroke="#12B6F0"/><path d="M12 18v4M16 14v12M20 10.5v19M24 14v12M28 18v4" stroke="#9A8CFF"/></svg>',
+  cute: '<svg class="day" viewBox="0 0 40 40"><g stroke="#FFC861" stroke-width="3" stroke-linecap="round"><path d="M20 3v4M20 33v4M3 20h4M33 20h4M8 8l3 3M29 29l3 3M32 8l-3 3M11 29l-3 3"/></g><circle cx="20" cy="20" r="9.5" fill="#FFD67E" stroke="#fff" stroke-width="2"/></svg><svg class="night" viewBox="0 0 40 40"><path d="M32 24A13.5 13.5 0 1 1 17 7a11 11 0 0 0 15 17Z" fill="#FFF4DC"/><path d="M31 8l1.3 3.7L36 13l-3.7 1.3L31 18l-1.3-3.7L26 13l3.7-1.3Z" fill="#FF9ECF"/></svg>',
+  star: '<svg viewBox="0 0 40 40"><path fill="none" stroke="currentColor" stroke-width="1.1" d="M27 6 21 12 15 9 27 6M21 12 13 18 14 34 22 30 21 12M15.5 17l.8 15.8M18 15.5l.8 15.8"/><path fill="var(--gold)" d="M27 .5 28 6l5.5 1-5.5 1-1 5.5L26 8l-5.5-1L26 6Z"/><g fill="currentColor"><circle cx="13" cy="18" r="1.5"/><circle cx="14" cy="34" r="1.5"/><circle cx="22" cy="30" r="1.5"/><circle cx="21" cy="12" r="1.5"/></g></svg>' };
+const pwCats = () => [...lcCats(opt.look).map(c => [...c, 0]), ...LCATS.map(c => [...c, 1])];
+const PWKEY = { n: 'meter', d: 'meter', bmode: 'bpm' }; // (rows whose control is one part of a setting)
+function pwCatNow() { // the category to show: the one last chosen, or in another look the one in its place
+  const ids = pwCats().map(c => c[0]); return ids.includes(PW.cat) ? PW.cat : ['burst', 'sky'].includes(PW.cat) ? ids[0] : ids.includes('spectrum') && !PW.cat ? ids[0] : ids[0]; }
+
+const PWDOT = [22, 38, 16, 34, 20, 36, 24, 40, 20]; // (where the star look's categories stand in the small window's list: a constellation)
+const pwDot = (i, on) => { const x = PWDOT[i % 9], y = 19; return `<svg class="pwst" width="60" height="38" viewBox="0 0 60 38" aria-hidden="true">${on ? `<path class="ln" d="M${x} ${y}L${PWDOT[(i + 1) % 9]} ${y + 38}"/>` : ''}<circle cx="${x}" cy="${y}" r="3"/><path class="is" d="M${x} ${y - 13}L${x + 1.8} ${y - 1.8}L${x + 13} ${y}L${x + 1.8} ${y + 1.8}L${x} ${y + 13}L${x - 1.8} ${y + 1.8}L${x - 13} ${y}L${x - 1.8} ${y - 1.8}Z"/></svg>`; };
+function pwDress() { // called at the end of panelBuild: the controls just made, put in place
   if (WE || !panelEl.querySelector || !panelEl.childNodes) return;
-  const esc = x => String(x).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), body = document.createElement('div'); body.className = 'pwbody';
-  let sec = null; const secs = [];
-  for (const el of Array.from(panelEl.childNodes)) {
-    if (el.nodeName === 'H4') { sec = document.createElement('section'); sec.dataset.tab = String(secs.length); secs.push(el.textContent); body.appendChild(sec); }
-    else if (!sec || el.id === 'o_reset') { sec = null; } // (the reset button and the note under it close the last section: shown under every tab)
-    (sec || body).appendChild(el);
+  const mkE = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }, look = opt.look, el = id => pGet('o_' + id);
+  const attic = mkE('div'); attic.hidden = true; attic.append(...Array.from(panelEl.childNodes)); panelEl.append(attic); // (what the look does not use stays out of sight, its handlers and its sync as they were)
+  const row = item => {
+    if (item[0] === '@') { const d = mkE('div', 'pwacts'); for (const id of item.slice(1).split(',')) { const b = el(id); if (b) { b.removeAttribute('style'); d.append(b); } } return d; }
+    if (item[0] === '%') { const e = el(item.slice(1)); if (e) e.className = 'pwinfo'; return e; }
+    if (item[0] === '~') return mkE('small', 'pwinfo', pwEsc(tr(item.slice(1))));
+    const c = el(item), lab = c && c.closest('label'); if (!lab) return null;
+    const k = PWKEY[item] || item, d = mkE('div', 'pwrow ' + (c.type === 'checkbox' ? 'pwb' : c.type === 'range' ? 'pwr' : 'pwc')); d.dataset.k = k;
+    if ((LCNAME[look] || {})[k]) lab.querySelector('span').textContent = lcLabel(look, k);
+    if (item !== 'd' && Object.hasOwn(PDEF, k) && item !== 'bpm') { const b = mkE('button', 'pwdot'); b.type = 'button'; b.title = tr('pw_dot'); b.hidden = true; b.setAttribute('aria-label', lab.querySelector('span').textContent + ': ' + tr('pw_dot')); d.append(b); }
+    d.append(lab); return d;
+  };
+  const main = mkE('div', 'pwmain'), nav = mkE('div', 'pwnav'); nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', tr('pw_cats')); nav.append(mkE('span', 'pwown', pwEsc(pwT('pw_own', { look: lcName(look) }))));
+  const cats = pwCats(); for (const [i, c] of cats.entries()) {
+    const [id, title, icon, groups, shared] = c, sec = mkE('section', 'pwcat'); sec.dataset.cat = id; sec.id = 'pws_' + id; sec.setAttribute('role', 'tabpanel'); sec.setAttribute('aria-labelledby', 'pwt_' + id);
+    const b = mkE('button', shared ? 'pwshared' : '', `${look === 'star' ? pwDot(i, i + 1 < cats.length && cats[i + 1][4] === shared) : ''}<svg class="pwic" viewBox="0 0 24 24" aria-hidden="true">${PWICON[icon]}</svg><b>${pwEsc(tr(title))}</b>`); b.type = 'button'; b.id = 'pwt_' + id; b.dataset.cat = id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', sec.id); b.title = tr(title) + (shared ? ' · ' + tr('pw_shared') : '');
+    if (shared && !nav.querySelector('.pwsh')) nav.append(mkE('span', 'pwsh', `<i>${pwEsc(tr('pw_shared_s'))}</i><i>${pwEsc(tr('pw_shared'))}</i>`)); nav.append(b);
+    sec.append(mkE('div', 'pwhd', `<h2>${pwEsc(tr(title))}</h2><p>${pwEsc(tr(title + '_x'))}</p><button type="button" class="pwcr">${pwEsc(tr('pw_catreset'))}</button>`));
+    const gs = mkE('div', 'pwgs');
+    for (const [gt, items] of groups) { const g = mkE('div', 'pwgr', `<h3>${pwEsc(tr(gt))}</h3>`), rs = mkE('div', 'pwrows'), made = items.map(row).filter(Boolean); g.style.setProperty('--w', String(Math.max(1, Math.ceil(made.filter(e => e.classList.contains('pwrow')).length / 4)))); rs.append(...made); g.append(rs); gs.append(g); }
+    sec.append(gs); main.append(sec);
   }
-  const names = presetAll(), head = document.createElement('div'); head.className = 'pwhead';
-  head.innerHTML = `<div class="pwtitle"><b>${tr('pw_title')}</b><input id="pw_q" type="text" placeholder="${tr('pw_find')}" value="${esc(PW.q || '')}" spellcheck="false"><button id="pw_x" title="${tr('pw_close')}">×</button></div>`
-    + `<div class="pwtabs">${[['all', tr('pw_all')], ...secs.map((s, i) => [String(i), s])].map(([k, s]) => `<button data-tab="${k}"${String(PW.tab) === k ? ' class="on"' : ''}>${esc(s)}</button>`).join('')}</div>`
-    + `<div class="pwmine"><select id="pw_list"><option value="">${tr('pw_pick')}</option>${Object.keys(names).map(n => `<option value="${esc(n)}"${PW.cur === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`
-    + `<input id="pw_name" type="text" size="10" placeholder="${tr('pw_name')}" spellcheck="false"><button id="pw_save">${tr('pw_save')}</button><button id="pw_del">${tr('pw_del')}</button><button id="pw_out">${tr('pw_out')}</button><button id="pw_in">${tr('pw_in')}</button></div>`
-    + `<small id="pw_msg">${esc(pwMsg || tr('pw_hint'))}</small>`;
-  panelEl.append(head, body);
-  if (String(PW.tab) !== 'all' && +PW.tab >= secs.length) PW.tab = 'all';
-  pwShow(); pwPlace();
-  const $ = id => panelEl.querySelector('#' + id), say = m => { pwMsg = m; const e = $('pw_msg'); if (e) e.textContent = m || tr('pw_hint'); };
-  for (const b of panelEl.querySelectorAll('.pwtabs button')) b.addEventListener('click', () => { PW.tab = b.dataset.tab; pwKeep(); for (const x of panelEl.querySelectorAll('.pwtabs button')) x.classList.toggle('on', x === b); pwShow(); });
-  $('pw_q').addEventListener('input', e => { PW.q = e.target.value; pwShow(); });
-  $('pw_x').addEventListener('click', () => { panelEl.hidden = true; });
-  const redo = m => { pwMsg = m; panelEl.innerHTML = ''; panelSync(); };
-  $('pw_list').addEventListener('change', e => { const n = e.target.value; if (!n) return; try { presetLoad(n); PW.cur = n; pwKeep(); redo(tr('pw_loaded').replace('{name}', n)); } catch (err) { say(err.message); } });
-  $('pw_save').addEventListener('click', () => { try { const n = presetSave($('pw_name').value || PW.cur || ''); PW.cur = n; pwKeep(); redo(tr('pw_saved').replace('{name}', n)); } catch (err) { say(err.message); } });
-  $('pw_del').addEventListener('click', () => { const n = $('pw_list').value; if (!n) return; try { presetDelete(n); if (PW.cur === n) PW.cur = ''; pwKeep(); redo(tr('pw_gone').replace('{name}', n)); } catch (err) { say(err.message); } });
-  $('pw_out').addEventListener('click', () => { const n = $('pw_list').value; if (!n) { say(tr('pw_pick')); return; } saveBlob(new Blob([JSON.stringify(presetFile(n), null, 1)], { type: 'application/json' }), n + '.lyra-preset.json'); });
-  $('pw_in').addEventListener('click', () => { const f = document.createElement('input'); f.type = 'file'; f.accept = '.json';
-    f.onchange = async () => { const file = f.files[0]; if (!file) return; try { const n = presetRead(await file.text(), file.name.replace(/(\.lyra-preset)?\.json$/i, '')); redo(tr('pw_saved').replace('{name}', n)); } catch (err) { say(err instanceof SyntaxError ? tr('pw_bad') : err.message); } }; f.click(); });
-  // moving: drag the title bar (not its field or button); double-click the title: back to the corner, at the first size
-  const bar = head.querySelector('.pwtitle'); let drag = null;
-  bar.addEventListener('pointerdown', e => { if (e.target.closest('input, button')) return; const r = panelEl.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; bar.setPointerCapture(e.pointerId); e.preventDefault(); });
-  bar.addEventListener('pointermove', e => { if (!drag) return; PW.x = Math.round(e.clientX - drag.dx); PW.y = Math.round(e.clientY - drag.dy); pwPlace(); });
-  const up = () => { if (drag) { drag = null; pwKeep(); } }; bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
-  bar.addEventListener('dblclick', e => { if (e.target.closest('input, button')) return; delete PW.x; delete PW.y; delete PW.w; delete PW.h; pwKeep(); pwPlace(); });
+  main.append(mkE('p', 'pwnone'));
+  const grip = mkE('div', 'pwgrip'); grip.tabIndex = 0; grip.title = tr('pw_grip'); grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'horizontal'); grip.setAttribute('aria-label', tr('pw_grip'));
+  const bt = (id, k, cls = '') => `<button type="button" id="${id}"${cls ? ` class="${cls}"` : ''}>${pwEsc(tr(k))}</button>`;
+  const top = mkE('div', 'pwtop', `<div class="pwbar"><span class="pwemb" aria-hidden="true">${PWEMB[look] || ''}</span><b class="pwtt">${pwEsc(tr('pw_title'))}</b>`
+    + `<span class="pwseg pwlooks" role="group" aria-label="${pwEsc(tr('pw_look'))}">${LOOKS.map(l => `<button type="button" data-look="${l}">${pwEsc(lcName(l))}</button>`).join('')}</span>`
+    + `<span class="pwseg pwmodes" role="group" aria-label="${pwEsc(tr('pw_mode'))}"><button type="button" data-mode="light">${pwEsc(tr('pw_light'))}</button><button type="button" data-mode="dark">${pwEsc(tr('pw_dark'))}</button></span>`
+    + `<span id="pw_was"></span><span class="pwsp"></span><input id="pw_q" type="text" placeholder="${pwEsc(tr('pw_find'))}" aria-label="${pwEsc(tr('pw_find'))}" spellcheck="false" autocomplete="off"><button type="button" id="pw_pop"></button><button type="button" id="pw_fold"></button><button type="button" id="pw_x" title="${pwEsc(tr('pw_close'))}" aria-label="${pwEsc(tr('pw_close'))}">×</button></div>`
+    + `<div class="pwfile"><label class="pwfl" title="${pwEsc(tr('pw_file_x'))}"><span>${pwEsc(pwT('pw_file', { look: lcName(look) }))}</span><select id="pw_list"></select></label><span id="pw_n"></span>`
+    + `<span class="pwbts">${bt('pw_undo', 'pw_undo')}${bt('pw_save', 'pw_save')}${bt('pw_del', 'pw_del')}${bt('pw_out', 'pw_out')}${bt('pw_in', 'pw_in')}${bt('pw_text', 'pw_text')}${bt('pw_reset', 'pw_reset')}</span>`
+    + `<span class="pwname" hidden><input id="pw_name" type="text" maxlength="40" placeholder="${pwEsc(tr('pw_name'))}" aria-label="${pwEsc(tr('pw_name'))}" spellcheck="false">${bt('pw_ok', 'pw_ok', 'pri')}${bt('pw_no', 'pw_no')}</span></div>`);
+  const news = mkE('div', 'pwnews', '<span id="pw_msg" role="status"></span><button type="button" id="pw_act"></button>');
+  const ed = mkE('div', 'pwed', `<div class="pwhd"><h2>${pwEsc(pwT('pw_file', { look: lcName(look) }))}</h2><p>${pwEsc(tr('pw_text_x'))}</p></div><div class="pwedb"><div class="pwta"><div class="pwln" aria-hidden="true"></div><textarea id="pw_t" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off" aria-label="${pwEsc(pwT('pw_file', { look: lcName(look) }))}"></textarea></div>`
+    + `<div class="pweds"><ol id="pw_errs" role="alert"></ol><div class="pwacts">${bt('pw_apply', 'pw_apply', 'pri')}${bt('pw_form', 'pw_form')}<span id="pw_dirty"></span></div></div></div>`);
+  const nf = mkE('button', 'pwnf'); nf.type = 'button'; nf.id = 'pw_nf'; nf.title = tr('pw_nav_x'); nf.setAttribute('aria-label', tr('pw_nav_x'));
+  panelEl.append(grip, top, news, nav, nf, main, ed); if (look === 'star') for (const c of 'abcd') panelEl.append(mkE('i', 'pwco ' + c)); // (the frame's four corners, in the small window)
+  panelEl.dataset.look = look; panelEl.setAttribute('role', 'region'); panelEl.setAttribute('aria-label', tr('pw_title'));
+  pwWire(); pwSkin(); pwShow();
 }
-function pwShow() { // the chosen tab's sections, the settings that match the search
-  const q = String(PW.q || '').trim().toLowerCase();
-  for (const s of panelEl.querySelectorAll('.pwbody section')) {
-    let any = false;
-    for (const el of s.querySelectorAll('label')) { const hit = !q || el.textContent.toLowerCase().includes(q); el.style.display = hit ? '' : 'none'; any = any || hit; }
-    if (q && s.firstChild && s.firstChild.textContent.toLowerCase().includes(q)) { any = true; for (const el of s.querySelectorAll('label')) el.style.display = ''; }
-    s.hidden = q ? !any : String(PW.tab) !== 'all' && s.dataset.tab !== String(PW.tab);
-  }
+function pwWire() {
+  const on = (id, ev, f) => pw$(id).addEventListener(ev, f), all = (s, ev, f) => { for (const e of panelEl.querySelectorAll(s)) e.addEventListener(ev, f); };
+  all('.pwlooks button', 'click', e => { const l = e.currentTarget.dataset.look; PWS.text = null; setOpt('look', l); const b = panelEl.querySelector(`.pwlooks [data-look="${l}"]`); if (b && !e.detail) b.focus(); });
+  all('.pwmodes button', 'click', e => { light = e.currentTarget.dataset.mode === 'light'; pwSkin(); });
+  // the categories: a click, or the arrows from the one in use
+  all('.pwnav button', 'click', e => pwGo(e.currentTarget.dataset.cat));
+  all('.pwnav button', 'keydown', e => { const bs = Array.from(panelEl.querySelectorAll('.pwnav button')), i = bs.indexOf(e.currentTarget), to = { ArrowRight: i + 1, ArrowLeft: i - 1, ...(PWO.w ? { ArrowDown: i + 1, ArrowUp: i - 1 } : {}), Home: 0, End: bs.length - 1 }[e.key]; if (to === undefined) return;
+    e.preventDefault(); e.stopPropagation(); const b = bs[(to + bs.length) % bs.length]; pwGo(b.dataset.cat); b.focus(); });
+  all('.pwdot', 'click', e => { const r = e.currentTarget.parentNode, k = r.dataset.k; setOpt(k, PDEF[k]); if (!e.detail) { const c = r.querySelector('label input, label select'); if (c) c.focus(); } });
+  all('.pwcr', 'click', e => { const id = e.currentTarget.closest('.pwcat').dataset.cat, keys = pwCatKeys(id); if (keys.some(k => !LCSHARED.includes(k))) lcMark(); for (const k of keys) if (opt[k] !== PDEF[k]) setOpt(k, PDEF[k]); });
+  on('pw_q', 'input', e => { PW.q = e.target.value; pwShow(); });
+  on('pw_q', 'keydown', e => { if (e.key === 'Escape' && PW.q) { e.stopPropagation(); PW.q = e.target.value = ''; pwShow(); } });
+  on('pw_fold', 'click', () => { PW.fold = !PW.fold; pwKeep(); pwSync(); });
+  on('pw_x', 'click', () => { panelEl.hidden = true; });
+  on('pw_pop', 'click', () => { if (PWO.w) pwBack(); else pwOut(); }); on('pw_nf', 'click', () => { PW.nav = !PW.nav; pwKeep(); pwSync(); }); // (62-panel-out.js)
+  // the settings file: the copies, what was before, out, in, as text, the defaults
+  on('pw_list', 'change', e => { const n = e.target.value; if (!n) { pwSync(); return; } try { presetLoad(n); PW.cur = n; pwKeep(); PWS.text = null; pwSay(pwT('pw_loaded', { name: n })); pwShow(); } catch (err) { pwSay(err.message); } });
+  on('pw_undo', 'click', () => { if (lcUndo()) { PWS.text = null; pwSay(tr('pw_undone')); pwShow(); } });
+  const naming = v => { PWS.naming = v; pwSync(); if (v) { const i = pw$('pw_name'); i.value = PW.cur && presetAll()[PW.cur] ? PW.cur : ''; i.focus(); i.select(); } else pw$('pw_save').focus(); };
+  const save = () => { try { const n = presetSave(pw$('pw_name').value); PW.cur = n; pwKeep(); naming(false); pwSay(pwT('pw_saved', { name: n })); } catch (err) { pwSay(err.message); pw$('pw_name').focus(); } };
+  on('pw_save', 'click', () => naming(true)); on('pw_ok', 'click', save); on('pw_no', 'click', () => naming(false));
+  on('pw_name', 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } else if (e.key === 'Escape') { e.stopPropagation(); naming(false); } });
+  on('pw_del', 'click', () => { const n = pw$('pw_list').value || PW.cur, was = presetAll()[n]; if (!was) return; presetDelete(n); PW.cur = ''; pwKeep();
+    pwSay(pwT('pw_gone', { name: n }), [tr('pw_back'), () => { const a = presetAll(); if (!a[n]) a[n] = was; presetKeep(a); PW.cur = n; pwKeep(); pwSay(pwT('pw_saved', { name: n })); }]); });
+  on('pw_out', 'click', () => { const n = pwCopyNow(); saveBlob(new Blob([lcWrite(opt.look, undefined, { name: n })], { type: 'text/plain' }), lcFileName(opt.look, n)); });
+  on('pw_in', 'click', () => { const f = pwAt().document.createElement('input'); f.type = 'file'; f.accept = '.toml,.json,.txt'; f.onchange = async () => { if (f.files[0]) pwImport(f.files[0].name, await f.files[0].text()); }; f.click(); });
+  on('pw_reset', 'click', () => { lcReset(); PWS.text = null; pwSay(pwT('pw_wasreset', { look: lcName(opt.look) })); pwShow(); });
+  on('pw_act', 'click', () => { const a = PWS.act; if (a) a[1](); });
+  // the file as text
+  on('pw_text', 'click', () => { if (PWS.text === null) pwEdit(lcWrite(opt.look, undefined, { name: pwCopyNow() })); else { PWS.text = null; pwShow(); } });
+  on('pw_form', 'click', () => { PWS.text = null; pwShow(); });
+  const ta = pw$('pw_t'); let wait = 0;
+  ta.addEventListener('input', () => { PWS.text = ta.value; PWS.dirty = true; clearTimeout(wait); wait = setTimeout(() => { if (PWS.text === null) return; PWS.errs = lcParse(PWS.text, { look: opt.look }).errs; pwErrs(); }, 300); pwErrs(true); });
+  ta.addEventListener('scroll', () => { panelEl.querySelector('.pwln').scrollTop = ta.scrollTop; });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); pwApply(); } });
+  on('pw_apply', 'click', pwApply);
+  pw$('pw_errs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pwLine(+b.dataset.line); });
+  // the height: drag the edge, or the up and down keys on it; double-click: the usual height
+  const grip = panelEl.querySelector('.pwgrip'), body = () => panelEl.querySelector(PWS.text === null ? '.pwmain' : '.pwed'); let drag = null;
+  const size = h => { PW.h = Math.round(Math.max(110, Math.min((innerHeight || 720) - 220, h))); panelEl.style.setProperty('--pwh', PW.h + 'px'); };
+  grip.addEventListener('pointerdown', e => { drag = { y: e.clientY, h: body().offsetHeight }; grip.setPointerCapture(e.pointerId); e.preventDefault(); });
+  grip.addEventListener('pointermove', e => { if (drag) size(drag.h + drag.y - e.clientY); });
+  const up = () => { if (drag) { drag = null; pwKeep(); } }; grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+  grip.addEventListener('dblclick', () => { PW.h = 0; panelEl.style.removeProperty('--pwh'); pwKeep(); });
+  grip.addEventListener('keydown', e => { const d = { ArrowUp: 24, ArrowDown: -24 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); size(body().offsetHeight + d); pwKeep(); });
+  if (PW.h) size(PW.h);
 }
-if (!WE && typeof ResizeObserver === 'function') new ResizeObserver(() => { // the size the person gives it, from the corner
-  if (panelEl.hidden || !panelEl.style.width && !panelEl.style.height) return; // (a size set from the corner is written on the element)
-  const r = panelEl.getBoundingClientRect(); if (r.width < 50) return; PW.w = Math.round(r.width); PW.h = Math.round(r.height); pwKeep();
-}).observe(panelEl);
-if (!WE) addEventListener('resize', () => { if (!panelEl.hidden) pwPlace(); });
+if (!WE && panelEl.addEventListener) { // a control changed by hand lets go of the keys (so Space plays the song again); one changed from the keyboard keeps them, so the next Tab or arrow goes on from there
+  panelEl.addEventListener('keydown', () => { PWS.kb = true; }, true); panelEl.addEventListener('pointerdown', () => { PWS.kb = false; }, true);
+  panelEl.addEventListener('change', e => { if (!PWS.kb || !e.target.id) return; const n = pGet(e.target.id); if (n && n.focus && pDoc().activeElement !== n && panelEl.contains(n)) n.focus(); });
+  panelEl.addEventListener('click', e => { const b = e.detail && e.target.closest ? e.target.closest('button') : null; if (b && pDoc().activeElement === b) b.blur(); });
+  panelEl.addEventListener('input', e => { if (e.target.type === 'range') pwFill(e.target); });
+}
+const pwCatKeys = id => { const c = pwCats().find(x => x[0] === id); return c ? [...new Set(lcItems(c).map(k => PWKEY[k] || k).filter(k => Object.hasOwn(PDEF, k)))] : []; };
+const pwCopyNow = () => { const all = presetAll(); return PW.cur && all[PW.cur] && presetSame(all[PW.cur]) ? PW.cur : Object.keys(all).find(n => all[n].look === opt.look && presetSame(all[n])) || ''; }; // (the copy whose settings the look has now)
+function pwGo(cat) { PW.cat = cat; PW.q = ''; PWS.text = null; pw$('pw_q').value = ''; pwKeep(); pwShow(); panelEl.querySelector('.pwmain').scrollTop = 0; }
+function pwFind() { const i = pw$ && panelEl.querySelector && pw$('pw_q'); if (!i) return; if (PW.fold) { PW.fold = false; pwKeep(); pwSync(); } if (PWO.w) try { PWO.w.focus(); } catch (_) { /* it keeps its place */ } i.focus(); i.select(); } // (the / key)
+function pwFill(e) { const a = +e.min, b = +e.max; e.style.setProperty('--p', String(Math.max(0, Math.min(1, (+e.value - a) / (b - a || 1))))); } // (how far a slider is filled)
+let pwStars = null; // (the cute sliders' knobs, a star in a ring for each mode: drawn here, as the page carries no picture)
+function pwKnob() { if (!pwStars && typeof Blob === 'function' && URL.createObjectURL) try { pwStars = ['#FF7FB6', '#F08BC0'].map(c => 'url(' + URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10.5" fill="#fff" stroke="${c}" stroke-width="2.5"/><path fill="${c}" d="M12 6.5 13.6 10l3.8.4-2.8 2.6.8 3.8L12 14.9l-3.4 1.9.8-3.8-2.8-2.6 3.8-.4Z"/></svg>`], { type: 'image/svg+xml' })) + ') center / contain no-repeat'); } catch (_) { pwStars = []; }
+  const v = pwStars && opt.look === 'cute' ? pwStars[light ? 0 : 1] : ''; if (v) panelEl.style.setProperty('--thstar', v); else if (panelEl.style.removeProperty) panelEl.style.removeProperty('--thstar'); }
+function pwSkin() { // the look's art, light or dark: from panelSync, and from render() when the theme changes
+  if (WE || !panelEl.querySelector) return; const w = ['look-' + opt.look, light ? 'light' : 'dark', PW.fold ? 'folded' : '', PWS.text !== null ? 'texting' : '', PWO.w ? 'out' : '', PWO.w && PW.nav ? 'navfold' : ''].filter(Boolean).join(' ');
+  if (panelEl.className !== w) { panelEl.className = w; pwKnob(); }
+  if (PWO.w) { const d = PWO.w.document; if (d.documentElement.lang !== LANG) d.documentElement.lang = LANG; const n = tr('pw_title') + ' · Lyra'; if (d.title !== n) d.title = n; }
+  for (const b of panelEl.querySelectorAll('.pwmodes button')) b.setAttribute('aria-pressed', String((b.dataset.mode === 'light') === !!light));
+}
+function pwSync() { // the window shows the settings (from panelSync, after the controls)
+  if (WE || !panelEl.querySelector || !pw$('pw_list')) return;
+  if (panelEl.dataset.look !== opt.look) { const at = panelEl.scrollTop; panelEl.innerHTML = ''; panelBuild(); panelSync(); panelEl.scrollTop = at; return; } // (another look: its own categories)
+  pwSkin();
+  for (const r of panelEl.querySelectorAll('.pwrow')) { const b = r.querySelector('.pwdot'); if (b) b.hidden = opt[r.dataset.k] === PDEF[r.dataset.k]; }
+  for (const e of panelEl.querySelectorAll('input[type=range]')) pwFill(e);
+  for (const s of panelEl.querySelectorAll('.pwcat')) s.querySelector('.pwcr').hidden = !pwCatKeys(s.dataset.cat).some(k => opt[k] !== PDEF[k]);
+  for (const b of panelEl.querySelectorAll('.pwlooks button')) b.setAttribute('aria-pressed', String(b.dataset.look === opt.look));
+  const n = lcDiff().length, all = presetAll(), names = Object.keys(all), cur = pwCopyNow(), was = !cur && PW.cur && all[PW.cur] && (all[PW.cur].look || opt.look) === opt.look ? PW.cur : '';
+  const opts = l => l.map(x => `<option value="${pwEsc(x)}">${pwEsc(x)}</option>`).join(''), mine = names.filter(x => (all[x].look || opt.look) === opt.look), rest = names.filter(x => !mine.includes(x)), group = (k, l) => l.length ? `<optgroup label="${pwEsc(tr(k))}">${opts(l)}</optgroup>` : '';
+  const html = `<option value="">${pwEsc(was ? pwT('pw_edited', { name: was }) : tr('pw_now'))}</option>` + group('pw_mine_g', mine) + group('pw_other_g', rest), L = pw$('pw_list');
+  if (L.dataset.of !== html) { L.dataset.of = html; L.innerHTML = html; } L.value = cur;
+  const what = n ? pwT('pw_diff', { n }) : tr('pw_same'); pw$('pw_n').textContent = what;
+  pw$('pw_was').textContent = pwT('pw_was', { look: lcName(opt.look), what: (cur || was ? (cur || pwT('pw_edited', { name: was })) + ' · ' : '') + what });
+  pw$('pw_undo').disabled = !lcCanUndo(); pw$('pw_del').hidden = !(cur || was); pw$('pw_reset').disabled = !n;
+  const f = pw$('pw_fold'); f.textContent = tr(PW.fold ? 'pw_unfold' : 'pw_fold') + (PW.fold ? ' ▾' : ' ▴'); f.setAttribute('aria-expanded', String(!PW.fold));
+  const o = pw$('pw_pop'), out = !!PWO.w; o.textContent = tr(out ? 'pw_dock' : 'pw_pop'); o.title = tr(out ? 'pw_dock_x' : 'pw_pop_x'); pw$('pw_x').hidden = out; // (the small window has a close button of its own)
+  const nf = pw$('pw_nf'); nf.textContent = PW.nav ? '»' : '« ' + tr('pw_nav'); nf.setAttribute('aria-expanded', String(!PW.nav));
+  panelEl.querySelector('.pwname').hidden = !PWS.naming; panelEl.querySelector('.pwbts').hidden = PWS.naming;
+  pw$('pw_msg').textContent = PWS.msg; const a = pw$('pw_act'); a.hidden = !PWS.act; a.textContent = PWS.act ? PWS.act[0] : ''; panelEl.querySelector('.pwnews').hidden = !PWS.msg;
+  if (PWS.text !== null && !PWS.dirty) { const t1 = lcWrite(opt.look, undefined, { name: cur }); if (t1 !== PWS.text && !PWS.errs.length) { PWS.text = t1; pw$('pw_t').value = t1; pwErrs(); } } // (the text follows a setting changed elsewhere, until it is edited)
+}
+function pwShow() { // the category in use, or what the search finds in all of them; or the file as text
+  if (!panelEl.querySelector || !pw$('pw_q')) return; const q2 = String(PW.q || '').trim().toLowerCase(), cat = pwCatNow(), hit = s => String(s).toLowerCase().includes(q2); let any = false;
+  for (const s of panelEl.querySelectorAll('.pwcat')) { let sec = false;
+    const whole = q2 && hit(s.querySelector('h2').textContent);
+    for (const g of s.querySelectorAll('.pwgr')) { let grp = false; const gw = whole || q2 && hit(g.querySelector('h3').textContent);
+      for (const r of g.querySelector('.pwrows').children) { const isRow = r.classList.contains('pwrow'), ok = !q2 || gw || (isRow ? hit(r.textContent) || hit(r.dataset.k) : r.classList.contains('pwacts') && hit(r.textContent)); r.classList.toggle('pwno', !ok); grp = grp || ok; }
+      g.classList.toggle('pwno', !grp); sec = sec || grp; }
+    s.hidden = q2 ? !sec : s.dataset.cat !== cat; any = any || sec; }
+  const none = panelEl.querySelector('.pwnone'); let more = '';
+  if (q2) { const seen = lcUsed(opt.look), found = []; for (const l of LOOKS) if (l !== opt.look) for (const k of lcUsed(l)) if (!seen.includes(k) && !found.some(f => f[1] === k) && (hit(lcLabel(l, k)) || hit(k))) found.push([l, k]); // (a setting another look has: say so)
+    more = (any ? '' : `<span>${pwEsc(pwT('pw_none', { q: PW.q.trim() }))}</span>`) + found.slice(0, 4).map(([l, k]) => `<span>${pwEsc(pwT('pw_else', { name: lcLabel(l, k), look: lcName(l) }))} <button type="button" data-go="${l}">${pwEsc(tr('pw_go'))}</button></span>`).join(''); }
+  none.innerHTML = more; none.hidden = !more; for (const b of none.querySelectorAll('button')) b.addEventListener('click', () => setOpt('look', b.dataset.go));
+  for (const b of panelEl.querySelectorAll('.pwnav button')) { const is = !q2 && PWS.text === null && b.dataset.cat === cat; b.setAttribute('aria-selected', String(is)); b.tabIndex = b.dataset.cat === cat ? 0 : -1; }
+  const t = pw$('pw_text'); t.textContent = tr(PWS.text === null ? 'pw_text' : 'pw_form'); t.setAttribute('aria-pressed', String(PWS.text !== null));
+  if (PWS.text !== null && pw$('pw_t').value !== PWS.text) { pw$('pw_t').value = PWS.text; pwErrs(); }
+  pwSkin();
+}
+function pwEdit(text, errs = [], dirty = false) { PWS.text = text; PWS.errs = errs; PWS.dirty = dirty; pwShow(); pw$('pw_t').value = text; pwErrs(); pw$('pw_t').scrollTop = 0; } // the look's file as text, in the window
+function pwErrs(light1 = false) { // the line numbers, the wrong ones marked, and what is wrong with each. light1: only the numbers (while typing)
+  const ta = pw$('pw_t'), n = ta.value.split('\n').length, bad = new Set(PWS.errs.map(e => e.line)), ln = panelEl.querySelector('.pwln');
+  ln.innerHTML = Array.from({ length: n }, (_, i) => bad.has(i + 1) ? `<i class="bad">${i + 1}</i>` : `<i>${i + 1}</i>`).join(''); ln.scrollTop = ta.scrollTop; pw$('pw_dirty').textContent = PWS.dirty ? tr('pw_dirty') : '';
+  if (light1) return; const o = pw$('pw_errs');
+  o.innerHTML = PWS.errs.length ? PWS.errs.map(e => `<li>${e.line ? `<button type="button" data-line="${e.line}">${pwEsc(pwT('pw_line', { n: e.line }))}</button>` : ''}<span>${pwEsc(e.msg)}</span></li>`).join('') : `<li class="fine">${pwEsc(tr('pw_fine'))}</li>`;
+}
+function pwLine(n) { const ta = pw$('pw_t'), L = ta.value.split('\n'), a = L.slice(0, n - 1).reduce((s, x) => s + x.length + 1, 0); ta.focus(); ta.setSelectionRange(a, a + (L[n - 1] || '').length); ta.scrollTop = Math.max(0, (n - 4) * ta.scrollHeight / L.length); } // (to a wrong line)
+function pwApply() { // the text onto the look: the right lines count, the wrong ones are named and keep what they had
+  PWS.dirty = true; const r = lcApply(pw$('pw_t').value, { look: opt.look }); PWS.errs = r.errs; // (dirty: the text stays as typed while the settings change)
+  if (r.done && !r.errs.length) { PWS.dirty = false; PWS.text = lcWrite(opt.look, undefined, { name: r.name || pwCopyNow() }); pw$('pw_t').value = PWS.text; } else PWS.dirty = !r.done;
+  pwErrs(); pwSay(r.done ? pwT('pw_took', { look: lcName(r.look), n: r.n }) + (r.errs.length ? ' ' + pwT('pw_errn', { n: r.errs.length }) : '') : r.errs[0].msg);
+}
+function pwImport(name, text) { // a file chosen or dropped: a look's file onto its look (its wrong lines shown in the text), or a preset file (.json) kept and put on
+  let o = null; if (/^\s*[{[]/.test(text.replace(/^\uFEFF/, '')) && !lcIsText(text)) { try { o = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (_) { /* not JSON */ }
+    try { const n = presetRead(o, name.replace(/(\.lyra-preset)?\.json$/i, '')); presetLoad(n); PW.cur = n; pwKeep(); PWS.text = null; pwSay(pwT('pw_loaded', { name: n })); pwShow(); } catch (e) { pwSay(e.message); } return null; }
+  const r = lcApply(text); if (r.done && r.name) { presetSave(r.name); PW.cur = r.name; pwKeep(); } // (a file with a name is kept as a copy too)
+  const said = r.done ? pwT('pw_took', { look: lcName(r.look), n: r.n }) + (r.errs.length ? ' ' + pwT('pw_errn', { n: r.errs.length }) : '') : r.errs[0].msg;
+  if (r.errs.length && panelEl.querySelector) { panelEl.hidden = false; panelSync(); } // (dropped with the window closed: open it on the wrong lines)
+  if (panelEl.querySelector && pw$('pw_t')) { if (r.errs.length) pwEdit(text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'), r.errs, true); else { PWS.text = null; pwShow(); } } else PWS.text = null;
+  pwSay(said); return { said, r };
+}
+if (!WE && typeof ResizeObserver === 'function') new ResizeObserver(() => pwRoom()).observe(panelEl); // (the picture makes room for it: 62-panel-out.js)
 if (!WE) Object.assign(window.lyraBridge, { // the person's presets, for the MCP server and scripts
   // save / load / remove a name, read a preset file (name: the name when the file has none; use: put it on the player too).
   // After a save, load or read, preset is that preset as a file (format lyra-preset) and used the settings it set
   presets: (o = {}) => { let did = null, used = null;
-    if (o.save !== undefined) did = presetSave(o.save); else if (o.load !== undefined) { did = presetLoad(o.load); used = Object.keys(presetAll()[did]); }
+    if (o.save !== undefined) did = presetSave(o.save); else if (o.load !== undefined) { did = presetName(o.load); if (!presetAll()[did]) throw new Error(`no preset "${o.load}"`); used = presetUse(presetAll()[did]); }
     else if (o.remove !== undefined) did = presetDelete(o.remove);
-    else if (o.read !== undefined) { did = presetRead(o.read, o.name); if (o.use) { presetLoad(did); used = Object.keys(presetAll()[did]); } }
-    const all = presetAll();
+    else if (o.read !== undefined) { did = presetRead(o.read, o.name); if (o.use) used = presetUse(presetAll()[did]); }
+    if (did) pwSync(); const all = presetAll();
     return { did, ...(used ? { used } : {}), ...(did && o.remove === undefined ? { preset: presetFile(did) } : {}), presets: Object.keys(all).map(name => ({ name, settings: all[name] })), skipped: PRESET_SKIP };
   },
 });
+// ---------- the settings window taken out into a small window of its own (Linn 2026-12-23: "我们也可以做成A那种设置吗,拖出去这样不挡视野"). It is
+// docked at the foot until its "pop out" button is pressed; then the same elements (their handlers and what is typed in them too) move into another
+// window, the picture takes the whole page again, and closing the small window puts them back at the foot. Chrome, Edge (116) and Firefox (151) have a
+// window for this that stays on top of the others (Document Picture-in-Picture; also for a page opened from the disk, file://); elsewhere it is a plain
+// pop-up. The page cannot say where either one goes, only how large it is. The keys and dropped files work in it as in the page.
+// How it looks: #panel.out in src/panel.css, the categories down the left ----------
+const PWO = { w: null, wait: false, bye: false, at: null, poll: 0 }; // w: the small window while it is up; at: marks the place in the page the settings go back to; bye: the page itself is closing
+const pwAt = () => { const u = navigator.userActivation; return PWO.w && !PWO.w.closed && (!u || !u.isActive) ? PWO.w : window; }; // the window the click was in, for the file chooser (Chrome counts a click in the small one for both)
+function pwScroll() { // moved elements lose where they were scrolled to: remember it, and put it back
+  const at = ['.pwmain', '.pwed', '.pwnav', '.pwln', '#pw_t'].map(s => { const e = panelEl.querySelector(s); return e ? [s, e.scrollTop, e.scrollLeft] : null; }).filter(Boolean);
+  return () => { for (const [s, y, x] of at) { const e = panelEl.querySelector(s); if (e) { e.scrollTop = y; e.scrollLeft = x; } } };
+}
+function pwRoom() { // the picture (and the bars over it) make room for the window while it is docked: page.html, html.docked
+  const h = panelEl.hidden || PWO.w ? 0 : panelEl.offsetHeight, d = document.documentElement; d.style.setProperty('--dock', h + 'px'); d.classList.toggle('docked', h > 0);
+}
+function pwToggle() { // P, or the word at the foot: the settings come up the way they were last used, and go away
+  if (PWO.w) pwBack(true);
+  else if (!panelEl.hidden) panelEl.hidden = true;
+  else if (PW.out && !document.fullscreenElement) pwOut();
+  else { panelEl.hidden = false; panelSync(); }
+}
+async function pwOut() {
+  if (WE || PWO.w || PWO.wait) return;
+  PWO.wait = true; PWO.bye = false; let w = null; const width = PW.ow || 980, height = PW.oh || 660;
+  try {
+    if (window.documentPictureInPicture) w = await window.documentPictureInPicture.requestWindow({ width, height });
+    else { w = window.open('', 'lyra-settings', `popup=yes,width=${width},height=${height}`); if (w) { w.document.open(); w.document.write('<!DOCTYPE html><html><head><title>Lyra</title></head><body></body></html>'); w.document.close(); } }
+  } catch (_) { w = null; } // (not allowed: inside a frame, a blocked pop-up)
+  PWO.wait = false;
+  if (!w) { PW.out = false; pwKeep(); panelEl.hidden = false; panelSync(); pwSay(tr('pw_nout')); return; }
+  const d = w.document, back = pwScroll(); for (const s of document.querySelectorAll('style')) d.head.append(d.importNode(s, true)); // (the page's styles, the window's faces among them)
+  PWO.w = w; PW.out = true; pwKeep();
+  PWO.at = document.createComment(' the settings window, while it is out '); panelEl.before(PWO.at); panelEl.hidden = false; d.body.append(panelEl); pwRoom(); panelSync(); back();
+  w.addEventListener('keydown', onKey); w.addEventListener('dragover', e => e.preventDefault()); w.addEventListener('drop', onDrop);
+  w.addEventListener('pagehide', () => { if (PWO.w === w) pwBack(); }); PWO.poll = setInterval(() => { if (w.closed && PWO.w === w) pwBack(); }, 800); // (closed by its own button)
+  if (PWS.kb) pw$('pw_pop').focus();
+}
+function pwBack(hide = false) { // back to the foot of the page (hide: and out of sight), the small window closed
+  const w = PWO.w; if (!w) return; PWO.w = null; clearInterval(PWO.poll);
+  try { if (w.innerWidth > 240 && w.innerHeight > 160) { PW.ow = w.innerWidth; PW.oh = w.innerHeight; } } catch (_) { /* gone already */ }
+  if (!hide && !PWO.bye) PW.out = false; pwKeep();
+  const back = pwScroll(); panelEl.hidden = hide; PWO.at.replaceWith(panelEl); PWO.at = null; pwSkin(); if (!hide) { panelSync(); back(); } pwRoom();
+  try { window.focus(); w.close(); } catch (_) { /* gone already */ }
+  if (!hide && PWS.kb) pw$('pw_pop').focus();
+}
+if (!WE) addEventListener('pagehide', () => { PWO.bye = true; if (PWO.w) PWO.w.close(); }); // (the page closes or reloads: a pop-up would stay behind, empty)
 /* cue-midi.js - reads cue scripts for audio-reactive visualizers from a Standard MIDI File (SMF 1.0) or from the
    equivalent JSON form, and answers "what does the script say at song time t". Protocol: cue-midi 0.1 (working
    name), specified in SPEC.md beside this file. No dependencies: a browser gets window.CueMidi (works from file://,
@@ -5077,7 +5564,7 @@ function subject() {
   ctx.restore();
 }
 function subjPanel() { // P > SUBJECT: its controls go in before the reset button
-  const at = document.getElementById('o_reset'); if (!at || document.getElementById('o_subjpick')) return;
+  const at = pGet('o_reset'); if (!at || pGet('o_subjpick')) return;
   const sel = (id, items) => `<select id="o_${id}">${items.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const rng = (id, a, b, st) => `<input type="range" id="o_${id}" min="${a}" max="${b}" step="${st}">`;
@@ -5085,7 +5572,7 @@ function subjPanel() { // P > SUBJECT: its controls go in before the reset butto
     + row(tr('l_subjsize'), rng('subjsize', 200, 2400, 10), 'subjsize') + row(tr('l_subjy'), rng('subjy', -400, 400, 5), 'subjy')
     + row(tr('l_subjtint'), sel('subjtint', [['fg', tr('o_st_fg')], ['own', tr('o_st_own')]])) + row(tr('l_subjpulse'), rng('subjpulse', 0, 1, 0.05), 'subjpulse')
     + `<div class="chk"><button id="o_subjpick">${tr('b_subj_pick')}</button><button id="o_subjclear">${tr('b_subj_clear')}</button></div><small id="o_sinfo"></small>`);
-  const $ = id => document.getElementById('o_' + id);
+  const $ = id => pGet('o_' + id);
   $('subj').addEventListener('change', e => { setOpt('subj', e.target.checked ? 'on' : 'off'); e.target.blur(); });
   for (const k of ['subjsize', 'subjy', 'subjpulse']) $(k).addEventListener('input', e => setOpt(k, e.target.value));
   $('subjtint').addEventListener('change', e => { setOpt('subjtint', e.target.value); e.target.blur(); });
@@ -5094,10 +5581,10 @@ function subjPanel() { // P > SUBJECT: its controls go in before the reset butto
   $('subjclear').addEventListener('click', e => { e.target.blur(); subjClear(); });
 }
 function subjSync() {
-  const $ = id => document.getElementById('o_' + id); if (!$('subjpick')) return;
-  const out = (id, s) => { const o = document.getElementById('v_' + id); if (o) o.textContent = s; };
+  const $ = id => pGet('o_' + id); if (!$('subjpick')) return;
+  const out = (id, s) => { const o = pGet('v_' + id); if (o) o.textContent = s; };
   $('subj').checked = opt.subj !== 'off'; $('subjtint').value = opt.subjtint;
-  for (const k of ['subjsize', 'subjy', 'subjpulse']) if (document.activeElement !== $(k)) $(k).value = opt[k];
+  for (const k of ['subjsize', 'subjy', 'subjpulse']) if (pDoc().activeElement !== $(k)) $(k).value = opt[k];
   out('subjsize', opt.subjsize + ' px'); out('subjy', (opt.subjy > 0 ? '+' : '') + opt.subjy + ' px'); out('subjpulse', Math.round(opt.subjpulse * 100) + '%');
   $('subjclear').disabled = SUBJ.from !== 'own';
   $('sinfo').textContent = !SUBJ.pic ? tr('sj_none') : tr(SUBJ.from === 'built' ? 'sj_built' : 'sj_on').replace('{name}', SUBJ.name);
@@ -5216,20 +5703,20 @@ async function lyrTakeLang(e, lang, au) { // a language file (name.<tag>.lrc / .
   return '';
 }
 function lyrPanel() { // P > LYRICS: how many rows, their order and size (after the timing slider)
-  const at = document.getElementById('o_loff'); if (!at || document.getElementById('o_lshow')) return;
+  const at = pGet('o_loff'); if (!at || pGet('o_lshow')) return;
   const lab = at.closest('label'), opts = [1, 2, 3, 4].map(n => `<option value="${n}">${n}</option>`).join('');
   lab.insertAdjacentHTML('afterend', `<label><span>${tr('l_lshow')}</span><select id="o_lshow">${opts}</select><output id="v_lshow"></output></label>`
     + `<label><span>${tr('l_lscale')}</span><input type="range" id="o_lscale" min="30" max="100" step="5"><output id="v_lscale"></output></label>`
     + `<label><span>${tr('l_lorder')}</span><input type="text" id="o_lorder" spellcheck="false" placeholder="main,ja-Latn,zh-Hans"><output id="v_lorder"></output></label><small id="o_llangs"></small>`);
-  const $ = id => document.getElementById('o_' + id);
+  const $ = id => pGet('o_' + id);
   $('lshow').addEventListener('change', e => { setOpt('lshow', e.target.value); e.target.blur(); });
   $('lscale').addEventListener('input', e => setOpt('lscale', e.target.value));
   $('lorder').addEventListener('change', e => setOpt('lorder', e.target.value));
 }
 function lyrPanelSync() {
-  const $ = id => document.getElementById('o_' + id); if (!$('lshow')) return;
-  $('lshow').value = opt.lshow; if (document.activeElement !== $('lscale')) $('lscale').value = opt.lscale; if (document.activeElement !== $('lorder')) $('lorder').value = opt.lorder;
-  const o = document.getElementById('v_lscale'); if (o) o.textContent = opt.lscale + '%';
+  const $ = id => pGet('o_' + id); if (!$('lshow')) return;
+  $('lshow').value = opt.lshow; if (pDoc().activeElement !== $('lscale')) $('lscale').value = opt.lscale; if (pDoc().activeElement !== $('lorder')) $('lorder').value = opt.lorder;
+  const o = pGet('v_lscale'); if (o) o.textContent = opt.lscale + '%';
   const L = LY.cur; $('llangs').textContent = L && (L.langs || []).length ? tr('ly_langs').replace('{list}', ['main', ...L.langs].join(', ')) : '';
 }
 const LYLT = {
@@ -5346,7 +5833,7 @@ for (const l in LKT) if (I18N[l]) Object.assign(I18N[l], LKT[l]);
 // the subject goes in the badge, 72-subject.js): greyed in the settings window under that look, a note after them. The default look uses them all.
 // cute: the broken blocks, the particles, the corner marks, the idle breaking and the subject's own size, place and pulse; star: those and the beat
 // clock, the loudness and the spectrum ring (its own type layer and spectrum). The 3D layer works in every look (80-gl3d.js)
-const LKOFF = { cute: ['shatter', 'travel', 'frame', 'width', 'idle', 'particles', 'marks', 'subjsize', 'subjy', 'subjpulse'] };
+const LKOFF = { cute: ['shatter', 'travel', 'frame', 'width', 'idle', 'particles', 'marks', 'dbline', 'subjsize', 'subjy', 'subjpulse'] };
 const LKOFFT = { en: { x_lkoff_cute: 'Greyed: the cute look does not use these.', x_lkoff_star: 'Greyed: the star look does not use these.' },
   'zh-Hans': { x_lkoff_cute: '标灰的几项可爱外观用不到。', x_lkoff_star: '标灰的几项星空外观用不到。' },
   'zh-Hant': { x_lkoff_cute: '標灰的幾項可愛外觀用不到。', x_lkoff_star: '標灰的幾項星空外觀用不到。' },
@@ -5357,7 +5844,7 @@ function lkGrey() { // (from lookSync, after the other sections' syncs): grey wh
   const off = new Set(LKOFF[opt.look] || []), all = new Set(Object.values(LKOFF).flat()), note = tr('x_lkoff_' + opt.look), runs = [];
   for (const n of Array.from(panelEl.querySelectorAll('.lknote'))) n.remove();
   for (const k of all) {
-    const el = document.getElementById('o_' + k); if (!el) continue; const lab = el.closest ? el.closest('label') : null, no = off.has(k);
+    const el = pGet('o_' + k); if (!el) continue; const lab = el.closest ? el.closest('label') : null, no = off.has(k);
     if (no) { el.disabled = true; el.dataset.lkoff = '1'; } else if (el.dataset.lkoff) { el.disabled = false; delete el.dataset.lkoff; } // (only what this greyed)
     if (!lab) continue; lab.classList.toggle('lkoff', no); if (no) { lab.title = note; lab.dataset.lkt = '1'; } else if (lab.dataset.lkt) { lab.removeAttribute('title'); delete lab.dataset.lkt; }
     if (no) { const b = lab.parentElement && lab.parentElement.classList.contains('chk') ? lab.parentElement : lab; if (!runs.includes(b)) runs.push(b); }
@@ -5781,7 +6268,7 @@ async function lkBoot() { if (WE) return;
   await lkKVBuiltIn(); }
 
 function lookPanel() { // P > LOOK: at the top of the panel
-  if (!panelEl.innerHTML || document.getElementById('o_look')) return;
+  if (!panelEl.innerHTML || pGet('o_look')) return;
   const sel = (id, items) => `<select id="o_${id}">${items.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const rng2 = (id, a, b, st) => `<input type="range" id="o_${id}" min="${a}" max="${b}" step="${st}">`;
@@ -5792,7 +6279,7 @@ function lookPanel() { // P > LOOK: at the top of the panel
     + row(tr('l_cbubble'), rng2('cbubble', 0, 1, 0.05), 'cbubble') + row(tr('l_kvmove'), rng2('kvmove', 0, 1, 0.05), 'kvmove')
     + `<div class="chk">${PLOOKB.map(k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`).join('')}</div>`
     + `<div class="chk"><button id="o_kvpick">${tr('b_kv_pick')}</button><button id="o_kvclear">${tr('b_kv_clear')}</button></div><small id="o_kvinfo"></small></div><small>${tr('x_look')}</small>`);
-  const $ = id => document.getElementById('o_' + id);
+  const $ = id => pGet('o_' + id);
   for (const k of ['look', 'kvfit', 'cspec', 'cbadge']) $(k).addEventListener('change', e => { setOpt(k, e.target.value); e.target.blur(); });
   for (const k of ['csparkle', 'cbubble', 'kvmove']) $(k).addEventListener('input', e => setOpt(k, e.target.value));
   for (const k of PLOOKB) $(k).addEventListener('change', e => { setOpt(k, e.target.checked ? 1 : 0); e.target.blur(); });
@@ -5801,11 +6288,11 @@ function lookPanel() { // P > LOOK: at the top of the panel
   $('kvclear').addEventListener('click', e => { e.target.blur(); lookKVClear(); });
 }
 function lookSync() {
-  const $ = id => document.getElementById('o_' + id); if (!$('look')) return;
-  const out = (id, s) => { const o = document.getElementById('v_' + id); if (o) o.textContent = s; };
+  const $ = id => pGet('o_' + id); if (!$('look')) return;
+  const out = (id, s) => { const o = pGet('v_' + id); if (o) o.textContent = s; };
   for (const k of ['look', 'kvfit', 'cspec', 'cbadge']) $(k).value = opt[k];
   for (const k of PLOOKB) $(k).checked = !!+opt[k];
-  for (const k of ['csparkle', 'cbubble', 'kvmove']) { if (document.activeElement !== $(k)) $(k).value = opt[k]; out(k, Math.round(opt[k] * 100) + '%'); }
+  for (const k of ['csparkle', 'cbubble', 'kvmove']) { if (pDoc().activeElement !== $(k)) $(k).value = opt[k]; out(k, Math.round(opt[k] * 100) + '%'); }
   $('lookset').hidden = opt.look === 'default';
   $('kvclear').disabled = LOOK.kvFrom !== 'own';
   $('kvinfo').textContent = LOOK.kv ? tr('kv_on').replace('{name}', LOOK.kvName) : tr('kv_none');
@@ -5852,7 +6339,7 @@ async function prjApply(p) { // a project onto the open song: what it took, what
   if (+p.version > PRJV) notes.push(`made by a newer Lyra (version ${p.version}); read as far as this one goes`);
   const ps = p.song || {}, same = ps.name === song.name && (!ps.size || !song.size || ps.size === song.size);
   if (!same) notes.push(`saved for ${ps.name || 'another song'}, opened on ${song.name}`);
-  if (p.settings && typeof p.settings === 'object') { let n = 0; for (const [k, v] of Object.entries(p.settings)) if (k in PDEF && !PRJSKIP.has(k)) { setOpt(k, v); n++; } if (n) took.push('settings'); }
+  if (p.settings && typeof p.settings === 'object') { let n = 0; lcMark(pFix('look', p.settings.look === undefined ? opt.look : p.settings.look)); for (const k of lookFirst(Object.keys(p.settings))) if (k in PDEF && !PRJSKIP.has(k)) { setOpt(k, p.settings[k]); n++; } if (n) took.push('settings'); }
   if (p.phrases && p.phrases.format === 'lyra-phrases') { try { B.phraseImport({ text: JSON.stringify(p.phrases), name: 'project.phrases.json' }); took.push('phrases'); } catch (e) { notes.push('phrases: ' + e.message); } }
   const L = p.lyrics;
   if (L && typeof L === 'object') {
@@ -6495,19 +6982,19 @@ if (typeof lookScope === 'function') lookScope = (prev => function () { return s
 lookFont = (prev => function (px, sc) { return skOn() ? skFont(px, 500, sc) : prev(px, sc); })(lookFont);
 lookPanel = (prev => function () { // P > LOOK: the star look's own settings under the cute look's
   prev();
-  if (!panelEl.innerHTML || !document.getElementById('o_lookset') || document.getElementById('o_starset')) return;
+  if (!panelEl.innerHTML || !pGet('o_lookset') || pGet('o_starset')) return;
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const rng2 = id => `<input type="range" id="o_${id}" min="0" max="1" step="0.05">`;
-  document.getElementById('o_lookset').insertAdjacentHTML('afterend', `<div id="o_starset">` + row(tr('l_sspec'), `<select id="o_sspec">${['astrolabe', 'horizon', 'off'].map(k => `<option value="${k}">${tr('o_ss_' + k)}</option>`).join('')}</select>`)
+  pGet('o_lookset').insertAdjacentHTML('afterend', `<div id="o_starset">` + row(tr('l_sspec'), `<select id="o_sspec">${['astrolabe', 'horizon', 'off'].map(k => `<option value="${k}">${tr('o_ss_' + k)}</option>`).join('')}</select>`)
     + row(tr('l_sstars'), rng2('sstars'), 'sstars') + row(tr('l_smeteor'), rng2('smeteor'), 'smeteor') + row(tr('l_sturn'), rng2('sturn'), 'sturn') + row(tr('l_smove'), rng2('smove'), 'smove') + row(tr('l_sbounce'), rng2('sbounce'), 'sbounce') + `<small>${tr('x_star')}</small></div>`);
-  document.getElementById('o_sspec').addEventListener('change', e => { setOpt('sspec', e.target.value); e.target.blur(); });
-  for (const k of ['sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) document.getElementById('o_' + k).addEventListener('input', e => setOpt(k, e.target.value));
+  pGet('o_sspec').addEventListener('change', e => { setOpt('sspec', e.target.value); e.target.blur(); });
+  for (const k of ['sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) pGet('o_' + k).addEventListener('input', e => setOpt(k, e.target.value));
 })(lookPanel);
 lookSync = (prev => function () {
   prev();
-  const $ = id => document.getElementById('o_' + id); if (!$('look') || !$('starset') || !$('lookset')) return;
+  const $ = id => pGet('o_' + id); if (!$('look') || !$('starset') || !$('lookset')) return;
   $('lookset').hidden = opt.look !== 'cute'; $('starset').hidden = opt.look !== 'star'; $('sspec').value = opt.sspec;
-  for (const k of ['sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) { if (document.activeElement !== $(k)) $(k).value = opt[k]; const o = document.getElementById('v_' + k); if (o) o.textContent = Math.round(opt[k] * 100) + '%'; }
+  for (const k of ['sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) { if (pDoc().activeElement !== $(k)) $(k).value = opt[k]; const o = pGet('v_' + k); if (o) o.textContent = Math.round(opt[k] * 100) + '%'; }
 })(lookSync);
 if (!WE && window.lyraBridge && window.lyraBridge.look) { const prev = window.lyraBridge.look;
   window.lyraBridge.look = async function (a = {}) { // (the star look's palette and spectrum, and its settings beside the cute look's)
@@ -6953,11 +7440,11 @@ skCentre = (prev => function (P, sp, kick, bands, lit) { // (the subject, and sl
 })(skCentre);
 lookPanel = (prev => function () { // P > LOOK: the middle emblem, after the star look's own settings
   prev();
-  const set = document.getElementById('o_starset'); if (!set || document.getElementById('o_slyre')) return;
+  const set = pGet('o_starset'); if (!set || pGet('o_slyre')) return;
   set.insertAdjacentHTML('beforeend', `<label><span>${tr('l_slyre')}</span><select id="o_slyre">${PCHO.slyre.map(k => `<option value="${k}">${tr('o_sl_' + k)}</option>`).join('')}</select><output id="v_slyre"></output></label>`);
-  document.getElementById('o_slyre').addEventListener('change', e => { setOpt('slyre', e.target.value); e.target.blur(); });
+  pGet('o_slyre').addEventListener('change', e => { setOpt('slyre', e.target.value); e.target.blur(); });
 })(lookPanel);
-lookSync = (prev => function () { prev(); const el = document.getElementById('o_slyre'); if (el) el.value = opt.slyre; })(lookSync);
+lookSync = (prev => function () { prev(); const el = pGet('o_slyre'); if (el) el.value = opt.slyre; })(lookSync);
 if (!WE && window.lyraBridge && window.lyraBridge.look) { const prev = window.lyraBridge.look;
   window.lyraBridge.look = async function (a = {}) { const r = await prev.call(this, a); r.settings.slyre = opt.slyre; return r; }; }
 // ---------- the timeline (2026-12-16, the scene's first piece): cues that change the look at a place in the song. A cue's time is a
@@ -7778,7 +8265,7 @@ function g3Layer(pos) { // the 3D layer into the view (called by backdrop(): 'ba
 
 // ---- P > 3D ----
 function g3Panel() {
-  const at = document.getElementById('o_reset'); if (!at || document.getElementById('o_g3pick')) return;
+  const at = pGet('o_reset'); if (!at || pGet('o_g3pick')) return;
   const sel = (id, items) => `<select id="o_${id}">${items.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const sld = (id, a, b, st) => `<input type="range" id="o_${id}" min="${a}" max="${b}" step="${st}">`, ck = k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`;
@@ -7787,7 +8274,7 @@ function g3Panel() {
     + G3SL.map(([k, a, b, st]) => row(tr('l_' + k), sld(k, a, b, st), k)).join('')
     + row(tr('l_g3anim'), sel('g3anim', [['loop', tr('o_g3a_loop')], ['bars', tr('o_g3a_bars')], ['off', tr('o_g3a_off')]])) + row(tr('l_g3abars'), sld('g3abars', 0.25, 16, 0.25), 'g3abars')
     + row(tr('l_g3clip'), sel('g3clip', [])) + `<div class="chk"><button id="o_g3pick">${tr('b_g3pick')}</button><button id="o_g3clear">${tr('b_g3clear')}</button></div><small id="o_g3info"></small>`);
-  const $ = id => document.getElementById('o_' + id);
+  const $ = id => pGet('o_' + id);
   $('g3').addEventListener('change', e => { setOpt('g3', e.target.checked ? 'on' : 'off'); e.target.blur(); });
   $('g3pos').addEventListener('change', e => { setOpt('g3pos', e.target.value); e.target.blur(); });
   $('g3anim').addEventListener('change', e => { setOpt('g3anim', e.target.value); e.target.blur(); });
@@ -7802,15 +8289,15 @@ function g3Panel() {
 const G3SL = [['g3yaw', -180, 180, 1, '°'], ['g3pitch', -80, 80, 1, '°'], ['g3dist', 2, 40, 0.1, ''], ['g3fov', 15, 110, 1, '°'], ['g3h', -5, 5, 0.05, ''],
   ['g3spin', -45, 45, 0.5, '°'], ['g3push', 0, 2, 0.05, ''], ['g3amt', 0, 1, 0.01, '%'], ['g3msize', 0.1, 5, 0.05, '×']];
 function g3Sync() {
-  const $ = id => document.getElementById('o_' + id); if (!$('g3pick')) return;
-  const out = (id, s) => { const o = document.getElementById('v_' + id); if (o) o.textContent = s; };
+  const $ = id => pGet('o_' + id); if (!$('g3pick')) return;
+  const out = (id, s) => { const o = pGet('v_' + id); if (o) o.textContent = s; };
   $('g3').checked = opt.g3 === 'on'; $('g3pos').value = opt.g3pos; $('g3form').value = opt.g3form; $('g3form').disabled = !+opt.g3bars; for (const k of ['g3stars', 'g3bars', 'g3model']) $(k).checked = !!+opt[k];
-  for (const [k, , , , u] of G3SL) { if (document.activeElement !== $(k)) $(k).value = opt[k]; out(k, u === '%' ? Math.round(opt[k] * 100) + '%' : u === '×' ? '×' + opt[k] : (Math.round(opt[k] * 100) / 100) + u); }
+  for (const [k, , , , u] of G3SL) { if (pDoc().activeElement !== $(k)) $(k).value = opt[k]; out(k, u === '%' ? Math.round(opt[k] * 100) + '%' : u === '×' ? '×' + opt[k] : (Math.round(opt[k] * 100) / 100) + u); }
   $('g3clear').disabled = !G3M.mod;
   const cl = G3M.mod && G3M.mod.clips || [], cs = $('g3clip'), key = cl.map(c => c.name).join('\n'); // (the model's animations, by name)
   if (cs.dataset.of !== key) { cs.dataset.of = key; cs.innerHTML = cl.map((c, i) => `<option value="${i + 1}">${String(c.name).replace(/[&<>"]/g, ch => `&#${ch.charCodeAt(0)};`)} (${Math.round(c.len * 10) / 10} s)</option>`).join(''); }
   cs.value = String(Math.min(cl.length, opt.g3clip)); cs.disabled = !cl.length; $('g3anim').value = opt.g3anim; $('g3anim').disabled = !cl.length;
-  if (document.activeElement !== $('g3abars')) $('g3abars').value = opt.g3abars; out('g3abars', String(opt.g3abars)); $('g3abars').disabled = !cl.length || opt.g3anim !== 'bars';
+  if (pDoc().activeElement !== $('g3abars')) $('g3abars').value = opt.g3abars; out('g3abars', String(opt.g3abars)); $('g3abars').disabled = !cl.length || opt.g3anim !== 'bars';
   $('g3info').textContent = G3.bad ? tr('g3_bad').replace('{why}', G3.bad) : G3M.mod ? tr('g3_on').replace('{name}', G3M.name).replace('{tris}', G3M.mod.tris.toLocaleString()) + (cl.length ? ' · ' + tr('g3_anims').replace('{n}', cl.length) : '') : opt.g3 === 'on' ? tr('g3_none') : tr('g3_off');
 }
 function g3Describe(tt) { // the layer for the bridge: is it on, can it draw, the model, the camera now (or at tt)
@@ -8142,7 +8629,7 @@ function g3Form() { // the shape the spectrum takes now: the strings where the s
   return opt.g3form === 'strings' && opt.look === 'star' ? 'strings' : 'rings';
 }
 if (typeof g3Sync === 'function') g3Sync = (prev => function () { // (P > 3D: the strings offered in the star look only)
-  prev(); const el = typeof document !== 'undefined' && document.getElementById('o_g3form'); if (!el || !el.options) return;
+  prev(); const el = typeof document !== 'undefined' && pGet('o_g3form'); if (!el || !el.options) return;
   const here = g3FormHere(); for (const o of Array.from(el.options)) o.hidden = o.disabled = !here.includes(o.value);
   el.value = here.includes(opt.g3form) ? opt.g3form : 'rings';
 })(g3Sync);
@@ -8554,14 +9041,14 @@ function g3MoreDraw(gl, vp, cam, tt, kick, h) { // (from g3Layer, before the spe
 
 // ---- P > 3D: the look's three switches under the spectrum's shape
 if (typeof g3Panel === 'function') g3Panel = (prev => function () {
-  prev(); const at = typeof document !== 'undefined' && document.getElementById('o_g3form'); if (!at || document.getElementById('o_g3dome')) return;
+  prev(); const at = typeof document !== 'undefined' && pGet('o_g3form'); if (!at || pGet('o_g3dome')) return;
   const row = at.closest ? at.closest('label') : at.parentNode, all = [].concat(...Object.values(G3X));
   row.insertAdjacentHTML('afterend', `<div class="chk" id="o_g3more"><span>${tr('l_g3more')}</span>` + all.map(k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`).join('') + '</div>');
-  for (const k of all) document.getElementById('o_' + k).addEventListener('change', e => { setOpt(k, e.target.checked ? 1 : 0); e.target.blur(); });
+  for (const k of all) pGet('o_' + k).addEventListener('change', e => { setOpt(k, e.target.checked ? 1 : 0); e.target.blur(); });
 })(g3Panel);
 if (typeof g3Sync === 'function') g3Sync = (prev => function () {
-  prev(); if (typeof document === 'undefined' || !document.getElementById('o_g3dome')) return;
-  const here = g3XHere(); for (const k of [].concat(...Object.values(G3X))) { const el = document.getElementById('o_' + k), lab = el && el.parentNode; if (!el) continue; el.checked = !!+opt[k]; if (lab) lab.hidden = !here.includes(k); }
+  prev(); if (typeof document === 'undefined' || !pGet('o_g3dome')) return;
+  const here = g3XHere(); for (const k of [].concat(...Object.values(G3X))) { const el = pGet('o_' + k), lab = el && el.parentNode; if (!el) continue; el.checked = !!+opt[k]; if (lab) lab.hidden = !here.includes(k); }
 })(g3Sync);
 
 // ---- for an export (meta.layer3d.more): which are on and where they stand, so an AI or a script can build them (not built by the bridge's scripts yet)
@@ -8584,6 +9071,245 @@ function g3MoreExport() {
   if (on.includes('g3ribbon')) out.ribbons = { list: D.rb.map(R => ({ radius: R.R, height: R.y, tilt: R.tilt })), rules: 'loops round the upright, tilted tilt_x then tilt_z degrees; two strands each, waving 0.5 + 0.9 * min(1, mids), the radius breathing 1.6 three times round; small stars on the first strand' };
   return out;
 }
+// ---------- a settings file for each look (Reverie, 2026-12-23; Linn 17:43: "要不要把每个主题都有个独立设置 / 让设置这块变得跟个配置文件一样,
+// 而且可以容易自定义"). Every look keeps its own settings; the ones in LCSHARED (the song's clock, the lyrics' file and rows, the interface's
+// language ...) stay one for all. opt still holds the settings in force, so the drawing code reads them as before: changing the look puts away
+// the settings of the look being left and brings in the other's own (setOpt, wrapped below).
+//
+// Kept in this browser as localStorage['lyra.looks'] = { v: 1, looks: { default: {...}, cute: {...}, star: {...} }, undo: {...} }, each look with
+// the settings it uses. The first time, every look starts from the settings kept before (one set for all), so nothing changes on the way.
+// localStorage['lyra'] is still written as before (the settings in force). A URL param overrides its setting for the visit, whatever the look, and is
+// not kept unless that setting is then changed. What the timeline sets for a moment (76-timeline.js, tlWith) never reaches these.
+//
+// A look's settings are also a file: lines of "name = value  # what it is" in the sections the settings window has, a small part of TOML.
+//   format = "lyra-look"   version = 1   look = "cute"   name = "..." (optional)
+// true / false for a switch, a number, or a word in quotes. A line left out means the default. A line that is wrong is named with its number
+// and what it should be; that setting keeps the value it has, the other lines still count. looks/*.toml are the three looks' defaults
+// (written by tools/look-files.mjs): copy one, change a few lines, import it. A preset (my presets) is a copy of one look's settings under a name ----------
+const LCKEY = 'lyra.looks', LCV = 1;
+const LCSHARED = ['lang', 'meter', 'group', 'sub', 'bpm', 'offset', 'sens', 'look', 'xfade', 'xfunit', 'xfbars', 'xfdip', 'hist', 'lyr', 'lshow', 'lorder'];
+const LCT = {
+  en: { lw_n_default: 'standard', lw_n_cute: 'cute', lw_n_star: 'star',
+    lw_burst: 'Bursts and dust', lw_burst_x: 'how the blocks break and how far the pieces fly', lw_mid: 'Middle', lw_mid_x: 'the logo or picture in the middle', lw_mid_cute: 'Badge', lw_mid_cute_x: 'the round badge in the middle',
+    lw_mid_star: 'Astrolabe and lyre', lw_mid_star_x: 'the astrolabe in the middle and the emblem in it', lw_spec: 'Spectrum and readouts', lw_spec_x: 'the shapes and numbers that follow the sound', lw_spec_star: 'Readouts', lw_spec_star_x: 'the lines and scales beside the astrolabe',
+    lw_sky: 'Sky', lw_sky_x: 'clouds, stars, bubbles and the key visual', lw_sky_star: 'Night sky', lw_sky_star_x: 'stars, meteors and the turning sky', lw_disc: 'Disc', lw_disc_x: 'the cover or your picture, turning with the song',
+    lw_words: 'Lyrics on screen', lw_words_x: 'where the lyrics go and how large; their file and rows are under Lyrics file', lw_g3: '3D', lw_g3_x: 'the solid layer behind the picture', lw_time: 'Beat and tempo', lw_time_x: 'goes with the song, the same in every look',
+    lw_lrc: 'Lyrics file', lw_lrc_x: 'which lyrics, the same in every look', lw_lang: 'Language', lw_lang_x: 'the words of the interface',
+    lw_g_shatter: 'Breaking', lw_g_dust: 'Particles', lw_g_pic: 'Picture', lw_g_size: 'Size and motion', lw_g_shapes: 'Shapes', lw_g_read: 'Readouts', lw_g_fx: 'Effects over the picture', lw_g_where: 'Where', lw_g_spin: 'Speed',
+    lw_g_place: 'Place and size', lw_g_g3show: 'What shows', lw_g_cam: 'Camera', lw_g_model: 'Your model', lw_g_sky: 'In the sky', lw_g_kv: 'Key visual', lw_g_badge: 'In the badge', lw_g_up: 'Above', lw_g_down: 'Below',
+    lw_g_astro: 'Astrolabe', lw_g_emblem: 'Emblem', lw_g_show: 'Shown', lw_g_meter: 'Meter', lw_g_tempo: 'Tempo', lw_g_file: 'File', lw_g_ui: 'Interface',
+    l_fx: 'effects', lw_peaks: 'spectrum peaks', x_fx: 'written name@where:strength, joined by ; names: static, invert, blur, scan, glitch; where: back, logo, all. Example: blur@back:0.4', x_shared: 'The crossfade and the play history are in the playlist window (key L).',
+    lc_top: 'Settings of the {look} look. One setting a line, # starts a note; a line left out means the default.', lc_to: '{a} to {b}', lc_fx: 'such as blur@back:0.4;scan@all:0.3 (static, invert, blur, scan, glitch; at back, logo or all)',
+    lc_e_line: 'should read: name = value', lc_e_wide: 'has full-width {c}; use the plain {d}', lc_e_quote: 'a quote mark is missing or something follows it', lc_e_empty: '{k} has no value', lc_e_format: 'is not a Lyra look file (format = "lyra-look")',
+    lc_e_look: 'look should be one of {list}, not {v}', lc_e_here: 'this is the {look} look’s file; to change another look, import a file for it', lc_e_twice: '{k} is already on line {n}; that one counts', lc_e_shared: '{k} is shared by every look and is not in this file; change it under {cat}',
+    lc_e_other: '{k} is a setting of the {look} look', lc_e_key: 'there is no setting {k}', lc_e_like: 'there is no setting {k}; is it {like}?', lc_e_bool: '{k} takes true or false, not {v}', lc_e_pick: '{k} takes one of {list}, not {v}', lc_e_num: '{k} takes a number from {a} to {b}, not {v}',
+    lc_e_fx: '{k} has a part that cannot be read: {v}', lc_e_none: 'No line here is a setting, so nothing was changed.', lc_kept: 'It keeps {v}; the other lines count.', lc_newer: 'made by a newer Lyra (version {v}); read as far as this one goes', lc_at: 'line {n}' },
+  'zh-Hans': { lw_n_default: '标准', lw_n_cute: '可爱', lw_n_star: '星空',
+    lw_burst: '碎裂和粒子', lw_burst_x: '方块怎么碎、碎片飞多远', lw_mid: '中间主体', lw_mid_x: '放在正中间的 logo 或图片', lw_mid_cute: '徽章', lw_mid_cute_x: '正中间的圆徽章',
+    lw_mid_star: '星盘和天琴', lw_mid_star_x: '正中间的星盘，和里面的图标', lw_spec: '频谱和读数', lw_spec_x: '跟着声音动的图形和数字', lw_spec_star: '读数', lw_spec_star_x: '星盘两边的线和刻度',
+    lw_sky: '天空', lw_sky_x: '云、星星、气泡和主视觉', lw_sky_star: '夜空', lw_sky_star_x: '星星、流星和转动的天', lw_disc: '唱盘', lw_disc_x: '歌曲封面或你的图片，跟着歌转',
+    lw_words: '歌词样子', lw_words_x: '歌词摆哪、多大。歌词文件和行数在“歌词文件”', lw_g3: '3D', lw_g3_x: '画面后面的立体层', lw_time: '节拍和速度', lw_time_x: '跟歌走，换外观不变',
+    lw_lrc: '歌词文件', lw_lrc_x: '哪些歌词，换外观不变', lw_lang: '语言', lw_lang_x: '界面的文字',
+    lw_g_shatter: '碎裂', lw_g_dust: '粒子', lw_g_pic: '图片', lw_g_size: '大小和动作', lw_g_shapes: '图形', lw_g_read: '读数', lw_g_fx: '盖在画面上的特效', lw_g_where: '摆哪', lw_g_spin: '转速',
+    lw_g_place: '位置和大小', lw_g_g3show: '显示什么', lw_g_cam: '镜头', lw_g_model: '你的模型', lw_g_sky: '天空里有什么', lw_g_kv: '主视觉', lw_g_badge: '徽章里放什么', lw_g_up: '天上', lw_g_down: '底下',
+    lw_g_astro: '星盘', lw_g_emblem: '中间图标', lw_g_show: '显示', lw_g_meter: '拍号', lw_g_tempo: '速度', lw_g_file: '文件', lw_g_ui: '界面',
+    l_fx: '特效', lw_peaks: '频谱峰值', x_fx: '写法：名字@位置:强度，用 ; 隔开。名字有 static 雪花、invert 反色、blur 模糊、scan 扫描线、glitch 错位；位置有 back 背景、logo 中间、all 全部。例如 blur@back:0.4', x_shared: '淡入淡出和播放记录在播放清单窗口（L 键）。',
+    lc_top: '{look}外观的设置文件。一行一个设置，# 后面是说明；没写的行用默认值。', lc_to: '{a} 到 {b}', lc_fx: '例如 blur@back:0.4;scan@all:0.3（static 雪花、invert 反色、blur 模糊、scan 扫描线、glitch 错位；位置 back 背景、logo 中间、all 全部）',
+    lc_e_line: '要写成：名字 = 值', lc_e_wide: '用了全角的 {c}，请改成半角的 {d}', lc_e_quote: '引号没有配对，或者引号后面多了字', lc_e_empty: '{k} 后面没有值', lc_e_format: '不是 Lyra 外观的设置文件（format = "lyra-look"）',
+    lc_e_look: 'look 要填 {list} 其中一个，现在写的是 {v}', lc_e_here: '这份是{look}外观的；要改另一个外观，请用“导入”', lc_e_twice: '{k} 在第 {n} 行写过了，以那一行为准', lc_e_shared: '{k} 是三个外观共用的，不在这份文件里，请到“{cat}”改',
+    lc_e_other: '{k} 是{look}外观才有的设置', lc_e_key: '没有 {k} 这个设置', lc_e_like: '没有 {k} 这个设置，是不是 {like}？', lc_e_bool: '{k} 要填 true 或 false，现在写的是 {v}', lc_e_pick: '{k} 要填 {list} 其中一个，现在写的是 {v}', lc_e_num: '{k} 要填 {a} 到 {b} 的数字，现在写的是 {v}',
+    lc_e_fx: '{k} 里这一段看不懂：{v}', lc_e_none: '没有一行是设置，所以什么都没改。', lc_kept: '先用原来的 {v}，其他行照常。', lc_newer: '是更新的 Lyra 存的（版本 {v}），能读的都读了', lc_at: '第 {n} 行' },
+  'zh-Hant': { lw_n_default: '標準', lw_n_cute: '可愛', lw_n_star: '星空',
+    lw_burst: '碎裂和粒子', lw_burst_x: '方塊怎麼碎、碎片飛多遠', lw_mid: '中間主體', lw_mid_x: '放在正中間的 logo 或圖片', lw_mid_cute: '徽章', lw_mid_cute_x: '正中間的圓徽章',
+    lw_mid_star: '星盤和天琴', lw_mid_star_x: '正中間的星盤，和裡面的圖標', lw_spec: '頻譜和讀數', lw_spec_x: '跟著聲音動的圖形和數字', lw_spec_star: '讀數', lw_spec_star_x: '星盤兩邊的線和刻度',
+    lw_sky: '天空', lw_sky_x: '雲、星星、氣泡和主視覺', lw_sky_star: '夜空', lw_sky_star_x: '星星、流星和轉動的天', lw_disc: '唱盤', lw_disc_x: '歌曲封面或你的圖片，跟著歌轉',
+    lw_words: '歌詞樣子', lw_words_x: '歌詞擺哪、多大。歌詞檔和行數在「歌詞檔」', lw_g3: '3D', lw_g3_x: '畫面後面的立體層', lw_time: '節拍和速度', lw_time_x: '跟歌走，換外觀不變',
+    lw_lrc: '歌詞檔', lw_lrc_x: '哪些歌詞，換外觀不變', lw_lang: '語言', lw_lang_x: '介面的文字',
+    lw_g_shatter: '碎裂', lw_g_dust: '粒子', lw_g_pic: '圖片', lw_g_size: '大小和動作', lw_g_shapes: '圖形', lw_g_read: '讀數', lw_g_fx: '蓋在畫面上的特效', lw_g_where: '擺哪', lw_g_spin: '轉速',
+    lw_g_place: '位置和大小', lw_g_g3show: '顯示什麼', lw_g_cam: '鏡頭', lw_g_model: '你的模型', lw_g_sky: '天空裡有什麼', lw_g_kv: '主視覺', lw_g_badge: '徽章裡放什麼', lw_g_up: '天上', lw_g_down: '底下',
+    lw_g_astro: '星盤', lw_g_emblem: '中間圖標', lw_g_show: '顯示', lw_g_meter: '拍號', lw_g_tempo: '速度', lw_g_file: '檔案', lw_g_ui: '介面',
+    l_fx: '特效', lw_peaks: '頻譜峰值', x_fx: '寫法：名字@位置:強度，用 ; 隔開。名字有 static 雪花、invert 反色、blur 模糊、scan 掃描線、glitch 錯位；位置有 back 背景、logo 中間、all 全部。例如 blur@back:0.4', x_shared: '淡入淡出和播放記錄在播放清單視窗（L 鍵）。',
+    lc_top: '{look}外觀的設定檔。一行一個設定，# 後面是說明；沒寫的行用預設值。', lc_to: '{a} 到 {b}', lc_fx: '例如 blur@back:0.4;scan@all:0.3（static 雪花、invert 反色、blur 模糊、scan 掃描線、glitch 錯位；位置 back 背景、logo 中間、all 全部）',
+    lc_e_line: '要寫成：名字 = 值', lc_e_wide: '用了全形的 {c}，請改成半形的 {d}', lc_e_quote: '引號沒有配對，或者引號後面多了字', lc_e_empty: '{k} 後面沒有值', lc_e_format: '不是 Lyra 外觀的設定檔（format = "lyra-look"）',
+    lc_e_look: 'look 要填 {list} 其中一個，現在寫的是 {v}', lc_e_here: '這份是{look}外觀的；要改另一個外觀，請用「匯入」', lc_e_twice: '{k} 在第 {n} 行寫過了，以那一行為準', lc_e_shared: '{k} 是三個外觀共用的，不在這份檔案裡，請到「{cat}」改',
+    lc_e_other: '{k} 是{look}外觀才有的設定', lc_e_key: '沒有 {k} 這個設定', lc_e_like: '沒有 {k} 這個設定，是不是 {like}？', lc_e_bool: '{k} 要填 true 或 false，現在寫的是 {v}', lc_e_pick: '{k} 要填 {list} 其中一個，現在寫的是 {v}', lc_e_num: '{k} 要填 {a} 到 {b} 的數字，現在寫的是 {v}',
+    lc_e_fx: '{k} 裡這一段看不懂：{v}', lc_e_none: '沒有一行是設定，所以什麼都沒改。', lc_kept: '先用原來的 {v}，其他行照常。', lc_newer: '是更新的 Lyra 存的（版本 {v}），能讀的都讀了', lc_at: '第 {n} 行' },
+};
+for (const l in LCT) Object.assign(I18N[l], LCT[l]);
+const lcTr = (k, p, l) => { let s = l ? (I18N[l][k] !== undefined ? I18N[l][k] : I18N.en[k] !== undefined ? I18N.en[k] : k) : tr(k); for (const q2 in p || {}) s = s.replace('{' + q2 + '}', () => p[q2]); return s; };
+const lcName = (look, l) => lcTr('lw_n_' + look, null, l);
+
+// ---- which settings each look has, in the window's categories and the file's sections: [id (the file's section), title, icon, groups: [title, items]].
+// An item is a setting, or for the window alone: @a,b (buttons), %id (a line of news), ~key (a note)
+const LCG3 = (look, form) => ['layer3d', 'lw_g3', 'cube', [['lw_g_g3show', ['g3', 'g3pos', 'g3bars', ...form, 'g3stars', 'g3model', 'g3amt']], ['l_g3more', G3X[look]],
+  ['lw_g_cam', ['g3yaw', 'g3pitch', 'g3dist', 'g3fov', 'g3h', 'g3spin', 'g3push']], ['lw_g_model', ['@g3pick,g3clear', '%g3info', 'g3msize', 'g3anim', 'g3abars', 'g3clip']]]];
+const LCDISC = ['disc', 'lw_disc', 'disc', [['lw_g_where', ['disc', 'dstyle', 'dcap', 'dhole']], ['lw_g_spin', ['spin', 'rpm']], ['lw_g_pic', ['dsrc', '@imgpick,imgclear,crop', '%dinfo', '~x_disc']]]];
+const LCWORDS = ['lyrics', 'lw_words', 'words', [['lw_g_place', ['lpos', 'lsize', 'lscale']]]];
+const LCSUBJ = ['subj', '@subjpick,subjclear', '%sinfo', 'subjtint'], LCFX = ['lw_g_fx', ['fx', '~x_fx']];
+const LCAT = {
+  default: () => [['burst', 'lw_burst', 'shard', [['lw_g_shatter', ['shatter', 'travel', 'frame', 'idle']], ['lw_g_dust', ['particles', 'width']]]],
+    ['middle', 'lw_mid', 'mid', [['lw_g_pic', LCSUBJ], ['lw_g_size', ['subjsize', 'subjy', 'subjpulse']]]],
+    ['spectrum', 'lw_spec', 'bars', [['lw_g_shapes', ['waterfall', 'ring', 'waves', 'dbline', 'scope']], ['lw_g_read', ['meters', 'bar', 'loud', 'marks']], LCFX]], LCDISC, LCWORDS, LCG3('default', [])],
+  cute: () => [['sky', 'lw_sky', 'cloud', [['lw_g_sky', ['csparkle', 'cbubble', 'cinst', 'cnotes']], ['lw_g_kv', ['kvfit', 'kvmove', '@kvpick,kvclear', '%kvinfo']]]],
+    ['middle', 'lw_mid_cute', 'moon', [['lw_g_badge', ['cbadge', ...LCSUBJ]]]],
+    ['spectrum', 'lw_spec', 'bars', [['lw_g_shapes', ['cspec', 'ring', 'waterfall', 'waves', 'scope']], ['lw_g_read', ['meters', 'bar', 'loud']], LCFX]], LCDISC, LCWORDS, LCG3('cute', [])],
+  star: () => [['sky', 'lw_sky_star', 'star', [['lw_g_up', ['sstars', 'smeteor', 'sturn']], ['lw_g_down', ['waterfall', 'sbounce']]]],
+    ['middle', 'lw_mid_star', 'astro', [['lw_g_astro', ['sspec', 'smove']], ['lw_g_emblem', ['slyre', ...LCSUBJ]]]],
+    ['spectrum', 'lw_spec_star', 'bars', [['lw_g_show', ['meters', 'waves', 'scope']], LCFX]], LCDISC, LCWORDS, LCG3('star', ['g3form'])] };
+const LCATS = [['time', 'lw_time', 'metro', [['lw_g_meter', ['n', 'd', 'group', 'sub']], ['lw_g_tempo', ['bmode', 'bpm', 'offset', 'sens']]]], // (shared: n and d are the meter's two parts, bmode is bpm auto or by hand)
+  ['lrc', 'lw_lrc', 'file', [['lw_g_file', ['@lrcpick,lrcclear', '%linfo', 'loff', '~x_lyr']], ['lw_g_show', ['lyr', 'lshow', 'lorder', '%llangs']]]], ['lang', 'lw_lang', 'globe', [['lw_g_ui', ['lang', '~x_shared']]]]];
+const LCNAME = { cute: { ring: 'lw_peaks' } }; // (a setting that does something else in that look)
+const LCWHERE = { lang: 'lw_lang', lyr: 'lw_lrc', lshow: 'lw_lrc', lorder: 'lw_lrc' }; // (where a shared setting is; else beat and tempo)
+const lcCache = {}, lcItems = c => c[3].flatMap(g => g[1]);
+const lcCats = look => lcCache[look] = lcCache[look] || LCAT[look]();
+const lcUsed = look => lcCats(look).flatMap(lcItems).filter(k => Object.hasOwn(PDEF, k)); // the settings a look has, in the file's order
+const lcOwn = () => Object.keys(PDEF).filter(k => !LCSHARED.includes(k));
+const lcWho = k => LOOKS.filter(l => lcUsed(l).includes(k)); // the looks that have a setting
+const lcBool = k => k === 'subj' || k === 'g3' || PSHOW.includes(k) || PEXTRA.includes(k) || P3B.includes(k) || PLOOKB.includes(k);
+const lcLabel = (look, k, l) => lcTr((LCNAME[look] || {})[k] || (lcBool(k) ? 'c_' : 'l_') + k, null, l);
+const LCW = { disc: 'o_d_', dstyle: { picture: 'o_ds_pic', label: 'o_ds_label' }, spin: 'o_spin_', dsrc: 'o_dsrc_', kvfit: 'o_kv_', cspec: 'o_cs_', cbadge: 'o_cb_', sspec: 'o_ss_', slyre: 'o_sl_', lpos: 'o_lp_', lsize: 'o_ls_', subjtint: 'o_st_', g3pos: 'o_g3_', g3form: 'o_g3f_', g3anim: 'o_g3a_', idle: { 0: 'o_idle0', 0.5: 'o_idle05', 1: 'o_idle1', 2: 'o_idle2', 4: 'o_idle4' } };
+const lcPicks = k => k === 'idle' ? IDLES : PDISC[k] || PCHO[k]; // the words (or numbers) a choice takes
+
+// ---- the store
+const lcDefaults = look => Object.fromEntries(lcUsed(look).map(k => [k, PDEF[k]]));
+const lcFix = (look, s) => Object.fromEntries(lcUsed(look).map(k => [k, pFix(k, (s || {})[k])]));
+function lcRaw() { try { const s = JSON.parse(localStorage.getItem(LCKEY)); return s && typeof s === 'object' && s.looks && typeof s.looks === 'object' ? s : null; } catch (e) { return null; } }
+function lcStore(looks) { // the looks named, written over what is kept (another window's changes to the other looks stay)
+  if (WE) return; const s = lcRaw() || { v: LCV, looks: {} };
+  for (const l of looks) s.looks[l] = LC.looks[l]; s.undo = LC.undo || undefined;
+  try { localStorage.setItem(LCKEY, JSON.stringify(s)); } catch (e) { /* storage off */ }
+}
+function lcNow(look = opt.look) { // a look's own settings as they are kept: the ones in force for the look on screen (a URL param's stays out until it is changed by hand)
+  if (look !== opt.look) return { ...LC.looks[look] };
+  return Object.fromEntries(lcUsed(look).map(k => [k, LC.url.has(k) ? LC.looks[look][k] : k === 'fx' ? savedFx : opt[k]]));
+}
+function lcKeep() { LC.looks[opt.look] = lcNow(); lcStore([opt.look]); } // (from optSave)
+function lcLive() { // the look's own settings into force; a setting only other looks have shows the value it has there
+  const S = LC.looks[opt.look], rpm0 = discRpm();
+  for (const k of lcOwn()) { if (LC.url.has(k)) continue; const at = k in S ? S : LC.looks[lcWho(k)[0]]; if (at) opt[k] = at[k]; }
+  if (!LC.url.has('fx')) savedFx = opt.fx;
+  if (song) discPh += songT() * (rpm0 - discRpm()) / 60 * TAU; // (the disc turns on from where it is)
+  field.width = opt.width;
+}
+function lcPut(look, S, mark = true) { // a whole set of settings for a look: kept, and in force if it is the look on screen. mark: the ones before can come back (lcUndo)
+  if (mark) lcMark(look);
+  if (look === opt.look) for (const k of lcUsed(look)) LC.url.delete(k);
+  LC.looks[look] = lcFix(look, S);
+  if (look === opt.look) { lcLive(); optSave(); } else lcStore([look]);
+}
+const lcMark = (look = opt.look) => { if (!LC.on) return; LC.undo = { ...(LC.undo || {}), [look]: lcNow(look) }; lcStore([look]); }; // (before several settings change at once: what the look had can come back)
+const lcReset = (look = opt.look) => { lcPut(look, lcDefaults(look)); panelSync(); };
+const lcCanUndo = (look = opt.look) => !!(LC.undo && LC.undo[look]);
+const lcUndo = (look = opt.look) => { if (!lcCanUndo(look)) return false; lcPut(look, LC.undo[look]); panelSync(); return true; }; // (again: back to what it undid)
+const lcDiff = (look = opt.look) => { const S = lcNow(look); return lcUsed(look).filter(k => S[k] !== PDEF[k]); }; // the settings that are not at their defaults
+if (!WE) setOpt = (prev => function (k, v) {
+  if (!LC.on) return prev(k, v);
+  if (k === 'look') { const to = pFix('look', v), from = opt.look; if (to !== from) { LC.looks[from] = lcNow(); lcStore([from]); opt.look = to; lcLive(); } return prev('look', to); }
+  LC.url.delete(k); prev(k, v);
+  if (!LCSHARED.includes(k) && Object.hasOwn(PDEF, k) && !lcUsed(opt.look).includes(k)) { // set from another look (a script, an AI): it goes to the looks that have it
+    const at = lcWho(k); for (const l of at) LC.looks[l][k] = opt[k]; lcStore(at); }
+})(setOpt);
+function lcBoot() { // once every look is registered: each look's settings from this browser, or (the first time) the one set kept before, for every look
+  const s = lcRaw(); let flat = {}; if (!s) try { flat = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { /* none, or storage off */ }
+  for (const l of LOOKS) LC.looks[l] = lcFix(l, s ? s.looks[l] || (s.looks[l] = {}) : flat);
+  LC.undo = s && s.undo && typeof s.undo === 'object' ? s.undo : null;
+  for (const k of lcOwn()) if (q.has(k)) LC.url.add(k);
+  LC.on = true; lcLive(); if (!s) lcStore(LOOKS);
+  if (typeof addEventListener === 'function') addEventListener('storage', e => { // (another window changed a look that is not on screen here)
+    if (e.key !== LCKEY) return; const n = lcRaw(); if (n) for (const l of LOOKS) if (l !== opt.look && n.looks[l]) LC.looks[l] = lcFix(l, n.looks[l]); });
+}
+if (!WE) lcBoot();
+
+// ---- the file: written
+const lcNum = v => String(+(+v).toFixed(3));
+const lcVal = (k, v) => lcBool(k) ? (v === 'off' || v === 0 || v === '0' ? 'false' : 'true') : typeof v === 'number' ? lcNum(v) : JSON.stringify(String(v));
+function lcHelp(look, k, l) { // what a setting is and what it takes, for the note after it
+  const L = lcLabel(look, k, l), en = l === 'en', sep = en ? ', ' : '，', col = en ? ': ' : '：', and = en ? ', ' : '、'; if (lcBool(k)) return L; if (k === 'fx') return L + sep + lcTr('lc_fx', null, l);
+  const p = lcPicks(k); if (p) return L + col + p.map(v => { const m = LCW[k], w = lcTr(typeof m === 'string' ? m + v : m[v], null, l); return w.toLowerCase() === String(v) ? v : `${v} = ${w}`; }).join(and);
+  return PNUM[k] ? L + sep + lcTr('lc_to', { a: PNUM[k][0], b: PNUM[k][1] }, l) : L;
+}
+function lcWrite(look, S = lcNow(look), o = {}) { // a look's settings as the text of its file. o.name; o.langs: the notes' languages (else the interface's)
+  const ls = o.langs || [LANG], both = f => ls.map(f).filter((x, i, a) => a.indexOf(x) === i).join(' · '), out = ls.map(l => '# ' + lcTr('lc_top', { look: lcName(look, l) }, l));
+  out.push('format = "lyra-look"', `version = ${LCV}`, `look = "${look}"`); if (o.name) out.push('name = ' + JSON.stringify(o.name));
+  for (const c of lcCats(look)) { out.push('', `[${c[0]}]  # ${both(l => lcTr(c[1], null, l))}`);
+    for (const k of lcItems(c)) if (Object.hasOwn(PDEF, k)) out.push(`${k} = ${lcVal(k, S[k])}`.padEnd(26) + ` # ${both(l => lcHelp(look, k, l))}`); }
+  return out.join('\n') + '\n';
+}
+// ---- the file: read
+const lcSay = (code, p) => lcTr('lc_e_' + code, p);
+function lcNear(k, list) { // the setting a mistyped name was meant to be
+  const d = (a, b) => { let r = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(r[j] + 1, n[j - 1] + 1, r[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); r = n; } return r[b.length]; };
+  const best = list.map(x => [d(k.toLowerCase(), x), x]).sort((a, b) => a[0] - b[0])[0]; return best && best[0] <= Math.max(1, Math.floor(k.length / 3)) ? best[1] : '';
+}
+function lcTake1(k, x) { // a value read from the file for the setting k: { v } or what is wrong with it
+  const bad = (code, p) => ({ bad: lcSay(code, { k, v: String(x.raw), ...p }) }), v = x.v;
+  if (lcBool(k)) { const b = { true: 1, 1: 1, on: 1, false: 0, 0: 0, off: 0 }[String(v).toLowerCase()]; return b === undefined ? bad('bool') : { v: k === 'subj' || k === 'g3' ? (b ? 'on' : 'off') : b }; }
+  if (k === 'fx') { const parts = String(v).split(';').map(s => s.trim()).filter(Boolean), no = parts.find(s => !fxParse(s).length && !/:0*\.?0*$/.test(s)); return no ? bad('fx', { v: no }) : { v: fxNorm(String(v)) }; }
+  const p = lcPicks(k); if (p) { const w = String(v).toLowerCase(), hit = p.find(y => String(y) === w || typeof y === 'number' && w.trim() !== '' && +w === y); return hit === undefined ? bad('pick', { list: p.join(LANG === 'en' ? ', ' : '、') }) : { v: hit }; }
+  const n = typeof v === 'string' && v.trim() !== '' ? +v : v, [a, b] = PNUM[k] || [-Infinity, Infinity];
+  return typeof n === 'number' && isFinite(n) && n >= a && n <= b ? { v: pFix(k, n) } : bad('num', { a, b });
+}
+function lcParse(text, o = {}) { // a file's text -> { look, name, set, miss (kept as they are), errs: [{ line, key, msg }], notes, n (settings read) }. o.look: the look it must be for (the window's text), o.now: the look when the file names none
+  const errs = [], notes = [], rows = [], lines = String(text == null ? '' : text).replace(/^\uFEFF/, '').split(/\r\n|\r|\n/), head = {};
+  const WIDE = { '＝': '=', '＃': '#', '“': '"', '”': '"', '「': '"', '」': '"', '：': '=', '【': '[', '】': ']', '，': ',' };
+  lines.forEach((raw, i) => {
+    const s = raw.trim(), line = i + 1, err = (code, p, key) => errs.push({ line, key: key || '', msg: typeof code === 'string' ? lcSay(code, p) : code.msg }); if (!s || s[0] === '#') return;
+    if (/^\[[^\]]*\]\s*(#.*)?$/.test(s)) return; // (a section: only for the reader's eye)
+    const m = /^([A-Za-z_][\w-]*)\s*=\s*(.*)$/.exec(s), w = /[＝＃【]/.exec(s);
+    if (!m) { if (w || /^[A-Za-z_][\w-]*\s*：/.test(s)) { const c = w ? w[0] : '：'; err('wide', { c, d: WIDE[c] }); } else err('line'); const at = /^[A-Za-z_][\w-]*/.exec(s); if (at) rows.push({ k: at[0], line, x: null }); return; } // (the setting it was about keeps its value)
+    const k = m[1]; let r = m[2], x;
+    if (/^["']/.test(r)) { const e = (r[0] === '"' ? /^("(?:[^"\\]|\\.)*")\s*(#.*)?$/ : /^('[^']*')\s*(#.*)?$/).exec(r); if (!e) { err('quote', {}, k); rows.push({ k, line, x: null }); return; }
+      const inner = e[1].slice(1, -1); x = { v: r[0] === '"' ? inner.replace(/\\(.)/g, (_, c) => c === 'n' ? '\n' : c === 't' ? '\t' : c) : inner, raw: e[1] }; }
+    else { r = r.replace(/\s*#.*$/, '').trim(); if (!r) { err('empty', { k }, k); rows.push({ k, line, x: null }); return; }
+      const c = /[“”「」]/.exec(r); if (c) { err('wide', { c: c[0], d: '"' }, k); rows.push({ k, line, x: null }); return; }
+      x = { v: r === 'true' ? true : r === 'false' ? false : /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(r) ? +r : r, raw: r }; }
+    if (['format', 'version', 'look', 'name'].includes(k)) { if (!(k in head)) head[k] = { ...x, line }; return; }
+    rows.push({ k, line, x });
+  });
+  if (head.format && head.format.v !== 'lyra-look') errs.push({ line: head.format.line, key: 'format', msg: lcSay('format') });
+  if (head.version && +head.version.v > LCV) notes.push(lcTr('lc_newer', { v: head.version.raw }));
+  let look = o.look || (head.look && LOOKS.includes(String(head.look.v).toLowerCase()) ? String(head.look.v).toLowerCase() : o.now || opt.look);
+  if (head.look && !LOOKS.includes(String(head.look.v).toLowerCase())) errs.push({ line: head.look.line, key: 'look', msg: lcSay('look', { list: LOOKS.join(LANG === 'en' ? ', ' : '、'), v: head.look.raw }) });
+  else if (head.look && o.look && String(head.look.v).toLowerCase() !== o.look) errs.push({ line: head.look.line, key: 'look', msg: lcSay('here', { look: lcName(o.look) }) });
+  const used = lcUsed(look), set = {}, miss = new Set(), seen = {}, now = lcNow(look); let n = 0;
+  for (const { k, line, x } of rows) {
+    const e = (msg, kept) => errs.push({ line, key: k, msg: msg + (kept ? (/[。？.?]$/.test(msg) ? '' : LANG === 'en' ? '. ' : '。') + lcTr('lc_kept', { v: lcVal(kept, now[kept]) }) : '') });
+    if (seen[k]) { if (x) e(lcSay('twice', { k, n: seen[k] })); continue; } seen[k] = line;
+    if (!used.includes(k)) {
+      if (LCSHARED.includes(k)) e(lcSay('shared', { k, cat: tr(LCWHERE[k] || 'lw_time') }));
+      else if (Object.hasOwn(PDEF, k)) e(lcSay('other', { k, look: lcName(lcWho(k)[0]) }));
+      else { const like = lcNear(k, used); const free = like && !rows.some(r => r.k === like); if (free) miss.add(like); if (x) e(like ? lcSay('like', { k, like }) : lcSay('key', { k }), free ? like : ''); }
+      continue; }
+    if (!x) { miss.add(k); const had = errs.find(q2 => q2.line === line); if (had) had.msg += (LANG === 'en' ? '. ' : '。') + lcTr('lc_kept', { v: lcVal(k, now[k]) }); continue; }
+    const t1 = lcTake1(k, x); if (t1.bad) { miss.add(k); e(t1.bad, k); } else { set[k] = t1.v; n++; }
+  }
+  errs.sort((a, b) => a.line - b.line);
+  return { look, name: head.name ? presetName(head.name.v) : '', set, miss: [...miss], errs, notes, n, whole: !!head.format && head.format.v === 'lyra-look' };
+}
+function lcApply(text, o = {}) { // a file's text onto its look: every line that is right, the default for the ones left out, the value it has for the ones that are wrong
+  const r = lcParse(text, o); r.done = false; if (!r.n && !(r.whole && !r.errs.length)) { r.errs.unshift({ line: 0, key: '', msg: lcTr('lc_e_none') }); return r; } // (nothing to use: nothing changes)
+  const now = lcNow(r.look), S = lcDefaults(r.look); for (const k of r.miss) S[k] = now[k]; Object.assign(S, r.set);
+  if (r.look !== opt.look) setOpt('look', r.look);
+  lcPut(r.look, S); panelSync(); r.done = true; return r;
+}
+const lcIsText = s => /^\s*(format\s*=\s*["']lyra-look["']|look\s*=)/m.test(String(s)); // (a look's file, by what is in it)
+const lcFileName = (look, name) => `lyra-${look}${name ? '-' + name : ''}.toml`;
+async function lcTakeFile(file) { // a .toml dropped onto the player: onto its look, and a word on what came of it
+  const x = pwImport(file.name, await file.text()); if (!x) return; const e = x.r.errs.find(y => y.line);
+  note(() => [file.name, x.said + (e ? ` · ${lcTr('lc_at', { n: e.line })}: ${e.msg}` : '')]);
+}
+if (!WE) Object.assign(window.lyraBridge, {
+  // a look's settings as a file, for the MCP server and scripts. {} or { look }: its text; { text, name }: onto its look (done, the settings read, the lines
+  // that were wrong); { reset: true }, { undo: true }: the defaults, the set before the last whole change. look: which one (else the look on screen)
+  lookFile(a = {}) {
+    const look = a.look === undefined ? opt.look : String(a.look).toLowerCase(); if (!LOOKS.includes(look)) throw new Error(`look should be one of ${LOOKS.join(', ')}`);
+    const out = l => ({ look: l, on_screen: l === opt.look, text: lcWrite(l, undefined, { langs: ['en'], name: a.name }), changed: lcDiff(l), can_undo: lcCanUndo(l), shared: LCSHARED.slice() });
+    if (a.text !== undefined) { const r = lcApply(a.text, { now: look }); if (r.done && a.name) presetSave(a.name);
+      return { did: r.done ? 'read' : null, read: r.n, errors: r.errs.map(e => ({ line: e.line, setting: e.key || undefined, problem: e.msg })), notes: r.notes, ...out(r.look) }; }
+    if (a.reset) { lcReset(look); return { did: 'reset', ...out(look) }; }
+    if (a.undo) { const ok = lcUndo(look); return { did: ok ? 'undone' : null, ...out(look) }; }
+    return out(look);
+  } });
 field.width = opt.width;
 if (WE) { // the wallpaper: WE's listeners, set at the end of the body as WE asks (not in an onload handler)
   for (const p of WEPROPS) weProp(p.key, p.value); // the defaults until WE sends the user's (all of them at load, then each change)

@@ -154,10 +154,10 @@ skCentre = (prev => function (P, sp, kick, bands, lit) { // (the subject, and sl
 })(skCentre);
 lookPanel = (prev => function () { // P > LOOK: the middle emblem, after the star look's own settings
   prev();
-  const set = document.getElementById('o_starset'); if (!set || document.getElementById('o_slyre')) return;
+  const set = pGet('o_starset'); if (!set || pGet('o_slyre')) return;
   set.insertAdjacentHTML('beforeend', `<label><span>${tr('l_slyre')}</span><select id="o_slyre">${PCHO.slyre.map(k => `<option value="${k}">${tr('o_sl_' + k)}</option>`).join('')}</select><output id="v_slyre"></output></label>`);
-  document.getElementById('o_slyre').addEventListener('change', e => { setOpt('slyre', e.target.value); e.target.blur(); });
+  pGet('o_slyre').addEventListener('change', e => { setOpt('slyre', e.target.value); e.target.blur(); });
 })(lookPanel);
-lookSync = (prev => function () { prev(); const el = document.getElementById('o_slyre'); if (el) el.value = opt.slyre; })(lookSync);
+lookSync = (prev => function () { prev(); const el = pGet('o_slyre'); if (el) el.value = opt.slyre; })(lookSync);
 if (!WE && window.lyraBridge && window.lyraBridge.look) { const prev = window.lyraBridge.look;
   window.lyraBridge.look = async function (a = {}) { const r = await prev.call(this, a); r.settings.slyre = opt.slyre; return r; }; }

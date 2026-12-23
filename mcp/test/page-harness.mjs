@@ -11,7 +11,7 @@ export const SR = 48000;
 export const pulse = new Float32Array(SR * 5);
 for (let i = 0; i < pulse.length; i++) { const sec = i / SR, u = sec % 0.5; pulse[i] = 0.77 * Math.exp(-u * 35) * Math.sin(u * 2 * Math.PI * 65) + 0.17 * Math.sin(sec * 2 * Math.PI * 340) * Math.exp(-(sec % 0.25) * 14); }
 
-export async function loadPage(query = '', file = PAGE) { // file: another copy of the page (a comparison)
+export async function loadPage(query = '', file = PAGE, store = {}) { // file: another copy of the page (a comparison); store: what the browser kept from before ({ key: text })
   const script = compile(file);
   const draws = { n: 0 };
   function tag(name) {
@@ -50,7 +50,7 @@ export async function loadPage(query = '', file = PAGE) { // file: another copy 
   const world = { document: doc, innerWidth: 2560, innerHeight: 1440, devicePixelRatio: 1, console, URL, URLSearchParams, TextEncoder, TextDecoder, Blob, DOMException,
     FileReader: class { readAsDataURL(b) { b.arrayBuffer().then(x => { this.result = `data:${b.type || 'application/octet-stream'};base64,` + Buffer.from(x).toString('base64'); this.onload(); }, e => { this.error = e; this.onerror(); }); } },
     navigator: { language: 'en' }, location: { search: '?shot=1&hud=0&lang=en&' + query, protocol: 'http:' },
-    matchMedia: () => ({ matches: false }), localStorage: (m => ({ getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } }))(new Map()), // (a fresh browser's store for each page)
+    matchMedia: () => ({ matches: false }), localStorage: (m => ({ getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } }))(new Map(Object.entries(store))), // (a fresh browser's store for each page)
     addEventListener() {}, setInterval() {}, clearInterval() {}, setTimeout: (f, ms) => setTimeout(f, Math.min(ms || 0, 5)), clearTimeout, performance: { now: () => performance.now() },
     requestAnimationFrame() { throw Error('unexpected animation'); },
     atob: s => Buffer.from(String(s), 'base64').toString('latin1'), btoa: s => Buffer.from(String(s), 'latin1').toString('base64'),

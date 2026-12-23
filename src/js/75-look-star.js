@@ -483,19 +483,19 @@ if (typeof lookScope === 'function') lookScope = (prev => function () { return s
 lookFont = (prev => function (px, sc) { return skOn() ? skFont(px, 500, sc) : prev(px, sc); })(lookFont);
 lookPanel = (prev => function () { // P > LOOK: the star look's own settings under the cute look's
   prev();
-  if (!panelEl.innerHTML || !document.getElementById('o_lookset') || document.getElementById('o_starset')) return;
+  if (!panelEl.innerHTML || !pGet('o_lookset') || pGet('o_starset')) return;
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const rng2 = id => `<input type="range" id="o_${id}" min="0" max="1" step="0.05">`;
-  document.getElementById('o_lookset').insertAdjacentHTML('afterend', `<div id="o_starset">` + row(tr('l_sspec'), `<select id="o_sspec">${['astrolabe', 'horizon', 'off'].map(k => `<option value="${k}">${tr('o_ss_' + k)}</option>`).join('')}</select>`)
+  pGet('o_lookset').insertAdjacentHTML('afterend', `<div id="o_starset">` + row(tr('l_sspec'), `<select id="o_sspec">${['astrolabe', 'horizon', 'off'].map(k => `<option value="${k}">${tr('o_ss_' + k)}</option>`).join('')}</select>`)
     + row(tr('l_sstars'), rng2('sstars'), 'sstars') + row(tr('l_smeteor'), rng2('smeteor'), 'smeteor') + row(tr('l_sturn'), rng2('sturn'), 'sturn') + row(tr('l_smove'), rng2('smove'), 'smove') + row(tr('l_sbounce'), rng2('sbounce'), 'sbounce') + `<small>${tr('x_star')}</small></div>`);
-  document.getElementById('o_sspec').addEventListener('change', e => { setOpt('sspec', e.target.value); e.target.blur(); });
-  for (const k of ['sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) document.getElementById('o_' + k).addEventListener('input', e => setOpt(k, e.target.value));
+  pGet('o_sspec').addEventListener('change', e => { setOpt('sspec', e.target.value); e.target.blur(); });
+  for (const k of ['sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) pGet('o_' + k).addEventListener('input', e => setOpt(k, e.target.value));
 })(lookPanel);
 lookSync = (prev => function () {
   prev();
-  const $ = id => document.getElementById('o_' + id); if (!$('look') || !$('starset') || !$('lookset')) return;
+  const $ = id => pGet('o_' + id); if (!$('look') || !$('starset') || !$('lookset')) return;
   $('lookset').hidden = opt.look !== 'cute'; $('starset').hidden = opt.look !== 'star'; $('sspec').value = opt.sspec;
-  for (const k of ['sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) { if (document.activeElement !== $(k)) $(k).value = opt[k]; const o = document.getElementById('v_' + k); if (o) o.textContent = Math.round(opt[k] * 100) + '%'; }
+  for (const k of ['sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) { if (pDoc().activeElement !== $(k)) $(k).value = opt[k]; const o = pGet('v_' + k); if (o) o.textContent = Math.round(opt[k] * 100) + '%'; }
 })(lookSync);
 if (!WE && window.lyraBridge && window.lyraBridge.look) { const prev = window.lyraBridge.look;
   window.lyraBridge.look = async function (a = {}) { // (the star look's palette and spectrum, and its settings beside the cute look's)

@@ -29,7 +29,7 @@ async function prjApply(p) { // a project onto the open song: what it took, what
   if (+p.version > PRJV) notes.push(`made by a newer Lyra (version ${p.version}); read as far as this one goes`);
   const ps = p.song || {}, same = ps.name === song.name && (!ps.size || !song.size || ps.size === song.size);
   if (!same) notes.push(`saved for ${ps.name || 'another song'}, opened on ${song.name}`);
-  if (p.settings && typeof p.settings === 'object') { let n = 0; for (const [k, v] of Object.entries(p.settings)) if (k in PDEF && !PRJSKIP.has(k)) { setOpt(k, v); n++; } if (n) took.push('settings'); }
+  if (p.settings && typeof p.settings === 'object') { let n = 0; lcMark(pFix('look', p.settings.look === undefined ? opt.look : p.settings.look)); for (const k of lookFirst(Object.keys(p.settings))) if (k in PDEF && !PRJSKIP.has(k)) { setOpt(k, p.settings[k]); n++; } if (n) took.push('settings'); }
   if (p.phrases && p.phrases.format === 'lyra-phrases') { try { B.phraseImport({ text: JSON.stringify(p.phrases), name: 'project.phrases.json' }); took.push('phrases'); } catch (e) { notes.push('phrases: ' + e.message); } }
   const L = p.lyrics;
   if (L && typeof L === 'object') {
