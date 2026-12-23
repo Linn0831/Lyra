@@ -3,26 +3,29 @@
 // defaults), which folds to one line; under it one tab for each category (the look's own, then the ones every look shares), each setting in a group
 // under a heading, with a dot when it is not at its default (press it to put it back). A search looks through all of them. The window takes the look's own
 // art (src/panel.css). Which settings are where, and the settings file itself: 85-look-config.js. panelBuild (60-panel.js) makes the
-// controls; pwDress puts them in place, so a control keeps its id and its handlers ----------
+// controls; pwDress puts them in place, so a control keeps its id and its handlers. Out of the page, in a small window: 62-panel-out.js ----------
 const PWT = {
   en: { pw_title: 'Settings', pw_find: 'find a setting ( / )', pw_close: 'close (P)', pw_fold: 'fold', pw_unfold: 'unfold', pw_light: 'light', pw_dark: 'dark', pw_look: 'look', pw_mode: 'light or dark',
     pw_file: 'Settings file: {look}', pw_file_x: 'Each look has a settings file of its own. A preset is a copy of it kept under a name; choosing one puts its settings into this look.', pw_now: 'as set now', pw_mine: 'my presets', pw_mine_g: 'copies kept for this look', pw_other_g: 'copies for the other looks', pw_edited: '{name} (changed since)',
     pw_same: 'all at their defaults', pw_diff: '{n} changed', pw_undo: 'undo', pw_save: 'save a copy', pw_del: 'remove this copy', pw_out: 'export', pw_in: 'import', pw_text: 'edit as text', pw_form: 'back to the form', pw_reset: 'defaults', pw_ok: 'save', pw_no: 'cancel', pw_name: 'name of the copy',
     pw_saved: 'saved “{name}”', pw_loaded: 'now “{name}”', pw_gone: 'removed “{name}”', pw_back: 'put it back', pw_bad: 'not a Lyra preset file', pw_noname: 'give the preset a name', pw_wasreset: 'The {look} look is at its defaults. “Undo” brings yours back.', pw_undone: 'Back to the settings before.',
     pw_took: 'The {look} look took {n} settings.', pw_errn: '{n} lines are wrong', pw_apply: 'apply', pw_text_x: 'This is the settings file itself: change it, then press apply (Ctrl+Enter). A line left out means the default.', pw_fine: 'Every line reads well.', pw_dirty: 'not applied yet',
-    pw_dot: 'not at its default; press to put it back', pw_catreset: 'these back to defaults', pw_none: 'No setting is called “{q}”.', pw_else: '“{name}” is in the {look} look', pw_go: 'switch to it', pw_grip: 'drag to change the height, double-click for the usual one', pw_cats: 'categories', pw_shared: 'the same in every look', pw_shared_s: 'every look', pw_line: 'line {n}', pw_was: '{look} · {what}' },
+    pw_dot: 'not at its default; press to put it back', pw_catreset: 'these back to defaults', pw_none: 'No setting is called “{q}”.', pw_else: '“{name}” is in the {look} look', pw_go: 'switch to it', pw_grip: 'drag to change the height, double-click for the usual one', pw_cats: 'categories', pw_shared: 'the same in every look', pw_shared_s: 'every look', pw_line: 'line {n}', pw_was: '{look} · {what}',
+    pw_pop: 'pop out', pw_pop_x: 'the settings in a small window of their own, off the picture', pw_dock: 'dock', pw_dock_x: 'back to the foot of the picture (closing the small window does the same)', pw_nout: 'This browser could not open a small window, so the settings stay here.', pw_own: '{look} only', pw_nav: 'fold', pw_nav_x: 'fold or unfold the categories' },
   'zh-Hans': { pw_title: '设置', pw_find: '搜索设置（/）', pw_close: '关闭（P）', pw_fold: '收起', pw_unfold: '展开', pw_light: '浅色', pw_dark: '深色', pw_look: '外观', pw_mode: '浅色或深色',
     pw_file: '{look}的设置文件', pw_file_x: '每个外观有自己的一份设置文件。方案就是把这一份另存一个名字；选一个方案，就是把它的内容放进这个外观。', pw_now: '现在的设置', pw_mine: '我的方案', pw_mine_g: '这个外观存过的方案', pw_other_g: '其他外观的方案', pw_edited: '{name}（改过）',
     pw_same: '和默认一样', pw_diff: '和默认不同 {n} 项', pw_undo: '复原', pw_save: '另存', pw_del: '删除方案', pw_out: '导出', pw_in: '导入', pw_text: '改文字', pw_form: '回到表单', pw_reset: '恢复默认', pw_ok: '存', pw_no: '取消', pw_name: '方案名字',
     pw_saved: '已存“{name}”', pw_loaded: '已换成“{name}”', pw_gone: '已删除“{name}”', pw_back: '放回去', pw_bad: '不是 Lyra 的设置方案文件', pw_noname: '先给方案起个名字', pw_wasreset: '{look}外观已恢复默认，按“复原”可以回到刚才的。', pw_undone: '已回到上一份设置。',
     pw_took: '{look}外观套用了 {n} 项设置。', pw_errn: '有 {n} 行写错了', pw_apply: '套用', pw_text_x: '这份就是设置文件本身，改完按“套用”（Ctrl+Enter）。没写的行用默认值。', pw_fine: '每一行都看得懂。', pw_dirty: '还没套用',
-    pw_dot: '和默认不同，按一下改回去', pw_catreset: '这一类恢复默认', pw_none: '没有叫“{q}”的设置。', pw_else: '“{name}”在{look}外观里', pw_go: '换过去', pw_grip: '拖动改高度，双击回到原来的高度', pw_cats: '分类', pw_shared: '三个外观共用', pw_shared_s: '共用', pw_line: '第 {n} 行', pw_was: '{look} · {what}' },
+    pw_dot: '和默认不同，按一下改回去', pw_catreset: '这一类恢复默认', pw_none: '没有叫“{q}”的设置。', pw_else: '“{name}”在{look}外观里', pw_go: '换过去', pw_grip: '拖动改高度，双击回到原来的高度', pw_cats: '分类', pw_shared: '三个外观共用', pw_shared_s: '共用', pw_line: '第 {n} 行', pw_was: '{look} · {what}',
+    pw_pop: '拖出去', pw_pop_x: '把设置放到一个独立的小窗口里，画面整个空出来', pw_dock: '放回底部', pw_dock_x: '把设置放回画面底部（关掉小窗口也一样）', pw_nout: '这个浏览器开不了小窗口，设置还是放在底部。', pw_own: '{look}自己的', pw_nav: '收起分类', pw_nav_x: '收起或展开分类' },
   'zh-Hant': { pw_title: '設定', pw_find: '搜尋設定（/）', pw_close: '關閉（P）', pw_fold: '收起', pw_unfold: '展開', pw_light: '淺色', pw_dark: '深色', pw_look: '外觀', pw_mode: '淺色或深色',
     pw_file: '{look}的設定檔', pw_file_x: '每個外觀有自己的一份設定檔。方案就是把這一份另存一個名字；選一個方案，就是把它的內容放進這個外觀。', pw_now: '現在的設定', pw_mine: '我的方案', pw_mine_g: '這個外觀存過的方案', pw_other_g: '其他外觀的方案', pw_edited: '{name}（改過）',
     pw_same: '和預設一樣', pw_diff: '和預設不同 {n} 項', pw_undo: '復原', pw_save: '另存', pw_del: '刪除方案', pw_out: '匯出', pw_in: '匯入', pw_text: '改文字', pw_form: '回到表單', pw_reset: '恢復預設', pw_ok: '存', pw_no: '取消', pw_name: '方案名字',
     pw_saved: '已存「{name}」', pw_loaded: '已換成「{name}」', pw_gone: '已刪除「{name}」', pw_back: '放回去', pw_bad: '不是 Lyra 的設定方案檔', pw_noname: '先給方案取個名字', pw_wasreset: '{look}外觀已恢復預設，按「復原」可以回到剛才的。', pw_undone: '已回到上一份設定。',
     pw_took: '{look}外觀套用了 {n} 項設定。', pw_errn: '有 {n} 行寫錯了', pw_apply: '套用', pw_text_x: '這份就是設定檔本身，改完按「套用」（Ctrl+Enter）。沒寫的行用預設值。', pw_fine: '每一行都看得懂。', pw_dirty: '還沒套用',
-    pw_dot: '和預設不同，按一下改回去', pw_catreset: '這一類恢復預設', pw_none: '沒有叫「{q}」的設定。', pw_else: '「{name}」在{look}外觀裡', pw_go: '換過去', pw_grip: '拖動改高度，雙擊回到原來的高度', pw_cats: '分類', pw_shared: '三個外觀共用', pw_shared_s: '共用', pw_line: '第 {n} 行', pw_was: '{look} · {what}' },
+    pw_dot: '和預設不同，按一下改回去', pw_catreset: '這一類恢復預設', pw_none: '沒有叫「{q}」的設定。', pw_else: '「{name}」在{look}外觀裡', pw_go: '換過去', pw_grip: '拖動改高度，雙擊回到原來的高度', pw_cats: '分類', pw_shared: '三個外觀共用', pw_shared_s: '共用', pw_line: '第 {n} 行', pw_was: '{look} · {what}',
+    pw_pop: '拖出去', pw_pop_x: '把設定放到一個獨立的小視窗裡，畫面整個空出來', pw_dock: '放回底部', pw_dock_x: '把設定放回畫面底部（關掉小視窗也一樣）', pw_nout: '這個瀏覽器開不了小視窗，設定還是放在底部。', pw_own: '{look}自己的', pw_nav: '收起分類', pw_nav_x: '收起或展開分類' },
 };
 for (const l in PWT) Object.assign(I18N[l], PWT[l]);
 // my presets, kept in the browser: { name: { setting: value } }: a copy of one look's settings under a name, the look with it. The song's own clock (meter,
@@ -62,9 +65,9 @@ function presetTake(o, file) { // a preset file dropped onto the player: kept un
 }
 const presetSame = p => { const S = lcNow(); return (p.look === undefined || p.look === opt.look) && Object.keys(S).every(k => p[k] === undefined || pFix(k, p[k]) === S[k]); }; // (a copy that is what the look has now)
 
-// ---- the window's own state: which category, folded or not, the height, the copy last put on; kept in this browser
+// ---- the window's own state: which category, folded or not, the height, the copy last put on; out: last used in a small window of its own, ow and oh its size, nav: its categories folded (62-panel-out.js); kept in this browser
 let PW = (() => { let s = {}; try { s = JSON.parse(!WE && localStorage.getItem('lyra.pwin') || '{}') || {}; } catch (_) { /* none */ }
-  return s.v === 2 ? { v: 2, cat: s.cat, fold: !!s.fold, h: +s.h || 0, cur: s.cur || '', q: '' } : { v: 2, cat: '', fold: !WE && innerWidth <= 640, h: 0, cur: s.cur || '', q: '' }; })(); // (before 2026-12-23 it was a floating window: its place and size are left behind; on a phone the top starts folded)
+  return s.v === 2 ? { v: 2, cat: s.cat, fold: !!s.fold, h: +s.h || 0, cur: s.cur || '', out: !!s.out, nav: !!s.nav, ow: +s.ow || 0, oh: +s.oh || 0, q: '' } : { v: 2, cat: '', fold: !WE && innerWidth <= 640, h: 0, cur: s.cur || '', out: false, nav: false, ow: 0, oh: 0, q: '' }; })(); // (before 2026-12-23 it was a floating window: its place and size are left behind; on a phone the top starts folded)
 const PWS = { msg: '', act: null, text: null, errs: [], dirty: false, kb: false, naming: false }; // (not kept: the line of news and its button, the file as text, whether the keyboard is in use)
 function pwKeep() { const { q: _, ...s } = PW; try { localStorage.setItem('lyra.pwin', JSON.stringify(s)); } catch (_) { /* storage off */ } }
 const pwEsc = x => String(x).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), pwT = (k, p) => lcTr(k, p), pw$ = id => panelEl.querySelector('#' + id);
@@ -82,9 +85,11 @@ const PWKEY = { n: 'meter', d: 'meter', bmode: 'bpm' }; // (rows whose control i
 function pwCatNow() { // the category to show: the one last chosen, or in another look the one in its place
   const ids = pwCats().map(c => c[0]); return ids.includes(PW.cat) ? PW.cat : ['burst', 'sky'].includes(PW.cat) ? ids[0] : ids.includes('spectrum') && !PW.cat ? ids[0] : ids[0]; }
 
+const PWDOT = [22, 38, 16, 34, 20, 36, 24, 40, 20]; // (where the star look's categories stand in the small window's list: a constellation)
+const pwDot = (i, on) => { const x = PWDOT[i % 9], y = 19; return `<svg class="pwst" width="60" height="38" viewBox="0 0 60 38" aria-hidden="true">${on ? `<path class="ln" d="M${x} ${y}L${PWDOT[(i + 1) % 9]} ${y + 38}"/>` : ''}<circle cx="${x}" cy="${y}" r="3"/><path class="is" d="M${x} ${y - 13}L${x + 1.8} ${y - 1.8}L${x + 13} ${y}L${x + 1.8} ${y + 1.8}L${x} ${y + 13}L${x - 1.8} ${y + 1.8}L${x - 13} ${y}L${x - 1.8} ${y - 1.8}Z"/></svg>`; };
 function pwDress() { // called at the end of panelBuild: the controls just made, put in place
   if (WE || !panelEl.querySelector || !panelEl.childNodes) return;
-  const mkE = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }, look = opt.look, el = id => document.getElementById('o_' + id);
+  const mkE = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }, look = opt.look, el = id => pGet('o_' + id);
   const attic = mkE('div'); attic.hidden = true; attic.append(...Array.from(panelEl.childNodes)); panelEl.append(attic); // (what the look does not use stays out of sight, its handlers and its sync as they were)
   const row = item => {
     if (item[0] === '@') { const d = mkE('div', 'pwacts'); for (const id of item.slice(1).split(',')) { const b = el(id); if (b) { b.removeAttribute('style'); d.append(b); } } return d; }
@@ -96,11 +101,11 @@ function pwDress() { // called at the end of panelBuild: the controls just made,
     if (item !== 'd' && Object.hasOwn(PDEF, k) && item !== 'bpm') { const b = mkE('button', 'pwdot'); b.type = 'button'; b.title = tr('pw_dot'); b.hidden = true; b.setAttribute('aria-label', lab.querySelector('span').textContent + ': ' + tr('pw_dot')); d.append(b); }
     d.append(lab); return d;
   };
-  const main = mkE('div', 'pwmain'), nav = mkE('div', 'pwnav'); nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', tr('pw_cats'));
-  for (const c of pwCats()) {
+  const main = mkE('div', 'pwmain'), nav = mkE('div', 'pwnav'); nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', tr('pw_cats')); nav.append(mkE('span', 'pwown', pwEsc(pwT('pw_own', { look: lcName(look) }))));
+  const cats = pwCats(); for (const [i, c] of cats.entries()) {
     const [id, title, icon, groups, shared] = c, sec = mkE('section', 'pwcat'); sec.dataset.cat = id; sec.id = 'pws_' + id; sec.setAttribute('role', 'tabpanel'); sec.setAttribute('aria-labelledby', 'pwt_' + id);
-    const b = mkE('button', shared ? 'pwshared' : '', `<svg viewBox="0 0 24 24" aria-hidden="true">${PWICON[icon]}</svg><b>${pwEsc(tr(title))}</b>`); b.type = 'button'; b.id = 'pwt_' + id; b.dataset.cat = id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', sec.id); if (shared) b.title = tr('pw_shared');
-    if (shared && !nav.querySelector('.pwsh')) nav.append(mkE('span', 'pwsh', pwEsc(tr('pw_shared_s')))); nav.append(b);
+    const b = mkE('button', shared ? 'pwshared' : '', `${look === 'star' ? pwDot(i, i + 1 < cats.length && cats[i + 1][4] === shared) : ''}<svg class="pwic" viewBox="0 0 24 24" aria-hidden="true">${PWICON[icon]}</svg><b>${pwEsc(tr(title))}</b>`); b.type = 'button'; b.id = 'pwt_' + id; b.dataset.cat = id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', sec.id); b.title = tr(title) + (shared ? ' · ' + tr('pw_shared') : '');
+    if (shared && !nav.querySelector('.pwsh')) nav.append(mkE('span', 'pwsh', `<i>${pwEsc(tr('pw_shared_s'))}</i><i>${pwEsc(tr('pw_shared'))}</i>`)); nav.append(b);
     sec.append(mkE('div', 'pwhd', `<h2>${pwEsc(tr(title))}</h2><p>${pwEsc(tr(title + '_x'))}</p><button type="button" class="pwcr">${pwEsc(tr('pw_catreset'))}</button>`));
     const gs = mkE('div', 'pwgs');
     for (const [gt, items] of groups) { const g = mkE('div', 'pwgr', `<h3>${pwEsc(tr(gt))}</h3>`), rs = mkE('div', 'pwrows'), made = items.map(row).filter(Boolean); g.style.setProperty('--w', String(Math.max(1, Math.ceil(made.filter(e => e.classList.contains('pwrow')).length / 4)))); rs.append(...made); g.append(rs); gs.append(g); }
@@ -112,14 +117,16 @@ function pwDress() { // called at the end of panelBuild: the controls just made,
   const top = mkE('div', 'pwtop', `<div class="pwbar"><span class="pwemb" aria-hidden="true">${PWEMB[look] || ''}</span><b class="pwtt">${pwEsc(tr('pw_title'))}</b>`
     + `<span class="pwseg pwlooks" role="group" aria-label="${pwEsc(tr('pw_look'))}">${LOOKS.map(l => `<button type="button" data-look="${l}">${pwEsc(lcName(l))}</button>`).join('')}</span>`
     + `<span class="pwseg pwmodes" role="group" aria-label="${pwEsc(tr('pw_mode'))}"><button type="button" data-mode="light">${pwEsc(tr('pw_light'))}</button><button type="button" data-mode="dark">${pwEsc(tr('pw_dark'))}</button></span>`
-    + `<span id="pw_was"></span><span class="pwsp"></span><input id="pw_q" type="text" placeholder="${pwEsc(tr('pw_find'))}" aria-label="${pwEsc(tr('pw_find'))}" spellcheck="false" autocomplete="off"><button type="button" id="pw_fold"></button><button type="button" id="pw_x" title="${pwEsc(tr('pw_close'))}" aria-label="${pwEsc(tr('pw_close'))}">×</button></div>`
+    + `<span id="pw_was"></span><span class="pwsp"></span><input id="pw_q" type="text" placeholder="${pwEsc(tr('pw_find'))}" aria-label="${pwEsc(tr('pw_find'))}" spellcheck="false" autocomplete="off"><button type="button" id="pw_pop"></button><button type="button" id="pw_fold"></button><button type="button" id="pw_x" title="${pwEsc(tr('pw_close'))}" aria-label="${pwEsc(tr('pw_close'))}">×</button></div>`
     + `<div class="pwfile"><label class="pwfl" title="${pwEsc(tr('pw_file_x'))}"><span>${pwEsc(pwT('pw_file', { look: lcName(look) }))}</span><select id="pw_list"></select></label><span id="pw_n"></span>`
     + `<span class="pwbts">${bt('pw_undo', 'pw_undo')}${bt('pw_save', 'pw_save')}${bt('pw_del', 'pw_del')}${bt('pw_out', 'pw_out')}${bt('pw_in', 'pw_in')}${bt('pw_text', 'pw_text')}${bt('pw_reset', 'pw_reset')}</span>`
     + `<span class="pwname" hidden><input id="pw_name" type="text" maxlength="40" placeholder="${pwEsc(tr('pw_name'))}" aria-label="${pwEsc(tr('pw_name'))}" spellcheck="false">${bt('pw_ok', 'pw_ok', 'pri')}${bt('pw_no', 'pw_no')}</span></div>`);
   const news = mkE('div', 'pwnews', '<span id="pw_msg" role="status"></span><button type="button" id="pw_act"></button>');
   const ed = mkE('div', 'pwed', `<div class="pwhd"><h2>${pwEsc(pwT('pw_file', { look: lcName(look) }))}</h2><p>${pwEsc(tr('pw_text_x'))}</p></div><div class="pwedb"><div class="pwta"><div class="pwln" aria-hidden="true"></div><textarea id="pw_t" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off" aria-label="${pwEsc(pwT('pw_file', { look: lcName(look) }))}"></textarea></div>`
     + `<div class="pweds"><ol id="pw_errs" role="alert"></ol><div class="pwacts">${bt('pw_apply', 'pw_apply', 'pri')}${bt('pw_form', 'pw_form')}<span id="pw_dirty"></span></div></div></div>`);
-  panelEl.append(grip, top, news, nav, main, ed); panelEl.dataset.look = look; panelEl.setAttribute('role', 'region'); panelEl.setAttribute('aria-label', tr('pw_title'));
+  const nf = mkE('button', 'pwnf'); nf.type = 'button'; nf.id = 'pw_nf'; nf.title = tr('pw_nav_x'); nf.setAttribute('aria-label', tr('pw_nav_x'));
+  panelEl.append(grip, top, news, nav, nf, main, ed); if (look === 'star') for (const c of 'abcd') panelEl.append(mkE('i', 'pwco ' + c)); // (the frame's four corners, in the small window)
+  panelEl.dataset.look = look; panelEl.setAttribute('role', 'region'); panelEl.setAttribute('aria-label', tr('pw_title'));
   pwWire(); pwSkin(); pwShow();
 }
 function pwWire() {
@@ -128,7 +135,7 @@ function pwWire() {
   all('.pwmodes button', 'click', e => { light = e.currentTarget.dataset.mode === 'light'; pwSkin(); });
   // the categories: a click, or the arrows from the one in use
   all('.pwnav button', 'click', e => pwGo(e.currentTarget.dataset.cat));
-  all('.pwnav button', 'keydown', e => { const bs = Array.from(panelEl.querySelectorAll('.pwnav button')), i = bs.indexOf(e.currentTarget), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: bs.length - 1 }[e.key]; if (to === undefined) return;
+  all('.pwnav button', 'keydown', e => { const bs = Array.from(panelEl.querySelectorAll('.pwnav button')), i = bs.indexOf(e.currentTarget), to = { ArrowRight: i + 1, ArrowLeft: i - 1, ...(PWO.w ? { ArrowDown: i + 1, ArrowUp: i - 1 } : {}), Home: 0, End: bs.length - 1 }[e.key]; if (to === undefined) return;
     e.preventDefault(); e.stopPropagation(); const b = bs[(to + bs.length) % bs.length]; pwGo(b.dataset.cat); b.focus(); });
   all('.pwdot', 'click', e => { const r = e.currentTarget.parentNode, k = r.dataset.k; setOpt(k, PDEF[k]); if (!e.detail) { const c = r.querySelector('label input, label select'); if (c) c.focus(); } });
   all('.pwcr', 'click', e => { const id = e.currentTarget.closest('.pwcat').dataset.cat, keys = pwCatKeys(id); if (keys.some(k => !LCSHARED.includes(k))) lcMark(); for (const k of keys) if (opt[k] !== PDEF[k]) setOpt(k, PDEF[k]); });
@@ -136,6 +143,7 @@ function pwWire() {
   on('pw_q', 'keydown', e => { if (e.key === 'Escape' && PW.q) { e.stopPropagation(); PW.q = e.target.value = ''; pwShow(); } });
   on('pw_fold', 'click', () => { PW.fold = !PW.fold; pwKeep(); pwSync(); });
   on('pw_x', 'click', () => { panelEl.hidden = true; });
+  on('pw_pop', 'click', () => { if (PWO.w) pwBack(); else pwOut(); }); on('pw_nf', 'click', () => { PW.nav = !PW.nav; pwKeep(); pwSync(); }); // (62-panel-out.js)
   // the settings file: the copies, what was before, out, in, as text, the defaults
   on('pw_list', 'change', e => { const n = e.target.value; if (!n) { pwSync(); return; } try { presetLoad(n); PW.cur = n; pwKeep(); PWS.text = null; pwSay(pwT('pw_loaded', { name: n })); pwShow(); } catch (err) { pwSay(err.message); } });
   on('pw_undo', 'click', () => { if (lcUndo()) { PWS.text = null; pwSay(tr('pw_undone')); pwShow(); } });
@@ -146,7 +154,7 @@ function pwWire() {
   on('pw_del', 'click', () => { const n = pw$('pw_list').value || PW.cur, was = presetAll()[n]; if (!was) return; presetDelete(n); PW.cur = ''; pwKeep();
     pwSay(pwT('pw_gone', { name: n }), [tr('pw_back'), () => { const a = presetAll(); if (!a[n]) a[n] = was; presetKeep(a); PW.cur = n; pwKeep(); pwSay(pwT('pw_saved', { name: n })); }]); });
   on('pw_out', 'click', () => { const n = pwCopyNow(); saveBlob(new Blob([lcWrite(opt.look, undefined, { name: n })], { type: 'text/plain' }), lcFileName(opt.look, n)); });
-  on('pw_in', 'click', () => { const f = document.createElement('input'); f.type = 'file'; f.accept = '.toml,.json,.txt'; f.onchange = async () => { if (f.files[0]) pwImport(f.files[0].name, await f.files[0].text()); }; f.click(); });
+  on('pw_in', 'click', () => { const f = pwAt().document.createElement('input'); f.type = 'file'; f.accept = '.toml,.json,.txt'; f.onchange = async () => { if (f.files[0]) pwImport(f.files[0].name, await f.files[0].text()); }; f.click(); });
   on('pw_reset', 'click', () => { lcReset(); PWS.text = null; pwSay(pwT('pw_wasreset', { look: lcName(opt.look) })); pwShow(); });
   on('pw_act', 'click', () => { const a = PWS.act; if (a) a[1](); });
   // the file as text
@@ -170,21 +178,22 @@ function pwWire() {
 }
 if (!WE && panelEl.addEventListener) { // a control changed by hand lets go of the keys (so Space plays the song again); one changed from the keyboard keeps them, so the next Tab or arrow goes on from there
   panelEl.addEventListener('keydown', () => { PWS.kb = true; }, true); panelEl.addEventListener('pointerdown', () => { PWS.kb = false; }, true);
-  panelEl.addEventListener('change', e => { if (!PWS.kb || !e.target.id) return; const n = document.getElementById(e.target.id); if (n && n.focus && document.activeElement !== n && panelEl.contains(n)) n.focus(); });
-  panelEl.addEventListener('click', e => { const b = e.detail && e.target.closest ? e.target.closest('button') : null; if (b && document.activeElement === b) b.blur(); });
+  panelEl.addEventListener('change', e => { if (!PWS.kb || !e.target.id) return; const n = pGet(e.target.id); if (n && n.focus && pDoc().activeElement !== n && panelEl.contains(n)) n.focus(); });
+  panelEl.addEventListener('click', e => { const b = e.detail && e.target.closest ? e.target.closest('button') : null; if (b && pDoc().activeElement === b) b.blur(); });
   panelEl.addEventListener('input', e => { if (e.target.type === 'range') pwFill(e.target); });
 }
 const pwCatKeys = id => { const c = pwCats().find(x => x[0] === id); return c ? [...new Set(lcItems(c).map(k => PWKEY[k] || k).filter(k => Object.hasOwn(PDEF, k)))] : []; };
 const pwCopyNow = () => { const all = presetAll(); return PW.cur && all[PW.cur] && presetSame(all[PW.cur]) ? PW.cur : Object.keys(all).find(n => all[n].look === opt.look && presetSame(all[n])) || ''; }; // (the copy whose settings the look has now)
 function pwGo(cat) { PW.cat = cat; PW.q = ''; PWS.text = null; pw$('pw_q').value = ''; pwKeep(); pwShow(); panelEl.querySelector('.pwmain').scrollTop = 0; }
-function pwFind() { const i = pw$ && panelEl.querySelector && pw$('pw_q'); if (!i) return; if (PW.fold) { PW.fold = false; pwKeep(); pwSync(); } i.focus(); i.select(); } // (the / key)
+function pwFind() { const i = pw$ && panelEl.querySelector && pw$('pw_q'); if (!i) return; if (PW.fold) { PW.fold = false; pwKeep(); pwSync(); } if (PWO.w) try { PWO.w.focus(); } catch (_) { /* it keeps its place */ } i.focus(); i.select(); } // (the / key)
 function pwFill(e) { const a = +e.min, b = +e.max; e.style.setProperty('--p', String(Math.max(0, Math.min(1, (+e.value - a) / (b - a || 1))))); } // (how far a slider is filled)
 let pwStars = null; // (the cute sliders' knobs, a star in a ring for each mode: drawn here, as the page carries no picture)
 function pwKnob() { if (!pwStars && typeof Blob === 'function' && URL.createObjectURL) try { pwStars = ['#FF7FB6', '#F08BC0'].map(c => 'url(' + URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10.5" fill="#fff" stroke="${c}" stroke-width="2.5"/><path fill="${c}" d="M12 6.5 13.6 10l3.8.4-2.8 2.6.8 3.8L12 14.9l-3.4 1.9.8-3.8-2.8-2.6 3.8-.4Z"/></svg>`], { type: 'image/svg+xml' })) + ') center / contain no-repeat'); } catch (_) { pwStars = []; }
   const v = pwStars && opt.look === 'cute' ? pwStars[light ? 0 : 1] : ''; if (v) panelEl.style.setProperty('--thstar', v); else if (panelEl.style.removeProperty) panelEl.style.removeProperty('--thstar'); }
 function pwSkin() { // the look's art, light or dark: from panelSync, and from render() when the theme changes
-  if (WE || !panelEl.querySelector) return; const w = ['look-' + opt.look, light ? 'light' : 'dark', PW.fold ? 'folded' : '', PWS.text !== null ? 'texting' : ''].filter(Boolean).join(' ');
+  if (WE || !panelEl.querySelector) return; const w = ['look-' + opt.look, light ? 'light' : 'dark', PW.fold ? 'folded' : '', PWS.text !== null ? 'texting' : '', PWO.w ? 'out' : '', PWO.w && PW.nav ? 'navfold' : ''].filter(Boolean).join(' ');
   if (panelEl.className !== w) { panelEl.className = w; pwKnob(); }
+  if (PWO.w) { const d = PWO.w.document; if (d.documentElement.lang !== LANG) d.documentElement.lang = LANG; const n = tr('pw_title') + ' · Lyra'; if (d.title !== n) d.title = n; }
   for (const b of panelEl.querySelectorAll('.pwmodes button')) b.setAttribute('aria-pressed', String((b.dataset.mode === 'light') === !!light));
 }
 function pwSync() { // the window shows the settings (from panelSync, after the controls)
@@ -203,6 +212,8 @@ function pwSync() { // the window shows the settings (from panelSync, after the 
   pw$('pw_was').textContent = pwT('pw_was', { look: lcName(opt.look), what: (cur || was ? (cur || pwT('pw_edited', { name: was })) + ' · ' : '') + what });
   pw$('pw_undo').disabled = !lcCanUndo(); pw$('pw_del').hidden = !(cur || was); pw$('pw_reset').disabled = !n;
   const f = pw$('pw_fold'); f.textContent = tr(PW.fold ? 'pw_unfold' : 'pw_fold') + (PW.fold ? ' ▾' : ' ▴'); f.setAttribute('aria-expanded', String(!PW.fold));
+  const o = pw$('pw_pop'), out = !!PWO.w; o.textContent = tr(out ? 'pw_dock' : 'pw_pop'); o.title = tr(out ? 'pw_dock_x' : 'pw_pop_x'); pw$('pw_x').hidden = out; // (the small window has a close button of its own)
+  const nf = pw$('pw_nf'); nf.textContent = PW.nav ? '»' : '« ' + tr('pw_nav'); nf.setAttribute('aria-expanded', String(!PW.nav));
   panelEl.querySelector('.pwname').hidden = !PWS.naming; panelEl.querySelector('.pwbts').hidden = PWS.naming;
   pw$('pw_msg').textContent = PWS.msg; const a = pw$('pw_act'); a.hidden = !PWS.act; a.textContent = PWS.act ? PWS.act[0] : ''; panelEl.querySelector('.pwnews').hidden = !PWS.msg;
   if (PWS.text !== null && !PWS.dirty) { const t1 = lcWrite(opt.look, undefined, { name: cur }); if (t1 !== PWS.text && !PWS.errs.length) { PWS.text = t1; pw$('pw_t').value = t1; pwErrs(); } } // (the text follows a setting changed elsewhere, until it is edited)
@@ -246,9 +257,7 @@ function pwImport(name, text) { // a file chosen or dropped: a look's file onto 
   if (panelEl.querySelector && pw$('pw_t')) { if (r.errs.length) pwEdit(text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'), r.errs, true); else { PWS.text = null; pwShow(); } } else PWS.text = null;
   pwSay(said); return { said, r };
 }
-if (!WE && typeof ResizeObserver === 'function') new ResizeObserver(() => { // the picture (and the bars over it) make room for the window: page.html, html.docked
-  const h = panelEl.hidden ? 0 : panelEl.offsetHeight, d = document.documentElement; d.style.setProperty('--dock', h + 'px'); d.classList.toggle('docked', h > 0);
-}).observe(panelEl);
+if (!WE && typeof ResizeObserver === 'function') new ResizeObserver(() => pwRoom()).observe(panelEl); // (the picture makes room for it: 62-panel-out.js)
 if (!WE) Object.assign(window.lyraBridge, { // the person's presets, for the MCP server and scripts
   // save / load / remove a name, read a preset file (name: the name when the file has none; use: put it on the player too).
   // After a save, load or read, preset is that preset as a file (format lyra-preset) and used the settings it set

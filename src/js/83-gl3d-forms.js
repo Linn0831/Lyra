@@ -26,7 +26,7 @@ function g3Form() { // the shape the spectrum takes now: the strings where the s
   return opt.g3form === 'strings' && opt.look === 'star' ? 'strings' : 'rings';
 }
 if (typeof g3Sync === 'function') g3Sync = (prev => function () { // (P > 3D: the strings offered in the star look only)
-  prev(); const el = typeof document !== 'undefined' && document.getElementById('o_g3form'); if (!el || !el.options) return;
+  prev(); const el = typeof document !== 'undefined' && pGet('o_g3form'); if (!el || !el.options) return;
   const here = g3FormHere(); for (const o of Array.from(el.options)) o.hidden = o.disabled = !here.includes(o.value);
   el.value = here.includes(opt.g3form) ? opt.g3form : 'rings';
 })(g3Sync);

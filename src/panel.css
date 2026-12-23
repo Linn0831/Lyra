@@ -1,4 +1,5 @@
-/* The settings window (P): docked at the foot, in the art of the look on screen (src/js/61-panel-window.js builds it, 85-look-config.js says what is where).
+/* The settings window (P): docked at the foot, or out in a small window of its own (.out, src/js/62-panel-out.js), in the art of the look on screen
+   (src/js/61-panel-window.js builds it, 85-look-config.js says what is where).
    First what every look has; then, for each look, its colours and faces as variables (.look-NAME, with .light or .dark) and its own drawing.
    A new look needs one block of variables here. Every text colour stands at least 4.5:1 on its ground (test/look-config.test.mjs checks the pairs). */
 html.docked body { height: 100%; box-sizing: border-box; padding-bottom: var(--dock, 0px); }
@@ -40,7 +41,7 @@ html.docked #drop { bottom: var(--dock, 0px); }
 #panel .pwseg button { padding: 5px 13px; color: var(--dim); border: 0; }
 #panel .pwseg button[aria-pressed=true] { color: var(--sgo); background: var(--sga); }
 #panel #pw_q { width: 170px; background-color: var(--sgb); }
-#panel #pw_fold, #panel #pw_x { border-color: transparent; color: var(--ink); padding: 5px 9px; }
+#panel #pw_pop, #panel #pw_fold, #panel #pw_x { border-color: transparent; color: var(--ink); padding: 5px 9px; }
 #panel #pw_x { font-size: 22px; line-height: 1; }
 #panel #pw_was { display: none; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 #panel.folded #pw_was { display: block; }
@@ -62,6 +63,8 @@ html.docked #drop { bottom: var(--dock, 0px); }
 #panel .pwnav button[aria-selected=true] { color: var(--on); background: var(--acc); }
 #panel .pwnav button[aria-selected=true] b { font-weight: var(--bw); }
 #panel .pwsh { flex: none; margin: 0 4px 0 14px; padding-left: 16px; border-left: 1px solid var(--line); line-height: 24px; font-size: 14px; color: var(--dim); }
+#panel .pwsh i { font-style: normal; }
+#panel .pwsh i + i, #panel .pwown, #panel .pwnf, #panel .pwst, #panel .pwco { display: none; }
 /* a category: its title at the left, its groups beside it */
 #panel .pwmain, #panel .pwed { flex: 1 1 auto; height: var(--pwh, clamp(150px, 24vh, 300px)); min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 14px 24px 18px; }
 #panel .pwcat, #panel .pwed { display: flex; gap: 26px; }
@@ -94,8 +97,8 @@ html.docked #drop { bottom: var(--dock, 0px); }
 #panel input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; min-width: 0; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; --p: 0; --tw: 24px; }
 #panel input[type=range]::-webkit-slider-runnable-track { height: var(--trh); border-radius: var(--r3); background: var(--cut, linear-gradient(transparent, transparent)), var(--fil) 0 0 / calc(var(--tw) / 2 + var(--p) * (100% - var(--tw))) 100% no-repeat, linear-gradient(var(--trk), var(--trk)); }
 #panel input[type=range]::-moz-range-track { height: var(--trh); border-radius: var(--r3); background: var(--cut, linear-gradient(transparent, transparent)), var(--fil) 0 0 / calc(var(--tw) / 2 + var(--p) * (100% - var(--tw))) 100% no-repeat, linear-gradient(var(--trk), var(--trk)); }
-#panel input[type=range]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: var(--tw); height: var(--tdh); margin-top: calc((var(--trh) - var(--tdh)) / 2); border: 0; border-radius: var(--tr); background: var(--thb); clip-path: var(--thc, none); }
-#panel input[type=range]::-moz-range-thumb { width: var(--tw); height: var(--tdh); border: 0; border-radius: var(--tr); background: var(--thb); clip-path: var(--thc, none); }
+#panel input[type=range]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: var(--tw); height: var(--tdh); margin-top: calc((var(--trh) - var(--tdh)) / 2); border: 0; border-radius: var(--tr); background: var(--thstar, linear-gradient(transparent, transparent)), var(--thb); clip-path: var(--thc, none); }
+#panel input[type=range]::-moz-range-thumb { width: var(--tw); height: var(--tdh); border: 0; border-radius: var(--tr); background: var(--thstar, linear-gradient(transparent, transparent)), var(--thb); clip-path: var(--thc, none); }
 #panel input[type=checkbox] { flex: none; appearance: none; -webkit-appearance: none; position: relative; width: 44px; height: 24px; border-radius: var(--r3); background: var(--off); cursor: pointer; }
 #panel input[type=checkbox]::before { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: var(--r3); background: var(--kn); transition: left 0.12s; }
 #panel input[type=checkbox]:checked { background: var(--swon); }
@@ -135,7 +138,7 @@ html.docked #drop { bottom: var(--dock, 0px); }
 
 /* ---- cute: round and pastel, a strip of sky with a cloud edge above the categories */
 #panel.look-cute { --f: "Lyra Round", "Yuanti TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", system-ui, sans-serif; --fh: var(--f); --fn: var(--f); --hw: 400; --bw: 400; --ls: 0.02em; --r2: 16px; --r3: 13px; --r4: 18px;
-  --trh: 12px; --tw: 24px; --tdh: 24px; --tr: 50%; --thb: var(--thstar, radial-gradient(circle, var(--swon) 0 4px, #FFFFFF 4.5px 9px, var(--swon) 9.5px)); border-top: 6px solid var(--rim); border-radius: 30px 30px 0 0; }
+  --trh: 12px; --tw: 24px; --tdh: 24px; --tr: 50%; --thb: radial-gradient(circle, var(--swon) 0 4px, #FFFFFF 4.5px 9px, var(--swon) 9.5px); border-top: 6px solid var(--rim); border-radius: 30px 30px 0 0; }
 #panel.look-cute:lang(zh-Hans) { --f: "Lyra Round SC", "Yuanti SC", YouYuan, "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; }
 #panel.look-cute.light { --wb: #FEFEFF; --wbs: #FFFFFF; --rim: #FFFFFF; --ink: #36437C; --dim: #5C689A; --top2: #36437C; --line: #D5E3F8; --acc: #FF9CC8; --acct: #C93B7E; --on: #4A1534; --on2: #FFFFFF; --h2c: #C93B7E; --btc: #5159BE; --btl: #BFC6F3; --hov: #E4ECFF;
   --fb: #EEF6FF; --nb: transparent; --trk: #DCE8FB; --fil: linear-gradient(90deg, #5CC3F5, #B9A8FF, #FF8FC1); --off: #C3CDEB; --kn: #FFFFFF; --knon: #FFFFFF; --swon: #FF7FB6; --ch: #F29A1E; --eb: #F5F9FF; --bad: #FFE0EE; --badt: #B92C6E; --foc: #C93B7E; --sga: #FF9CC8; --sgo: #4A1534; --sgb: #FFFFFF;
@@ -178,7 +181,69 @@ html.docked #drop { bottom: var(--dock, 0px); }
 #panel.look-star output { font-size: 19px; }
 #panel.look-star h3 { font-size: 19px; }
 
+/* ---- out of the page, in a small window of its own: it fills that window, the categories down the left, one setting a line under a larger title.
+   (Narrow as a phone, it is laid out as the docked one is on a phone.) The window has a frame, so the look's own frame stays inside it */
+#panel.out { top: 0; max-height: none; border: 0; border-radius: 0; }
+#panel.out .pwgrip { display: none; }
+#panel.out .pwmain, #panel.out .pwed { height: auto; }
+#panel.out .pwcat { flex-direction: column; gap: 16px; }
+#panel.out .pwhd { width: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
+#panel.out .pwhd h2 { flex: 1 1 auto; font-size: 36px; }
+#panel.out .pwhd p { flex: 1 0 100%; order: 3; margin: 0; }
+#panel.out .pwgs { width: 100%; }
+#panel.out .pwgr { flex: 1 1 270px; }
+@media (min-width: 641px) {
+  #panel.out { display: grid; grid-template-columns: 212px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  #panel.out.navfold { grid-template-columns: 64px minmax(0, 1fr); }
+  #panel.out .pwtop { grid-column: 1 / -1; grid-row: 1; }
+  #panel.out .pwnews { grid-column: 1 / -1; grid-row: 2; }
+  #panel.out .pwfl select { width: 160px; }
+  #panel.out .pwbts button { padding: 5px 10px; }
+  #panel.out .pwnav { grid-column: 1; grid-row: 3; flex-direction: column; align-items: stretch; min-height: 0; padding: 12px 10px 6px; overflow: hidden auto; border: 0; }
+  #panel.out .pwnav button { height: 38px; }
+  #panel.out .pwnav b { overflow: hidden; text-overflow: ellipsis; }
+  #panel.out .pwown, #panel.out .pwsh { display: block; flex: none; margin: 0; padding: 0 13px 4px; border: 0; line-height: 20px; font-size: 14px; color: var(--dim); }
+  #panel.out .pwsh { padding-top: 14px; }
+  #panel.out .pwsh i { display: none; }
+  #panel.out .pwsh i + i { display: inline; }
+  #panel.out .pwnf { grid-column: 1; grid-row: 4; display: block; margin: 0; padding: 9px 23px 12px; text-align: left; color: var(--dim); background: var(--nb); border: 0; border-radius: 0; }
+  #panel.out .pwnf:hover { color: var(--ink); background: var(--nb); }
+  #panel.out .pwmain, #panel.out .pwed { grid-column: 2; grid-row: 3 / 5; padding: 20px 28px 24px; border-left: 1px solid var(--line); }
+  #panel.out .pwrow { min-height: 46px; }
+  #panel.out.texting .pwed { flex-direction: column; gap: 12px; overflow: hidden; }
+  #panel.out .pwedb { width: 100%; min-height: 0; flex: 1 1 0; }
+  #panel.out .pwta { min-height: 0; }
+  #panel.out.navfold .pwnav b, #panel.out.navfold .pwown, #panel.out.navfold .pwsh i { display: none; }
+  #panel.out.navfold .pwnav button { justify-content: center; padding: 0; }
+  #panel.out.navfold .pwsh { height: 1px; margin: 9px 10px; padding: 0; background: var(--line); }
+  #panel.out.navfold .pwnf { padding-left: 0; padding-right: 0; text-align: center; }
+  #panel.out.look-default .pwnav { padding-left: 0; }
+  #panel.out.look-default .pwnav button { margin-left: 10px; }
+  #panel.out.look-default .pwnav button[aria-selected=true] { box-shadow: -10px 0 0 var(--nb), -14px 0 0 var(--btc); }
+  #panel.out.look-default.navfold .pwnav button { margin-left: 8px; }
+  #panel.out.look-default::before, #panel.out.look-default::after { content: ""; position: absolute; z-index: 3; bottom: 0; width: 22px; height: 22px; border: 0 solid var(--btc); pointer-events: none; }
+  #panel.out.look-default::before { left: 0; border-width: 0 0 3px 3px; }
+  #panel.out.look-default::after { right: 0; border-width: 0 3px 3px 0; }
+  #panel.out.look-cute .pwmain, #panel.out.look-cute .pwed { border-left: 0; padding-left: 14px; }
+  #panel.out.look-star::before { z-index: 3; left: 5px; right: 5px; top: 5px; bottom: 5px; height: auto; background: none; border: 1px solid var(--line); }
+  #panel.out .pwco { display: block; position: absolute; z-index: 4; width: 7px; height: 7px; background: var(--gold, transparent); transform: rotate(45deg); pointer-events: none; }
+  #panel.out .pwco.a { left: 2px; top: 2px; } #panel.out .pwco.b { right: 2px; top: 2px; } #panel.out .pwco.c { left: 2px; bottom: 2px; } #panel.out .pwco.d { right: 2px; bottom: 2px; }
+  #panel.out.look-star .pwbar, #panel.out.look-star .pwfile { padding-left: 24px; padding-right: 24px; }
+  #panel.out.look-star .pwhd h2 { font-size: 40px; }
+  #panel.out.look-star .pwnav button { overflow: visible; }
+  #panel.out.look-star:not(.navfold) .pwnav button { padding-left: 58px; }
+  #panel.out.look-star:not(.navfold) .pwnav .pwic { display: none; }
+  #panel.out.look-star:not(.navfold) .pwnav .pwst { display: block; position: absolute; left: 0; top: 0; width: 60px; height: 38px; overflow: visible; pointer-events: none; stroke: none; fill: var(--ink); }
+  #panel.out.look-star .pwst .ln { stroke: var(--trk); stroke-width: 1; }
+  #panel.out.look-star .pwst .is { display: none; fill: var(--acct); }
+  #panel.out.look-star .pwnav button[aria-selected=true] .pwst .is { display: block; }
+  #panel.out.look-star .pwnav button[aria-selected=true] .pwst circle { display: none; }
+  #panel.out.look-star:not(.navfold) .pwnav button[aria-selected=true] { background: transparent; }
+  #panel.out.look-star:not(.navfold) .pwnav button[aria-selected=true]::after { display: none; }
+}
+
 /* narrower windows: the title above its groups; a phone: one setting a line, the categories to swipe through */
+@media (max-width: 920px) { #panel .pwbar { flex-wrap: wrap; row-gap: 6px; } #panel #pw_q { flex: 1 1 120px; } }
 @media (max-width: 1000px) {
   #panel .pwcat, #panel.texting .pwed { flex-direction: column; gap: 10px; }
   #panel .pwhd { width: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
@@ -216,5 +281,7 @@ html.docked #drop { bottom: var(--dock, 0px); }
   #panel .pwta { flex: none; height: 220px; }
   #panel .pweds { min-width: 0; }
 }
+@media (max-width: 640px) { #panel:not(.out) #pw_pop { display: none; } } /* (a phone has no windows) */
+@media (hover: none) and (pointer: coarse) { #panel:not(.out) #pw_pop { display: none; } }
 @media (max-height: 560px) { #panel { max-height: 74vh; } #panel .pwmain, #panel .pwed { flex-basis: 120px; } }
 @media (prefers-reduced-motion: reduce) { #panel * { transition: none !important; } }

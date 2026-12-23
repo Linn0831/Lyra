@@ -103,20 +103,20 @@ async function lyrTakeLang(e, lang, au) { // a language file (name.<tag>.lrc / .
   return '';
 }
 function lyrPanel() { // P > LYRICS: how many rows, their order and size (after the timing slider)
-  const at = document.getElementById('o_loff'); if (!at || document.getElementById('o_lshow')) return;
+  const at = pGet('o_loff'); if (!at || pGet('o_lshow')) return;
   const lab = at.closest('label'), opts = [1, 2, 3, 4].map(n => `<option value="${n}">${n}</option>`).join('');
   lab.insertAdjacentHTML('afterend', `<label><span>${tr('l_lshow')}</span><select id="o_lshow">${opts}</select><output id="v_lshow"></output></label>`
     + `<label><span>${tr('l_lscale')}</span><input type="range" id="o_lscale" min="30" max="100" step="5"><output id="v_lscale"></output></label>`
     + `<label><span>${tr('l_lorder')}</span><input type="text" id="o_lorder" spellcheck="false" placeholder="main,ja-Latn,zh-Hans"><output id="v_lorder"></output></label><small id="o_llangs"></small>`);
-  const $ = id => document.getElementById('o_' + id);
+  const $ = id => pGet('o_' + id);
   $('lshow').addEventListener('change', e => { setOpt('lshow', e.target.value); e.target.blur(); });
   $('lscale').addEventListener('input', e => setOpt('lscale', e.target.value));
   $('lorder').addEventListener('change', e => setOpt('lorder', e.target.value));
 }
 function lyrPanelSync() {
-  const $ = id => document.getElementById('o_' + id); if (!$('lshow')) return;
-  $('lshow').value = opt.lshow; if (document.activeElement !== $('lscale')) $('lscale').value = opt.lscale; if (document.activeElement !== $('lorder')) $('lorder').value = opt.lorder;
-  const o = document.getElementById('v_lscale'); if (o) o.textContent = opt.lscale + '%';
+  const $ = id => pGet('o_' + id); if (!$('lshow')) return;
+  $('lshow').value = opt.lshow; if (pDoc().activeElement !== $('lscale')) $('lscale').value = opt.lscale; if (pDoc().activeElement !== $('lorder')) $('lorder').value = opt.lorder;
+  const o = pGet('v_lscale'); if (o) o.textContent = opt.lscale + '%';
   const L = LY.cur; $('llangs').textContent = L && (L.langs || []).length ? tr('ly_langs').replace('{list}', ['main', ...L.langs].join(', ')) : '';
 }
 const LYLT = {

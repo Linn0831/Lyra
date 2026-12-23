@@ -131,7 +131,8 @@
   #lpanel #l_hnone:empty, #lpanel #l_hmsg:empty { display: none; }
 </style>
 <style>
-/* The settings window (P): docked at the foot, in the art of the look on screen (src/js/61-panel-window.js builds it, 85-look-config.js says what is where).
+/* The settings window (P): docked at the foot, or out in a small window of its own (.out, src/js/62-panel-out.js), in the art of the look on screen
+   (src/js/61-panel-window.js builds it, 85-look-config.js says what is where).
    First what every look has; then, for each look, its colours and faces as variables (.look-NAME, with .light or .dark) and its own drawing.
    A new look needs one block of variables here. Every text colour stands at least 4.5:1 on its ground (test/look-config.test.mjs checks the pairs). */
 html.docked body { height: 100%; box-sizing: border-box; padding-bottom: var(--dock, 0px); }
@@ -173,7 +174,7 @@ html.docked #drop { bottom: var(--dock, 0px); }
 #panel .pwseg button { padding: 5px 13px; color: var(--dim); border: 0; }
 #panel .pwseg button[aria-pressed=true] { color: var(--sgo); background: var(--sga); }
 #panel #pw_q { width: 170px; background-color: var(--sgb); }
-#panel #pw_fold, #panel #pw_x { border-color: transparent; color: var(--ink); padding: 5px 9px; }
+#panel #pw_pop, #panel #pw_fold, #panel #pw_x { border-color: transparent; color: var(--ink); padding: 5px 9px; }
 #panel #pw_x { font-size: 22px; line-height: 1; }
 #panel #pw_was { display: none; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 #panel.folded #pw_was { display: block; }
@@ -195,6 +196,8 @@ html.docked #drop { bottom: var(--dock, 0px); }
 #panel .pwnav button[aria-selected=true] { color: var(--on); background: var(--acc); }
 #panel .pwnav button[aria-selected=true] b { font-weight: var(--bw); }
 #panel .pwsh { flex: none; margin: 0 4px 0 14px; padding-left: 16px; border-left: 1px solid var(--line); line-height: 24px; font-size: 14px; color: var(--dim); }
+#panel .pwsh i { font-style: normal; }
+#panel .pwsh i + i, #panel .pwown, #panel .pwnf, #panel .pwst, #panel .pwco { display: none; }
 /* a category: its title at the left, its groups beside it */
 #panel .pwmain, #panel .pwed { flex: 1 1 auto; height: var(--pwh, clamp(150px, 24vh, 300px)); min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 14px 24px 18px; }
 #panel .pwcat, #panel .pwed { display: flex; gap: 26px; }
@@ -227,8 +230,8 @@ html.docked #drop { bottom: var(--dock, 0px); }
 #panel input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; min-width: 0; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; --p: 0; --tw: 24px; }
 #panel input[type=range]::-webkit-slider-runnable-track { height: var(--trh); border-radius: var(--r3); background: var(--cut, linear-gradient(transparent, transparent)), var(--fil) 0 0 / calc(var(--tw) / 2 + var(--p) * (100% - var(--tw))) 100% no-repeat, linear-gradient(var(--trk), var(--trk)); }
 #panel input[type=range]::-moz-range-track { height: var(--trh); border-radius: var(--r3); background: var(--cut, linear-gradient(transparent, transparent)), var(--fil) 0 0 / calc(var(--tw) / 2 + var(--p) * (100% - var(--tw))) 100% no-repeat, linear-gradient(var(--trk), var(--trk)); }
-#panel input[type=range]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: var(--tw); height: var(--tdh); margin-top: calc((var(--trh) - var(--tdh)) / 2); border: 0; border-radius: var(--tr); background: var(--thb); clip-path: var(--thc, none); }
-#panel input[type=range]::-moz-range-thumb { width: var(--tw); height: var(--tdh); border: 0; border-radius: var(--tr); background: var(--thb); clip-path: var(--thc, none); }
+#panel input[type=range]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: var(--tw); height: var(--tdh); margin-top: calc((var(--trh) - var(--tdh)) / 2); border: 0; border-radius: var(--tr); background: var(--thstar, linear-gradient(transparent, transparent)), var(--thb); clip-path: var(--thc, none); }
+#panel input[type=range]::-moz-range-thumb { width: var(--tw); height: var(--tdh); border: 0; border-radius: var(--tr); background: var(--thstar, linear-gradient(transparent, transparent)), var(--thb); clip-path: var(--thc, none); }
 #panel input[type=checkbox] { flex: none; appearance: none; -webkit-appearance: none; position: relative; width: 44px; height: 24px; border-radius: var(--r3); background: var(--off); cursor: pointer; }
 #panel input[type=checkbox]::before { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: var(--r3); background: var(--kn); transition: left 0.12s; }
 #panel input[type=checkbox]:checked { background: var(--swon); }
@@ -268,7 +271,7 @@ html.docked #drop { bottom: var(--dock, 0px); }
 
 /* ---- cute: round and pastel, a strip of sky with a cloud edge above the categories */
 #panel.look-cute { --f: "Lyra Round", "Yuanti TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", system-ui, sans-serif; --fh: var(--f); --fn: var(--f); --hw: 400; --bw: 400; --ls: 0.02em; --r2: 16px; --r3: 13px; --r4: 18px;
-  --trh: 12px; --tw: 24px; --tdh: 24px; --tr: 50%; --thb: var(--thstar, radial-gradient(circle, var(--swon) 0 4px, #FFFFFF 4.5px 9px, var(--swon) 9.5px)); border-top: 6px solid var(--rim); border-radius: 30px 30px 0 0; }
+  --trh: 12px; --tw: 24px; --tdh: 24px; --tr: 50%; --thb: radial-gradient(circle, var(--swon) 0 4px, #FFFFFF 4.5px 9px, var(--swon) 9.5px); border-top: 6px solid var(--rim); border-radius: 30px 30px 0 0; }
 #panel.look-cute:lang(zh-Hans) { --f: "Lyra Round SC", "Yuanti SC", YouYuan, "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; }
 #panel.look-cute.light { --wb: #FEFEFF; --wbs: #FFFFFF; --rim: #FFFFFF; --ink: #36437C; --dim: #5C689A; --top2: #36437C; --line: #D5E3F8; --acc: #FF9CC8; --acct: #C93B7E; --on: #4A1534; --on2: #FFFFFF; --h2c: #C93B7E; --btc: #5159BE; --btl: #BFC6F3; --hov: #E4ECFF;
   --fb: #EEF6FF; --nb: transparent; --trk: #DCE8FB; --fil: linear-gradient(90deg, #5CC3F5, #B9A8FF, #FF8FC1); --off: #C3CDEB; --kn: #FFFFFF; --knon: #FFFFFF; --swon: #FF7FB6; --ch: #F29A1E; --eb: #F5F9FF; --bad: #FFE0EE; --badt: #B92C6E; --foc: #C93B7E; --sga: #FF9CC8; --sgo: #4A1534; --sgb: #FFFFFF;
@@ -311,7 +314,69 @@ html.docked #drop { bottom: var(--dock, 0px); }
 #panel.look-star output { font-size: 19px; }
 #panel.look-star h3 { font-size: 19px; }
 
+/* ---- out of the page, in a small window of its own: it fills that window, the categories down the left, one setting a line under a larger title.
+   (Narrow as a phone, it is laid out as the docked one is on a phone.) The window has a frame, so the look's own frame stays inside it */
+#panel.out { top: 0; max-height: none; border: 0; border-radius: 0; }
+#panel.out .pwgrip { display: none; }
+#panel.out .pwmain, #panel.out .pwed { height: auto; }
+#panel.out .pwcat { flex-direction: column; gap: 16px; }
+#panel.out .pwhd { width: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
+#panel.out .pwhd h2 { flex: 1 1 auto; font-size: 36px; }
+#panel.out .pwhd p { flex: 1 0 100%; order: 3; margin: 0; }
+#panel.out .pwgs { width: 100%; }
+#panel.out .pwgr { flex: 1 1 270px; }
+@media (min-width: 641px) {
+  #panel.out { display: grid; grid-template-columns: 212px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  #panel.out.navfold { grid-template-columns: 64px minmax(0, 1fr); }
+  #panel.out .pwtop { grid-column: 1 / -1; grid-row: 1; }
+  #panel.out .pwnews { grid-column: 1 / -1; grid-row: 2; }
+  #panel.out .pwfl select { width: 160px; }
+  #panel.out .pwbts button { padding: 5px 10px; }
+  #panel.out .pwnav { grid-column: 1; grid-row: 3; flex-direction: column; align-items: stretch; min-height: 0; padding: 12px 10px 6px; overflow: hidden auto; border: 0; }
+  #panel.out .pwnav button { height: 38px; }
+  #panel.out .pwnav b { overflow: hidden; text-overflow: ellipsis; }
+  #panel.out .pwown, #panel.out .pwsh { display: block; flex: none; margin: 0; padding: 0 13px 4px; border: 0; line-height: 20px; font-size: 14px; color: var(--dim); }
+  #panel.out .pwsh { padding-top: 14px; }
+  #panel.out .pwsh i { display: none; }
+  #panel.out .pwsh i + i { display: inline; }
+  #panel.out .pwnf { grid-column: 1; grid-row: 4; display: block; margin: 0; padding: 9px 23px 12px; text-align: left; color: var(--dim); background: var(--nb); border: 0; border-radius: 0; }
+  #panel.out .pwnf:hover { color: var(--ink); background: var(--nb); }
+  #panel.out .pwmain, #panel.out .pwed { grid-column: 2; grid-row: 3 / 5; padding: 20px 28px 24px; border-left: 1px solid var(--line); }
+  #panel.out .pwrow { min-height: 46px; }
+  #panel.out.texting .pwed { flex-direction: column; gap: 12px; overflow: hidden; }
+  #panel.out .pwedb { width: 100%; min-height: 0; flex: 1 1 0; }
+  #panel.out .pwta { min-height: 0; }
+  #panel.out.navfold .pwnav b, #panel.out.navfold .pwown, #panel.out.navfold .pwsh i { display: none; }
+  #panel.out.navfold .pwnav button { justify-content: center; padding: 0; }
+  #panel.out.navfold .pwsh { height: 1px; margin: 9px 10px; padding: 0; background: var(--line); }
+  #panel.out.navfold .pwnf { padding-left: 0; padding-right: 0; text-align: center; }
+  #panel.out.look-default .pwnav { padding-left: 0; }
+  #panel.out.look-default .pwnav button { margin-left: 10px; }
+  #panel.out.look-default .pwnav button[aria-selected=true] { box-shadow: -10px 0 0 var(--nb), -14px 0 0 var(--btc); }
+  #panel.out.look-default.navfold .pwnav button { margin-left: 8px; }
+  #panel.out.look-default::before, #panel.out.look-default::after { content: ""; position: absolute; z-index: 3; bottom: 0; width: 22px; height: 22px; border: 0 solid var(--btc); pointer-events: none; }
+  #panel.out.look-default::before { left: 0; border-width: 0 0 3px 3px; }
+  #panel.out.look-default::after { right: 0; border-width: 0 3px 3px 0; }
+  #panel.out.look-cute .pwmain, #panel.out.look-cute .pwed { border-left: 0; padding-left: 14px; }
+  #panel.out.look-star::before { z-index: 3; left: 5px; right: 5px; top: 5px; bottom: 5px; height: auto; background: none; border: 1px solid var(--line); }
+  #panel.out .pwco { display: block; position: absolute; z-index: 4; width: 7px; height: 7px; background: var(--gold, transparent); transform: rotate(45deg); pointer-events: none; }
+  #panel.out .pwco.a { left: 2px; top: 2px; } #panel.out .pwco.b { right: 2px; top: 2px; } #panel.out .pwco.c { left: 2px; bottom: 2px; } #panel.out .pwco.d { right: 2px; bottom: 2px; }
+  #panel.out.look-star .pwbar, #panel.out.look-star .pwfile { padding-left: 24px; padding-right: 24px; }
+  #panel.out.look-star .pwhd h2 { font-size: 40px; }
+  #panel.out.look-star .pwnav button { overflow: visible; }
+  #panel.out.look-star:not(.navfold) .pwnav button { padding-left: 58px; }
+  #panel.out.look-star:not(.navfold) .pwnav .pwic { display: none; }
+  #panel.out.look-star:not(.navfold) .pwnav .pwst { display: block; position: absolute; left: 0; top: 0; width: 60px; height: 38px; overflow: visible; pointer-events: none; stroke: none; fill: var(--ink); }
+  #panel.out.look-star .pwst .ln { stroke: var(--trk); stroke-width: 1; }
+  #panel.out.look-star .pwst .is { display: none; fill: var(--acct); }
+  #panel.out.look-star .pwnav button[aria-selected=true] .pwst .is { display: block; }
+  #panel.out.look-star .pwnav button[aria-selected=true] .pwst circle { display: none; }
+  #panel.out.look-star:not(.navfold) .pwnav button[aria-selected=true] { background: transparent; }
+  #panel.out.look-star:not(.navfold) .pwnav button[aria-selected=true]::after { display: none; }
+}
+
 /* narrower windows: the title above its groups; a phone: one setting a line, the categories to swipe through */
+@media (max-width: 920px) { #panel .pwbar { flex-wrap: wrap; row-gap: 6px; } #panel #pw_q { flex: 1 1 120px; } }
 @media (max-width: 1000px) {
   #panel .pwcat, #panel.texting .pwed { flex-direction: column; gap: 10px; }
   #panel .pwhd { width: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
@@ -349,6 +414,8 @@ html.docked #drop { bottom: var(--dock, 0px); }
   #panel .pwta { flex: none; height: 220px; }
   #panel .pweds { min-width: 0; }
 }
+@media (max-width: 640px) { #panel:not(.out) #pw_pop { display: none; } } /* (a phone has no windows) */
+@media (hover: none) and (pointer: coarse) { #panel:not(.out) #pw_pop { display: none; } }
 @media (max-height: 560px) { #panel { max-height: 74vh; } #panel .pwmain, #panel .pwed { flex-basis: 120px; } }
 @media (prefers-reduced-motion: reduce) { #panel * { transition: none !important; } }
 </style>
@@ -2232,11 +2299,12 @@ const dropEntries = dt => { // the dropped files, with their handles where the b
 };
 if (!WE) addEventListener('dragover', e => { e.preventDefault(); if (plDragId) return; if (!busy && !dropEl.classList.contains('over')) { idle(); dropEl.classList.add('over'); } });
 if (!WE) addEventListener('dragleave', e => { if (e.relatedTarget) return; dropEl.classList.remove('over'); if (!busy) dropEl.hidden = true; });
-if (!WE) addEventListener('drop', e => { // (the wallpaper takes no files, no keys)
+function onDrop(e) { // files dropped on the page, or on the settings' own small window
   e.preventDefault(); dropEl.classList.remove('over'); if (plDragId) return;
   const p = dropEntries(e.dataTransfer); if (!busy) dropEl.hidden = true; // (songs into the playlist, the first one playing; a picture onto the disc; a .json list opened)
   p.then(es => { if (es.length) takeFiles(es, true); });
-});
+}
+if (!WE) addEventListener('drop', onDrop); // (the wallpaper takes no files, no keys)
 const openFiles = () => pickFiles('any').then(es => { if (es.length) takeFiles(es, true); });
 dropEl.addEventListener('click', () => { if (!busy) { dropEl.hidden = true; openFiles(); } }); // a message panel: click it away (and choose files)
 pick.addEventListener('change', () => { const es = Array.from(pick.files || []).map(file => ({ file, handle: null })); if (es.length) takeFiles(es, true); pick.value = ''; });
@@ -2440,7 +2508,7 @@ async function cropOpen() {
   f.getContext('2d').drawImage(im, 0, 0, f.width, f.height); if (im.close) im.close();
   CR.full = f; CR.of = of; CR.song = s; CR.blob = blob; CR.drag = null; CR.c = cropFix(QCROP || (of === 'image' ? userPic.crop : s.coverCrop), f.width, f.height);
   for (const [id, key] of [['cropT', 's_crop'], ['cropH', 'cr_hint'], ['cropZL', 'l_zoom'], ['cropOK', 'b_use'], ['cropNo', 'x_cancel']]) document.getElementById(id).textContent = tr(key);
-  cropEl.hidden = false; cropDraw();
+  cropEl.hidden = false; cropDraw(); if (PWO.w) try { window.focus(); } catch (_) { /* it stays behind the small window */ } // (the picture is in the page)
 }
 function cropDraw() { // the picture under the circle: what is outside it dimmed, the disc's four ticks, the spindle hole where it will come
   const f = CR.full, c = CR.c; if (!f || !c) return;
@@ -2603,12 +2671,13 @@ function plMatch(entries) { // FIND FILES: picked files -> the songs not open, b
 async function pickFiles(kind) { // [{ file, handle }] from the browser's chooser (handles where it has them); kind: 'any' | 'audio' | 'image' | 'list'
   const acc = { audio: ['audio/*', ['.mp3', '.wav', '.flac', '.ogg', '.opus', '.m4a', '.aac', '.aiff']], image: ['image/*', ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp']], list: ['application/json', ['.json']], lyrics: ['text/plain', ['.lrc', '.srt', '.ass', '.ssa']], model: ['model/gltf-binary', ['.glb', '.gltf']] };
   const kinds = kind === 'any' ? ['audio', 'image', 'list', 'lyrics', 'model'] : [kind], many = kind !== 'image' && kind !== 'list' && kind !== 'lyrics' && kind !== 'model';
-  if (window.showOpenFilePicker) {
-    try { const hs = await showOpenFilePicker({ multiple: many, types: kinds.map(k => ({ description: k, accept: { [acc[k][0]]: acc[k][1] } })) });
+  const w = pwAt(); // (the window that was clicked: the settings may be in one of their own)
+  if (w.showOpenFilePicker) {
+    try { const hs = await w.showOpenFilePicker({ multiple: many, types: kinds.map(k => ({ description: k, accept: { [acc[k][0]]: acc[k][1] } })) });
       return Promise.all(hs.map(async h => ({ file: await h.getFile(), handle: h }))); }
     catch (e) { if (e && e.name === 'AbortError') return []; /* else: the plain chooser */ }
   }
-  return new Promise(res => { const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = many; inp.accept = kinds.map(k => [acc[k][0], ...acc[k][1]].join(',')).join(',');
+  return new Promise(res => { const inp = w.document.createElement('input'); inp.type = 'file'; inp.multiple = many; inp.accept = kinds.map(k => [acc[k][0], ...acc[k][1]].join(',')).join(',');
     inp.addEventListener('change', () => res(Array.from(inp.files || []).map(file => ({ file, handle: null })))); inp.click(); });
 }
 async function takeFiles(entries, play = true) { // dropped or chosen files: songs into the list, a picture onto the disc, a .json list, project, scene or preset opened, a look's .toml put on, .lrc lyrics to their songs
@@ -2887,7 +2956,7 @@ function hud() {
   const txt = `${fmt(s)} / ${fmt(song.dur)}   ${tr('pb_bar')} ${bn}.${bt}   ${song.map.bpm.toFixed(1)} BPM   ${state}   ${pos}${plLoading ? `${tr('st_loading')} · ${plLoading}` : song.name}`;
   if (!lpanelEl.hidden) { const b = document.getElementById('l_play'); if (b && b.textContent !== (playing ? '❚❚' : '▶')) b.textContent = playing ? '❚❚' : '▶'; }
   if (txt !== hudTxt) ttEl.textContent = hudTxt = txt;
-  hudEl.classList.toggle('calm', playing && seekDrag === null && performance.now() - lastMove > 3000 && panelEl.hidden && xpanelEl.hidden && lpanelEl.hidden);
+  hudEl.classList.toggle('calm', playing && seekDrag === null && performance.now() - lastMove > 3000 && (panelEl.hidden || !!PWO.w) && xpanelEl.hidden && lpanelEl.hidden);
   drawSeek();
 }
 if (!WE) {
@@ -3669,7 +3738,7 @@ function frame(ts) {
   tlpHere(); // (the timeline window's playhead readout)
   requestAnimationFrame(frame);
 }
-if (!WE) addEventListener('keydown', e => {
+function onKey(e) { // a key, in the page or in the settings' own small window (62-panel-out.js)
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, el = e.target;
   if (!cropEl.hidden) { // the circle chooser is up: Enter keeps, Escape cancels, its slider takes the arrows; nothing else acts
     if (k === 'Escape') cropClose(false); else if (k === 'Enter' && !(el.matches && el.matches('button'))) cropClose(true);
@@ -3678,7 +3747,7 @@ if (!WE) addEventListener('keydown', e => {
   if (el.matches && el.matches('input[type=text], input[type=number], textarea')) { if (k === 'Escape') el.blur(); return; }
   if (el.matches && el.matches('input, select, button') && [' ', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) return;
   if (k === 's' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!e.repeat) prjSave().catch(er => note(() => [tr('pj_title'), er.message])); return; } // (the project file: 74-project.js)
-  if (k === 'p' && !e.repeat) { panelEl.hidden = !panelEl.hidden; if (!panelEl.hidden) panelSync(); }
+  if (k === 'p' && !e.repeat) pwToggle();
   if (k === '/' && !panelEl.hidden) { e.preventDefault(); pwFind(); return; } // (the settings window's search)
   if (k === 'e' && !e.repeat) { xpanelEl.hidden = !xpanelEl.hidden; if (!xpanelEl.hidden) lpanelEl.hidden = true; panelXSync(); }
   if (k === 'l' && !e.repeat) { lpanelEl.hidden = !lpanelEl.hidden; if (!lpanelEl.hidden && !xRun) xpanelEl.hidden = true; plSync(); }
@@ -3691,7 +3760,7 @@ if (!WE) addEventListener('keydown', e => {
   if (k === 'Escape' && !xpanelEl.hidden && !xRun) xpanelEl.hidden = true;
   if (xp) return; // exporting: the song's clock is the export's until it ends (or is cancelled)
   if (k === 'b' && !e.repeat) tap();
-  if (k === 'Escape' && !panelEl.hidden) panelEl.hidden = true;
+  if (k === 'Escape' && !panelEl.hidden && !PWO.w) panelEl.hidden = true; // (the small window stays: P or its own button closes it)
   if (k === 'g') guides = !guides;
   if (k === 't') light = !light;
   if (k === 's') solo = !solo;
@@ -3706,7 +3775,8 @@ if (!WE) addEventListener('keydown', e => {
   if (k === ' ') { e.preventDefault(); if (!e.repeat) { if (song) togglePlay(); else if (plStartId()) plPlay(plStartId()); else anim = !anim; } }
   if (k === 'ArrowRight') { if (song) seek(5); else { t = (t + 0.01) % 1; idleSec += 0.01 * LOOP; } }
   if (k === 'ArrowLeft') { if (song) seek(-5); else { t = (t + 0.99) % 1; idleSec -= 0.01 * LOOP; } }
-});
+}
+if (!WE) addEventListener('keydown', onKey);
 let taps = [];
 function tap() { // B: the manual tempo from the last taps (up to 8; a pause over 2 s starts over), from the third tap on
   const now = performance.now(); if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
@@ -3716,6 +3786,7 @@ function tap() { // B: the manual tempo from the last taps (up to 8; a pause ove
 
 // ---------- the settings panel (P) ----------
 const panelEl = document.getElementById('panel'); let panelT = null;
+const pDoc = () => panelEl.ownerDocument || document, pGet = id => { const d = pDoc(); return document.getElementById(id) || (d !== document ? d.getElementById(id) : null); }; // (the document the settings window is in, the page's or the small window's, and a control of it by its id: 62-panel-out.js)
 function setOpt(k, v) { // a setting changed: keep it, save, and redo what hangs on it
   const rpm0 = k === 'spin' || k === 'rpm' ? discRpm() : 0;
   opt[k] = pFix(k, v); if (k === 'fx') savedFx = opt.fx; optSave();
@@ -3755,7 +3826,7 @@ function panelBuild() {
     + `<h4>${tr('s_extra')}</h4><div class="chk">` + PEXTRA.map(k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`).join('') + `</div><small>${tr('x_extra')}</small>`
     + row(tr('l_fx'), '<input type="text" id="o_fx" spellcheck="false" placeholder="blur@back:0.4">')
     + `<button id="o_reset">${tr('reset')}</button>`; // (the other sections' controls go in before this one; hidden in the window, which has its own)
-  const $ = id => document.getElementById('o_' + id), done = el => { if (el.type !== 'range' && el.type !== 'text' && el.type !== 'number') el.blur(); };
+  const $ = id => pGet('o_' + id), done = el => { if (el.type !== 'range' && el.type !== 'text' && el.type !== 'number') el.blur(); };
   const on = (id, ev, fn) => $(id).addEventListener(ev, e => { fn(e.target); done(e.target); });
   on('lang', 'change', el => setOpt('lang', el.value));
   on('n', 'change', el => setOpt('meter', `${el.value}/${opt.meter.split('/')[1]}`));
@@ -3787,13 +3858,13 @@ function panelBuild() {
 }
 function panelSync() { // the controls show the settings (and what auto picked)
   if (!panelEl.firstChild) panelBuild();
-  const $ = id => document.getElementById('o_' + id), out = (id, v) => { document.getElementById('v_' + id).textContent = v; }, m = meter();
+  const $ = id => pGet('o_' + id), out = (id, v) => { pGet('v_' + id).textContent = v; }, m = meter();
   $('lang').value = opt.lang;
   const [n, d] = opt.meter.split('/'); $('n').value = n; $('d').value = d; $('sub').value = opt.sub;
-  if (document.activeElement !== $('group')) $('group').value = opt.group; $('group').placeholder = m.g.every(x => x === 1) ? tr('ph_group_each') : tr('ph_group').replace('{g}', m.g.join('+'));
+  if (pDoc().activeElement !== $('group')) $('group').value = opt.group; $('group').placeholder = m.g.every(x => x === 1) ? tr('ph_group_each') : tr('ph_group').replace('{g}', m.g.join('+'));
   out('n', m.label.split(' ')[0]); out('steps', `${m.steps}`);
   $('bmode').value = opt.bpm === 'auto' ? 'auto' : 'man'; $('bpm').disabled = opt.bpm === 'auto';
-  if (document.activeElement !== $('bpm')) $('bpm').value = clockMap().bpm.toFixed(1); out('bpm', clockMap().bpm.toFixed(1));
+  if (pDoc().activeElement !== $('bpm')) $('bpm').value = clockMap().bpm.toFixed(1); out('bpm', clockMap().bpm.toFixed(1));
   for (const k of ['offset', 'shatter', 'travel', 'frame', 'width']) $(k).value = opt[k];
   $('sens').value = Math.log2(opt.sens);
   out('offset', `${opt.offset > 0 ? '+' : ''}${opt.offset}`); out('sens', `×${opt.sens.toFixed(2)}`); out('shatter', `×${opt.shatter.toFixed(2)}`);
@@ -3804,11 +3875,11 @@ function panelSync() { // the controls show the settings (and what auto picked)
   $('rpm').value = opt.rpm; $('rpm').style.opacity = opt.spin === 'man' ? '' : '0.4'; out('rpm', `${+discRpm().toFixed(1)}`); // (the speed in use; the slider's own when spin is manual)
   $('lpos').value = opt.lpos; $('lsize').value = opt.lsize;
   const Lc = LY.cur, lo = Lc ? Lc.off / 1000 : 0; $('loff').disabled = !Lc; $('lrcclear').disabled = !Lc; $('lrcpick').disabled = !song;
-  if (document.activeElement !== $('loff')) $('loff').value = lo; out('loff', `${lo > 0 ? '+' : ''}${lo.toFixed(2)} s`);
+  if (pDoc().activeElement !== $('loff')) $('loff').value = lo; out('loff', `${lo > 0 ? '+' : ''}${lo.toFixed(2)} s`);
   $('linfo').textContent = (Lc ? tr('ly_on').replace('{name}', Lc.name).replace('{n}', Lc.lines.filter(l => l.text).length) : song ? tr('ly_none') : tr('ly_nosong')) + (LY.msg ? ' · ' + LY.msg : '');
   const pic = discPic(); $('imgclear').disabled = !userPic; $('crop').disabled = !cropOf();
   $('dinfo').textContent = !pic ? tr('di_none') : pic === (NOW && NOW.cover) ? tr('di_cover') : tr('di_image').replace('{name}', userPic.name);
-  if (document.activeElement !== $('fx')) $('fx').value = opt.fx;
+  if (pDoc().activeElement !== $('fx')) $('fx').value = opt.fx;
   subjSync(); lyrPanelSync(); g3Sync(); lookSync(); pwSync();
 }
 function applyLang() { // the interface in opt.lang (auto: the browser's first language): the key line, the readout, the message, the panel
@@ -3817,7 +3888,7 @@ function applyLang() { // the interface in opt.lang (auto: the browser's first l
   if (WE) return; // (the wallpaper shows no interface text: its labels are WE's)
   document.getElementById('keys').innerHTML = [[tr('k_space'), 'h_play'], ['&larr; &rarr;', 'h_seek'], ['F', 'h_full'], ['S', 'h_letters'], ['G', 'h_guides'],
     ['T', 'h_theme'], ['O', 'h_open'], ['L', 'h_list'], ['N', 'h_next'], ['P', 'h_settings'], ['B', 'h_tap'], ['E', 'h_export'], ['[ ]', 'h_inout'], ['M', 'h_phrases'], ['K', 'h_timeline'], ['Ctrl+S', 'h_project']].map(([k, h]) => k === 'P' ? `<button type="button" id="keyP"><b>${k}</b> ${tr(h)}</button>` : `<b>${k}</b> ${tr(h)}`).join(' &nbsp; ');
-  const kp = document.getElementById('keyP'); if (kp && kp.addEventListener) kp.addEventListener('click', () => { panelEl.hidden = !panelEl.hidden; if (!panelEl.hidden) panelSync(); kp.blur(); }); // (P for a finger)
+  const kp = document.getElementById('keyP'); if (kp && kp.addEventListener) kp.addEventListener('click', () => { pwToggle(); kp.blur(); }); // (P for a finger)
   hudTxt = '';
   if (noteF && !dropEl.hidden) note(noteF);
   if (panelEl.firstChild) { panelEl.innerHTML = ''; panelSync(); }
@@ -3829,26 +3900,29 @@ function applyLang() { // the interface in opt.lang (auto: the browser's first l
 // defaults), which folds to one line; under it one tab for each category (the look's own, then the ones every look shares), each setting in a group
 // under a heading, with a dot when it is not at its default (press it to put it back). A search looks through all of them. The window takes the look's own
 // art (src/panel.css). Which settings are where, and the settings file itself: 85-look-config.js. panelBuild (60-panel.js) makes the
-// controls; pwDress puts them in place, so a control keeps its id and its handlers ----------
+// controls; pwDress puts them in place, so a control keeps its id and its handlers. Out of the page, in a small window: 62-panel-out.js ----------
 const PWT = {
   en: { pw_title: 'Settings', pw_find: 'find a setting ( / )', pw_close: 'close (P)', pw_fold: 'fold', pw_unfold: 'unfold', pw_light: 'light', pw_dark: 'dark', pw_look: 'look', pw_mode: 'light or dark',
     pw_file: 'Settings file: {look}', pw_file_x: 'Each look has a settings file of its own. A preset is a copy of it kept under a name; choosing one puts its settings into this look.', pw_now: 'as set now', pw_mine: 'my presets', pw_mine_g: 'copies kept for this look', pw_other_g: 'copies for the other looks', pw_edited: '{name} (changed since)',
     pw_same: 'all at their defaults', pw_diff: '{n} changed', pw_undo: 'undo', pw_save: 'save a copy', pw_del: 'remove this copy', pw_out: 'export', pw_in: 'import', pw_text: 'edit as text', pw_form: 'back to the form', pw_reset: 'defaults', pw_ok: 'save', pw_no: 'cancel', pw_name: 'name of the copy',
     pw_saved: 'saved “{name}”', pw_loaded: 'now “{name}”', pw_gone: 'removed “{name}”', pw_back: 'put it back', pw_bad: 'not a Lyra preset file', pw_noname: 'give the preset a name', pw_wasreset: 'The {look} look is at its defaults. “Undo” brings yours back.', pw_undone: 'Back to the settings before.',
     pw_took: 'The {look} look took {n} settings.', pw_errn: '{n} lines are wrong', pw_apply: 'apply', pw_text_x: 'This is the settings file itself: change it, then press apply (Ctrl+Enter). A line left out means the default.', pw_fine: 'Every line reads well.', pw_dirty: 'not applied yet',
-    pw_dot: 'not at its default; press to put it back', pw_catreset: 'these back to defaults', pw_none: 'No setting is called “{q}”.', pw_else: '“{name}” is in the {look} look', pw_go: 'switch to it', pw_grip: 'drag to change the height, double-click for the usual one', pw_cats: 'categories', pw_shared: 'the same in every look', pw_shared_s: 'every look', pw_line: 'line {n}', pw_was: '{look} · {what}' },
+    pw_dot: 'not at its default; press to put it back', pw_catreset: 'these back to defaults', pw_none: 'No setting is called “{q}”.', pw_else: '“{name}” is in the {look} look', pw_go: 'switch to it', pw_grip: 'drag to change the height, double-click for the usual one', pw_cats: 'categories', pw_shared: 'the same in every look', pw_shared_s: 'every look', pw_line: 'line {n}', pw_was: '{look} · {what}',
+    pw_pop: 'pop out', pw_pop_x: 'the settings in a small window of their own, off the picture', pw_dock: 'dock', pw_dock_x: 'back to the foot of the picture (closing the small window does the same)', pw_nout: 'This browser could not open a small window, so the settings stay here.', pw_own: '{look} only', pw_nav: 'fold', pw_nav_x: 'fold or unfold the categories' },
   'zh-Hans': { pw_title: '设置', pw_find: '搜索设置（/）', pw_close: '关闭（P）', pw_fold: '收起', pw_unfold: '展开', pw_light: '浅色', pw_dark: '深色', pw_look: '外观', pw_mode: '浅色或深色',
     pw_file: '{look}的设置文件', pw_file_x: '每个外观有自己的一份设置文件。方案就是把这一份另存一个名字；选一个方案，就是把它的内容放进这个外观。', pw_now: '现在的设置', pw_mine: '我的方案', pw_mine_g: '这个外观存过的方案', pw_other_g: '其他外观的方案', pw_edited: '{name}（改过）',
     pw_same: '和默认一样', pw_diff: '和默认不同 {n} 项', pw_undo: '复原', pw_save: '另存', pw_del: '删除方案', pw_out: '导出', pw_in: '导入', pw_text: '改文字', pw_form: '回到表单', pw_reset: '恢复默认', pw_ok: '存', pw_no: '取消', pw_name: '方案名字',
     pw_saved: '已存“{name}”', pw_loaded: '已换成“{name}”', pw_gone: '已删除“{name}”', pw_back: '放回去', pw_bad: '不是 Lyra 的设置方案文件', pw_noname: '先给方案起个名字', pw_wasreset: '{look}外观已恢复默认，按“复原”可以回到刚才的。', pw_undone: '已回到上一份设置。',
     pw_took: '{look}外观套用了 {n} 项设置。', pw_errn: '有 {n} 行写错了', pw_apply: '套用', pw_text_x: '这份就是设置文件本身，改完按“套用”（Ctrl+Enter）。没写的行用默认值。', pw_fine: '每一行都看得懂。', pw_dirty: '还没套用',
-    pw_dot: '和默认不同，按一下改回去', pw_catreset: '这一类恢复默认', pw_none: '没有叫“{q}”的设置。', pw_else: '“{name}”在{look}外观里', pw_go: '换过去', pw_grip: '拖动改高度，双击回到原来的高度', pw_cats: '分类', pw_shared: '三个外观共用', pw_shared_s: '共用', pw_line: '第 {n} 行', pw_was: '{look} · {what}' },
+    pw_dot: '和默认不同，按一下改回去', pw_catreset: '这一类恢复默认', pw_none: '没有叫“{q}”的设置。', pw_else: '“{name}”在{look}外观里', pw_go: '换过去', pw_grip: '拖动改高度，双击回到原来的高度', pw_cats: '分类', pw_shared: '三个外观共用', pw_shared_s: '共用', pw_line: '第 {n} 行', pw_was: '{look} · {what}',
+    pw_pop: '拖出去', pw_pop_x: '把设置放到一个独立的小窗口里，画面整个空出来', pw_dock: '放回底部', pw_dock_x: '把设置放回画面底部（关掉小窗口也一样）', pw_nout: '这个浏览器开不了小窗口，设置还是放在底部。', pw_own: '{look}自己的', pw_nav: '收起分类', pw_nav_x: '收起或展开分类' },
   'zh-Hant': { pw_title: '設定', pw_find: '搜尋設定（/）', pw_close: '關閉（P）', pw_fold: '收起', pw_unfold: '展開', pw_light: '淺色', pw_dark: '深色', pw_look: '外觀', pw_mode: '淺色或深色',
     pw_file: '{look}的設定檔', pw_file_x: '每個外觀有自己的一份設定檔。方案就是把這一份另存一個名字；選一個方案，就是把它的內容放進這個外觀。', pw_now: '現在的設定', pw_mine: '我的方案', pw_mine_g: '這個外觀存過的方案', pw_other_g: '其他外觀的方案', pw_edited: '{name}（改過）',
     pw_same: '和預設一樣', pw_diff: '和預設不同 {n} 項', pw_undo: '復原', pw_save: '另存', pw_del: '刪除方案', pw_out: '匯出', pw_in: '匯入', pw_text: '改文字', pw_form: '回到表單', pw_reset: '恢復預設', pw_ok: '存', pw_no: '取消', pw_name: '方案名字',
     pw_saved: '已存「{name}」', pw_loaded: '已換成「{name}」', pw_gone: '已刪除「{name}」', pw_back: '放回去', pw_bad: '不是 Lyra 的設定方案檔', pw_noname: '先給方案取個名字', pw_wasreset: '{look}外觀已恢復預設，按「復原」可以回到剛才的。', pw_undone: '已回到上一份設定。',
     pw_took: '{look}外觀套用了 {n} 項設定。', pw_errn: '有 {n} 行寫錯了', pw_apply: '套用', pw_text_x: '這份就是設定檔本身，改完按「套用」（Ctrl+Enter）。沒寫的行用預設值。', pw_fine: '每一行都看得懂。', pw_dirty: '還沒套用',
-    pw_dot: '和預設不同，按一下改回去', pw_catreset: '這一類恢復預設', pw_none: '沒有叫「{q}」的設定。', pw_else: '「{name}」在{look}外觀裡', pw_go: '換過去', pw_grip: '拖動改高度，雙擊回到原來的高度', pw_cats: '分類', pw_shared: '三個外觀共用', pw_shared_s: '共用', pw_line: '第 {n} 行', pw_was: '{look} · {what}' },
+    pw_dot: '和預設不同，按一下改回去', pw_catreset: '這一類恢復預設', pw_none: '沒有叫「{q}」的設定。', pw_else: '「{name}」在{look}外觀裡', pw_go: '換過去', pw_grip: '拖動改高度，雙擊回到原來的高度', pw_cats: '分類', pw_shared: '三個外觀共用', pw_shared_s: '共用', pw_line: '第 {n} 行', pw_was: '{look} · {what}',
+    pw_pop: '拖出去', pw_pop_x: '把設定放到一個獨立的小視窗裡，畫面整個空出來', pw_dock: '放回底部', pw_dock_x: '把設定放回畫面底部（關掉小視窗也一樣）', pw_nout: '這個瀏覽器開不了小視窗，設定還是放在底部。', pw_own: '{look}自己的', pw_nav: '收起分類', pw_nav_x: '收起或展開分類' },
 };
 for (const l in PWT) Object.assign(I18N[l], PWT[l]);
 // my presets, kept in the browser: { name: { setting: value } }: a copy of one look's settings under a name, the look with it. The song's own clock (meter,
@@ -3888,9 +3962,9 @@ function presetTake(o, file) { // a preset file dropped onto the player: kept un
 }
 const presetSame = p => { const S = lcNow(); return (p.look === undefined || p.look === opt.look) && Object.keys(S).every(k => p[k] === undefined || pFix(k, p[k]) === S[k]); }; // (a copy that is what the look has now)
 
-// ---- the window's own state: which category, folded or not, the height, the copy last put on; kept in this browser
+// ---- the window's own state: which category, folded or not, the height, the copy last put on; out: last used in a small window of its own, ow and oh its size, nav: its categories folded (62-panel-out.js); kept in this browser
 let PW = (() => { let s = {}; try { s = JSON.parse(!WE && localStorage.getItem('lyra.pwin') || '{}') || {}; } catch (_) { /* none */ }
-  return s.v === 2 ? { v: 2, cat: s.cat, fold: !!s.fold, h: +s.h || 0, cur: s.cur || '', q: '' } : { v: 2, cat: '', fold: !WE && innerWidth <= 640, h: 0, cur: s.cur || '', q: '' }; })(); // (before 2026-12-23 it was a floating window: its place and size are left behind; on a phone the top starts folded)
+  return s.v === 2 ? { v: 2, cat: s.cat, fold: !!s.fold, h: +s.h || 0, cur: s.cur || '', out: !!s.out, nav: !!s.nav, ow: +s.ow || 0, oh: +s.oh || 0, q: '' } : { v: 2, cat: '', fold: !WE && innerWidth <= 640, h: 0, cur: s.cur || '', out: false, nav: false, ow: 0, oh: 0, q: '' }; })(); // (before 2026-12-23 it was a floating window: its place and size are left behind; on a phone the top starts folded)
 const PWS = { msg: '', act: null, text: null, errs: [], dirty: false, kb: false, naming: false }; // (not kept: the line of news and its button, the file as text, whether the keyboard is in use)
 function pwKeep() { const { q: _, ...s } = PW; try { localStorage.setItem('lyra.pwin', JSON.stringify(s)); } catch (_) { /* storage off */ } }
 const pwEsc = x => String(x).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), pwT = (k, p) => lcTr(k, p), pw$ = id => panelEl.querySelector('#' + id);
@@ -3908,9 +3982,11 @@ const PWKEY = { n: 'meter', d: 'meter', bmode: 'bpm' }; // (rows whose control i
 function pwCatNow() { // the category to show: the one last chosen, or in another look the one in its place
   const ids = pwCats().map(c => c[0]); return ids.includes(PW.cat) ? PW.cat : ['burst', 'sky'].includes(PW.cat) ? ids[0] : ids.includes('spectrum') && !PW.cat ? ids[0] : ids[0]; }
 
+const PWDOT = [22, 38, 16, 34, 20, 36, 24, 40, 20]; // (where the star look's categories stand in the small window's list: a constellation)
+const pwDot = (i, on) => { const x = PWDOT[i % 9], y = 19; return `<svg class="pwst" width="60" height="38" viewBox="0 0 60 38" aria-hidden="true">${on ? `<path class="ln" d="M${x} ${y}L${PWDOT[(i + 1) % 9]} ${y + 38}"/>` : ''}<circle cx="${x}" cy="${y}" r="3"/><path class="is" d="M${x} ${y - 13}L${x + 1.8} ${y - 1.8}L${x + 13} ${y}L${x + 1.8} ${y + 1.8}L${x} ${y + 13}L${x - 1.8} ${y + 1.8}L${x - 13} ${y}L${x - 1.8} ${y - 1.8}Z"/></svg>`; };
 function pwDress() { // called at the end of panelBuild: the controls just made, put in place
   if (WE || !panelEl.querySelector || !panelEl.childNodes) return;
-  const mkE = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }, look = opt.look, el = id => document.getElementById('o_' + id);
+  const mkE = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }, look = opt.look, el = id => pGet('o_' + id);
   const attic = mkE('div'); attic.hidden = true; attic.append(...Array.from(panelEl.childNodes)); panelEl.append(attic); // (what the look does not use stays out of sight, its handlers and its sync as they were)
   const row = item => {
     if (item[0] === '@') { const d = mkE('div', 'pwacts'); for (const id of item.slice(1).split(',')) { const b = el(id); if (b) { b.removeAttribute('style'); d.append(b); } } return d; }
@@ -3922,11 +3998,11 @@ function pwDress() { // called at the end of panelBuild: the controls just made,
     if (item !== 'd' && Object.hasOwn(PDEF, k) && item !== 'bpm') { const b = mkE('button', 'pwdot'); b.type = 'button'; b.title = tr('pw_dot'); b.hidden = true; b.setAttribute('aria-label', lab.querySelector('span').textContent + ': ' + tr('pw_dot')); d.append(b); }
     d.append(lab); return d;
   };
-  const main = mkE('div', 'pwmain'), nav = mkE('div', 'pwnav'); nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', tr('pw_cats'));
-  for (const c of pwCats()) {
+  const main = mkE('div', 'pwmain'), nav = mkE('div', 'pwnav'); nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', tr('pw_cats')); nav.append(mkE('span', 'pwown', pwEsc(pwT('pw_own', { look: lcName(look) }))));
+  const cats = pwCats(); for (const [i, c] of cats.entries()) {
     const [id, title, icon, groups, shared] = c, sec = mkE('section', 'pwcat'); sec.dataset.cat = id; sec.id = 'pws_' + id; sec.setAttribute('role', 'tabpanel'); sec.setAttribute('aria-labelledby', 'pwt_' + id);
-    const b = mkE('button', shared ? 'pwshared' : '', `<svg viewBox="0 0 24 24" aria-hidden="true">${PWICON[icon]}</svg><b>${pwEsc(tr(title))}</b>`); b.type = 'button'; b.id = 'pwt_' + id; b.dataset.cat = id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', sec.id); if (shared) b.title = tr('pw_shared');
-    if (shared && !nav.querySelector('.pwsh')) nav.append(mkE('span', 'pwsh', pwEsc(tr('pw_shared_s')))); nav.append(b);
+    const b = mkE('button', shared ? 'pwshared' : '', `${look === 'star' ? pwDot(i, i + 1 < cats.length && cats[i + 1][4] === shared) : ''}<svg class="pwic" viewBox="0 0 24 24" aria-hidden="true">${PWICON[icon]}</svg><b>${pwEsc(tr(title))}</b>`); b.type = 'button'; b.id = 'pwt_' + id; b.dataset.cat = id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', sec.id); b.title = tr(title) + (shared ? ' · ' + tr('pw_shared') : '');
+    if (shared && !nav.querySelector('.pwsh')) nav.append(mkE('span', 'pwsh', `<i>${pwEsc(tr('pw_shared_s'))}</i><i>${pwEsc(tr('pw_shared'))}</i>`)); nav.append(b);
     sec.append(mkE('div', 'pwhd', `<h2>${pwEsc(tr(title))}</h2><p>${pwEsc(tr(title + '_x'))}</p><button type="button" class="pwcr">${pwEsc(tr('pw_catreset'))}</button>`));
     const gs = mkE('div', 'pwgs');
     for (const [gt, items] of groups) { const g = mkE('div', 'pwgr', `<h3>${pwEsc(tr(gt))}</h3>`), rs = mkE('div', 'pwrows'), made = items.map(row).filter(Boolean); g.style.setProperty('--w', String(Math.max(1, Math.ceil(made.filter(e => e.classList.contains('pwrow')).length / 4)))); rs.append(...made); g.append(rs); gs.append(g); }
@@ -3938,14 +4014,16 @@ function pwDress() { // called at the end of panelBuild: the controls just made,
   const top = mkE('div', 'pwtop', `<div class="pwbar"><span class="pwemb" aria-hidden="true">${PWEMB[look] || ''}</span><b class="pwtt">${pwEsc(tr('pw_title'))}</b>`
     + `<span class="pwseg pwlooks" role="group" aria-label="${pwEsc(tr('pw_look'))}">${LOOKS.map(l => `<button type="button" data-look="${l}">${pwEsc(lcName(l))}</button>`).join('')}</span>`
     + `<span class="pwseg pwmodes" role="group" aria-label="${pwEsc(tr('pw_mode'))}"><button type="button" data-mode="light">${pwEsc(tr('pw_light'))}</button><button type="button" data-mode="dark">${pwEsc(tr('pw_dark'))}</button></span>`
-    + `<span id="pw_was"></span><span class="pwsp"></span><input id="pw_q" type="text" placeholder="${pwEsc(tr('pw_find'))}" aria-label="${pwEsc(tr('pw_find'))}" spellcheck="false" autocomplete="off"><button type="button" id="pw_fold"></button><button type="button" id="pw_x" title="${pwEsc(tr('pw_close'))}" aria-label="${pwEsc(tr('pw_close'))}">×</button></div>`
+    + `<span id="pw_was"></span><span class="pwsp"></span><input id="pw_q" type="text" placeholder="${pwEsc(tr('pw_find'))}" aria-label="${pwEsc(tr('pw_find'))}" spellcheck="false" autocomplete="off"><button type="button" id="pw_pop"></button><button type="button" id="pw_fold"></button><button type="button" id="pw_x" title="${pwEsc(tr('pw_close'))}" aria-label="${pwEsc(tr('pw_close'))}">×</button></div>`
     + `<div class="pwfile"><label class="pwfl" title="${pwEsc(tr('pw_file_x'))}"><span>${pwEsc(pwT('pw_file', { look: lcName(look) }))}</span><select id="pw_list"></select></label><span id="pw_n"></span>`
     + `<span class="pwbts">${bt('pw_undo', 'pw_undo')}${bt('pw_save', 'pw_save')}${bt('pw_del', 'pw_del')}${bt('pw_out', 'pw_out')}${bt('pw_in', 'pw_in')}${bt('pw_text', 'pw_text')}${bt('pw_reset', 'pw_reset')}</span>`
     + `<span class="pwname" hidden><input id="pw_name" type="text" maxlength="40" placeholder="${pwEsc(tr('pw_name'))}" aria-label="${pwEsc(tr('pw_name'))}" spellcheck="false">${bt('pw_ok', 'pw_ok', 'pri')}${bt('pw_no', 'pw_no')}</span></div>`);
   const news = mkE('div', 'pwnews', '<span id="pw_msg" role="status"></span><button type="button" id="pw_act"></button>');
   const ed = mkE('div', 'pwed', `<div class="pwhd"><h2>${pwEsc(pwT('pw_file', { look: lcName(look) }))}</h2><p>${pwEsc(tr('pw_text_x'))}</p></div><div class="pwedb"><div class="pwta"><div class="pwln" aria-hidden="true"></div><textarea id="pw_t" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off" aria-label="${pwEsc(pwT('pw_file', { look: lcName(look) }))}"></textarea></div>`
     + `<div class="pweds"><ol id="pw_errs" role="alert"></ol><div class="pwacts">${bt('pw_apply', 'pw_apply', 'pri')}${bt('pw_form', 'pw_form')}<span id="pw_dirty"></span></div></div></div>`);
-  panelEl.append(grip, top, news, nav, main, ed); panelEl.dataset.look = look; panelEl.setAttribute('role', 'region'); panelEl.setAttribute('aria-label', tr('pw_title'));
+  const nf = mkE('button', 'pwnf'); nf.type = 'button'; nf.id = 'pw_nf'; nf.title = tr('pw_nav_x'); nf.setAttribute('aria-label', tr('pw_nav_x'));
+  panelEl.append(grip, top, news, nav, nf, main, ed); if (look === 'star') for (const c of 'abcd') panelEl.append(mkE('i', 'pwco ' + c)); // (the frame's four corners, in the small window)
+  panelEl.dataset.look = look; panelEl.setAttribute('role', 'region'); panelEl.setAttribute('aria-label', tr('pw_title'));
   pwWire(); pwSkin(); pwShow();
 }
 function pwWire() {
@@ -3954,7 +4032,7 @@ function pwWire() {
   all('.pwmodes button', 'click', e => { light = e.currentTarget.dataset.mode === 'light'; pwSkin(); });
   // the categories: a click, or the arrows from the one in use
   all('.pwnav button', 'click', e => pwGo(e.currentTarget.dataset.cat));
-  all('.pwnav button', 'keydown', e => { const bs = Array.from(panelEl.querySelectorAll('.pwnav button')), i = bs.indexOf(e.currentTarget), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: bs.length - 1 }[e.key]; if (to === undefined) return;
+  all('.pwnav button', 'keydown', e => { const bs = Array.from(panelEl.querySelectorAll('.pwnav button')), i = bs.indexOf(e.currentTarget), to = { ArrowRight: i + 1, ArrowLeft: i - 1, ...(PWO.w ? { ArrowDown: i + 1, ArrowUp: i - 1 } : {}), Home: 0, End: bs.length - 1 }[e.key]; if (to === undefined) return;
     e.preventDefault(); e.stopPropagation(); const b = bs[(to + bs.length) % bs.length]; pwGo(b.dataset.cat); b.focus(); });
   all('.pwdot', 'click', e => { const r = e.currentTarget.parentNode, k = r.dataset.k; setOpt(k, PDEF[k]); if (!e.detail) { const c = r.querySelector('label input, label select'); if (c) c.focus(); } });
   all('.pwcr', 'click', e => { const id = e.currentTarget.closest('.pwcat').dataset.cat, keys = pwCatKeys(id); if (keys.some(k => !LCSHARED.includes(k))) lcMark(); for (const k of keys) if (opt[k] !== PDEF[k]) setOpt(k, PDEF[k]); });
@@ -3962,6 +4040,7 @@ function pwWire() {
   on('pw_q', 'keydown', e => { if (e.key === 'Escape' && PW.q) { e.stopPropagation(); PW.q = e.target.value = ''; pwShow(); } });
   on('pw_fold', 'click', () => { PW.fold = !PW.fold; pwKeep(); pwSync(); });
   on('pw_x', 'click', () => { panelEl.hidden = true; });
+  on('pw_pop', 'click', () => { if (PWO.w) pwBack(); else pwOut(); }); on('pw_nf', 'click', () => { PW.nav = !PW.nav; pwKeep(); pwSync(); }); // (62-panel-out.js)
   // the settings file: the copies, what was before, out, in, as text, the defaults
   on('pw_list', 'change', e => { const n = e.target.value; if (!n) { pwSync(); return; } try { presetLoad(n); PW.cur = n; pwKeep(); PWS.text = null; pwSay(pwT('pw_loaded', { name: n })); pwShow(); } catch (err) { pwSay(err.message); } });
   on('pw_undo', 'click', () => { if (lcUndo()) { PWS.text = null; pwSay(tr('pw_undone')); pwShow(); } });
@@ -3972,7 +4051,7 @@ function pwWire() {
   on('pw_del', 'click', () => { const n = pw$('pw_list').value || PW.cur, was = presetAll()[n]; if (!was) return; presetDelete(n); PW.cur = ''; pwKeep();
     pwSay(pwT('pw_gone', { name: n }), [tr('pw_back'), () => { const a = presetAll(); if (!a[n]) a[n] = was; presetKeep(a); PW.cur = n; pwKeep(); pwSay(pwT('pw_saved', { name: n })); }]); });
   on('pw_out', 'click', () => { const n = pwCopyNow(); saveBlob(new Blob([lcWrite(opt.look, undefined, { name: n })], { type: 'text/plain' }), lcFileName(opt.look, n)); });
-  on('pw_in', 'click', () => { const f = document.createElement('input'); f.type = 'file'; f.accept = '.toml,.json,.txt'; f.onchange = async () => { if (f.files[0]) pwImport(f.files[0].name, await f.files[0].text()); }; f.click(); });
+  on('pw_in', 'click', () => { const f = pwAt().document.createElement('input'); f.type = 'file'; f.accept = '.toml,.json,.txt'; f.onchange = async () => { if (f.files[0]) pwImport(f.files[0].name, await f.files[0].text()); }; f.click(); });
   on('pw_reset', 'click', () => { lcReset(); PWS.text = null; pwSay(pwT('pw_wasreset', { look: lcName(opt.look) })); pwShow(); });
   on('pw_act', 'click', () => { const a = PWS.act; if (a) a[1](); });
   // the file as text
@@ -3996,21 +4075,22 @@ function pwWire() {
 }
 if (!WE && panelEl.addEventListener) { // a control changed by hand lets go of the keys (so Space plays the song again); one changed from the keyboard keeps them, so the next Tab or arrow goes on from there
   panelEl.addEventListener('keydown', () => { PWS.kb = true; }, true); panelEl.addEventListener('pointerdown', () => { PWS.kb = false; }, true);
-  panelEl.addEventListener('change', e => { if (!PWS.kb || !e.target.id) return; const n = document.getElementById(e.target.id); if (n && n.focus && document.activeElement !== n && panelEl.contains(n)) n.focus(); });
-  panelEl.addEventListener('click', e => { const b = e.detail && e.target.closest ? e.target.closest('button') : null; if (b && document.activeElement === b) b.blur(); });
+  panelEl.addEventListener('change', e => { if (!PWS.kb || !e.target.id) return; const n = pGet(e.target.id); if (n && n.focus && pDoc().activeElement !== n && panelEl.contains(n)) n.focus(); });
+  panelEl.addEventListener('click', e => { const b = e.detail && e.target.closest ? e.target.closest('button') : null; if (b && pDoc().activeElement === b) b.blur(); });
   panelEl.addEventListener('input', e => { if (e.target.type === 'range') pwFill(e.target); });
 }
 const pwCatKeys = id => { const c = pwCats().find(x => x[0] === id); return c ? [...new Set(lcItems(c).map(k => PWKEY[k] || k).filter(k => Object.hasOwn(PDEF, k)))] : []; };
 const pwCopyNow = () => { const all = presetAll(); return PW.cur && all[PW.cur] && presetSame(all[PW.cur]) ? PW.cur : Object.keys(all).find(n => all[n].look === opt.look && presetSame(all[n])) || ''; }; // (the copy whose settings the look has now)
 function pwGo(cat) { PW.cat = cat; PW.q = ''; PWS.text = null; pw$('pw_q').value = ''; pwKeep(); pwShow(); panelEl.querySelector('.pwmain').scrollTop = 0; }
-function pwFind() { const i = pw$ && panelEl.querySelector && pw$('pw_q'); if (!i) return; if (PW.fold) { PW.fold = false; pwKeep(); pwSync(); } i.focus(); i.select(); } // (the / key)
+function pwFind() { const i = pw$ && panelEl.querySelector && pw$('pw_q'); if (!i) return; if (PW.fold) { PW.fold = false; pwKeep(); pwSync(); } if (PWO.w) try { PWO.w.focus(); } catch (_) { /* it keeps its place */ } i.focus(); i.select(); } // (the / key)
 function pwFill(e) { const a = +e.min, b = +e.max; e.style.setProperty('--p', String(Math.max(0, Math.min(1, (+e.value - a) / (b - a || 1))))); } // (how far a slider is filled)
 let pwStars = null; // (the cute sliders' knobs, a star in a ring for each mode: drawn here, as the page carries no picture)
 function pwKnob() { if (!pwStars && typeof Blob === 'function' && URL.createObjectURL) try { pwStars = ['#FF7FB6', '#F08BC0'].map(c => 'url(' + URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10.5" fill="#fff" stroke="${c}" stroke-width="2.5"/><path fill="${c}" d="M12 6.5 13.6 10l3.8.4-2.8 2.6.8 3.8L12 14.9l-3.4 1.9.8-3.8-2.8-2.6 3.8-.4Z"/></svg>`], { type: 'image/svg+xml' })) + ') center / contain no-repeat'); } catch (_) { pwStars = []; }
   const v = pwStars && opt.look === 'cute' ? pwStars[light ? 0 : 1] : ''; if (v) panelEl.style.setProperty('--thstar', v); else if (panelEl.style.removeProperty) panelEl.style.removeProperty('--thstar'); }
 function pwSkin() { // the look's art, light or dark: from panelSync, and from render() when the theme changes
-  if (WE || !panelEl.querySelector) return; const w = ['look-' + opt.look, light ? 'light' : 'dark', PW.fold ? 'folded' : '', PWS.text !== null ? 'texting' : ''].filter(Boolean).join(' ');
+  if (WE || !panelEl.querySelector) return; const w = ['look-' + opt.look, light ? 'light' : 'dark', PW.fold ? 'folded' : '', PWS.text !== null ? 'texting' : '', PWO.w ? 'out' : '', PWO.w && PW.nav ? 'navfold' : ''].filter(Boolean).join(' ');
   if (panelEl.className !== w) { panelEl.className = w; pwKnob(); }
+  if (PWO.w) { const d = PWO.w.document; if (d.documentElement.lang !== LANG) d.documentElement.lang = LANG; const n = tr('pw_title') + ' · Lyra'; if (d.title !== n) d.title = n; }
   for (const b of panelEl.querySelectorAll('.pwmodes button')) b.setAttribute('aria-pressed', String((b.dataset.mode === 'light') === !!light));
 }
 function pwSync() { // the window shows the settings (from panelSync, after the controls)
@@ -4029,6 +4109,8 @@ function pwSync() { // the window shows the settings (from panelSync, after the 
   pw$('pw_was').textContent = pwT('pw_was', { look: lcName(opt.look), what: (cur || was ? (cur || pwT('pw_edited', { name: was })) + ' · ' : '') + what });
   pw$('pw_undo').disabled = !lcCanUndo(); pw$('pw_del').hidden = !(cur || was); pw$('pw_reset').disabled = !n;
   const f = pw$('pw_fold'); f.textContent = tr(PW.fold ? 'pw_unfold' : 'pw_fold') + (PW.fold ? ' ▾' : ' ▴'); f.setAttribute('aria-expanded', String(!PW.fold));
+  const o = pw$('pw_pop'), out = !!PWO.w; o.textContent = tr(out ? 'pw_dock' : 'pw_pop'); o.title = tr(out ? 'pw_dock_x' : 'pw_pop_x'); pw$('pw_x').hidden = out; // (the small window has a close button of its own)
+  const nf = pw$('pw_nf'); nf.textContent = PW.nav ? '»' : '« ' + tr('pw_nav'); nf.setAttribute('aria-expanded', String(!PW.nav));
   panelEl.querySelector('.pwname').hidden = !PWS.naming; panelEl.querySelector('.pwbts').hidden = PWS.naming;
   pw$('pw_msg').textContent = PWS.msg; const a = pw$('pw_act'); a.hidden = !PWS.act; a.textContent = PWS.act ? PWS.act[0] : ''; panelEl.querySelector('.pwnews').hidden = !PWS.msg;
   if (PWS.text !== null && !PWS.dirty) { const t1 = lcWrite(opt.look, undefined, { name: cur }); if (t1 !== PWS.text && !PWS.errs.length) { PWS.text = t1; pw$('pw_t').value = t1; pwErrs(); } } // (the text follows a setting changed elsewhere, until it is edited)
@@ -4072,9 +4154,7 @@ function pwImport(name, text) { // a file chosen or dropped: a look's file onto 
   if (panelEl.querySelector && pw$('pw_t')) { if (r.errs.length) pwEdit(text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'), r.errs, true); else { PWS.text = null; pwShow(); } } else PWS.text = null;
   pwSay(said); return { said, r };
 }
-if (!WE && typeof ResizeObserver === 'function') new ResizeObserver(() => { // the picture (and the bars over it) make room for the window: page.html, html.docked
-  const h = panelEl.hidden ? 0 : panelEl.offsetHeight, d = document.documentElement; d.style.setProperty('--dock', h + 'px'); d.classList.toggle('docked', h > 0);
-}).observe(panelEl);
+if (!WE && typeof ResizeObserver === 'function') new ResizeObserver(() => pwRoom()).observe(panelEl); // (the picture makes room for it: 62-panel-out.js)
 if (!WE) Object.assign(window.lyraBridge, { // the person's presets, for the MCP server and scripts
   // save / load / remove a name, read a preset file (name: the name when the file has none; use: put it on the player too).
   // After a save, load or read, preset is that preset as a file (format lyra-preset) and used the settings it set
@@ -4086,6 +4166,52 @@ if (!WE) Object.assign(window.lyraBridge, { // the person's presets, for the MCP
     return { did, ...(used ? { used } : {}), ...(did && o.remove === undefined ? { preset: presetFile(did) } : {}), presets: Object.keys(all).map(name => ({ name, settings: all[name] })), skipped: PRESET_SKIP };
   },
 });
+// ---------- the settings window taken out into a small window of its own (Linn 2026-12-23: "我们也可以做成A那种设置吗,拖出去这样不挡视野"). It is
+// docked at the foot until its "pop out" button is pressed; then the same elements (their handlers and what is typed in them too) move into another
+// window, the picture takes the whole page again, and closing the small window puts them back at the foot. Chrome, Edge (116) and Firefox (151) have a
+// window for this that stays on top of the others (Document Picture-in-Picture; also for a page opened from the disk, file://); elsewhere it is a plain
+// pop-up. The page cannot say where either one goes, only how large it is. The keys and dropped files work in it as in the page.
+// How it looks: #panel.out in src/panel.css, the categories down the left ----------
+const PWO = { w: null, wait: false, bye: false, at: null, poll: 0 }; // w: the small window while it is up; at: marks the place in the page the settings go back to; bye: the page itself is closing
+const pwAt = () => { const u = navigator.userActivation; return PWO.w && !PWO.w.closed && (!u || !u.isActive) ? PWO.w : window; }; // the window the click was in, for the file chooser (Chrome counts a click in the small one for both)
+function pwScroll() { // moved elements lose where they were scrolled to: remember it, and put it back
+  const at = ['.pwmain', '.pwed', '.pwnav', '.pwln', '#pw_t'].map(s => { const e = panelEl.querySelector(s); return e ? [s, e.scrollTop, e.scrollLeft] : null; }).filter(Boolean);
+  return () => { for (const [s, y, x] of at) { const e = panelEl.querySelector(s); if (e) { e.scrollTop = y; e.scrollLeft = x; } } };
+}
+function pwRoom() { // the picture (and the bars over it) make room for the window while it is docked: page.html, html.docked
+  const h = panelEl.hidden || PWO.w ? 0 : panelEl.offsetHeight, d = document.documentElement; d.style.setProperty('--dock', h + 'px'); d.classList.toggle('docked', h > 0);
+}
+function pwToggle() { // P, or the word at the foot: the settings come up the way they were last used, and go away
+  if (PWO.w) pwBack(true);
+  else if (!panelEl.hidden) panelEl.hidden = true;
+  else if (PW.out && !document.fullscreenElement) pwOut();
+  else { panelEl.hidden = false; panelSync(); }
+}
+async function pwOut() {
+  if (WE || PWO.w || PWO.wait) return;
+  PWO.wait = true; PWO.bye = false; let w = null; const width = PW.ow || 980, height = PW.oh || 660;
+  try {
+    if (window.documentPictureInPicture) w = await window.documentPictureInPicture.requestWindow({ width, height });
+    else { w = window.open('', 'lyra-settings', `popup=yes,width=${width},height=${height}`); if (w) { w.document.open(); w.document.write('<!DOCTYPE html><html><head><title>Lyra</title></head><body></body></html>'); w.document.close(); } }
+  } catch (_) { w = null; } // (not allowed: inside a frame, a blocked pop-up)
+  PWO.wait = false;
+  if (!w) { PW.out = false; pwKeep(); panelEl.hidden = false; panelSync(); pwSay(tr('pw_nout')); return; }
+  const d = w.document, back = pwScroll(); for (const s of document.querySelectorAll('style')) d.head.append(d.importNode(s, true)); // (the page's styles, the window's faces among them)
+  PWO.w = w; PW.out = true; pwKeep();
+  PWO.at = document.createComment(' the settings window, while it is out '); panelEl.before(PWO.at); panelEl.hidden = false; d.body.append(panelEl); pwRoom(); panelSync(); back();
+  w.addEventListener('keydown', onKey); w.addEventListener('dragover', e => e.preventDefault()); w.addEventListener('drop', onDrop);
+  w.addEventListener('pagehide', () => { if (PWO.w === w) pwBack(); }); PWO.poll = setInterval(() => { if (w.closed && PWO.w === w) pwBack(); }, 800); // (closed by its own button)
+  if (PWS.kb) pw$('pw_pop').focus();
+}
+function pwBack(hide = false) { // back to the foot of the page (hide: and out of sight), the small window closed
+  const w = PWO.w; if (!w) return; PWO.w = null; clearInterval(PWO.poll);
+  try { if (w.innerWidth > 240 && w.innerHeight > 160) { PW.ow = w.innerWidth; PW.oh = w.innerHeight; } } catch (_) { /* gone already */ }
+  if (!hide && !PWO.bye) PW.out = false; pwKeep();
+  const back = pwScroll(); panelEl.hidden = hide; PWO.at.replaceWith(panelEl); PWO.at = null; pwSkin(); if (!hide) { panelSync(); back(); } pwRoom();
+  try { window.focus(); w.close(); } catch (_) { /* gone already */ }
+  if (!hide && PWS.kb) pw$('pw_pop').focus();
+}
+if (!WE) addEventListener('pagehide', () => { PWO.bye = true; if (PWO.w) PWO.w.close(); }); // (the page closes or reloads: a pop-up would stay behind, empty)
 /* cue-midi.js - reads cue scripts for audio-reactive visualizers from a Standard MIDI File (SMF 1.0) or from the
    equivalent JSON form, and answers "what does the script say at song time t". Protocol: cue-midi 0.1 (working
    name), specified in SPEC.md beside this file. No dependencies: a browser gets window.CueMidi (works from file://,
@@ -5438,7 +5564,7 @@ function subject() {
   ctx.restore();
 }
 function subjPanel() { // P > SUBJECT: its controls go in before the reset button
-  const at = document.getElementById('o_reset'); if (!at || document.getElementById('o_subjpick')) return;
+  const at = pGet('o_reset'); if (!at || pGet('o_subjpick')) return;
   const sel = (id, items) => `<select id="o_${id}">${items.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const rng = (id, a, b, st) => `<input type="range" id="o_${id}" min="${a}" max="${b}" step="${st}">`;
@@ -5446,7 +5572,7 @@ function subjPanel() { // P > SUBJECT: its controls go in before the reset butto
     + row(tr('l_subjsize'), rng('subjsize', 200, 2400, 10), 'subjsize') + row(tr('l_subjy'), rng('subjy', -400, 400, 5), 'subjy')
     + row(tr('l_subjtint'), sel('subjtint', [['fg', tr('o_st_fg')], ['own', tr('o_st_own')]])) + row(tr('l_subjpulse'), rng('subjpulse', 0, 1, 0.05), 'subjpulse')
     + `<div class="chk"><button id="o_subjpick">${tr('b_subj_pick')}</button><button id="o_subjclear">${tr('b_subj_clear')}</button></div><small id="o_sinfo"></small>`);
-  const $ = id => document.getElementById('o_' + id);
+  const $ = id => pGet('o_' + id);
   $('subj').addEventListener('change', e => { setOpt('subj', e.target.checked ? 'on' : 'off'); e.target.blur(); });
   for (const k of ['subjsize', 'subjy', 'subjpulse']) $(k).addEventListener('input', e => setOpt(k, e.target.value));
   $('subjtint').addEventListener('change', e => { setOpt('subjtint', e.target.value); e.target.blur(); });
@@ -5455,10 +5581,10 @@ function subjPanel() { // P > SUBJECT: its controls go in before the reset butto
   $('subjclear').addEventListener('click', e => { e.target.blur(); subjClear(); });
 }
 function subjSync() {
-  const $ = id => document.getElementById('o_' + id); if (!$('subjpick')) return;
-  const out = (id, s) => { const o = document.getElementById('v_' + id); if (o) o.textContent = s; };
+  const $ = id => pGet('o_' + id); if (!$('subjpick')) return;
+  const out = (id, s) => { const o = pGet('v_' + id); if (o) o.textContent = s; };
   $('subj').checked = opt.subj !== 'off'; $('subjtint').value = opt.subjtint;
-  for (const k of ['subjsize', 'subjy', 'subjpulse']) if (document.activeElement !== $(k)) $(k).value = opt[k];
+  for (const k of ['subjsize', 'subjy', 'subjpulse']) if (pDoc().activeElement !== $(k)) $(k).value = opt[k];
   out('subjsize', opt.subjsize + ' px'); out('subjy', (opt.subjy > 0 ? '+' : '') + opt.subjy + ' px'); out('subjpulse', Math.round(opt.subjpulse * 100) + '%');
   $('subjclear').disabled = SUBJ.from !== 'own';
   $('sinfo').textContent = !SUBJ.pic ? tr('sj_none') : tr(SUBJ.from === 'built' ? 'sj_built' : 'sj_on').replace('{name}', SUBJ.name);
@@ -5577,20 +5703,20 @@ async function lyrTakeLang(e, lang, au) { // a language file (name.<tag>.lrc / .
   return '';
 }
 function lyrPanel() { // P > LYRICS: how many rows, their order and size (after the timing slider)
-  const at = document.getElementById('o_loff'); if (!at || document.getElementById('o_lshow')) return;
+  const at = pGet('o_loff'); if (!at || pGet('o_lshow')) return;
   const lab = at.closest('label'), opts = [1, 2, 3, 4].map(n => `<option value="${n}">${n}</option>`).join('');
   lab.insertAdjacentHTML('afterend', `<label><span>${tr('l_lshow')}</span><select id="o_lshow">${opts}</select><output id="v_lshow"></output></label>`
     + `<label><span>${tr('l_lscale')}</span><input type="range" id="o_lscale" min="30" max="100" step="5"><output id="v_lscale"></output></label>`
     + `<label><span>${tr('l_lorder')}</span><input type="text" id="o_lorder" spellcheck="false" placeholder="main,ja-Latn,zh-Hans"><output id="v_lorder"></output></label><small id="o_llangs"></small>`);
-  const $ = id => document.getElementById('o_' + id);
+  const $ = id => pGet('o_' + id);
   $('lshow').addEventListener('change', e => { setOpt('lshow', e.target.value); e.target.blur(); });
   $('lscale').addEventListener('input', e => setOpt('lscale', e.target.value));
   $('lorder').addEventListener('change', e => setOpt('lorder', e.target.value));
 }
 function lyrPanelSync() {
-  const $ = id => document.getElementById('o_' + id); if (!$('lshow')) return;
-  $('lshow').value = opt.lshow; if (document.activeElement !== $('lscale')) $('lscale').value = opt.lscale; if (document.activeElement !== $('lorder')) $('lorder').value = opt.lorder;
-  const o = document.getElementById('v_lscale'); if (o) o.textContent = opt.lscale + '%';
+  const $ = id => pGet('o_' + id); if (!$('lshow')) return;
+  $('lshow').value = opt.lshow; if (pDoc().activeElement !== $('lscale')) $('lscale').value = opt.lscale; if (pDoc().activeElement !== $('lorder')) $('lorder').value = opt.lorder;
+  const o = pGet('v_lscale'); if (o) o.textContent = opt.lscale + '%';
   const L = LY.cur; $('llangs').textContent = L && (L.langs || []).length ? tr('ly_langs').replace('{list}', ['main', ...L.langs].join(', ')) : '';
 }
 const LYLT = {
@@ -5718,7 +5844,7 @@ function lkGrey() { // (from lookSync, after the other sections' syncs): grey wh
   const off = new Set(LKOFF[opt.look] || []), all = new Set(Object.values(LKOFF).flat()), note = tr('x_lkoff_' + opt.look), runs = [];
   for (const n of Array.from(panelEl.querySelectorAll('.lknote'))) n.remove();
   for (const k of all) {
-    const el = document.getElementById('o_' + k); if (!el) continue; const lab = el.closest ? el.closest('label') : null, no = off.has(k);
+    const el = pGet('o_' + k); if (!el) continue; const lab = el.closest ? el.closest('label') : null, no = off.has(k);
     if (no) { el.disabled = true; el.dataset.lkoff = '1'; } else if (el.dataset.lkoff) { el.disabled = false; delete el.dataset.lkoff; } // (only what this greyed)
     if (!lab) continue; lab.classList.toggle('lkoff', no); if (no) { lab.title = note; lab.dataset.lkt = '1'; } else if (lab.dataset.lkt) { lab.removeAttribute('title'); delete lab.dataset.lkt; }
     if (no) { const b = lab.parentElement && lab.parentElement.classList.contains('chk') ? lab.parentElement : lab; if (!runs.includes(b)) runs.push(b); }
@@ -6142,7 +6268,7 @@ async function lkBoot() { if (WE) return;
   await lkKVBuiltIn(); }
 
 function lookPanel() { // P > LOOK: at the top of the panel
-  if (!panelEl.innerHTML || document.getElementById('o_look')) return;
+  if (!panelEl.innerHTML || pGet('o_look')) return;
   const sel = (id, items) => `<select id="o_${id}">${items.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const rng2 = (id, a, b, st) => `<input type="range" id="o_${id}" min="${a}" max="${b}" step="${st}">`;
@@ -6153,7 +6279,7 @@ function lookPanel() { // P > LOOK: at the top of the panel
     + row(tr('l_cbubble'), rng2('cbubble', 0, 1, 0.05), 'cbubble') + row(tr('l_kvmove'), rng2('kvmove', 0, 1, 0.05), 'kvmove')
     + `<div class="chk">${PLOOKB.map(k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`).join('')}</div>`
     + `<div class="chk"><button id="o_kvpick">${tr('b_kv_pick')}</button><button id="o_kvclear">${tr('b_kv_clear')}</button></div><small id="o_kvinfo"></small></div><small>${tr('x_look')}</small>`);
-  const $ = id => document.getElementById('o_' + id);
+  const $ = id => pGet('o_' + id);
   for (const k of ['look', 'kvfit', 'cspec', 'cbadge']) $(k).addEventListener('change', e => { setOpt(k, e.target.value); e.target.blur(); });
   for (const k of ['csparkle', 'cbubble', 'kvmove']) $(k).addEventListener('input', e => setOpt(k, e.target.value));
   for (const k of PLOOKB) $(k).addEventListener('change', e => { setOpt(k, e.target.checked ? 1 : 0); e.target.blur(); });
@@ -6162,11 +6288,11 @@ function lookPanel() { // P > LOOK: at the top of the panel
   $('kvclear').addEventListener('click', e => { e.target.blur(); lookKVClear(); });
 }
 function lookSync() {
-  const $ = id => document.getElementById('o_' + id); if (!$('look')) return;
-  const out = (id, s) => { const o = document.getElementById('v_' + id); if (o) o.textContent = s; };
+  const $ = id => pGet('o_' + id); if (!$('look')) return;
+  const out = (id, s) => { const o = pGet('v_' + id); if (o) o.textContent = s; };
   for (const k of ['look', 'kvfit', 'cspec', 'cbadge']) $(k).value = opt[k];
   for (const k of PLOOKB) $(k).checked = !!+opt[k];
-  for (const k of ['csparkle', 'cbubble', 'kvmove']) { if (document.activeElement !== $(k)) $(k).value = opt[k]; out(k, Math.round(opt[k] * 100) + '%'); }
+  for (const k of ['csparkle', 'cbubble', 'kvmove']) { if (pDoc().activeElement !== $(k)) $(k).value = opt[k]; out(k, Math.round(opt[k] * 100) + '%'); }
   $('lookset').hidden = opt.look === 'default';
   $('kvclear').disabled = LOOK.kvFrom !== 'own';
   $('kvinfo').textContent = LOOK.kv ? tr('kv_on').replace('{name}', LOOK.kvName) : tr('kv_none');
@@ -6856,19 +6982,19 @@ if (typeof lookScope === 'function') lookScope = (prev => function () { return s
 lookFont = (prev => function (px, sc) { return skOn() ? skFont(px, 500, sc) : prev(px, sc); })(lookFont);
 lookPanel = (prev => function () { // P > LOOK: the star look's own settings under the cute look's
   prev();
-  if (!panelEl.innerHTML || !document.getElementById('o_lookset') || document.getElementById('o_starset')) return;
+  if (!panelEl.innerHTML || !pGet('o_lookset') || pGet('o_starset')) return;
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const rng2 = id => `<input type="range" id="o_${id}" min="0" max="1" step="0.05">`;
-  document.getElementById('o_lookset').insertAdjacentHTML('afterend', `<div id="o_starset">` + row(tr('l_sspec'), `<select id="o_sspec">${['astrolabe', 'horizon', 'off'].map(k => `<option value="${k}">${tr('o_ss_' + k)}</option>`).join('')}</select>`)
+  pGet('o_lookset').insertAdjacentHTML('afterend', `<div id="o_starset">` + row(tr('l_sspec'), `<select id="o_sspec">${['astrolabe', 'horizon', 'off'].map(k => `<option value="${k}">${tr('o_ss_' + k)}</option>`).join('')}</select>`)
     + row(tr('l_sstars'), rng2('sstars'), 'sstars') + row(tr('l_smeteor'), rng2('smeteor'), 'smeteor') + row(tr('l_sturn'), rng2('sturn'), 'sturn') + row(tr('l_smove'), rng2('smove'), 'smove') + row(tr('l_sbounce'), rng2('sbounce'), 'sbounce') + `<small>${tr('x_star')}</small></div>`);
-  document.getElementById('o_sspec').addEventListener('change', e => { setOpt('sspec', e.target.value); e.target.blur(); });
-  for (const k of ['sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) document.getElementById('o_' + k).addEventListener('input', e => setOpt(k, e.target.value));
+  pGet('o_sspec').addEventListener('change', e => { setOpt('sspec', e.target.value); e.target.blur(); });
+  for (const k of ['sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) pGet('o_' + k).addEventListener('input', e => setOpt(k, e.target.value));
 })(lookPanel);
 lookSync = (prev => function () {
   prev();
-  const $ = id => document.getElementById('o_' + id); if (!$('look') || !$('starset') || !$('lookset')) return;
+  const $ = id => pGet('o_' + id); if (!$('look') || !$('starset') || !$('lookset')) return;
   $('lookset').hidden = opt.look !== 'cute'; $('starset').hidden = opt.look !== 'star'; $('sspec').value = opt.sspec;
-  for (const k of ['sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) { if (document.activeElement !== $(k)) $(k).value = opt[k]; const o = document.getElementById('v_' + k); if (o) o.textContent = Math.round(opt[k] * 100) + '%'; }
+  for (const k of ['sstars', 'smeteor', 'sturn', 'smove', 'sbounce']) { if (pDoc().activeElement !== $(k)) $(k).value = opt[k]; const o = pGet('v_' + k); if (o) o.textContent = Math.round(opt[k] * 100) + '%'; }
 })(lookSync);
 if (!WE && window.lyraBridge && window.lyraBridge.look) { const prev = window.lyraBridge.look;
   window.lyraBridge.look = async function (a = {}) { // (the star look's palette and spectrum, and its settings beside the cute look's)
@@ -7314,11 +7440,11 @@ skCentre = (prev => function (P, sp, kick, bands, lit) { // (the subject, and sl
 })(skCentre);
 lookPanel = (prev => function () { // P > LOOK: the middle emblem, after the star look's own settings
   prev();
-  const set = document.getElementById('o_starset'); if (!set || document.getElementById('o_slyre')) return;
+  const set = pGet('o_starset'); if (!set || pGet('o_slyre')) return;
   set.insertAdjacentHTML('beforeend', `<label><span>${tr('l_slyre')}</span><select id="o_slyre">${PCHO.slyre.map(k => `<option value="${k}">${tr('o_sl_' + k)}</option>`).join('')}</select><output id="v_slyre"></output></label>`);
-  document.getElementById('o_slyre').addEventListener('change', e => { setOpt('slyre', e.target.value); e.target.blur(); });
+  pGet('o_slyre').addEventListener('change', e => { setOpt('slyre', e.target.value); e.target.blur(); });
 })(lookPanel);
-lookSync = (prev => function () { prev(); const el = document.getElementById('o_slyre'); if (el) el.value = opt.slyre; })(lookSync);
+lookSync = (prev => function () { prev(); const el = pGet('o_slyre'); if (el) el.value = opt.slyre; })(lookSync);
 if (!WE && window.lyraBridge && window.lyraBridge.look) { const prev = window.lyraBridge.look;
   window.lyraBridge.look = async function (a = {}) { const r = await prev.call(this, a); r.settings.slyre = opt.slyre; return r; }; }
 // ---------- the timeline (2026-12-16, the scene's first piece): cues that change the look at a place in the song. A cue's time is a
@@ -8139,7 +8265,7 @@ function g3Layer(pos) { // the 3D layer into the view (called by backdrop(): 'ba
 
 // ---- P > 3D ----
 function g3Panel() {
-  const at = document.getElementById('o_reset'); if (!at || document.getElementById('o_g3pick')) return;
+  const at = pGet('o_reset'); if (!at || pGet('o_g3pick')) return;
   const sel = (id, items) => `<select id="o_${id}">${items.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const sld = (id, a, b, st) => `<input type="range" id="o_${id}" min="${a}" max="${b}" step="${st}">`, ck = k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`;
@@ -8148,7 +8274,7 @@ function g3Panel() {
     + G3SL.map(([k, a, b, st]) => row(tr('l_' + k), sld(k, a, b, st), k)).join('')
     + row(tr('l_g3anim'), sel('g3anim', [['loop', tr('o_g3a_loop')], ['bars', tr('o_g3a_bars')], ['off', tr('o_g3a_off')]])) + row(tr('l_g3abars'), sld('g3abars', 0.25, 16, 0.25), 'g3abars')
     + row(tr('l_g3clip'), sel('g3clip', [])) + `<div class="chk"><button id="o_g3pick">${tr('b_g3pick')}</button><button id="o_g3clear">${tr('b_g3clear')}</button></div><small id="o_g3info"></small>`);
-  const $ = id => document.getElementById('o_' + id);
+  const $ = id => pGet('o_' + id);
   $('g3').addEventListener('change', e => { setOpt('g3', e.target.checked ? 'on' : 'off'); e.target.blur(); });
   $('g3pos').addEventListener('change', e => { setOpt('g3pos', e.target.value); e.target.blur(); });
   $('g3anim').addEventListener('change', e => { setOpt('g3anim', e.target.value); e.target.blur(); });
@@ -8163,15 +8289,15 @@ function g3Panel() {
 const G3SL = [['g3yaw', -180, 180, 1, '°'], ['g3pitch', -80, 80, 1, '°'], ['g3dist', 2, 40, 0.1, ''], ['g3fov', 15, 110, 1, '°'], ['g3h', -5, 5, 0.05, ''],
   ['g3spin', -45, 45, 0.5, '°'], ['g3push', 0, 2, 0.05, ''], ['g3amt', 0, 1, 0.01, '%'], ['g3msize', 0.1, 5, 0.05, '×']];
 function g3Sync() {
-  const $ = id => document.getElementById('o_' + id); if (!$('g3pick')) return;
-  const out = (id, s) => { const o = document.getElementById('v_' + id); if (o) o.textContent = s; };
+  const $ = id => pGet('o_' + id); if (!$('g3pick')) return;
+  const out = (id, s) => { const o = pGet('v_' + id); if (o) o.textContent = s; };
   $('g3').checked = opt.g3 === 'on'; $('g3pos').value = opt.g3pos; $('g3form').value = opt.g3form; $('g3form').disabled = !+opt.g3bars; for (const k of ['g3stars', 'g3bars', 'g3model']) $(k).checked = !!+opt[k];
-  for (const [k, , , , u] of G3SL) { if (document.activeElement !== $(k)) $(k).value = opt[k]; out(k, u === '%' ? Math.round(opt[k] * 100) + '%' : u === '×' ? '×' + opt[k] : (Math.round(opt[k] * 100) / 100) + u); }
+  for (const [k, , , , u] of G3SL) { if (pDoc().activeElement !== $(k)) $(k).value = opt[k]; out(k, u === '%' ? Math.round(opt[k] * 100) + '%' : u === '×' ? '×' + opt[k] : (Math.round(opt[k] * 100) / 100) + u); }
   $('g3clear').disabled = !G3M.mod;
   const cl = G3M.mod && G3M.mod.clips || [], cs = $('g3clip'), key = cl.map(c => c.name).join('\n'); // (the model's animations, by name)
   if (cs.dataset.of !== key) { cs.dataset.of = key; cs.innerHTML = cl.map((c, i) => `<option value="${i + 1}">${String(c.name).replace(/[&<>"]/g, ch => `&#${ch.charCodeAt(0)};`)} (${Math.round(c.len * 10) / 10} s)</option>`).join(''); }
   cs.value = String(Math.min(cl.length, opt.g3clip)); cs.disabled = !cl.length; $('g3anim').value = opt.g3anim; $('g3anim').disabled = !cl.length;
-  if (document.activeElement !== $('g3abars')) $('g3abars').value = opt.g3abars; out('g3abars', String(opt.g3abars)); $('g3abars').disabled = !cl.length || opt.g3anim !== 'bars';
+  if (pDoc().activeElement !== $('g3abars')) $('g3abars').value = opt.g3abars; out('g3abars', String(opt.g3abars)); $('g3abars').disabled = !cl.length || opt.g3anim !== 'bars';
   $('g3info').textContent = G3.bad ? tr('g3_bad').replace('{why}', G3.bad) : G3M.mod ? tr('g3_on').replace('{name}', G3M.name).replace('{tris}', G3M.mod.tris.toLocaleString()) + (cl.length ? ' · ' + tr('g3_anims').replace('{n}', cl.length) : '') : opt.g3 === 'on' ? tr('g3_none') : tr('g3_off');
 }
 function g3Describe(tt) { // the layer for the bridge: is it on, can it draw, the model, the camera now (or at tt)
@@ -8503,7 +8629,7 @@ function g3Form() { // the shape the spectrum takes now: the strings where the s
   return opt.g3form === 'strings' && opt.look === 'star' ? 'strings' : 'rings';
 }
 if (typeof g3Sync === 'function') g3Sync = (prev => function () { // (P > 3D: the strings offered in the star look only)
-  prev(); const el = typeof document !== 'undefined' && document.getElementById('o_g3form'); if (!el || !el.options) return;
+  prev(); const el = typeof document !== 'undefined' && pGet('o_g3form'); if (!el || !el.options) return;
   const here = g3FormHere(); for (const o of Array.from(el.options)) o.hidden = o.disabled = !here.includes(o.value);
   el.value = here.includes(opt.g3form) ? opt.g3form : 'rings';
 })(g3Sync);
@@ -8915,14 +9041,14 @@ function g3MoreDraw(gl, vp, cam, tt, kick, h) { // (from g3Layer, before the spe
 
 // ---- P > 3D: the look's three switches under the spectrum's shape
 if (typeof g3Panel === 'function') g3Panel = (prev => function () {
-  prev(); const at = typeof document !== 'undefined' && document.getElementById('o_g3form'); if (!at || document.getElementById('o_g3dome')) return;
+  prev(); const at = typeof document !== 'undefined' && pGet('o_g3form'); if (!at || pGet('o_g3dome')) return;
   const row = at.closest ? at.closest('label') : at.parentNode, all = [].concat(...Object.values(G3X));
   row.insertAdjacentHTML('afterend', `<div class="chk" id="o_g3more"><span>${tr('l_g3more')}</span>` + all.map(k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`).join('') + '</div>');
-  for (const k of all) document.getElementById('o_' + k).addEventListener('change', e => { setOpt(k, e.target.checked ? 1 : 0); e.target.blur(); });
+  for (const k of all) pGet('o_' + k).addEventListener('change', e => { setOpt(k, e.target.checked ? 1 : 0); e.target.blur(); });
 })(g3Panel);
 if (typeof g3Sync === 'function') g3Sync = (prev => function () {
-  prev(); if (typeof document === 'undefined' || !document.getElementById('o_g3dome')) return;
-  const here = g3XHere(); for (const k of [].concat(...Object.values(G3X))) { const el = document.getElementById('o_' + k), lab = el && el.parentNode; if (!el) continue; el.checked = !!+opt[k]; if (lab) lab.hidden = !here.includes(k); }
+  prev(); if (typeof document === 'undefined' || !pGet('o_g3dome')) return;
+  const here = g3XHere(); for (const k of [].concat(...Object.values(G3X))) { const el = pGet('o_' + k), lab = el && el.parentNode; if (!el) continue; el.checked = !!+opt[k]; if (lab) lab.hidden = !here.includes(k); }
 })(g3Sync);
 
 // ---- for an export (meta.layer3d.more): which are on and where they stand, so an AI or a script can build them (not built by the bridge's scripts yet)

@@ -1,5 +1,6 @@
 // ---------- the settings panel (P) ----------
 const panelEl = document.getElementById('panel'); let panelT = null;
+const pDoc = () => panelEl.ownerDocument || document, pGet = id => { const d = pDoc(); return document.getElementById(id) || (d !== document ? d.getElementById(id) : null); }; // (the document the settings window is in, the page's or the small window's, and a control of it by its id: 62-panel-out.js)
 function setOpt(k, v) { // a setting changed: keep it, save, and redo what hangs on it
   const rpm0 = k === 'spin' || k === 'rpm' ? discRpm() : 0;
   opt[k] = pFix(k, v); if (k === 'fx') savedFx = opt.fx; optSave();
@@ -39,7 +40,7 @@ function panelBuild() {
     + `<h4>${tr('s_extra')}</h4><div class="chk">` + PEXTRA.map(k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`).join('') + `</div><small>${tr('x_extra')}</small>`
     + row(tr('l_fx'), '<input type="text" id="o_fx" spellcheck="false" placeholder="blur@back:0.4">')
     + `<button id="o_reset">${tr('reset')}</button>`; // (the other sections' controls go in before this one; hidden in the window, which has its own)
-  const $ = id => document.getElementById('o_' + id), done = el => { if (el.type !== 'range' && el.type !== 'text' && el.type !== 'number') el.blur(); };
+  const $ = id => pGet('o_' + id), done = el => { if (el.type !== 'range' && el.type !== 'text' && el.type !== 'number') el.blur(); };
   const on = (id, ev, fn) => $(id).addEventListener(ev, e => { fn(e.target); done(e.target); });
   on('lang', 'change', el => setOpt('lang', el.value));
   on('n', 'change', el => setOpt('meter', `${el.value}/${opt.meter.split('/')[1]}`));
@@ -71,13 +72,13 @@ function panelBuild() {
 }
 function panelSync() { // the controls show the settings (and what auto picked)
   if (!panelEl.firstChild) panelBuild();
-  const $ = id => document.getElementById('o_' + id), out = (id, v) => { document.getElementById('v_' + id).textContent = v; }, m = meter();
+  const $ = id => pGet('o_' + id), out = (id, v) => { pGet('v_' + id).textContent = v; }, m = meter();
   $('lang').value = opt.lang;
   const [n, d] = opt.meter.split('/'); $('n').value = n; $('d').value = d; $('sub').value = opt.sub;
-  if (document.activeElement !== $('group')) $('group').value = opt.group; $('group').placeholder = m.g.every(x => x === 1) ? tr('ph_group_each') : tr('ph_group').replace('{g}', m.g.join('+'));
+  if (pDoc().activeElement !== $('group')) $('group').value = opt.group; $('group').placeholder = m.g.every(x => x === 1) ? tr('ph_group_each') : tr('ph_group').replace('{g}', m.g.join('+'));
   out('n', m.label.split(' ')[0]); out('steps', `${m.steps}`);
   $('bmode').value = opt.bpm === 'auto' ? 'auto' : 'man'; $('bpm').disabled = opt.bpm === 'auto';
-  if (document.activeElement !== $('bpm')) $('bpm').value = clockMap().bpm.toFixed(1); out('bpm', clockMap().bpm.toFixed(1));
+  if (pDoc().activeElement !== $('bpm')) $('bpm').value = clockMap().bpm.toFixed(1); out('bpm', clockMap().bpm.toFixed(1));
   for (const k of ['offset', 'shatter', 'travel', 'frame', 'width']) $(k).value = opt[k];
   $('sens').value = Math.log2(opt.sens);
   out('offset', `${opt.offset > 0 ? '+' : ''}${opt.offset}`); out('sens', `×${opt.sens.toFixed(2)}`); out('shatter', `×${opt.shatter.toFixed(2)}`);
@@ -88,11 +89,11 @@ function panelSync() { // the controls show the settings (and what auto picked)
   $('rpm').value = opt.rpm; $('rpm').style.opacity = opt.spin === 'man' ? '' : '0.4'; out('rpm', `${+discRpm().toFixed(1)}`); // (the speed in use; the slider's own when spin is manual)
   $('lpos').value = opt.lpos; $('lsize').value = opt.lsize;
   const Lc = LY.cur, lo = Lc ? Lc.off / 1000 : 0; $('loff').disabled = !Lc; $('lrcclear').disabled = !Lc; $('lrcpick').disabled = !song;
-  if (document.activeElement !== $('loff')) $('loff').value = lo; out('loff', `${lo > 0 ? '+' : ''}${lo.toFixed(2)} s`);
+  if (pDoc().activeElement !== $('loff')) $('loff').value = lo; out('loff', `${lo > 0 ? '+' : ''}${lo.toFixed(2)} s`);
   $('linfo').textContent = (Lc ? tr('ly_on').replace('{name}', Lc.name).replace('{n}', Lc.lines.filter(l => l.text).length) : song ? tr('ly_none') : tr('ly_nosong')) + (LY.msg ? ' · ' + LY.msg : '');
   const pic = discPic(); $('imgclear').disabled = !userPic; $('crop').disabled = !cropOf();
   $('dinfo').textContent = !pic ? tr('di_none') : pic === (NOW && NOW.cover) ? tr('di_cover') : tr('di_image').replace('{name}', userPic.name);
-  if (document.activeElement !== $('fx')) $('fx').value = opt.fx;
+  if (pDoc().activeElement !== $('fx')) $('fx').value = opt.fx;
   subjSync(); lyrPanelSync(); g3Sync(); lookSync(); pwSync();
 }
 function applyLang() { // the interface in opt.lang (auto: the browser's first language): the key line, the readout, the message, the panel
@@ -101,7 +102,7 @@ function applyLang() { // the interface in opt.lang (auto: the browser's first l
   if (WE) return; // (the wallpaper shows no interface text: its labels are WE's)
   document.getElementById('keys').innerHTML = [[tr('k_space'), 'h_play'], ['&larr; &rarr;', 'h_seek'], ['F', 'h_full'], ['S', 'h_letters'], ['G', 'h_guides'],
     ['T', 'h_theme'], ['O', 'h_open'], ['L', 'h_list'], ['N', 'h_next'], ['P', 'h_settings'], ['B', 'h_tap'], ['E', 'h_export'], ['[ ]', 'h_inout'], ['M', 'h_phrases'], ['K', 'h_timeline'], ['Ctrl+S', 'h_project']].map(([k, h]) => k === 'P' ? `<button type="button" id="keyP"><b>${k}</b> ${tr(h)}</button>` : `<b>${k}</b> ${tr(h)}`).join(' &nbsp; ');
-  const kp = document.getElementById('keyP'); if (kp && kp.addEventListener) kp.addEventListener('click', () => { panelEl.hidden = !panelEl.hidden; if (!panelEl.hidden) panelSync(); kp.blur(); }); // (P for a finger)
+  const kp = document.getElementById('keyP'); if (kp && kp.addEventListener) kp.addEventListener('click', () => { pwToggle(); kp.blur(); }); // (P for a finger)
   hudTxt = '';
   if (noteF && !dropEl.hidden) note(noteF);
   if (panelEl.firstChild) { panelEl.innerHTML = ''; panelSync(); }

@@ -90,7 +90,7 @@ function hud() {
   const txt = `${fmt(s)} / ${fmt(song.dur)}   ${tr('pb_bar')} ${bn}.${bt}   ${song.map.bpm.toFixed(1)} BPM   ${state}   ${pos}${plLoading ? `${tr('st_loading')} · ${plLoading}` : song.name}`;
   if (!lpanelEl.hidden) { const b = document.getElementById('l_play'); if (b && b.textContent !== (playing ? '❚❚' : '▶')) b.textContent = playing ? '❚❚' : '▶'; }
   if (txt !== hudTxt) ttEl.textContent = hudTxt = txt;
-  hudEl.classList.toggle('calm', playing && seekDrag === null && performance.now() - lastMove > 3000 && panelEl.hidden && xpanelEl.hidden && lpanelEl.hidden);
+  hudEl.classList.toggle('calm', playing && seekDrag === null && performance.now() - lastMove > 3000 && (panelEl.hidden || !!PWO.w) && xpanelEl.hidden && lpanelEl.hidden);
   drawSeek();
 }
 if (!WE) {

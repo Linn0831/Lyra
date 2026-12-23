@@ -123,12 +123,13 @@ function plMatch(entries) { // FIND FILES: picked files -> the songs not open, b
 async function pickFiles(kind) { // [{ file, handle }] from the browser's chooser (handles where it has them); kind: 'any' | 'audio' | 'image' | 'list'
   const acc = { audio: ['audio/*', ['.mp3', '.wav', '.flac', '.ogg', '.opus', '.m4a', '.aac', '.aiff']], image: ['image/*', ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp']], list: ['application/json', ['.json']], lyrics: ['text/plain', ['.lrc', '.srt', '.ass', '.ssa']], model: ['model/gltf-binary', ['.glb', '.gltf']] };
   const kinds = kind === 'any' ? ['audio', 'image', 'list', 'lyrics', 'model'] : [kind], many = kind !== 'image' && kind !== 'list' && kind !== 'lyrics' && kind !== 'model';
-  if (window.showOpenFilePicker) {
-    try { const hs = await showOpenFilePicker({ multiple: many, types: kinds.map(k => ({ description: k, accept: { [acc[k][0]]: acc[k][1] } })) });
+  const w = pwAt(); // (the window that was clicked: the settings may be in one of their own)
+  if (w.showOpenFilePicker) {
+    try { const hs = await w.showOpenFilePicker({ multiple: many, types: kinds.map(k => ({ description: k, accept: { [acc[k][0]]: acc[k][1] } })) });
       return Promise.all(hs.map(async h => ({ file: await h.getFile(), handle: h }))); }
     catch (e) { if (e && e.name === 'AbortError') return []; /* else: the plain chooser */ }
   }
-  return new Promise(res => { const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = many; inp.accept = kinds.map(k => [acc[k][0], ...acc[k][1]].join(',')).join(',');
+  return new Promise(res => { const inp = w.document.createElement('input'); inp.type = 'file'; inp.multiple = many; inp.accept = kinds.map(k => [acc[k][0], ...acc[k][1]].join(',')).join(',');
     inp.addEventListener('change', () => res(Array.from(inp.files || []).map(file => ({ file, handle: null })))); inp.click(); });
 }
 async function takeFiles(entries, play = true) { // dropped or chosen files: songs into the list, a picture onto the disc, a .json list, project, scene or preset opened, a look's .toml put on, .lrc lyrics to their songs

@@ -61,11 +61,12 @@ const dropEntries = dt => { // the dropped files, with their handles where the b
 };
 if (!WE) addEventListener('dragover', e => { e.preventDefault(); if (plDragId) return; if (!busy && !dropEl.classList.contains('over')) { idle(); dropEl.classList.add('over'); } });
 if (!WE) addEventListener('dragleave', e => { if (e.relatedTarget) return; dropEl.classList.remove('over'); if (!busy) dropEl.hidden = true; });
-if (!WE) addEventListener('drop', e => { // (the wallpaper takes no files, no keys)
+function onDrop(e) { // files dropped on the page, or on the settings' own small window
   e.preventDefault(); dropEl.classList.remove('over'); if (plDragId) return;
   const p = dropEntries(e.dataTransfer); if (!busy) dropEl.hidden = true; // (songs into the playlist, the first one playing; a picture onto the disc; a .json list opened)
   p.then(es => { if (es.length) takeFiles(es, true); });
-});
+}
+if (!WE) addEventListener('drop', onDrop); // (the wallpaper takes no files, no keys)
 const openFiles = () => pickFiles('any').then(es => { if (es.length) takeFiles(es, true); });
 dropEl.addEventListener('click', () => { if (!busy) { dropEl.hidden = true; openFiles(); } }); // a message panel: click it away (and choose files)
 pick.addEventListener('change', () => { const es = Array.from(pick.files || []).map(file => ({ file, handle: null })); if (es.length) takeFiles(es, true); pick.value = ''; });

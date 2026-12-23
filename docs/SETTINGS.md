@@ -5,15 +5,28 @@ what a setting does as you change it. Its lettering, colours, corners and lines 
 
 ## The window
 
-- **The top line**: the look (standard, cute, star), light or dark, the search, fold, close.
+- **The top line**: the look (standard, cute, star), light or dark, the search, pop out, fold, close.
 - **The second line, the look's settings file**: which copy is in use and how many settings are not at their defaults; undo, save a copy, export, import, edit as text, defaults.
 - **Fold** puts these two on one line, for a larger picture. The window remembers whether it is folded, the category and its height. Drag its top edge for the height; double-click for the usual one.
 - **The categories**: the look's own first; after the line, marked "every look", the three that stay the same whatever the look (beat and tempo, lyrics file, language).
 - **A dot** before a setting: it is not at its default; press the dot to put it back. Each category has the same for all of its settings.
 - **The search** looks through every category, and says when a setting is in another look.
 
-Keys: `/` searches, the left and right arrows go through the categories, Tab goes from setting to setting, the arrows move a slider, Esc clears the search or closes
-the window. A setting changed from the keyboard keeps the focus; one changed with the mouse lets go of it, so Space still plays.
+## In a small window of its own
+
+"Pop out" takes the settings out of the page into a small window: the picture has the whole page again, and the small window stays on top of the others, so you can put it
+beside the picture or on a second screen. Its categories go down the left ("fold" under them leaves only their icons). Its "dock" button, or closing it, puts the settings
+back at the foot. P puts them away altogether, and brings them up the way they were last used.
+
+- Chrome and Edge (116 or later) and Firefox (151 or later) have such a window; it works for a `lyra.html` opened from the disk too. Other desktop browsers get a plain
+  pop-up, which can go behind the page; where that is blocked, the settings stay at the foot and say so. On a phone there is no button.
+- The page may ask for a size but not for a place: the browser decides where the window opens, and Chrome opens it again where you left it.
+- It is the same settings window: the keys (Space plays too), files dropped on it and the look's art work there. It closes with the page.
+
+## Keys
+
+`/` searches, the left and right arrows go through the categories (up and down too in the small window), Tab goes from setting to setting, the arrows move a slider, Esc clears the search or closes
+the docked window. A setting changed from the keyboard keeps the focus; one changed with the mouse lets go of it, so Space still plays.
 
 ## What is shared and what is not
 

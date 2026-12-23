@@ -84,7 +84,7 @@ async function cropOpen() {
   f.getContext('2d').drawImage(im, 0, 0, f.width, f.height); if (im.close) im.close();
   CR.full = f; CR.of = of; CR.song = s; CR.blob = blob; CR.drag = null; CR.c = cropFix(QCROP || (of === 'image' ? userPic.crop : s.coverCrop), f.width, f.height);
   for (const [id, key] of [['cropT', 's_crop'], ['cropH', 'cr_hint'], ['cropZL', 'l_zoom'], ['cropOK', 'b_use'], ['cropNo', 'x_cancel']]) document.getElementById(id).textContent = tr(key);
-  cropEl.hidden = false; cropDraw();
+  cropEl.hidden = false; cropDraw(); if (PWO.w) try { window.focus(); } catch (_) { /* it stays behind the small window */ } // (the picture is in the page)
 }
 function cropDraw() { // the picture under the circle: what is outside it dimmed, the disc's four ticks, the spindle hole where it will come
   const f = CR.full, c = CR.c; if (!f || !c) return;

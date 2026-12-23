@@ -9,7 +9,7 @@ export async function windowChars() {
   const p = await loadPage(), out = {};
   for (const lang of ['zh-Hant', 'zh-Hans', 'en']) {
     const all = JSON.parse(p.run(`JSON.stringify(Object.entries(I18N['en']).map(([k, v]) => [k, I18N[${JSON.stringify(lang)}][k] === undefined ? v : I18N[${JSON.stringify(lang)}][k]]))`));
-    const set = new Set(' 0123456789.,:;+-−×/%°()[]…·▾▴ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz');
+    const set = new Set(' 0123456789.,:;+-−×/%°()[]…·▾▴«»ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz');
     for (const [k, v] of all) if (KEYS.test(k)) for (const c of String(v)) if (c >= ' ') set.add(c);
     out[lang] = [...set].sort().join('');
   }

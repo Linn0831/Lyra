@@ -408,7 +408,7 @@ function g3Layer(pos) { // the 3D layer into the view (called by backdrop(): 'ba
 
 // ---- P > 3D ----
 function g3Panel() {
-  const at = document.getElementById('o_reset'); if (!at || document.getElementById('o_g3pick')) return;
+  const at = pGet('o_reset'); if (!at || pGet('o_g3pick')) return;
   const sel = (id, items) => `<select id="o_${id}">${items.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
   const row = (lab, ctl, out = '') => `<label><span>${lab}</span>${ctl}<output id="v_${out}"></output></label>`;
   const sld = (id, a, b, st) => `<input type="range" id="o_${id}" min="${a}" max="${b}" step="${st}">`, ck = k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`;
@@ -417,7 +417,7 @@ function g3Panel() {
     + G3SL.map(([k, a, b, st]) => row(tr('l_' + k), sld(k, a, b, st), k)).join('')
     + row(tr('l_g3anim'), sel('g3anim', [['loop', tr('o_g3a_loop')], ['bars', tr('o_g3a_bars')], ['off', tr('o_g3a_off')]])) + row(tr('l_g3abars'), sld('g3abars', 0.25, 16, 0.25), 'g3abars')
     + row(tr('l_g3clip'), sel('g3clip', [])) + `<div class="chk"><button id="o_g3pick">${tr('b_g3pick')}</button><button id="o_g3clear">${tr('b_g3clear')}</button></div><small id="o_g3info"></small>`);
-  const $ = id => document.getElementById('o_' + id);
+  const $ = id => pGet('o_' + id);
   $('g3').addEventListener('change', e => { setOpt('g3', e.target.checked ? 'on' : 'off'); e.target.blur(); });
   $('g3pos').addEventListener('change', e => { setOpt('g3pos', e.target.value); e.target.blur(); });
   $('g3anim').addEventListener('change', e => { setOpt('g3anim', e.target.value); e.target.blur(); });
@@ -432,15 +432,15 @@ function g3Panel() {
 const G3SL = [['g3yaw', -180, 180, 1, '°'], ['g3pitch', -80, 80, 1, '°'], ['g3dist', 2, 40, 0.1, ''], ['g3fov', 15, 110, 1, '°'], ['g3h', -5, 5, 0.05, ''],
   ['g3spin', -45, 45, 0.5, '°'], ['g3push', 0, 2, 0.05, ''], ['g3amt', 0, 1, 0.01, '%'], ['g3msize', 0.1, 5, 0.05, '×']];
 function g3Sync() {
-  const $ = id => document.getElementById('o_' + id); if (!$('g3pick')) return;
-  const out = (id, s) => { const o = document.getElementById('v_' + id); if (o) o.textContent = s; };
+  const $ = id => pGet('o_' + id); if (!$('g3pick')) return;
+  const out = (id, s) => { const o = pGet('v_' + id); if (o) o.textContent = s; };
   $('g3').checked = opt.g3 === 'on'; $('g3pos').value = opt.g3pos; $('g3form').value = opt.g3form; $('g3form').disabled = !+opt.g3bars; for (const k of ['g3stars', 'g3bars', 'g3model']) $(k).checked = !!+opt[k];
-  for (const [k, , , , u] of G3SL) { if (document.activeElement !== $(k)) $(k).value = opt[k]; out(k, u === '%' ? Math.round(opt[k] * 100) + '%' : u === '×' ? '×' + opt[k] : (Math.round(opt[k] * 100) / 100) + u); }
+  for (const [k, , , , u] of G3SL) { if (pDoc().activeElement !== $(k)) $(k).value = opt[k]; out(k, u === '%' ? Math.round(opt[k] * 100) + '%' : u === '×' ? '×' + opt[k] : (Math.round(opt[k] * 100) / 100) + u); }
   $('g3clear').disabled = !G3M.mod;
   const cl = G3M.mod && G3M.mod.clips || [], cs = $('g3clip'), key = cl.map(c => c.name).join('\n'); // (the model's animations, by name)
   if (cs.dataset.of !== key) { cs.dataset.of = key; cs.innerHTML = cl.map((c, i) => `<option value="${i + 1}">${String(c.name).replace(/[&<>"]/g, ch => `&#${ch.charCodeAt(0)};`)} (${Math.round(c.len * 10) / 10} s)</option>`).join(''); }
   cs.value = String(Math.min(cl.length, opt.g3clip)); cs.disabled = !cl.length; $('g3anim').value = opt.g3anim; $('g3anim').disabled = !cl.length;
-  if (document.activeElement !== $('g3abars')) $('g3abars').value = opt.g3abars; out('g3abars', String(opt.g3abars)); $('g3abars').disabled = !cl.length || opt.g3anim !== 'bars';
+  if (pDoc().activeElement !== $('g3abars')) $('g3abars').value = opt.g3abars; out('g3abars', String(opt.g3abars)); $('g3abars').disabled = !cl.length || opt.g3anim !== 'bars';
   $('g3info').textContent = G3.bad ? tr('g3_bad').replace('{why}', G3.bad) : G3M.mod ? tr('g3_on').replace('{name}', G3M.name).replace('{tris}', G3M.mod.tris.toLocaleString()) + (cl.length ? ' · ' + tr('g3_anims').replace('{n}', cl.length) : '') : opt.g3 === 'on' ? tr('g3_none') : tr('g3_off');
 }
 function g3Describe(tt) { // the layer for the bridge: is it on, can it draw, the model, the camera now (or at tt)
