@@ -30,3 +30,7 @@ __pycache__/
 # pictures in the docs: frames of the player's own code-drawn looks, with the demo song made in code
 !/docs/making-look-star/*.jpg
 !/docs/making-look-star/*.webp
+!/docs/making-look-cute/*.jpg
+!/docs/making-look-cute/*.webp
+!/docs/making-look-standard/*.jpg
+!/docs/making-look-standard/*.webp
