@@ -72,7 +72,7 @@ test('Blender: the stars and pillars, built in 3D, follow the data frame by fram
 test('Blender: the strings and the rings, built in 3D, follow the data frame by frame (needs LYRA_BPY)', { skip: !process.env.LYRA_BPY && 'set LYRA_BPY to a Python with bpy' }, async () => {
   for (const pre of ["setOpt('look', 'star'); render(); opt.g3form = 'strings';", "setOpt('look', 'cute'); render(); opt.g3form = 'auto';", "opt.g3form = 'rings';"]) {
     const p = await page(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyra-3d-'));
-    p.run(`opt.g3 = 'on'; opt.g3spin = 7; opt.g3pitch = 20; opt.sens = 1.6; ${pre}`);
+    p.run(`${pre} opt.g3 = 'on'; opt.g3spin = 7; opt.g3pitch = 20; opt.sens = 1.6;`); // (the look first: each keeps its own settings)
     const d = JSON.parse(p.run(`brPack({ fps: 10, from: 0, to: 6, w: 1920, h: 1080, bands: 8 })`).data); assert.ok(d.meta.layer3d.strings || d.meta.layer3d.rings, pre);
     fs.writeFileSync(path.join(dir, 'lyra-data.json'), JSON.stringify(d));
     const r = spawnSync(process.env.LYRA_BPY, [path.join(ROOT, 'tools/check-blender-3d.py'), ROOT, dir], { encoding: 'utf8', cwd: os.tmpdir(), timeout: 300000 });
@@ -123,7 +123,7 @@ function aeRun(dir, cfg) {
 test('After Effects: the strings are 3D shape layers in their plane whose paths ring as the page\'s; the rings rows of small lights', async () => {
   for (const [pre, form] of [["setOpt('look', 'star'); render(); opt.g3form = 'strings';", 'strings'], ["setOpt('look', 'cute'); render(); opt.g3form = 'auto';", 'rings']]) {
     const p = await page(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyra-ae3d-')), u = 100;
-    p.run(`opt.g3 = 'on'; opt.g3spin = 7; opt.sens = 1.6; ${pre}`);
+    p.run(`${pre} opt.g3 = 'on'; opt.g3spin = 7; opt.sens = 1.6;`);
     const d = JSON.parse(p.run(`brPack({ fps: 10, from: 0, to: 6, w: 1920, h: 1080, bands: 8 })`).data), L3 = d.meta.layer3d, C = d.channels;
     assert.equal(L3.form, form); assert.equal(L3.pillars, null);
     fs.writeFileSync(path.join(dir, 'lyra-data.json'), JSON.stringify(d));

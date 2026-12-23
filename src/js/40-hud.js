@@ -94,7 +94,7 @@ function hud() {
   drawSeek();
 }
 if (!WE) {
-  addEventListener('pointermove', () => { lastMove = performance.now(); });
+  for (const ev of ['pointermove', 'pointerdown']) addEventListener(ev, () => { lastMove = performance.now(); }); // (a finger's tap too)
   const at2 = e => { const r = seekEl.getBoundingClientRect(); return seekT(e.clientX - r.left, r.width); };
   seekEl.addEventListener('pointerdown', e => { if (!song || xp) return; e.preventDefault(); seekEl.setPointerCapture(e.pointerId);
     seekDrag = { was: playing }; if (playing) pause(); offset = at2(e); });

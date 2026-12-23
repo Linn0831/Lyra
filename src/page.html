@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lyra — music visualizer</title>
 <style>
   /* the interface face: Consolas has Latin (Vietnamese too) and Cyrillic but no CJK or Thai glyphs, so in those languages each one falls
@@ -22,6 +23,7 @@
   /* the HUD follows the theme (--hud-* set with the theme in render): round 5's key letters were a fixed #ddd, near-white on the light theme */
   #hud { position: fixed; left: 12px; right: 12px; bottom: 10px; font: 12px var(--mono); color: var(--hud-dim, #888); transition: opacity 0.4s; }
   #hud b { color: var(--hud-key, #ddd); font-weight: normal; }
+  #hud button { padding: 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; } #hud.calm button { pointer-events: none; } /* (P: also for a finger, where there are no keys) */
   #hud.calm { opacity: 0; } /* playing and the mouse still for a while: the HUD steps aside (it never shows in an export) */
   #tm { margin-bottom: 4px; color: var(--hud-acc, #12B6F0); white-space: pre; }
   #tt { display: block; margin-bottom: 3px; }
@@ -32,24 +34,23 @@
   #drop small { display: block; margin-top: 14px; font-size: 13px; letter-spacing: 0.08em; color: #888; }
   #drop[hidden] { display: none; }
   #drop.over div { border: 1px solid #F2479F; color: #F2479F; }
-  #panel, #xpanel, #lpanel { position: fixed; top: 12px; right: 12px; width: 318px; max-height: calc(100vh - 50px); overflow: auto; padding: 10px 14px 12px;
+  #xpanel, #lpanel { position: fixed; top: 12px; right: 12px; width: 318px; max-height: calc(100vh - 50px); overflow: auto; padding: 10px 14px 12px;
     font: 12px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid #12B6F0; box-sizing: border-box; }
-  #panel[hidden], #xpanel[hidden], #lpanel[hidden] { display: none; }
-  #panel h4, #xpanel h4, #lpanel h4 { margin: 10px 0 4px; font: inherit; color: #12B6F0; letter-spacing: 0.16em; }
-  #panel h4:first-child, #xpanel h4:first-child, #lpanel h4:first-child { margin-top: 0; }
-  #panel label, #xpanel label, #lpanel label { display: grid; grid-template-columns: 92px 1fr 48px; align-items: center; gap: 6px; margin: 3px 0; color: var(--dim); }
-  #panel output, #xpanel output, #lpanel output { text-align: right; color: var(--fg); }
-  #panel input[type=range], #xpanel input[type=range], #lpanel input[type=range] { width: 100%; margin: 0; accent-color: #12B6F0; }
-  #panel select, #panel input[type=text], #panel input[type=number], #panel button, #xpanel select, #xpanel input[type=text], #xpanel input[type=number], #xpanel button, #lpanel select, #lpanel input[type=text], #lpanel input[type=number], #lpanel button { box-sizing: border-box; width: 100%; font: inherit; color: var(--fg);
+  #xpanel[hidden], #lpanel[hidden] { display: none; }
+  #xpanel h4, #lpanel h4 { margin: 10px 0 4px; font: inherit; color: #12B6F0; letter-spacing: 0.16em; }
+  #xpanel h4:first-child, #lpanel h4:first-child { margin-top: 0; }
+  #xpanel label, #lpanel label { display: grid; grid-template-columns: 92px 1fr 48px; align-items: center; gap: 6px; margin: 3px 0; color: var(--dim); }
+  #xpanel output, #lpanel output { text-align: right; color: var(--fg); }
+  #xpanel input[type=range], #lpanel input[type=range] { width: 100%; margin: 0; accent-color: #12B6F0; }
+  #xpanel select, #xpanel input[type=text], #xpanel input[type=number], #xpanel button, #lpanel select, #lpanel input[type=text], #lpanel input[type=number], #lpanel button { box-sizing: border-box; width: 100%; font: inherit; color: var(--fg);
     background: transparent; border: 1px solid var(--line); padding: 1px 4px; }
-  #panel option, #xpanel option, #lpanel option { background: var(--bg); color: var(--fg); }
-  #panel input:disabled, #xpanel input:disabled, #lpanel input:disabled { opacity: 0.4; }
-  #panel .chk, #xpanel .chk, #lpanel .chk { display: grid; grid-template-columns: 1fr 1fr; }
-  #panel .chk label, #xpanel .chk label, #lpanel .chk label { grid-template-columns: 16px 1fr; margin: 2px 0; }
-  #panel .chk input, #xpanel .chk input, #lpanel .chk input { margin: 0; accent-color: #12B6F0; }
-  #panel button, #xpanel button, #lpanel button { margin-top: 10px; padding: 3px; cursor: pointer; color: #F2479F; border-color: #F2479F; letter-spacing: 0.12em; }
-  #panel small, #xpanel small, #lpanel small { display: block; margin-top: 8px; color: var(--dim); line-height: 1.45; }
-  #panel label.lkoff { opacity: 0.38; } #panel small.lknote { margin: 2px 0 8px; font-style: italic; } /* the settings the look does not use (74-look.js > lkGrey) */
+  #xpanel option, #lpanel option { background: var(--bg); color: var(--fg); }
+  #xpanel input:disabled, #lpanel input:disabled { opacity: 0.4; }
+  #xpanel .chk, #lpanel .chk { display: grid; grid-template-columns: 1fr 1fr; }
+  #xpanel .chk label, #lpanel .chk label { grid-template-columns: 16px 1fr; margin: 2px 0; }
+  #xpanel .chk input, #lpanel .chk input { margin: 0; accent-color: #12B6F0; }
+  #xpanel button, #lpanel button { margin-top: 10px; padding: 3px; cursor: pointer; color: #F2479F; border-color: #F2479F; letter-spacing: 0.12em; }
+  #xpanel small, #lpanel small { display: block; margin-top: 8px; color: var(--dim); line-height: 1.45; }
   #xpanel { right: auto; left: 12px; width: 340px; border-color: #F2479F; }
   #xd_list { max-height: 210px; overflow: auto; margin-top: 2px; }
   #xpanel .xdrow { display: grid; grid-template-columns: 16px 1fr 74px 26px; gap: 4px; align-items: center; margin: 2px 0; color: var(--dim); }
@@ -59,20 +60,6 @@
   #xpanel .xdrow small { grid-column: 2 / -1; margin-top: 0; }
   #xpanel .xdrow small:empty { display: none; }
   #xpanel .xdsmall { margin-top: 4px; color: var(--dim); border-color: var(--line); letter-spacing: 0.04em; }
-  #panel { display: flex; flex-direction: column; overflow: hidden; resize: both; padding: 0; min-width: 260px; min-height: 160px; max-width: calc(100vw - 8px); max-height: calc(100vh - 8px); }
-  #panel .pwhead { flex: none; padding: 8px 12px 6px; border-bottom: 1px solid var(--line); }
-  #panel .pwtitle { display: flex; align-items: center; gap: 8px; cursor: move; user-select: none; touch-action: none; }
-  #panel .pwtitle b { flex: none; color: #12B6F0; font-weight: normal; letter-spacing: 0.16em; }
-  #panel .pwtitle input { flex: 1; min-width: 60px; }
-  #panel .pwhead button { margin-top: 0; padding: 1px 6px; letter-spacing: 0.04em; }
-  #panel .pwtabs, #panel .pwmine { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; align-items: center; }
-  #panel .pwtabs button { color: var(--dim); border-color: var(--line); }
-  #panel .pwtabs button.on { color: var(--bg); background: #12B6F0; border-color: #12B6F0; }
-  #panel .pwmine select { flex: 1; min-width: 110px; }
-  #panel .pwhead small { margin-top: 4px; }
-  #panel .pwbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px 14px 12px; column-width: 300px; column-gap: 22px; }
-  #panel .pwbody section { break-inside: avoid; padding-top: 6px; }
-  #panel .pwbody section[hidden] { display: none; }
   #phstrip { position: fixed; left: 12px; right: 12px; bottom: 74px; padding: 8px 10px; font: 12px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid #12B6F0; box-sizing: border-box; }
   #phstrip[hidden] { display: none; }
   #phstrip canvas { display: block; width: 100%; height: 110px; cursor: crosshair; touch-action: none; }
@@ -143,6 +130,12 @@
   #lpanel #l_hlist { max-height: 24vh; }
   #lpanel #l_hnone:empty, #lpanel #l_hmsg:empty { display: none; }
 </style>
+<style>
+@@PANEL@@
+</style>
+<style id="lyra-fonts">
+@@FONTS@@
+</style>
 </head>
 <body>
 <canvas id="c" width="2560" height="1440"></canvas>
@@ -154,7 +147,7 @@
 <div id="tlpanel" hidden></div>
 <div id="drop" hidden><div><span id="dropT"></span><small id="dropS"></small></div></div>
 <div id="crop" hidden><div><h4 id="cropT"></h4><canvas id="cropC" width="720" height="720"></canvas><small id="cropH"></small><label><span id="cropZL"></span><input type="range" id="cropZ" min="1" max="8" step="0.01"></label><div class="row2"><button id="cropOK"></button><button id="cropNo"></button></div></div></div>
-<input type="file" id="pick" accept="audio/*,.mp3,.wav,.flac,.ogg,.opus,.m4a,image/*,.json,.lrc" multiple hidden>
+<input type="file" id="pick" accept="audio/*,.mp3,.wav,.flac,.ogg,.opus,.m4a,image/*,.json,.toml,.lrc" multiple hidden>
 <script>
 @@PARTS@@
 </script>

@@ -37,8 +37,8 @@ function panelBuild() {
     + row(tr('l_loff'), rng('loff', -5, 5, 0.05), 'loff')
     + `<div class="chk"><button id="o_lrcpick">${tr('b_lrc_pick')}</button><button id="o_lrcclear">${tr('b_lrc_clear')}</button></div><small id="o_linfo"></small><small>${tr('x_lyr')}</small>`
     + `<h4>${tr('s_extra')}</h4><div class="chk">` + PEXTRA.map(k => `<label><input type="checkbox" id="o_${k}"><span>${tr('c_' + k)}</span></label>`).join('') + `</div><small>${tr('x_extra')}</small>`
-    + `<button id="o_reset">${tr('reset')}</button>`
-    + `<small>${tr('foot')} meter=6/8 group=3+3 sub=8|16|t bpm=auto|175 offset sens shatter travel frame width idle=0|0.5|1|2|4 meters waves bar loud particles marks=0|1 dbline=0|1 waterfall ring scope=0|1 disc=corner|dial|behind|off dstyle=picture|label spin=auto|33|45|man|0 rpm=1..78 dhole=0|1 dcap=0|1 dsrc=cover|image crop=x,y,s lyr=0|1 lpos=low|top lsize=s|m|l xfade=0..60 xfunit=s|bar xfbars=1..32 xfdip=0..60 subj=on|off subjsize=200..2400 subjy=-400..400 subjtint=fg|own subjpulse=0..1 subject=URL lshow=1..4 lscale=30..100 lorder=main,ja-Latn,zh-Hans hist=0|1 lrc=URL loff=s fx=blur@back:0.4;invert@logo:1;static@all:0.2 lang=auto|en|zh-Hans|zh-Hant</small>`;
+    + row(tr('l_fx'), '<input type="text" id="o_fx" spellcheck="false" placeholder="blur@back:0.4">')
+    + `<button id="o_reset">${tr('reset')}</button>`; // (the other sections' controls go in before this one; hidden in the window, which has its own)
   const $ = id => document.getElementById('o_' + id), done = el => { if (el.type !== 'range' && el.type !== 'text' && el.type !== 'number') el.blur(); };
   const on = (id, ev, fn) => $(id).addEventListener(ev, e => { fn(e.target); done(e.target); });
   on('lang', 'change', el => setOpt('lang', el.value));
@@ -55,6 +55,7 @@ function panelBuild() {
   for (const k in PDISC) on(k, 'change', el => setOpt(k, el.value));
   on('rpm', 'input', el => { const v = el.value; if (opt.spin !== 'man') setOpt('spin', 'man'); setOpt('rpm', v); }); // (moving the slider is choosing the manual speed)
   for (const k of ['lpos', 'lsize']) on(k, 'change', el => setOpt(k, el.value));
+  on('fx', 'change', el => { const x = lcTake1('fx', { v: el.value, raw: el.value }); if (x.bad) { pwSay(x.bad); return; } setOpt('fx', x.v); });
   on('loff', 'input', el => { lyrOffset(Math.round(+el.value * 1000)); panelSync(); });
   on('lrcpick', 'click', () => pickFiles('lyrics').then(async es => { if (!es.length) return; if (!song) { note(() => [tr('s_lyr'), tr('ly_nosong')]); return; }
     let text = ''; try { text = lrcText(new Uint8Array(await es[0].file.arrayBuffer())); } catch (e) { /* unreadable */ }
@@ -65,8 +66,8 @@ function panelBuild() {
   on('crop', 'click', () => cropOpen());
   on('imgclear', 'click', () => clearUserPic());
   lyrPanel(); subjPanel(); g3Panel(); lookPanel(); // (the subject's own section, before the reset button: 72-subject.js; the look's at the top: 74-look.js)
-  pwDress(); // (the panel as a window: title bar, tabs, search, my presets; 61-panel-window.js. The controls keep their handlers)
-  on('reset', 'click', () => { for (const k in PDEF) opt[k] = PDEF[k]; savedFx = ''; setOpt('meter', PDEF.meter); if (song) react(song); applyLang(); });
+  pwDress(); // (the controls into the settings window's categories: 61-panel-window.js. They keep their ids and handlers)
+  on('reset', 'click', () => lcReset()); // (the look's own settings to their defaults: 85-look-config.js)
 }
 function panelSync() { // the controls show the settings (and what auto picked)
   if (!panelEl.firstChild) panelBuild();
@@ -91,14 +92,16 @@ function panelSync() { // the controls show the settings (and what auto picked)
   $('linfo').textContent = (Lc ? tr('ly_on').replace('{name}', Lc.name).replace('{n}', Lc.lines.filter(l => l.text).length) : song ? tr('ly_none') : tr('ly_nosong')) + (LY.msg ? ' · ' + LY.msg : '');
   const pic = discPic(); $('imgclear').disabled = !userPic; $('crop').disabled = !cropOf();
   $('dinfo').textContent = !pic ? tr('di_none') : pic === (NOW && NOW.cover) ? tr('di_cover') : tr('di_image').replace('{name}', userPic.name);
-  subjSync(); lyrPanelSync(); g3Sync(); lookSync();
+  if (document.activeElement !== $('fx')) $('fx').value = opt.fx;
+  subjSync(); lyrPanelSync(); g3Sync(); lookSync(); pwSync();
 }
 function applyLang() { // the interface in opt.lang (auto: the browser's first language): the key line, the readout, the message, the panel
   LANG = opt.lang === 'auto' ? langOf(navigator.language) : opt.lang;
   document.documentElement.lang = LANG;
   if (WE) return; // (the wallpaper shows no interface text: its labels are WE's)
   document.getElementById('keys').innerHTML = [[tr('k_space'), 'h_play'], ['&larr; &rarr;', 'h_seek'], ['F', 'h_full'], ['S', 'h_letters'], ['G', 'h_guides'],
-    ['T', 'h_theme'], ['O', 'h_open'], ['L', 'h_list'], ['N', 'h_next'], ['P', 'h_settings'], ['B', 'h_tap'], ['E', 'h_export'], ['[ ]', 'h_inout'], ['M', 'h_phrases'], ['K', 'h_timeline'], ['Ctrl+S', 'h_project']].map(([k, h]) => `<b>${k}</b> ${tr(h)}`).join(' &nbsp; ');
+    ['T', 'h_theme'], ['O', 'h_open'], ['L', 'h_list'], ['N', 'h_next'], ['P', 'h_settings'], ['B', 'h_tap'], ['E', 'h_export'], ['[ ]', 'h_inout'], ['M', 'h_phrases'], ['K', 'h_timeline'], ['Ctrl+S', 'h_project']].map(([k, h]) => k === 'P' ? `<button type="button" id="keyP"><b>${k}</b> ${tr(h)}</button>` : `<b>${k}</b> ${tr(h)}`).join(' &nbsp; ');
+  const kp = document.getElementById('keyP'); if (kp && kp.addEventListener) kp.addEventListener('click', () => { panelEl.hidden = !panelEl.hidden; if (!panelEl.hidden) panelSync(); kp.blur(); }); // (P for a finger)
   hudTxt = '';
   if (noteF && !dropEl.hidden) note(noteF);
   if (panelEl.firstChild) { panelEl.innerHTML = ''; panelSync(); }

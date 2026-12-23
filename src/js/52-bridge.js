@@ -231,6 +231,8 @@ function brDescribe() { // every setting: its value, its default and what it tak
     else if (k === 'meter') e.pattern = 'N/D: N 2 to 7, D 4 or 8';
     else if (k === 'group') e.pattern = 'group lengths joined by + that add up to N (empty: the usual grouping)';
     else if (k === 'fx') e.pattern = fxDescribe();
+    else if (P3B.includes(k) || PLOOKB.includes(k)) e.choices = [0, 1];
+    e.kept = LCSHARED.includes(k) ? 'shared by every look' : lcWho(k); // (else each of these looks has its own value: 85-look-config.js)
     o[k] = e;
   }
   return { options: o, theme: light ? 'light' : 'dark', themes: ['dark', 'light'], layers: ['all', 'logo', 'around'], backgrounds: ['solid', 'clear'],
@@ -238,7 +240,7 @@ function brDescribe() { // every setting: its value, its default and what it tak
 }
 function brSet(o = {}) { // settings by name (as brDescribe gives them) and theme: dark | light; returns what each became, and the names not taken
   const set = {}, skipped = [];
-  for (const k in o) {
+  for (const k of lookFirst(Object.keys(o))) { // (the look first: it brings in its own settings, then these go over them)
     if (k === 'theme' && (o[k] === 'light' || o[k] === 'dark')) { light = o[k] === 'light'; set.theme = o[k]; continue; }
     if (!Object.hasOwn(PDEF, k) || k === 'hist') { skipped.push(k); continue; }
     setOpt(k, o[k]); set[k] = opt[k];

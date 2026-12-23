@@ -1,0 +1,68 @@
+# Settings of the standard look. One setting a line, # starts a note; a line left out means the default.
+# 标准外观的设置文件。一行一个设置，# 后面是说明；没写的行用默认值。
+format = "lyra-look"
+version = 1
+look = "default"
+
+[burst]  # Bursts and dust · 碎裂和粒子
+shatter = 1                # shatter, 0 to 2 · 碎裂幅度，0 到 2
+travel = 0.5               # radial travel, 0 to 1.2 · 径向位移，0 到 1.2
+frame = 0.68               # frame kick, 0.3 to 1 · 框线触发，0.3 到 1
+idle = 1                   # broken / whole: 0 = bursts (round 3), 0.5 = ½ bar each, 1 = 1 bar each, 2 = 2 bars each, 4 = 4 bars each · 碎 / 整交替：0 = 短促闪碎（第 3 版）、0.5 = 各 ½ 小节、1 = 各 1 小节、2 = 各 2 小节、4 = 各 4 小节
+particles = true           # particles · 粒子
+width = 1                  # particle width, 0 to 3 · 粒子宽度，0 到 3
+
+[middle]  # Middle · 中间主体
+subj = true                # show the subject · 显示主体
+subjtint = "fg"            # colour: fg = one colour (the theme’s), own = its own colours · 颜色：fg = 单色（跟随主题）、own = 原图颜色
+subjsize = 1100            # size, 200 to 2400 · 大小，200 到 2400
+subjy = 0                  # height, -400 to 400 · 高度，-400 到 400
+subjpulse = 0.4            # push, 0 to 1 · 推动，0 到 1
+
+[spectrum]  # Spectrum and readouts · 频谱和读数
+waterfall = false          # waterfall · 频谱瀑布
+ring = false               # spectrum ring · 频谱环
+waves = true               # waveforms · 波形
+dbline = false             # 0 dB lines · 0 dB 虚线
+scope = false              # vectorscope · 矢量示波器
+meters = true              # meters · 电平表
+bar = true                 # beat clock · 节拍钟
+loud = true                # loudness · 响度
+marks = false              # corner marks · 角标
+fx = ""                    # effects, such as blur@back:0.4;scan@all:0.3 (static, invert, blur, scan, glitch; at back, logo or all) · 特效，例如 blur@back:0.4;scan@all:0.3（static 雪花、invert 反色、blur 模糊、scan 扫描线、glitch 错位；位置 back 背景、logo 中间、all 全部）
+
+[disc]  # Disc · 唱盘
+disc = "corner"            # where: corner = lower right, dial = inside the dial, behind = large, behind the logo, off · 位置：corner = 右下角、dial = 表盘里、behind = 大，在 logo 后面、off = 关
+dstyle = "picture"         # look: picture = picture disc, label = vinyl with label · 样式：picture = 图片唱盘、label = 黑胶加标签
+dcap = true                # song title beside the disc · 唱盘旁显示歌名
+dhole = true               # centre hole · 中心孔
+spin = "auto"              # spin: auto = 33⅓ (still if motion is reduced), 33 = 33⅓ rpm, 45 = 45 rpm, man = manual, 0 = still · 转速：auto = 33⅓（减少动态效果时静止）、33 = 33⅓ 转、45 = 45 转、man = 手动、0 = 静止
+rpm = 16                   # manual rpm, 1 to 78 · 手动转速，1 到 78
+dsrc = "cover"             # picture: cover = song's cover first, image = my picture first · 图片：cover = 优先用歌曲封面、image = 优先用我的图片
+
+[lyrics]  # Lyrics on screen · 歌词样子
+lpos = "low"               # where: low = under the logo, top = at the top · 位置：low = 标志下方、top = 顶部
+lsize = "m"                # size: s = small, m = medium, l = large · 大小：s = 小、m = 中、l = 大
+lscale = 65                # size of the rows below, 30 to 100 · 下面几行的大小，30 到 100
+
+[layer3d]  # 3D
+g3 = false                 # show the 3D layer · 显示 3D 层
+g3pos = "back"             # place: back = behind the backdrop’s lines, front = over the backdrop · 位置：back = 在背景线条后面、front = 在背景上面
+g3bars = true              # spectrum · 频谱
+g3stars = true             # stars · 星星
+g3model = true             # model · 模型
+g3amt = 1                  # strength, 0 to 1 · 强度，0 到 1
+g3floor = true             # grid floor · 网格地面
+g3solids = true            # wireframe solids · 线框几何体
+g3streaks = true           # light streaks · 光速线
+g3yaw = 0                  # turn, -360 to 360 · 转角，-360 到 360
+g3pitch = 14               # height angle, -80 to 80 · 俯角，-80 到 80
+g3dist = 9                 # distance, 2 to 60 · 距离，2 到 60
+g3fov = 45                 # lens, 15 to 110 · 镜头，15 到 110
+g3h = 0.6                  # look-at height, -10 to 10 · 看向的高度，-10 到 10
+g3spin = 3                 # turns a bar, -45 to 45 · 每小节转，-45 到 45
+g3push = 0.5               # push, 0 to 2 · 推镜，0 到 2
+g3msize = 1                # model size, 0.1 to 10 · 模型大小，0.1 到 10
+g3anim = "loop"            # model animation: loop = at its own speed, bars = one loop over some bars, off = still · 模型动画：loop = 按它自己的速度、bars = 几小节播一遍、off = 不动
+g3abars = 4                # bars a loop, 0.25 to 64 · 几小节一遍，0.25 到 64
+g3clip = 1                 # which animation, 1 to 32 · 用哪段动画，1 到 32

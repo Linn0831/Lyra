@@ -53,7 +53,7 @@ for (const l in LKT) if (I18N[l]) Object.assign(I18N[l], LKT[l]);
 // the subject goes in the badge, 72-subject.js): greyed in the settings window under that look, a note after them. The default look uses them all.
 // cute: the broken blocks, the particles, the corner marks, the idle breaking and the subject's own size, place and pulse; star: those and the beat
 // clock, the loudness and the spectrum ring (its own type layer and spectrum). The 3D layer works in every look (80-gl3d.js)
-const LKOFF = { cute: ['shatter', 'travel', 'frame', 'width', 'idle', 'particles', 'marks', 'subjsize', 'subjy', 'subjpulse'] };
+const LKOFF = { cute: ['shatter', 'travel', 'frame', 'width', 'idle', 'particles', 'marks', 'dbline', 'subjsize', 'subjy', 'subjpulse'] };
 const LKOFFT = { en: { x_lkoff_cute: 'Greyed: the cute look does not use these.', x_lkoff_star: 'Greyed: the star look does not use these.' },
   'zh-Hans': { x_lkoff_cute: '标灰的几项可爱外观用不到。', x_lkoff_star: '标灰的几项星空外观用不到。' },
   'zh-Hant': { x_lkoff_cute: '標灰的幾項可愛外觀用不到。', x_lkoff_star: '標灰的幾項星空外觀用不到。' },

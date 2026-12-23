@@ -334,6 +334,25 @@ test('preset: save the look as a file, list it, put it back from the file or inl
   } finally { await s.done(); }
 });
 
+test('a look\'s settings file: saved as .toml, read back onto its look, wrong lines named, reset and undo', async () => {
+  const s = await setup(), album = path.join(s.music, 'album');
+  try {
+    await s.call('lyra_open', { song: 'album/My Song.wav' });
+    await s.call('lyra_set', { settings: { smeteor: 0.9, look: 'star', disc: 'off' } });
+    const sv = await s.call('lyra_preset', { save: 'Night', to: 'album/night.toml' });
+    assert.equal(sv.look, 'star'); assert.deepEqual(sv.changed_from_default.sort(), ['disc', 'smeteor']); const text = fs.readFileSync(sv.saved, 'utf8'); assert.match(text, /^format = "lyra-look"$/m); assert.match(text, /^smeteor = 0\.9 /m); assert.match(text, /^name = "Night"$/m);
+    await assert.rejects(s.call('lyra_preset', { save: 'Night', to: 'album/night.toml' }), /already exists/);
+    const rs = await s.call('lyra_preset', { reset: true }); assert.equal(rs.did, 'reset'); assert.deepEqual(rs.changed_from_default, []);
+    assert.deepEqual((await s.call('lyra_preset', { undo: true })).changed_from_default.sort(), ['disc', 'smeteor']);
+    await s.call('lyra_look', { look: 'cute' }); assert.equal((await s.call('lyra_describe')).options.disc.value, 'corner'); // (each look has its own)
+    fs.writeFileSync(path.join(album, 'hand.toml'), 'look = "star"\nsstars = 1\nsmeteor = lots\ncsparkle = 1\n');
+    const r = await s.call('lyra_preset', { open: 'album/hand.toml' }); assert.equal(r.look, 'star'); assert.equal(r.settings, 1); assert.deepEqual(r.wrong_lines.map(e => e.line), [3, 4]); assert.match(r.wrong_lines[0].problem, /0 to 1/);
+    const d = (await s.call('lyra_describe')).options; assert.equal(d.look.value, 'star'); assert.equal(d.sstars.value, 1); assert.equal(d.smeteor.value, 0.9); assert.equal(d.disc.value, 'corner'); assert.deepEqual(d.sstars.kept, ['star']);
+    fs.writeFileSync(path.join(album, 'junk.toml'), 'hello'); await assert.rejects(s.call('lyra_preset', { open: 'album/junk.toml' }), /not used.*nothing was changed/);
+    const def = fs.readFileSync(new URL('../../looks/cute.toml', import.meta.url), 'utf8'); fs.writeFileSync(path.join(album, 'cute.toml'), def); const c = await s.call('lyra_preset', { open: 'album/cute.toml' }); assert.equal(c.look, 'cute'); assert.equal(c.wrong_lines, undefined); assert.deepEqual(c.changed_from_default, []);
+  } finally { await s.done(); }
+});
+
 test('3d: set a .glb as the model, read the layer and the camera, clear it, errors in words', async () => {
   const s = await setup(), album = path.join(s.music, 'album');
   try { // a .glb of one triangle

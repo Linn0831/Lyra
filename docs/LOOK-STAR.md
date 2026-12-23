@@ -33,7 +33,7 @@ Lyra's own look, named after the constellation Lyra (the lyre). It is a third ch
   swell. `sbounce=0` leaves the waterfall as it was.
 - **The light theme** turns it into a star chart: ink on paper, with a grid round the pole (press T to switch).
 
-Switch in the settings panel (P > look), with `?look=star` in the address, or through the MCP server (`lyra_look` with
+Switch in the settings window (P, the top line), with `?look=star` in the address, or through the MCP server (`lyra_look` with
 `{"look": "star"}`, or `lyra_set`).
 
 ## Settings
@@ -54,11 +54,11 @@ system, it holds still. It is not in the Wallpaper Engine version.
 The 3D layer (P > 3D) works in the star look too, in the night sky's or the star chart's colours, its spectrum five tilted rings
 by default (`g3form=strings` gives seven strings of light falling from Vega to a gold bridge instead, offered in the star look only), with a celestial grid, planets and galaxies behind them (`g3dome`, `g3planet`, `g3galaxy`), `back` over the sky and the
 Milky Way, behind the stars, Lyra and the hills, `front` over the hills. The star look does not use `bar`, `loud`, `ring` or the
-default look's broken blocks, particles, corner marks and subject placing; the settings window greys them (see [LOOKS.md](LOOKS.md)).
+default look's broken blocks, particles, corner marks and subject placing; the settings window leaves them out (see [LOOKS.md](LOOKS.md)).
 
 ## The middle emblem (`slyre`)
 
-With no subject, the middle of the astrolabe holds the constellation Lyra, drawn one of four ways (P > LOOK > middle emblem):
+With no subject, the middle of the astrolabe holds the constellation Lyra, drawn one of four ways (P > astrolabe and lyre > middle emblem):
 
 - `atlas`: as on an old star atlas. The lyre's own figure in fine gold behind the stars (the sound box, two horns, the yoke and
   a bridge), seven strings from the yoke to the bridge, each trembling with its band; the lines broken at the stars, each star sized by its

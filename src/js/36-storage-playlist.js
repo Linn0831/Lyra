@@ -131,7 +131,8 @@ async function pickFiles(kind) { // [{ file, handle }] from the browser's choose
   return new Promise(res => { const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = many; inp.accept = kinds.map(k => [acc[k][0], ...acc[k][1]].join(',')).join(',');
     inp.addEventListener('change', () => res(Array.from(inp.files || []).map(file => ({ file, handle: null })))); inp.click(); });
 }
-async function takeFiles(entries, play = true) { // dropped or chosen files: songs into the list, a picture onto the disc, a .json list, project, scene or preset opened, .lrc lyrics to their songs
+async function takeFiles(entries, play = true) { // dropped or chosen files: songs into the list, a picture onto the disc, a .json list, project, scene or preset opened, a look's .toml put on, .lrc lyrics to their songs
+  const lk = WE ? null : entries.find(e => /\.toml$/i.test(e.file.name)); if (lk) { await lcTakeFile(lk.file); if (entries.length === 1) return; } // (a look's settings file: 85-look-config.js)
   const au = entries.filter(e => isAudio(e.file)), im = entries.filter(e => isImage(e.file) && !isAudio(e.file)), js = entries.filter(e => isList(e.file)), ly = entries.filter(e => isLyricFile(e.file.name)), md = entries.filter(e => /\.(glb|gltf)$/i.test(e.file.name));
   if (md.length && !WE) await g3Take(md[md.length - 1].file); // (a glTF model: the 3D layer, 80-gl3d.js)
   if (ly.length) await lyrTake(ly, au); // (before the songs: a song dropped with its .lrc shows it from its first line)

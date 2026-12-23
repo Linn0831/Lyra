@@ -334,19 +334,27 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
     },
     {
       name: 'lyra_preset', title: 'Save or use a look preset',
-      description: 'A preset is a look alone (format lyra-preset): every setting as set now, without the song\'s tempo, meter, offset, crossfade or the language, so it fits any song. It is the same file people write from the settings window (P, "my presets", export) and read there, or by dropping it onto the player. save writes the look as set now under a name (default: lyra-exports/presets/<name>.lyra-preset.json); open reads a preset file and puts it on the player; preset puts one given inline on it ({ format: "lyra-preset", version: 1, name, settings }, or a bare { setting: value }); list shows the preset files in a folder (default: lyra-exports/presets and the open song\'s folder). Unknown settings are left out and values out of range made valid; used names the settings that were set. A scene (lyra_scene) is a look with timeline cues and texts; a preset is the look alone.',
+      description: 'A preset is a copy of one look\'s own settings (format lyra-preset; the look comes with it), without what every look shares (the song\'s tempo, meter and offset, sensitivity, the lyrics\' rows, the crossfade, the language), so it fits any song. Each look also has a settings file as text (.toml, format lyra-look: one setting a line with a note on what it takes; the repository\'s looks/ holds the three looks\' defaults to copy): save with a to that ends in .toml writes the look as set now that way, open reads one back onto its look. In such a file a line left out means the default; a line that is wrong is named with its number and that setting keeps its value. reset: true puts the look on screen (or reset: "cute") back to its defaults; undo: true takes back the last preset, file or reset. It is the same file people write from the settings window (P, "my presets", export) and read there, or by dropping it onto the player. save writes the look as set now under a name (default: lyra-exports/presets/<name>.lyra-preset.json); open reads a preset file and puts it on the player; preset puts one given inline on it ({ format: "lyra-preset", version: 1, name, settings }, or a bare { setting: value }); list shows the preset files in a folder (default: lyra-exports/presets and the open song\'s folder). Unknown settings are left out and values out of range made valid; used names the settings that were set. A scene (lyra_scene) is a look with timeline cues and texts; a preset is the look alone.',
       inputSchema: { type: 'object', properties: {
         save: { type: 'string', maxLength: 40, description: 'Save the look as set now under this name.' },
-        to: { type: 'string', description: 'Where to save it (a path ending in .json, inside an allowed folder).' }, overwrite: { type: 'boolean' },
-        open: { type: 'string', description: 'Path of a .json preset file to put on the player, inside an allowed folder.' },
+        to: { type: 'string', description: 'Where to save it (a path ending in .json, or in .toml for the look\'s settings file, inside an allowed folder).' }, overwrite: { type: 'boolean' },
+        open: { type: 'string', description: 'Path of a preset file (.json) or a look\'s settings file (.toml) to put on the player, inside an allowed folder.' },
         preset: { type: 'object', description: 'A preset to put on the player, given inline.' },
+        reset: { type: ['boolean', 'string'], description: 'true: the look on screen back to its defaults; or the look\'s name.' }, undo: { type: 'boolean', description: 'true: take back the last preset, settings file or reset.' },
         list: { type: 'boolean', description: 'true: list the preset files.' },
         folder: { type: 'string', description: 'With list: the folder to look in (inside an allowed folder).' } },
         additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       async run(a) {
-        const n = (a.save !== undefined) + !!a.open + !!a.preset + !!a.list;
-        if (n !== 1) throw new ToolError('Give one of save, open, preset or list.');
+        const n = (a.save !== undefined) + !!a.open + !!a.preset + !!a.list + !!a.reset + !!a.undo;
+        if (n !== 1) throw new ToolError('Give one of save, open, preset or list (or reset, or undo).');
+        const look = r => ({ look: r.look, changed_from_default: r.changed });
+        if (a.reset || a.undo) { const r = await player.bridge('return B.lookFile(a);', a.undo ? { undo: true } : { reset: true, ...(typeof a.reset === 'string' ? { look: a.reset } : {}) }); return { did: r.did || 'nothing to undo', ...look(r) }; }
+        if (a.open && /\.toml$/i.test(a.open)) { const f = folders.file(a.open, ['.toml'], 'settings file'), r = await player.bridge('return B.lookFile(a);', { text: fs.readFileSync(f, 'utf8') });
+          if (!r.did) throw new ToolError(`${path.basename(f)} was not used: ${r.errors.map(e => (e.line ? `line ${e.line}: ` : '') + e.problem).join(' ')}`);
+          return { read: path.basename(f), settings: r.read, ...look(r), ...(r.errors.length ? { wrong_lines: r.errors } : {}), ...(r.notes.length ? { notes: r.notes } : {}) }; }
+        if (a.save !== undefined && /\.toml$/i.test(a.to || '')) { const f = folders.out(a.to, '.toml', !!a.overwrite, 'settings file'), r = await player.bridge('return B.lookFile(a);', { name: a.save });
+          fs.writeFileSync(f, r.text); return { saved: f, ...look(r) }; }
         const fileName = nm => nm.replace(/[\\/:*?"<>|]+/g, '_') + '.lyra-preset.json';
         if (a.list) {
           const dirs = a.folder ? [folders.resolve(a.folder, 'folder')] : [path.join(exportsDir(), 'presets'), ...(opened ? [path.dirname(opened)] : [])];
@@ -378,7 +386,7 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         if (!o || typeof o !== 'object' || Array.isArray(o) || (o.format && o.format !== 'lyra-preset')) throw new ToolError(`Not a Lyra preset (format lyra-preset)${o && o.format ? `: this is ${o.format}${o.format === 'lyra-scene' ? ', use lyra_scene' : o.format === 'lyra-project' ? ', use lyra_project_open' : ''}` : ''}.`);
         const r = await player.bridge('return B.presets({ read: a.o, name: a.name, use: true });', { o, name: from });
         const asked = Object.keys(o.format ? o.settings || {} : o), left = asked.filter(k => !r.used.includes(k));
-        return { name: r.did, used: r.used, ...(left.length ? { left_out: left, why: 'not a setting a preset keeps (the song\'s clock and the language stay out), or not a setting at all; see lyra_describe' } : {}) };
+        return { name: r.did, used: r.used, ...(left.length ? { left_out: left, why: 'not a setting of that look (another look\'s, or one every look shares, such as the song\'s clock), or not a setting at all; see lyra_describe' } : {}) };
       },
     },
     {
@@ -441,7 +449,7 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
     },
     {
       name: 'lyra_look', title: 'Set the look and its key visual',
-      description: 'Switches the whole look of the visualizer (look: default, or cute: a soft pastel sky with clouds, bubbles, stars, a candy-coloured spectrum and rounded lyrics; light theme = day sky, dark theme = night sky) and sets the cute look\'s key visual: an illustration of the user\'s own (PNG, JPEG or WebP) that fills the view or sits in a card (setting kvfit) and moves gently with the beat and the sections. With no picture the look draws its own sky. look star is Lyra\'s own: the constellation Lyra on a turning night sky (light theme: a star chart); its settings are sspec, sstars, smeteor and sturn. The picture is kept in the page\'s browser profile. The look\'s other settings (kvfit, cspec, csparkle, cbubble, kvmove) are changed with lyra_set. Returns the look, the key visual and those settings.',
+      description: 'Switches the whole look of the visualizer (look: default, or cute: a soft pastel sky with clouds, bubbles, stars, a candy-coloured spectrum and rounded lyrics; light theme = day sky, dark theme = night sky) and sets the cute look\'s key visual: an illustration of the user\'s own (PNG, JPEG or WebP) that fills the view or sits in a card (setting kvfit) and moves gently with the beat and the sections. With no picture the look draws its own sky. look star is Lyra\'s own: the constellation Lyra on a turning night sky (light theme: a star chart); its settings are sspec, sstars, smeteor and sturn. The picture is kept in the page\'s browser profile. Each look has settings of its own, which come in with it. The look\'s other settings (kvfit, cspec, csparkle, cbubble, kvmove) are changed with lyra_set. Returns the look, the key visual and those settings.',
       inputSchema: { type: 'object', properties: { look: { type: 'string', enum: ['default', 'cute', 'star'], description: 'The look to switch to (default: unchanged).' },
         file: { type: 'string', description: 'Path of the key visual (PNG, JPEG or WebP), inside an allowed folder.' }, clear: { type: 'boolean', description: 'true: remove the key visual set here.' } }, additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -465,13 +473,13 @@ export function makeTools({ player, folders, repo, log = () => {} }) {
         for (const k in d.options) if (HELP[k]) d.options[k] = { about: HELP[k], ...d.options[k] };
         d.options.theme = { about: HELP.theme, value: d.theme, choices: d.themes };
         delete d.theme; delete d.themes;
-        d.note = 'Settings last until the server stops. They apply to stills, videos and exports.';
+        d.note = 'Settings last until the server stops. They apply to stills, videos and exports. Each look keeps its own values, except the settings shared by every look (kept says which): switch the look first, then set.';
         return d;
       },
     },
     {
       name: 'lyra_set', title: 'Change settings',
-      description: 'Changes settings of the visualizer by name, for example {"settings": {"theme": "light", "sens": 1.5, "disc": "behind", "fx": "blur@back:0.4"}}. Names and allowed values: lyra_describe. A value out of range is brought into range; the result shows what each setting became and the names that were not taken.',
+      description: 'Changes settings of the visualizer by name, for example {"settings": {"theme": "light", "sens": 1.5, "disc": "behind", "fx": "blur@back:0.4"}}. Names and allowed values: lyra_describe. Each look keeps its own settings (disc, 3D, spectrum ...), and the value goes to the look on screen; with look among the settings, that look is switched to first. A value out of range is brought into range; the result shows what each setting became and the names that were not taken.',
       inputSchema: { type: 'object', properties: { settings: { type: 'object', description: 'Setting names and their new values.', additionalProperties: { type: ['string', 'number', 'boolean'] } } }, required: ['settings'], additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       async run(a) {

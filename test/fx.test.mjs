@@ -14,7 +14,8 @@ function block(from, to) {
 const load = new Function('q', 'WE', 'localStorage', 'mk', 'log', 'RMQ', `
   const cv = mk(2560, 1440), VS = 1, VOX = 0, VOY = 0, themes = { dark: {} }, light = false;
   let ctx = cv.getContext('2d'), T, panelT = themes.dark, F, t, BRK, idleSec = 0, xp, reset, song = null;
-  const on = (id, event, fn) => { reset = fn; }, applyLang = () => {}, panelSync = () => {};
+  const on = (id, event, fn) => { reset = fn; }, applyLang = () => {}, panelSync = () => {}, pwSkin = () => {};
+  const lcReset = () => setOpt('fx', PDEF.fx); // (the whole reset, one look's settings: look-config.test.mjs)
   const QONLY = q.get('only'), solo = false, guides = true, LY = { cur: true }, xo = {}, live = { st: {} };
   const noop = () => {}, field = { advance: noop, draw: noop }, idleBands = noop, songBands = noop;
   const songOn = () => !!xp, songT = () => xp.t, features = tt => ({ tt, P: 0, kickN: Math.floor(2 * tt) }), idleBRK = noop;

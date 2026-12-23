@@ -17,6 +17,7 @@ const nl = html.includes('\r\n') ? '\r\n' : '\n';
 if (html.split('<script>').length !== 2) throw new Error('expected one <script> in ' + src);
 html = html.replace('<script>', `<script>window.LYRA_WE = 1; // the Wallpaper Engine build, written by wallpaper/build.js from lyra.html: edit that, then rebuild</script>${nl}<script>`)
   .replace(/<title>[^<]*<\/title>/, '<title>Lyra — Wallpaper Engine</title>');
+html = html.replace(/<style id="lyra-fonts">[\s\S]*?<\/style>\r?\n/, ''); // (the settings window's faces: the wallpaper has no such window)
 fs.writeFileSync(path.join(here, 'index.html'), html);
 
 // project.json: property labels are ui_ tokens, translated in general.localization (WE: Property Translation)

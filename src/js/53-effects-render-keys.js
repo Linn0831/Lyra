@@ -102,7 +102,7 @@ function render() {
   BRK = F ? F.brk : idleBRK();
   if (T !== panelT) { panelT = T; const ds = document.documentElement.style; // the panels' and the HUD's colours follow the theme
     for (const [v, c] of [['--bg', T.bg], ['--fg', T.fg], ['--dim', T.faint + '0.6)'], ['--line', T.faint + '0.3)'],
-      ['--hud-dim', light ? '#5E5F72' : '#888'], ['--hud-key', light ? T.fg : '#ddd'], ['--hud-acc', light ? '#0A7DB0' : A.cyan]]) ds.setProperty(v, c); }
+      ['--hud-dim', light ? '#5E5F72' : '#888'], ['--hud-key', light ? T.fg : '#ddd'], ['--hud-acc', light ? '#0A7DB0' : A.cyan]]) ds.setProperty(v, c); if (!WE) pwSkin(); }
   ctx.setTransform(VS, 0, 0, VS, VOX, VOY);
   const only = xp ? xp.only : QONLY; // the layer choice (a bridge export's, or ?only=): 'logo' the logo alone, 'around' everything but the logo
   const fx = fxStack();
@@ -144,6 +144,7 @@ if (!WE) addEventListener('keydown', e => {
   if (el.matches && el.matches('input, select, button') && [' ', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) return;
   if (k === 's' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!e.repeat) prjSave().catch(er => note(() => [tr('pj_title'), er.message])); return; } // (the project file: 74-project.js)
   if (k === 'p' && !e.repeat) { panelEl.hidden = !panelEl.hidden; if (!panelEl.hidden) panelSync(); }
+  if (k === '/' && !panelEl.hidden) { e.preventDefault(); pwFind(); return; } // (the settings window's search)
   if (k === 'e' && !e.repeat) { xpanelEl.hidden = !xpanelEl.hidden; if (!xpanelEl.hidden) lpanelEl.hidden = true; panelXSync(); }
   if (k === 'l' && !e.repeat) { lpanelEl.hidden = !lpanelEl.hidden; if (!lpanelEl.hidden && !xRun) xpanelEl.hidden = true; plSync(); }
   if (k === 'Escape' && !lpanelEl.hidden) lpanelEl.hidden = true;

@@ -8,12 +8,12 @@ A look restyles the whole view of the player. There are two:
   round a badge that moves with the music (a crescent moon, or Lyra's cute logo 星星糖), or a row of rounded bars. A title card sits at the top left, one dot per beat at the top right, and the
   lyrics use a rounded face.
 
-Switch in the settings panel (P > look, at the top), with `?look=cute` in the address, or through the MCP server (`lyra_look`,
+Switch in the settings window (P, the top line), with `?look=cute` in the address, or through the MCP server (`lyra_look`,
 or `lyra_set` with `{"look": "cute"}`). The choice is kept in this browser like any other setting.
 
 ## The key visual
 
-The cute look has a place for one illustration of your own: the key visual. Choose it in P > look > choose a key visual
+The cute look has a place for one illustration of your own: the key visual. Choose it in P > sky > choose a key visual
 (PNG, JPEG or WebP), give it to the MCP server (`lyra_look` with `file`), or put `?kv=` and its address in the page's address (a picture from another site stops video and frame exports: the browser keeps such a canvas from being read).
 It is kept in this browser until you remove it.
 
@@ -48,9 +48,9 @@ With no subject, the badge holds a crescent moon (`cbadge` `moon`) or Lyra's cut
 Whatever it holds moves with the music: it rocks from side to side beat by beat and hops on the kick, the badge swells a little with a soft
 glow behind it, its dotted ring turns a notch on each beat, and three small stars circle it, growing with the low, middle and high parts of
 the spectrum and flashing white on the snares and hats. With reduced motion it holds still.
-The subject (P > subject, or a page's own logo) shows inside the badge in the cute look, in place of the logo, in the
+The subject (P > badge, or a page's own logo) shows inside the badge in the cute look, in place of the logo, in the
 theme's ink or its own colours (`subjtint`); `subjsize` and `subjy` are for the default look.
-The audio parts follow the same switches as in the default look (P > show and P > extras), drawn in the look's own way:
+The audio parts follow the same switches as in the default look (P > spectrum and readouts), drawn in the look's own way:
 
 | Switch | In the cute look |
 | --- | --- |
@@ -85,15 +85,14 @@ background; all on unless switched off), drawn behind the spectrum and placed ro
 Since 2026-12-21 these stand all round the middle, not only on the far side from the first camera place, so the camera finds them
 from any side as it turns; the planets are lit from one place in the world, so from the far side they show as crescents.
 
-The default look's 0 dB dashes and label beside the waveforms are off since 2026-12-20; `dbline=1` (P > show > 0 dB lines)
+The default look's 0 dB dashes and label beside the waveforms are off since 2026-12-20; `dbline=1` (P > spectrum and readouts > 0 dB lines)
 brings them back. So are its corner marks (the code strips at the top, the print marks at the foot), since 2026-12-21:
-`marks=1` (P > show > corner marks) brings them back.
+`marks=1` (P > spectrum and readouts > corner marks) brings them back.
 
-The settings a look does not use are greyed in the settings window under that look, with a note after them. The cute look does
+Each look has a settings file of its own (see [SETTINGS.md](SETTINGS.md)), and the settings window lists only what the look on screen uses. The cute look does
 not use `shatter`, `travel`, `frame`, `width`, `idle`, `particles`, `marks`, `subjsize`, `subjy` or `subjpulse` (the default
 look's broken blocks, particles, corner marks and subject placing); the star look does not use those, nor `bar`, `loud` or
-`ring`. They stay saved and work again in the default look. The list is `LKOFF` in `src/js/74-look.js` (the star look adds
-its own in `src/js/75-look-star.js`).
+`ring`. They are kept with the looks that use them. Which settings a look has: `LCAT` in `src/js/85-look-config.js`.
 
 Everything moves from the song's own time, so a video or frame export draws exactly what the player shows. With reduced motion
 set in the system, the cute look holds still. The Wallpaper Engine build always uses the default look.
