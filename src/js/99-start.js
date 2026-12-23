@@ -23,7 +23,7 @@ if (q.has('trace')) setInterval(() => { // ?trace=1: once a second, the live out
 async function start() {
   if (!WE && q.has('img') && location.protocol !== 'file:') await fetch(q.get('img')).then(r => r.blob()).then(b => setUserPic(b, decodeURIComponent(q.get('img').split('/').pop()), false)).catch(() => {});
   if (!WE && !shot && !q.has('preview')) { // the list and the picture kept from last time (the songs reopen as the browser allows)
-    DB.get('queue').then(async s => { if (s && !PL.items.length && plRestore(s)) { for (const it of PL.items) await plReopen(it, false); plChanged(); } }).catch(() => {});
+    queueBack = DB.get('queue').then(async s => { if (s && !PL.items.length && plRestore(s)) { for (const it of PL.items) await plReopen(it, false); plChanged(); } }).catch(() => {});
     DB.get('spectrum-picture').then(v => { if (v && v.blob && !userPic) setUserPic(v.blob, v.name, false, v.crop, true); }).catch(() => {});
     hiLoad();
   }
@@ -31,4 +31,4 @@ async function start() {
   else if (q.has('src')) loadSrc(q.get('src')); // no panel otherwise: the page opens on the logo
   if (!shot) requestAnimationFrame(frame); else if (!q.has('src')) { render(); document.documentElement.dataset.ready = '1'; }
 }
-start();
+start(); appStart();

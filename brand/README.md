@@ -20,6 +20,8 @@ The default look draws neither.
 - `lockup-*.svg`: the mark and the name side by side; `lockup-dark`, `lockup-light`, `lockup-day`, `lockup-night` with a background,
   `lockup-on-dark`, `lockup-on-light` without.
 
+`app/`: the icons of the player installed as an app (PNG, drawn from the star-lyre SVG by `node brand/app-icons.mjs`; `--check` checks them). `icon-*.png` is a tile with round corners; `maskable-*.png` fills the square and leaves the shape to the system.
+
 Colours: 星琴 night `#0A0F24` ground, `#E9EDF8` lines, `#8FA3D6` strings, `#F2D7A0` Vega; paper `#F4F1EA`, `#151B36`, `#5E6E9E`,
 `#B5853A`. 星星糖 day: tile `#7CC8F8` to `#B4A3FF`, dots `#FF9CCB` and `#FFF1C9`, Vega `#FFD36E`; night: tile `#8FDCFF` to `#C2B4FF`.
 

@@ -24,5 +24,8 @@
 node_modules/
 __pycache__/
 
+# the installed player's icons, drawn from code by brand/app-icons.mjs
+!/brand/app/*.png
+
 # Lyra's own logos, drawn from code by brand/gen.mjs (MIT, as the code)
 !/brand/*/*.svg

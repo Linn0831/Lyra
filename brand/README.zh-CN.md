@@ -20,6 +20,8 @@
 - `lockup-*.svg`：图形和文字并排；`lockup-dark`、`lockup-light`、`lockup-day`、`lockup-night` 带底色，
   `lockup-on-dark`、`lockup-on-light` 不带。
 
+`app/`：把播放器装成应用时的图标（PNG，`node brand/app-icons.mjs` 从星琴的 SVG 画出来，加 `--check` 检查）。`icon-*.png` 是圆角方块；`maskable-*.png` 铺满底色，留给系统自己裁形状。
+
 颜色：星琴夜空 `#0A0F24` 底、`#E9EDF8` 线、`#8FA3D6` 弦、`#F2D7A0` 织女星；纸色 `#F4F1EA`、`#151B36`、`#5E6E9E`、`#B5853A`。
 星星糖白天：方块 `#7CC8F8` 渐变到 `#B4A3FF`，糖果点 `#FF9CCB` 和 `#FFF1C9`，织女星 `#FFD36E`；夜晚：方块 `#8FDCFF` 渐变到 `#C2B4FF`。
 
