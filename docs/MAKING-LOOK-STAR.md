@@ -166,7 +166,7 @@ It took several tries to decide what to put in it. They are in the next part.
 
 Looking back at this table, the things that follow the drums are glows, thin lines and small stars. They have no weight to begin with. Big, heavy things don't follow the drums: the sky only turns slowly, and the hills stay where they are.
 
-There are two exceptions, both small. With the 3D layer on, the camera moves in a little on the kick by default, 6% at most, and again when a new section starts. Set `push` to 0 if you don't want that. And a cover shown as a large record grows with the kick, by 2% at most.
+There are two exceptions, both small. With the 3D layer on, the camera moves in a little on the kick by default, 6% at most, and again when a new section starts. Set `push` to 0 if you don't want that. And a cover shown as a record grows with the kick, by 2% at most.
 
 ### How it goes wrong
 
