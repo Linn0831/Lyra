@@ -3,6 +3,9 @@
 Lyra's own look, named after the constellation Lyra (the lyre). It is a third choice beside `default` and `cute` (see
 [LOOKS.md](LOOKS.md)); choosing it changes nothing in the other two.
 
+This page is about what is in the picture and how to set it. For how it was made, and how to make a look of your own, see
+[How the star look was made](MAKING-LOOK-STAR.md).
+
 - **The sky**: a night sky that turns slowly round a pole above the view, with a Milky Way, faint nebulae, a few thousand stars
   that twinkle with the highs, and two ranges of dark hills with a glow over them.
 - **Lyra**: the constellation's six stars, from their real positions (J2000), with the lyre's body holding three strings. The

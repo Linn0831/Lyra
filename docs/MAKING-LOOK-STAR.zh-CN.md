@@ -1,5 +1,7 @@
 # 星空版是怎么做出来的
 
+English: [How the star look was made](MAKING-LOOK-STAR.md)
+
 Lyra 是一个网页，放一首歌进去，它就跟着歌画出画面。星空版是它自带的一个例子。
 
 这个例子的画面只适合星空，换一首歌、换一个主题，大部分都要重画。
