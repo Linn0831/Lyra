@@ -26,3 +26,7 @@ __pycache__/
 
 # Lyra's own logos, drawn from code by brand/gen.mjs (MIT, as the code)
 !/brand/*/*.svg
+
+# pictures in the docs: frames of the player's own code-drawn looks, with the demo song made in code
+!/docs/making-look-star/*.jpg
+!/docs/making-look-star/*.webp
