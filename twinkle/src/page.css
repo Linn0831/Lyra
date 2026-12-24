@@ -2,26 +2,26 @@
   --face: "M PLUS Rounded 1c", "Varela Round", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "Yuanti SC", YouYuan, "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", system-ui, sans-serif; }
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: #2a2c73; color: var(--ink); font: 700 15px/1.4 var(--face); }
-canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: linear-gradient(#1e2462, #4a4a9e 55%, #c98bc4 70%, #ece6ff 71%); }
+canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: linear-gradient(#1e2462, #4a4a9e 55%, #c98bc4 70%, #ece6ff 71%); }
 button { font-family: inherit; }
 [hidden] { display: none !important; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* along the foot, as in the player: the time and the song, the song's own outline to move about in, and the buttons where the keys were listed */
-#hud { position: fixed; left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: grid; gap: 7px; transition: opacity .45s; }
-#hud.away { opacity: 0; pointer-events: none; }
-#line { display: flex; gap: 14px; padding: 0 16px; font-size: 14px; color: #3b3789; text-shadow: 0 0 6px #fff, 0 0 6px #fff, 0 0 10px #fff; }
-#time { flex: none; font-variant-numeric: tabular-nums; }
-#name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#strip { position: relative; height: 44px; border-radius: 22px; background: var(--night); border: 2px solid var(--edge); }
-#strip canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-#seek { position: absolute; inset: 0 12px; width: calc(100% - 24px); height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: none; }
-#strip:has(#seek:focus-visible) { outline: 3px solid var(--btn-ring); outline-offset: 3px; }
-#keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-#keys [data-act=play] { background: var(--candy); color: var(--deep); min-width: 60px; padding: 0 22px; }
-#keys [data-act=play]:hover { background: #ffb8dc; }
-#hud.fresh [data-act=play] { height: 54px; margin: -3px 0; border-radius: 27px; font-size: 18px; animation: glow 2.4s ease-in-out infinite; }
-#hud.fresh [data-act=play] span { display: inline; }
+#deck { position: fixed; left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: grid; gap: 7px; transition: opacity .45s; }
+#deck.away { opacity: 0; pointer-events: none; }
+#t_line { display: flex; gap: 14px; padding: 0 16px; font-size: 14px; color: #3b3789; text-shadow: 0 0 6px #fff, 0 0 6px #fff, 0 0 10px #fff; }
+#t_time { flex: none; font-variant-numeric: tabular-nums; }
+#t_name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#t_strip { position: relative; height: 44px; border-radius: 22px; background: var(--night); border: 2px solid var(--edge); }
+#t_strip canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#t_seek { position: absolute; inset: 0 12px; width: calc(100% - 24px); height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: none; }
+#t_strip:has(#t_seek:focus-visible) { outline: 3px solid var(--btn-ring); outline-offset: 3px; }
+#t_keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#t_keys [data-act=play] { background: var(--candy); color: var(--deep); min-width: 60px; padding: 0 22px; }
+#t_keys [data-act=play]:hover { background: #ffb8dc; }
+#deck.fresh [data-act=play] { height: 54px; margin: -3px 0; border-radius: 27px; font-size: 18px; animation: glow 2.4s ease-in-out infinite; }
+#deck.fresh [data-act=play] span { display: inline; }
 @keyframes glow { 50% { box-shadow: 0 0 0 6px rgba(255, 233, 246, .35); } }
 
 /* the greeting of the first visit: a card like the look's own labels */
@@ -45,7 +45,38 @@ button { font-family: inherit; }
 
 #note { position: fixed; left: 50%; bottom: 190px; translate: -50% 0; max-width: calc(100vw - 40px); padding: 10px 20px; border-radius: 22px; background: var(--night); border: 2px solid var(--edge); text-align: center; }
 body.drag::after { content: ''; position: fixed; inset: 14px; border: 4px dashed #ffe9b0; border-radius: 28px; pointer-events: none; }
-@media (max-width: 900px) { #keys [data-act=play] { padding: 0 16px; } #hud.fresh [data-act=back], #hud.fresh [data-act=fwd] { display: none; } }
-@media (max-width: 430px) { #keys { gap: 5px; } #keys .act { min-width: 45px; height: 46px; } #keys [data-act=play] { min-width: 56px; } #hud.fresh #keys [data-act=play] { height: 52px; } }
-@media (max-height: 480px) { #hud { gap: 5px; } #strip { height: 30px; } #line { display: none; } #note { bottom: 110px; } }
-@media (prefers-reduced-motion: reduce) { #greet, #greet .paper, #hud.fresh [data-act=play] { animation: none; } .act, .big, #hud { transition: none; } }
+@media (max-width: 900px) { #t_keys [data-act=play] { padding: 0 16px; } #deck.fresh [data-act=back], #deck.fresh [data-act=fwd] { display: none; } }
+@media (max-width: 430px) { #t_keys { gap: 5px; } #t_keys .act { min-width: 45px; height: 46px; } #t_keys [data-act=play] { min-width: 56px; } #deck.fresh #t_keys [data-act=play] { height: 52px; } }
+@media (max-height: 480px) { #deck { gap: 5px; } #t_strip { height: 30px; } #t_line { display: none; } #note { bottom: 110px; } }
+@media (prefers-reduced-motion: reduce) { #greet, #greet .paper, #deck.fresh [data-act=play] { animation: none; } .act, .big, #deck { transition: none; } }
+
+/* the player's own things, in this page's colours. The picture fills the window, also above the open settings; the player's line of keys gives way to the buttons */
+canvas#c, #t_strip canvas { max-width: none; max-height: none; }
+html.docked canvas#c { height: calc(100% - var(--dock, 0px)); max-width: none; max-height: none; }
+html.docked #deck { bottom: calc(12px + var(--dock, 0px)); }
+html.docked #t_line, html.docked #t_strip { display: none; }
+html.docked #note { bottom: calc(80px + var(--dock, 0px)); }
+#panel .pwlooks, #panel .pwmodes, #panel .pwfl, #panel #pw_was, #panel #pw_save, #panel #pw_del, #panel #pw_out, #panel #pw_in, #panel #pw_text, #panel .pwown, #panel .pwsh, .framed #pw_pop { display: none !important; } /* (one look here, and its settings are this page's) */
+#panel .pwfile { justify-content: flex-end; }
+#drop, #drop.over { inset: auto 0 auto 0; top: max(22px, env(safe-area-inset-top)); padding: 0 14px; background: none; font: 700 16px/1.4 var(--face); color: var(--ink); letter-spacing: 0; pointer-events: none; }
+html.docked #drop { bottom: auto; }
+#drop div, #drop.over div { max-width: 560px; padding: 12px 26px; border: 2px solid var(--edge); border-radius: 28px; background: var(--night); color: var(--ink); overflow-wrap: anywhere; }
+#drop.over div { border-color: #ffe9b0; }
+#drop small { margin-top: 2px; font-size: 13px; letter-spacing: 0; color: var(--ink); opacity: .8; }
+#xpanel { --fg: #fff6fb; --dim: #d8d1ff; --line: rgba(255, 233, 246, .4); --bg: #303273; top: 14px; left: 14px; right: auto; width: min(380px, calc(100vw - 28px)); max-height: calc(100vh - 28px); padding: 18px 20px; font: 500 14px/1.4 var(--face); color: var(--fg); background: rgba(48, 50, 115, .96); border: 3px solid var(--edge); border-radius: 28px; }
+html.docked #xpanel { max-height: calc(100vh - 28px - var(--dock, 0px)); }
+#xpanel h4 { margin: 0 44px 10px 0; font-size: 20px; letter-spacing: 0; color: #ffc4e2; }
+#xpanel label { grid-template-columns: 84px 1fr 78px; gap: 8px; margin: 6px 0; color: var(--dim); }
+#xpanel select, #xpanel input[type=text], #xpanel label button { height: 34px; padding: 0 10px; border: 2px solid var(--line); border-radius: 14px; color: var(--fg); background: #2a2c68; font: inherit; }
+#xpanel label button { padding: 0 6px; }
+#xpanel option { background: #2a2c68; color: var(--fg); }
+#xpanel .go, #xpanel #x_again { width: 100%; height: 48px; margin-top: 14px; border: 0; border-radius: 24px; background: var(--candy); color: var(--deep); font: 700 17px/1 var(--face); letter-spacing: 0; }
+#xpanel .prog { height: 10px; border: 2px solid var(--line); border-radius: 6px; background: none; overflow: hidden; }
+#xpanel .prog u { background: var(--candy); }
+#xpanel small { font-size: 13px; color: var(--dim); }
+#xpanel .msg { color: var(--fg); } #xpanel .warn { color: #ffd9a8; }
+#xpanel .shut { position: absolute; right: 10px; top: 10px; width: 40px; height: 40px; margin: 0; padding: 0; border: 0; border-radius: 20px; font-size: 24px; color: var(--fg); background: none; letter-spacing: 0; }
+#xpanel :focus-visible { outline: 3px solid var(--btn-ring); outline-offset: 2px; }
+#crop { font-family: var(--face); z-index: 3; } #crop > div { border-radius: 28px; padding: 18px; } #greet { z-index: 5; }
+@media (max-height: 480px) { html.docked #deck { display: none; } }
+@media (max-width: 640px) { html.docked #t_keys [data-act=back], html.docked #t_keys [data-act=fwd], html.docked #t_keys [data-act=full], html.docked #t_keys [data-act=pick] { display: none; } }

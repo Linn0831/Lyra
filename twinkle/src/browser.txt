@@ -1,0 +1,4 @@
+window document self location navigator localStorage indexedDB matchMedia requestAnimationFrame cancelAnimationFrame devicePixelRatio innerWidth innerHeight addEventListener removeEventListener dispatchEvent getComputedStyle screen history
+Image Path2D OffscreenCanvas ImageData ImageBitmap createImageBitmap DOMMatrix DOMParser DOMException Element HTMLElement HTMLCanvasElement Node MutationObserver ResizeObserver FileReader File FileList Worker WebGL2RenderingContext MediaMetadata
+AudioContext OfflineAudioContext webkitAudioContext webkitOfflineAudioContext VideoEncoder VideoFrame AudioEncoder AudioDecoder AudioData EncodedAudioChunk EncodedVideoChunk
+Audio confirm alert CueMidi

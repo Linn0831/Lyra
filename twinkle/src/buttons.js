@@ -22,11 +22,10 @@ class Actions {
       if (a.on) b.setAttribute('aria-pressed', String(!!a.on()));
     }
   }
-  listen(target) {
-    target.addEventListener('keydown', e => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return; const el = e.target, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if (el && el.matches && (el.matches('input[type=text], textarea, select') || (el.matches('button, a, input') && (k === ' ' || k === 'Enter')) || (el.matches('input[type=range]') && k.startsWith('Arrow')))) return; // those keep their own keys
-      const a = this.list.find(q => q.keys && q.keys.includes(k)); if (!a || (e.repeat && !a.repeat)) return; if (this.run(a.id)) e.preventDefault();
-    });
+  key(e) { // a key pressed: runs its action and says whether it was one of these keys
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return false; const el = e.target, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (el && el.matches && (el.matches('input[type=text], input[type=number], textarea') || (el.matches('button, a, input, select') && (k === ' ' || k === 'Enter')) || (el.matches('input[type=range], select') && k.startsWith('Arrow')))) return false; // those keep their own keys
+    const a = this.list.find(q => q.keys && q.keys.includes(k)); if (!a) return false; if (e.repeat && !a.repeat) return true; if (this.run(a.id)) e.preventDefault(); return true;
   }
+  listen(target) { target.addEventListener('keydown', e => { this.key(e); }); }
 }

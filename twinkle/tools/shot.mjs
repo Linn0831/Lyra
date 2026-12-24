@@ -1,17 +1,24 @@
-// Pictures of the page's drawing without a browser: the same script on @napi-rs/canvas (Skia, what Chrome draws with), its 3D layer on Mesa (gl.mjs).
-//   node shot.mjs TWINKLE.html SONG.wav OUT.png W H TIME|idle ...more OUT W H TIME     TOOLS=<node_modules with @napi-rs/canvas>; SONG: 16-bit stereo, or - with idle only; python3 with moderngl, xvfb-run
+// Pictures of the page without a browser: the whole page in jsdom, its canvases on @napi-rs/canvas (Skia, what Chrome draws with), its 3D layer on Mesa (gl.mjs).
+//   node shot.mjs PAGE.html SONG.wav OUT.png W H TIME|idle ...more OUT W H TIME   TOOLS=<node_modules with @napi-rs/canvas and jsdom>; SONG: 16-bit stereo, or - with idle only; python3 with moderngl, xvfb-run
 import fs from 'fs'; import { createRequire } from 'module'; import path from 'path'; import { fileURLToPath } from 'url'; import { recorder, WebGL2RenderingContext } from './gl.mjs';
-const { createCanvas, Path2D, GlobalFonts, loadImage } = createRequire(import.meta.url)(path.join(process.env.TOOLS || '.', '@napi-rs/canvas'));
+const req = createRequire(import.meta.url), tool = n => req(path.join(process.env.TOOLS || '.', n)), { createCanvas, Path2D, DOMMatrix, GlobalFonts, loadImage } = tool('@napi-rs/canvas'), { JSDOM, VirtualConsole } = tool('jsdom');
 GlobalFonts.registerFromPath(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'rounded.woff2'), 'M PLUS Rounded 1c');
-export function load(html) { // the page's picture without its page: { Sky, canvas, rec, cv3 }
-  const page = fs.readFileSync(html, 'utf8'), js = page.slice(page.indexOf('<script>') + 8, page.indexOf('</script>')), canvas = createCanvas(16, 16), rec = recorder(), it = { canvas, rec, cv3: null, map: JSON.parse(/id="map">(.*?)<\/script>/s.exec(page)[1]) };
-  const make = () => { const c = createCanvas(1, 1), two = c.getContext.bind(c); c.getContext = k => { if (k !== 'webgl2') return two('2d'); it.cv3 = c; return rec.gl; }; return c; };
-  Object.assign(globalThis, { Path2D, WebGL2RenderingContext, matchMedia: () => ({ matches: false, addEventListener() {} }), document: { createElement: make, getElementById: () => canvas } });
-  it.Sky = new Function(js + ';return Sky')(); return it;
+export function load(html, { w = 1920, h = 1080, store = { greeted: '1' }, touch = false, before } = {}) { // the page, standing still: { win, run, canvas, frame }
+  const it = { rec: recorder(), gl: null }, page = fs.readFileSync(html, 'utf8').replace(/<link[^>]*>/g, ''), of = new WeakMap(), quiet = new VirtualConsole(); quiet.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) console.log(e.detail || e.message); });
+  const dom = new JSDOM(page, { runScripts: 'dangerously', url: 'https://twinkle.test/', virtualConsole: quiet, beforeParse(win) {
+    for (const k in store) win.localStorage.setItem('twinkle.' + k, store[k]); Object.assign(win, { innerWidth: w, innerHeight: h, devicePixelRatio: 1, Path2D, DOMMatrix, WebGL2RenderingContext, matchMedia: q => ({ matches: touch && q.includes('coarse'), addEventListener() {} }), requestAnimationFrame() { return 0; }, TextDecoder, TextEncoder });
+    const P = win.HTMLCanvasElement.prototype, real = c => { let r = of.get(c); if (!r) { r = createCanvas(c.wd ?? 300, c.ht ?? 150); r.g = r.getContext('2d'); const g = r.g; for (const k of ['drawImage', 'createPattern']) { const f = g[k].bind(g); g[k] = (i, ...a) => f(of.get(i) || i, ...a); } Object.defineProperty(g, 'canvas', { value: c }); of.set(c, r); } return r; };
+    for (const [k, at, d] of [['width', 'wd', 300], ['height', 'ht', 150]]) Object.defineProperty(P, k, { configurable: true, get() { return this[at] ?? (+this.getAttribute(k) || d); }, set(v) { this[at] = Math.floor(v); real(this)[k] = this[at]; } });
+    P.getContext = function (type) { if (type === 'webgl2') { it.gl = this; real(this); return it.rec.gl; } if (type !== '2d') return null; if (this.wd === undefined) { this.width = this.width; this.height = this.height; } return real(this).g; };
+    for (const [k, v] of [['clientWidth', w], ['clientHeight', h]]) Object.defineProperty(P, k, { configurable: true, get() { return this.id === 'c' ? v : 0; } });
+    P.toDataURL = function (type = 'image/png') { return `data:${type};base64,` + real(this).toBuffer('image/png').toString('base64'); }; it.real = real; if (before) before(win); } });
+  const win = dom.window, run = js => win.eval(js); run('window.TT = 0; { const real = songT; songT = () => playing ? TT : real(); }'); it.canvas = () => it.real(win.document.getElementById('c'));
+  it.frame = async (t, clock) => { // drawn twice: once for the 3D layer's calls, once more with its picture in place
+    run(`playing = ${t !== null}; begun = playing || begun; window.TT = ${t ?? 0}; idleSec = ${clock ?? 26};`); const go = () => run('viewKey = ""; fitWindow(); F = song && playing ? features(TT) : F; if (song && playing) songBands(TT); { const a = field.advance; field.advance = () => {}; render(); field.advance = a; }');
+    go(); if (it.gl && it.rec.any !== false) { const g3 = await loadImage(it.rec.png()), r = it.real(it.gl); r.g.setTransform(1, 0, 0, 1, 0, 0); r.g.clearRect(0, 0, r.width, r.height); r.g.drawImage(g3, 0, 0); go(); } return it.canvas().toBuffer('image/png'); };
+  it.hear = (song, name, bpm) => { win.theSong = song; run(`song = analyse(theSong); song.name = ${JSON.stringify(name + '.wav')}; song.tg = { title: ${JSON.stringify(name)} }; NOW = { title: ${JSON.stringify(name)}, artist: '' }; ${bpm ? `song.map = { beats: null, bpm: ${bpm}, first: 0 };` : ''}`); };
+  return Object.assign(it, { win, run });
 }
 export function wav(file) { const b = fs.readFileSync(file), d = new Int16Array(b.buffer.slice(b.byteOffset + 44)), n = d.length >> 1, ch = [new Float32Array(n), new Float32Array(n)]; for (let i = 0; i < n; i++) { ch[0][i] = d[2 * i] / 32768; ch[1][i] = d[2 * i + 1] / 32768; } return { getChannelData: c => ch[c], numberOfChannels: 2, sampleRate: 44100, duration: n / 44100, length: n }; }
-export async function shoot(it, w, h, t, clock = t === null ? 26 : t + 20) { // drawn twice: once for the 3D layer's calls, once more with its picture in place
-  it.Sky.view(w, h, w); it.Sky.draw(t, clock); if (it.cv3) { const im = await loadImage(it.rec.png()), g = it.cv3.getContext('2d'); g.clearRect(0, 0, it.cv3.width, it.cv3.height); g.drawImage(im, 0, 0); it.Sky.draw(t, clock); } return it.canvas.toBuffer('image/png');
-}
-if (process.argv[1] === fileURLToPath(import.meta.url)) { const [html, file, ...a] = process.argv.slice(2), it = load(html), none = file === '-'; it.Sky.use(!none && a.some((x, i) => i % 4 === 3 && x !== 'idle') ? await it.Sky.hear(wav(file), it.map && it.map.bpm ? { bpm: it.map.bpm } : null) : null, it.map ? it.map.name : none ? '' : path.basename(file, '.wav'));
-  for (let i = 0; i + 3 < a.length; i += 4) fs.writeFileSync(a[i], await shoot(it, +a[i + 1], +a[i + 2], a[i + 3] === 'idle' ? null : +a[i + 3])); process.exit(); }
+if (process.argv[1] === fileURLToPath(import.meta.url)) { const [html, file, ...a] = process.argv.slice(2); let it = null, was = '';
+  for (let i = 0; i + 3 < a.length; i += 4) { const [out, w, h, t] = a.slice(i, i + 4); if (was !== w + 'x' + h) { was = w + 'x' + h; it = load(html, { w: +w, h: +h }); if (file !== '-' && a.some((x, j) => j % 4 === 3 && x !== 'idle')) it.hear(wav(file), path.basename(file, '.wav')); } fs.writeFileSync(out, await it.frame(t === 'idle' ? null : +t)); } process.exit(); }

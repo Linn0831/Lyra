@@ -1,6 +1,6 @@
 // Christmas, the half of it that is drawn here (the other half: swaps.mjs). A name of the player's declared here takes its place.
 function farSnow(P, tt) { // small and pale, falling slowly behind the clouds and the moon's disc
-  const n = Math.round(110 * (VX1 - VX0) / W), r = rng(1224), h = VY1 - VY0 + 60, t = lnStill() ? 0 : tt; ctx.fillStyle = '#FFFFFF';
+  const n = Math.round(220 * +opt.csnow * (VX1 - VX0) / W), r = rng(1224), h = VY1 - VY0 + 60, t = lnStill() ? 0 : tt; ctx.fillStyle = '#FFFFFF';
   for (let d = 0; d < 5; d++) { ctx.globalAlpha = 0.30 + 0.42 * (d + 0.5) / 5; ctx.beginPath(); // (five depths, each drawn at one go)
     for (let i = d; i < n; i += 5) { const z = (d + r()) / 5, x0 = VX0 + r() * (VX1 - VX0), off = r() * h, ph = TAU * r(), x = x0 + Math.sin(t * 0.4 + ph) * (10 + 16 * z), y = VY0 - 30 + (t * (16 + 26 * z) + off) % h, q = 2.4 + 3.4 * z; ctx.moveTo(x + q, y); ctx.arc(x, y, q, 0, TAU); } ctx.fill(); }
   ctx.globalAlpha = 1;
@@ -27,7 +27,7 @@ function cloudMarks(P, g, k, soft) { // the touch of shadow that tells what it i
   if (k === 'fir') { line(7, 196, 232, 260, 256, 324, 232); line(7, 152, 332, 260, 358, 368, 332); [[226, 210], [292, 286], [196, 312], [330, 384], [244, 396], [166, 412]].forEach(([x, y], i) => { tint([0, 2, 4][i % 3], 0.42); dot(x, y, 12); }); tint(-1, 0.9); lkStar(g, 260, 62, 40, g.fillStyle, 0); }
   g.fillStyle = g.strokeStyle = soft;
 }
-function moonAt() { return (VX1 - VX0) / (VY1 - VY0) < 1.2 ? [1095, 350, 84] : [W * 0.76, H * 0.285, 132]; } // [x, y, radius] in the sky's picture: in an upright window it would be out of sight at the right, so there it is a smaller one at the left
+function moonAt() { const a = (VX1 - VX0) / (VY1 - VY0); return a < 1.2 ? [1095, 350, 84] : a > 2.45 ? [W * 0.77, 520, 104] : [W * 0.76, H * 0.285, 132]; } // (a strip, as over the open settings: lower and smaller, for the hat's sake) [x, y, radius] in the sky's picture: in an upright window it would be out of sight at the right, so there it is a smaller one at the left
 function moonHat(P, g, mx, my, r) { // a soft hat, a little askew, its tip fallen over to the right (a cloud of the sky's own is at its left); the red a rose one, of the palette
   const puff = (y, cs) => { g.beginPath(); for (const [x, y0, q] of cs) { g.moveTo((x + q) * r, (y0 + y * q) * r); g.arc(x * r, (y0 + y * q) * r, q * r, 0, TAU); } g.fill(); }, c = (...p) => g.bezierCurveTo(...p.map(v => v * r));
   g.save(); g.translate(mx, my); g.rotate(0.14); g.lineCap = g.lineJoin = 'round';
