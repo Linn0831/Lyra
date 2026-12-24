@@ -3,7 +3,7 @@
 //   import { join } from './join.mjs';   join(PLAYER_SRC_JS, SRC, { acorn, scope, esbuild }) -> 'const Sky = ...'
 import fs from 'fs'; import path from 'path';
 const PARTS = ['02-core.js', '03-settings.js', '10-layers.js', '20-analysis.js', '74-look.js', '75-look-notes.js'];
-const RUN = [/^Object\.assign\(PDEF,/, /^Object\.assign\(LN_KINDS,/, /^Object\.assign\(PCHO,/, /^NIGHT\./, /^let from = 0/, /^for \(const s of STRINGS\)/]; // statements that have to run (all others at the top level are the player's own start)
+const RUN = [/^Object\.assign\(PDEF,/, /^Object\.assign\(LN_KINDS,/, /^Object\.assign\(PCHO,/, /^NIGHT\./]; // statements that have to run (all others at the top level are the player's own start)
 const ROOTS = ['view', 'draw', 'hear', 'use', 'outline', 'WARM', 'LAY'];
 export function join(player, own, { acorn, scope, esbuild }) {
   const read = (d, f) => [f, fs.readFileSync(path.join(d, f), 'utf8')], files = [read(own, 'ties.js'), ...PARTS.map(f => read(player, f)), read(own, 'sky.js')];

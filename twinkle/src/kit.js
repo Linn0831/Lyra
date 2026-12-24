@@ -80,7 +80,6 @@ const sleighPic = pic.bind(null, 'sleigh', 330, 210, 2, g => { // a sleigh full 
   g.lineWidth = 6; g.beginPath(); g.moveTo(-104, 72); g.lineTo(96, 72); g.bezierCurveTo(140, 72, 146, 34, 122, 30); g.stroke(); g.lineWidth = 4.5; for (const x of [-52, 8, 62]) { g.beginPath(); g.moveTo(x, 46); g.lineTo(x + 4, 72); g.stroke(); }
   g.fillStyle = '#FFF3D6'; star4(g, -8, 24, 13, '#FFF3D6'); });
 const GLYPH = {
-  
   i: [64, 'M0,-92 C-4,-58 -8,-2 16,-2 C28,-2 36,-10 42,-20'], 
   e: [88, 'M0,-50 C26,-50 56,-60 54,-80 C52,-102 22,-104 8,-80 C-12,-46 -4,-2 34,-2 C56,-2 72,-14 82,-28'],
   M: [218, 'M8,-6 C22,-60 34,-130 46,-186', 'M46,-186 C58,-130 74,-84 96,-50 C116,-86 138,-140 154,-188', 'M154,-188 C160,-120 164,-60 172,-24 C176,-4 188,0 200,-12'], r: [80, 'M4,-92 C6,-60 4,-30 2,-2', 'M4,-50 C12,-80 34,-100 60,-90'],
@@ -112,10 +111,6 @@ function word(g, text, x, y, k, on, t, still, paper) { // from x, y (the left en
   for (const s of L) for (const [a, b] of s.dots) { g.globalAlpha = smooth((on * 1.3 - n / N) / 0.25); g.fillStyle = mix(C.bulbs[n % 5], C.white, 0.45); g.beginPath(); g.arc(a, b, 5.4, 0, TAU); g.fill(); n++; } g.globalAlpha = 1;
   const tw = still ? 0.6 : 0.5 + 0.5 * Math.sin(t * 1.7); for (const [a, b] of stars) { g.globalCompositeOperation = 'lighter'; put(g, glow(C.star), a, b, 2.6, lit * (0.5 + 0.4 * tw)); g.globalCompositeOperation = 'source-over'; star4(g, a, b, 25 + 5 * tw, C.white, 0.12, lit); }
   g.restore();
-}
-function title(g, W, H, on, t, still, greet = 0) { // the words of the start and the end, beside the tree (or over it on a phone); greet: Merry Christmas in their place
-  const wide = W / H > 1.15; if (greet) { const a = lettered('Merry').w, b = lettered('Christmas').w, k = wide ? Math.min(W * 0.345, H * 0.62) / b : Math.min(W * 0.82 / b, H * 0.16 / 330), x0 = wide ? W * 0.075 : (W - b * k) / 2; word(g, 'Merry', x0 + (wide ? 0 : (b - a) * k / 2), wide ? H * 0.315 : H * 0.175, k, on, t, still); word(g, 'Christmas', x0, wide ? H * 0.315 + 250 * k : H * 0.175 + 225 * k, k, on * 1.2 - 0.2, t, still); return; }
-  const w = lettered('Twinkle').w, k = wide ? Math.min(W * 0.36, H * 0.63) / w : Math.min(W * 0.80 / w, H * 0.15 / 206); word(g, 'Twinkle', wide ? W * 0.075 : (W - w * k) / 2, wide ? H * 0.47 : H * 0.25, k, on, t, still);
 }
 function card(g, w, h, t, still) { // the greeting that pops up on the first visit: a paper card under snow, a bow on top, small lights round it
   const r = 34, x0 = 14, y0 = 46, x1 = w - 14, y1 = h - 16; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(24,20,74,0.30)'; g.beginPath(); g.roundRect(x0 + 4, y0 + 12, x1 - x0 - 8, y1 - y0, r); g.fill();

@@ -1,7 +1,7 @@
 // Twinkle, the show: from the song's time to how the lights stand. The song's map (its sections, its drums, its tune) is written by song/song.py for
 // the song of the page; for a song of the visitor's own, listen() below makes one from the sound itself.
-//   star    every note of the tune lights the next bulbs of the strings round the moon
-//   build   the lights run on along the strings; on the last beat they all go out
+//   star    every note of the tune lights the next lights on the ribbons
+//   build   the lights run on along the ribbons; on the last beat they all go out
 //   chorus  all of them at once, the sky lit up; the drums only pass the brightness from one colour of bulb to the next
 //   ride    a sleigh crossing
 //   hush    the lights out again, only the moon
@@ -28,7 +28,7 @@ class Show {
     // the drums: a kick lights two of the five colours, a clap the other three; each dies away before the next
     const nk = on ? lastAt(this.kicks, t) : 0, nc = lastAt(this.claps, t), dk = nk ? t - this.kicks[nk - 1] : 9, dc = nc ? t - this.claps[nc - 1] : 9;
     S.group = [0, 1, 2, 3, 4].map(i => { const idle = still ? 0.8 : 0.62 + 0.38 * Math.sin(clock * 1.3 + i * 1.257); if (still) return idle; const g = (i + nk) % 5 < 2 ? Math.exp(-dk * 3.2) : (i + nc) % 5 >= 2 ? Math.exp(-dc * 3.2) * 0.9 : 0; return lerp(clamp(0.22 + 0.9 * g), idle, Math.max(p, nk && dk < 3 ? 0 : clamp((dk - 1) / 2))); });
-    // which bulbs of the strings are on
+    // which lights of the ribbons are on
     const count = lastAt(this.notes, t), quiet = s.k === 'star' || s.k === 'intro' || s.k === 'hush', build = s.k === 'build' || s.k === 'build2', from = lastAt(this.notes, s.a - 0.02), here = count - from, total = Math.max(1, lastAt(this.notes, s.b - 0.02) - from), gap = this.map.gap || 0;
     const base = build && this.sec[s.i - 1] && this.sec[s.i - 1][0] !== 'hush' ? 0.5 : 0.12, far = quiet ? (here / total) * (s.k === 'hush' ? 0.3 : 0.5) * LIT_ALL : LIT_ALL * lerp(base, 1, s.u * 1.12), dark = build && t > s.b - gap;
     const since = here > 0 ? t - this.notes[count - 1] : 9, step = quiet ? LIT_ALL * (s.k === 'hush' ? 0.3 : 0.5) / total : 1;
