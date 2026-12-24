@@ -18,28 +18,29 @@ function startPage() {
   const $ = id => document.getElementById(id), view = $('view'), g = view.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)');
   let lang = TEXT[store.get('lang')] ? store.get('lang') : guessLang(); const T = (k, v) => TEXT[lang][k].replace('{n}', v || '');
 
-  // ---------- the sound: one <audio>, through an analyser for the ring
-  const own = { show: new Show(finish(JSON.parse($('map').textContent))), name: null, url: null }; let song = own, ac = null, an = null, vol = null, db = null, muted = false, begun = false, ended = false, busy = false, loading = document.readyState === 'loading'; // (loading: the song is the last thing in the page, the picture is up before it)
-  const audio = new Audio(); audio.preload = 'auto'; audio.playsInline = true;
-  const tuneUrl = () => { if (!own.url) { const b = atob($('tune').textContent.trim()), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); own.url = URL.createObjectURL(new Blob([a], { type: 'audio/mpeg' })); } return own.url; };
+  // ---------- the sound: a decoded song through an analyser (for the ring) and a gain (for the mute). A pause stops the source; going on starts a new one from there
+  const own = { show: new Show(finish(JSON.parse($('map').textContent))), name: null, buf: null }; let song = own, ac = null, an = null, vol = null, db = null, src = null, off = 0, t0 = 0, muted = false, begun = false, ended = false, busy = false, wants = false;
+  let loading = true; // (the built-in song is the last thing in the page: the picture is up before it has come and been decoded)
+  const decode = ab => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 44100).decodeAudioData(ab); // (needs no click, unlike a context that sounds)
   function wake() { // (from a click: a page may only make a sound after one)
-    if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0; an.minDecibels = -120; vol = ac.createGain(); const src = ac.createMediaElementSource(audio); src.connect(an); an.connect(vol); vol.connect(ac.destination); db = new Float32Array(an.frequencyBinCount); } catch (e) { ac = null; }
-    if (ac && ac.state !== 'running') ac.resume().catch(() => {});
-    setMute(muted);
+    if (!ac) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* only some phones have it: it plays with the ring switch off too */ }
+      ac = new (window.AudioContext || window.webkitAudioContext)(); an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0; an.minDecibels = -120; vol = ac.createGain(); an.connect(vol); vol.connect(ac.destination); db = new Float32Array(an.frequencyBinCount); setMute(muted); }
+    if (ac.state !== 'running') ac.resume().catch(() => {});
   }
-  function setMute(m) { muted = m; if (vol) vol.gain.value = m ? 0 : 1; else audio.muted = m; }
-  const playing = () => !audio.paused && !audio.ended;
-  function play(from) { if (loading) return; wake(); if (!audio.src) audio.src = song.url || tuneUrl(); if (from !== undefined || ended) audio.currentTime = from || 0; ended = false; begun = true; clockT = audio.currentTime; const p = audio.play(); if (p) p.catch(() => acts.sync()); awake(); layout(); }
-  function pause() { audio.pause(); awake(); }
-  function seek(t) { if (!begun) return; ended = false; audio.currentTime = clamp(t, 0, song.show.map.len - 0.05); clockT = audio.currentTime; awake(); layout(); }
-  function swap(s) { audio.pause(); if (song !== own && song !== s && song.url) URL.revokeObjectURL(song.url); song = s; audio.src = s.url || tuneUrl(); $('name').textContent = s.name || T('song'); play(0); }
-  audio.addEventListener('ended', () => { ended = true; layout(); awake(); }); for (const e of ['play', 'pause']) audio.addEventListener(e, () => acts.sync());
+  function setMute(m) { muted = m; if (vol) vol.gain.value = m ? 0 : 1; }
+  const playing = () => !!src, pos = () => src ? Math.min(song.buf.duration, off + Math.max(0, ac.currentTime - t0)) : off;
+  function silence() { if (!src) return; off = pos(); const s = src; src = null; s.onended = null; try { s.stop(); } catch (e) { /* it had ended */ } s.disconnect(); }
+  function sound(at) { silence(); off = clamp(at, 0, song.buf.duration - 0.02); const s = ac.createBufferSource(); s.buffer = song.buf; s.connect(an); s.onended = () => { if (src !== s) return; src = null; off = 0; ended = true; clockT = song.show.map.len; layout(); awake(); }; t0 = ac.currentTime + 0.03; s.start(t0, off); src = s; clockT = off; }
+  function play(from) { wake(); if (!song.buf) { wants = true; return; } const at = from !== undefined ? from : ended ? 0 : pos(); ended = false; begun = true; sound(at); awake(); layout(); }
+  function pause() { silence(); awake(); acts.sync(); }
+  function seek(t) { if (!begun) return; const on = playing() || ended; ended = false; const at = clamp(t, 0, song.show.map.len - 0.1); if (on) sound(at); else { off = at; clockT = at; } awake(); layout(); }
+  function swap(s) { silence(); song = s; off = 0; $('name').textContent = s.name || T('song'); play(0); }
   async function take(file) { // a song of the visitor's own: heard through once, then played. It stays in this page
-    if (!file || busy) return; busy = true; wake(); const was = playing(); if (was) audio.pause(); say(T('hear', file.name), true); acts.sync();
-    try { const buf = await (ac || new (window.AudioContext || window.webkitAudioContext)()).decodeAudioData(await file.arrayBuffer()); if (buf.duration < 5) throw new Error('short');
+    if (!file || busy) return; busy = true; wake(); const was = playing(); if (was) silence(); say(T('hear', file.name), true); acts.sync();
+    try { const buf = await decode(await file.arrayBuffer()); if (buf.duration < 5) throw new Error('short');
       const m = buf.getChannelData(0).slice(); if (buf.numberOfChannels > 1) { const r = buf.getChannelData(1); for (let i = 0; i < m.length; i++) m[i] = (m[i] + r[i]) / 2; }
-      const map = await listen(m, buf.sampleRate); say(''); busy = false; swap({ show: new Show(map), name: file.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(file) });
-    } catch (e) { busy = false; say(T('bad')); if (was) audio.play().catch(() => {}); acts.sync(); }
+      const map = await listen(m, buf.sampleRate); say(''); busy = false; swap({ show: new Show(map), name: file.name.replace(/\.[^.]+$/, ''), buf });
+    } catch (e) { busy = false; say(T('bad')); if (was) sound(off); acts.sync(); }
   }
 
   // ---------- the buttons, each with its key (buttons.js)
@@ -49,8 +50,8 @@ function startPage() {
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
   const acts = new Actions([
     { id: 'play', keys: [' ', 'k'], icon: () => playing() ? P.pause : P.play, name: () => T(playing() ? 'pause' : 'play'), off: () => loading, run: () => playing() ? pause() : play() },
-    { id: 'back', keys: ['ArrowLeft'], repeat: true, icon: () => P.back, name: () => T('back'), off: () => !begun, run: () => seek(audio.currentTime - 5) },
-    { id: 'fwd', keys: ['ArrowRight'], repeat: true, icon: () => P.fwd, name: () => T('fwd'), off: () => !begun, run: () => seek(audio.currentTime + 5) },
+    { id: 'back', keys: ['ArrowLeft'], repeat: true, icon: () => P.back, name: () => T('back'), off: () => !begun, run: () => seek(pos() - 5) },
+    { id: 'fwd', keys: ['ArrowRight'], repeat: true, icon: () => P.fwd, name: () => T('fwd'), off: () => !begun, run: () => seek(pos() + 5) },
     { id: 'pick', keys: ['o'], icon: () => P.note, name: () => T('pick'), off: () => busy || loading, run: () => $('file').click() },
     { id: 'tune', keys: [], icon: () => P.home, name: () => T('tune'), hide: () => song === own, run: () => swap(own) },
     { id: 'mute', keys: ['m'], icon: () => muted ? P.mute : P.loud, name: () => T(muted ? 'unmute' : 'mute'), on: () => muted, run: () => setMute(!muted) },
@@ -75,7 +76,8 @@ function startPage() {
   const greet = $('greet'), paper = greet.querySelector('canvas'), pg = paper.getContext('2d'); let greeting = false;
   function shut(go) { if (!greeting) return; greeting = false; store.set('greeted', '1'); greet.classList.add('gone'); setTimeout(() => { greet.hidden = true; }, 460); $('front').inert = false; if (go) play(0); else $('start').focus({ preventScroll: true }); }
   if (!store.get('greeted')) setTimeout(() => { if (begun) return; greeting = true; greet.hidden = false; $('front').inert = true; greet.querySelector('.big').focus({ preventScroll: true }); }, still.matches ? 0 : 1500);
-  if (loading) document.addEventListener('DOMContentLoaded', () => { loading = false; speak(); if (greeting) greet.querySelector('.big').focus({ preventScroll: true }); });
+  const fetchTune = async () => { try { const b = atob($('tune').textContent.trim()), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); own.buf = await decode(a.buffer); $('tune').textContent = ''; } catch (e) { say(T('bad')); } loading = false; speak(); if (greeting) greet.querySelector('.big').focus({ preventScroll: true }); if (wants && own.buf) play(0); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fetchTune); else fetchTune();
   greet.addEventListener('click', e => { if (!loading || e.target.closest('.shut')) shut(!e.target.closest('.shut')); }); greet.addEventListener('keydown', e => { if (e.key === 'Escape') shut(false); else if (e.key === 'Tab') { e.preventDefault(); const b = greet.querySelector('.big'), x = greet.querySelector('.shut'); (document.activeElement === b ? x : b).focus(); } e.stopPropagation(); });
 
   // ---------- the frames
@@ -84,8 +86,8 @@ function startPage() {
   addEventListener('resize', size); size();
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000), on = playing(); last = now; const clk = (now - t00) / 1000;
-    // the song's time: the player's own steps are coarse, so it runs on by itself and is drawn towards them
-    if (on) { clockT += dt; const at = audio.currentTime - (ac && ac.outputLatency ? Math.min(0.3, ac.outputLatency) : 0), d = at - clockT; clockT = Math.abs(d) > 0.12 ? at : clockT + d * 0.08; } const t = Math.max(0, clockT), len = song.show.map.len;
+    // the song's time: the sound's own steps can be coarse, so it runs on by itself and is drawn towards them
+    if (on) { clockT += dt; const at = off + Math.max(0, ac.currentTime - t0 - Math.min(0.3, ac.outputLatency || 0)), d = at - clockT; clockT = Math.abs(d) > 0.12 ? at : clockT + d * 0.08; } const t = Math.max(0, clockT), len = song.show.map.len;
     if (on && an) { an.getFloatFrequencyData(db); bandsOf(db, ac.sampleRate, spec); } else for (let i = 0; i < BANDS; i++) spec[i] += ((begun && !ended ? 0 : 0.16 + 0.10 * Math.sin(i * 0.8 + clk * 0.9)) - spec[i]) * 0.06;
     const ending = song === own && begun && !ended && t > len - 9.5, goal = !begun || ended || ending ? 1 : 0; poster += clamp(goal - poster, -dt / 2.4, dt / 4.5); lit = clamp(lit + (poster > 0.5 && !greeting && clk > 0.3 ? dt / 1.7 : -dt / 0.7)); // (the title makes room for the greeting)
     const wide = innerWidth / innerHeight > 1.15, S = song.show.state(t, { spec, poster, clock: clk + 20, still: still.matches, wide, aspect: W / H }); drawScene(g, W, H, S);
@@ -93,7 +95,7 @@ function startPage() {
     if (greeting) { pg.setTransform(2.15, 0, 0, 2.15, 0, 0); card(pg, 400, 400, clk, still.matches); }
     // the dock
     const idle = on && now - seen > 3200 && !(byKey && $('dock').contains(document.activeElement)) && !drag; $('dock').classList.toggle('away', idle); $('corner').classList.toggle('away', idle); document.body.style.cursor = idle ? 'none' : '';
-    if (!drag && begun && ++count % 6 === 0) { const u = clamp(audio.currentTime / len); sk.value = Math.round(u * 1000); sk.style.setProperty('--at', (u * 100).toFixed(1) + '%'); $('time').textContent = `${clock(audio.currentTime)} / ${clock(len)}`; } if (now > noteAt) { say(''); noteAt = Infinity; }
+    if (!drag && begun && ++count % 6 === 0) { const u = clamp(pos() / len); sk.value = Math.round(u * 1000); sk.style.setProperty('--at', (u * 100).toFixed(1) + '%'); $('time').textContent = `${clock(pos())} / ${clock(len)}`; } if (now > noteAt) { say(''); noteAt = Infinity; }
     // a machine that can't keep up gets a smaller picture, step by step; if that made it no faster (a screen held at 30 frames), it goes back and stays
     if (dt > 0 && dt < 0.1 && clk > 4) { sum += dt; num++; } if (num >= 80) { const avg = sum / num; sum = num = 0; if (before && avg > before * 0.93) { scale = Math.min(1, scale / 0.8); tried = 9; size(); } before = 0; if (avg > 0.024 && scale > 0.5 && tried < 4) { before = avg; tried++; scale *= 0.8; size(); } }
   }
