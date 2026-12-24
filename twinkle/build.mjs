@@ -7,7 +7,7 @@ const dir = path.dirname(fileURLToPath(import.meta.url)), player = path.join(dir
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8').replace(/\r\n/g, '\n'), src = f => read(dir, 'src', f), req = createRequire(import.meta.url), tool = n => req(path.join(process.env.TOOLS || path.join(dir, 'node_modules'), n)), esbuild = tool('esbuild'), acorn = tool('acorn'), scope = tool('eslint-scope');
 
 // ---------- the script: the player's parts in their order, ours among them
-const parts = fs.readdirSync(path.join(player, 'js')).filter(f => /^\d\d-[a-z0-9-]+\.js$/.test(f) && !DROP.includes(f)).sort().map(f => { const t = read(player, 'js', f), inc = /^\/\/ @@INCLUDE ([\w./-]+)\n$/.exec(t); return [f, inc ? read(dir, '..', inc[1]) : t]; });
+const parts = fs.readdirSync(path.join(player, 'js')).filter(f => /^\d\d-[a-z0-9-]+\.js$/.test(f)).sort().map(f => { if (f in DROP) return [f, DROP[f]]; const t = read(player, 'js', f), inc = /^\/\/ @@INCLUDE ([\w./-]+)\n$/.exec(t); return [f, inc ? read(dir, '..', inc[1]) : t]; });
 for (const [file, from, to] of [...FIT, ...PAGE, ...(plain ? [] : SWAPS)]) { const f = parts.find(x => x[0] === file), n = f ? f[1].split(from).length - 1 : 0; if (n !== 1) throw new Error(`${file}: found ${n} times: ${from}`); f[1] = f[1].replace(from, () => to); }
 const put = (before, ...files) => parts.splice(parts.findIndex(x => x[0] === before), 0, ...files.map(f => ['twinkle/' + f, src(f)])); put('03-settings.js', 'view.js'); put('99-start.js', ...(plain ? [] : ['swaps.js']), 'buttons.js', 'front.js');
 // a function declared again takes the place of the player's (the last one counts); only these are meant to

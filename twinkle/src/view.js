@@ -1,6 +1,5 @@
 // Twinkle: the window. The player draws a 16:9 picture; here it fills the window, whatever its shape (a phone held upright too), and what stands at
 // the picture's edges keeps to the window's. In a 16:9 window every number is the player's own.
-window.lyraBridge = {}; // (the ways to other programs are left out; the player's parts still put their own calls here)
 const FINE = { auto: 0, 2160: 1.5, 1440: 1, 1080: 0.75, 720: 0.5 }; // how fine: the scale of the picture (1: as the player, 2560 x 1440). auto: that, and on a phone a little less
 const TOUCH = matchMedia('(pointer: coarse)').matches, FIT = { tall: false, side: 150, pill: 110, wave: 560, low: 0, u: 1 }; // (edits.mjs puts these in place of the player's numbers)
 const ORDER = ['sky', 'middle', 'spectrum', 'g3', 'disc', 'lrc', 'lyrics', 'time', 'video']; // (the settings' categories, in this order)

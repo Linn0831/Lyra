@@ -17,7 +17,8 @@ export const FIT = [ // the sound's parts keep to the window's edges in a window
   ['80-gl3d.js', "e => { e.preventDefault(); G3.gl = null; G3.stars = null; G3M.gpu = null; });", "e => { e.preventDefault(); for (const k in G3) if (G3[k] && typeof G3[k] === 'object') G3[k] = null; G3.bad = 'lost'; });\n    cv.addEventListener && cv.addEventListener('webglcontextrestored', () => { G3.bad = ''; });"],
   ['23-analysis-worker.js', '// Lyra: the whole-song analysis (built by the page from its own functions)\n', ''],
 ];
-export const DROP = ['52-bridge.js', '75-look-star.js', '75-xfd.js', '76-star-emblem.js', '90-app.js']; // parts of the player that this page leaves out: the ways to other programs, the star look, the mix of a playlist, the installed app
+export const DROP = { // parts of the player that this page leaves out, and what stands in their place for the parts that stay: the ways to other programs, the star look, the mix of a playlist, the installed app
+  '52-bridge.js': 'window.lyraBridge = {};\n', '75-look-star.js': '', '75-xfd.js': '', '76-star-emblem.js': '', '90-app.js': 'let queueBack; function appStart() {}\n' };
 export const PAGE = [ // one look and one language, and only the settings that help to picture a song
   ['00-head.js', 'const q = new URLSearchParams(location.search);', "const q = new URLSearchParams('theme=dark');"],
   ['01-text.js', "const LANGN = [['en', 'English'], ['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文']];", "const LANGN = [['en', 'English']];"],
@@ -38,7 +39,7 @@ export const PAGE = [ // one look and one language, and only the settings that h
   ['21-live-and-playback.js', '(!!xp || playing || offset < song.dur - 0.05)', '(!!xp || playing || (begun && offset < song.dur - 0.05))'],
   // no playlist: the songs chosen together play one after another, the next choice takes their place, and none is remembered
   ['36-storage-playlist.js', 'PL.items.push(...added); PL.shuf = null;', 'PL.items = added; PL.shuf = null;'], ['36-storage-playlist.js', "if (!shot && !q.has('preview')) DB.set('queue', plSnap()).catch(() => {}); }, 400);", '}, 400);'],
-  ['99-start.js', "DB.get('queue').then(async s => { if (s && !PL.items.length && plRestore(s)) { for (const it of PL.items) await plReopen(it, false); plChanged(); } }).catch(() => {});", ''],
+  ['99-start.js', "DB.get('queue').then(async s => { if (s && !PL.items.length && plRestore(s)) { for (const it of PL.items) await plReopen(it, false); plChanged(); } }).catch(() => {});", 'Promise.resolve();'],
   // the keys: those that have a button here
   ['53-effects-render-keys.js', "in the settings' own small window (62-panel-out.js)\n", "in the settings' own small window (62-panel-out.js)\n  if (!keyHere(e)) return;\n"],
   // saving a file: as the page can (front.js); a video too long to keep in memory goes into blobs, which the browser may put on the disk
