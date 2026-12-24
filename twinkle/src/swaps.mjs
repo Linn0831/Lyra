@@ -14,7 +14,7 @@ export const FIT = [ // the sound's parts keep to the window's edges in a window
   ['74-look.js', '[1, 1250, 1.1, 11, 3]]', '[1, 1250 + FIT.low, 1.1, 11, 3]]'],
   ['75-look-notes.js', 'let y = L.y +', 'let y = L.y + (li === 2 ? FIT.low : 0) +'], ['75-look-notes.js', 'y0 = 1130 + 60 * r()', 'y0 = 1130 + FIT.low + 60 * r()'],
 ];
-export const SWAPS = [ // Christmas: four things in the place of four (the other half, the snow and the shape of the fir, is in swaps.js)
+export const SWAPS = [ // Christmas: one thing in the place of another (the other half, what is drawn anew, is in swaps.js)
   // 1. each little planet is a bauble: the same ball, size, place, pattern, face and bobbing; the candy ring gone, a cap and its loop on top
   ['84-gl3d-more.js', 'r: Q.ring ? Q.ring * Q.r : Q.r, kind: Q.kind', 'r: 1.5 * Q.r, kind: Q.kind'],
   ['84-gl3d-more.js', 'rim: Q.ring ? 2 + Math.max(-0.45, Math.min(0.45, Q.tilt[1] * Math.PI / 180)) : 0,', 'rim: 0,'],
@@ -32,6 +32,23 @@ export const SWAPS = [ // Christmas: four things in the place of four (the other
   ['83-gl3d-forms.js', 'if (shp > 0.5) {', `if (shp < -0.5) { float f = max(0.0, 1.0 - r), hot = smoothstep(0.78, 0.90, f), lit = col.a * min(1.0, 1.1 * pow(f, 1.9) + 0.6 * smoothstep(0.62, 0.80, f)); // (white in the middle, its colour round it, fading out softly)
     o = vec4(mix(col.rgb, vec3(1.0), 0.95 * hot) * lit, lit); return; }
   if (shp > 0.5) {`],
-  // 3. one of the clouds shaped as instruments is shaped as a fir
-  ['75-look-notes.js', "kinds: ['lyre', 'trumpet', 'headphones']", "kinds: ['fir', 'trumpet', 'headphones']"],
+  // 3. some of the clouds shaped as instruments are a present, a fir, a snowman: as many clouds, in the same places; the piano, the bell, the trumpet and the drum stay
+  ['75-look-notes.js', "kinds: ['clef', 'piano', 'bell']", "kinds: ['gift', 'piano', 'bell']"],
+  ['75-look-notes.js', "kinds: ['lyre', 'trumpet', 'headphones']", "kinds: ['fir', 'trumpet', 'snowman']"],
+  ['75-look-notes.js', "kinds: ['quaver', 'drum']", "kinds: ['fir', 'drum']"],
+  ['75-look-notes.js', "if (k === 'drum') { g.lineWidth = 5;", "cloudMarks(P, g, k, soft); if (k === 'drum') { g.lineWidth = 5;"],
+  // 4. the puffy stars are gingerbread stars: as many, tumbling and hopping as they did; a line of icing along the edge, a sugar button on each arm
+  ['84-gl3d-more.js', 'kind: 2, col: pal[S.col % pal.length],', "kind: 2, stripe: S.col, col: rgb('#F2C9A4'),"],
+  ['84-gl3d-more.js', 'a = vc.a * (1.0 - smoothstep(0.93, 1.0, d)); }', `float w3 = max(fwidth(d), 0.012); rgb = mix(vc.rgb, vc.rgb * vec3(0.86, 0.74, 0.70), smoothstep(0.86, 1.0, d));
+    rgb = mix(rgb, vec3(1.0, 0.98, 0.95), 1.0 - smoothstep(0.045, 0.045 + w3, abs(d - 0.76 - 0.022 * sin(an * 25.0))));
+    float a5 = mod(an + 0.6283185, 1.2566371) - 0.6283185, arm = floor((an + 0.6283185) / 1.2566371); vec2 p5 = r * vec2(sin(a5), cos(a5)); float b5 = min(length(p5 - vec2(0.0, 0.42)) - 0.085, r - 0.105);
+    rgb = mix(rgb, r < 0.2 ? vec3(1.0, 0.98, 0.95) : pc(arm + sd + 5.0), 1.0 - smoothstep(-w3, w3, b5)); a = vc.a * (1.0 - smoothstep(0.93, 1.0, d)); }`],
+  // 5. the moon in the sky (not the crescent in the middle) wears a hat, drawn into the sky with it; it hangs a little lower, to leave the hat room (moonAt)
+  ['74-look.js', "return lkCached('scene-' + P.name, W, H, g => {", "return lkCached('scene-' + P.name + moonAt()[0], W, H, g => {"],
+  ['74-look.js', 'const mx = W * 0.76, my = H * 0.24;', 'const [mx, my, moonR] = moonAt();'], ['74-look.js', 'const mr = 132;', 'const mr = moonR;'],
+  ['74-look.js', 'rr, 0, TAU); g.fill(); }\n      g.globalAlpha = 1; }', 'rr, 0, TAU); g.fill(); }\n      g.globalAlpha = 1; moonHat(P, g, mx, my, mr); }'],
+  // 6. the note in the song's name is a star
+  ['74-look.js', "ctx.fillText('♪', x + 38, y + h / 2 + 1);", "lkStar(ctx, x + 38, y + h / 2, 16, '#FFFFFF');"],
+  // 7. snow far off, behind the clouds: the only thing that is not in the player
+  ['74-look.js', 'sea => { lnBack(P, tt, 0);', 'sea => { farSnow(P, tt); lnBack(P, tt, 0);'],
 ];

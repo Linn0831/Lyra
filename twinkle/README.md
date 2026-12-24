@@ -1,11 +1,15 @@
 # Twinkle
 
-The player's `cute` look by night, with a little of its material changed for Christmas. The picture is drawn by the player's own code; in a 16:9 window the only differences from the player (3D layer and waterfall on) are these swaps, one thing for one thing, nothing added:
+The player's `cute` look by night, with a little of its material changed for Christmas. The picture is drawn by the player's own code; in a 16:9 window the only differences from the player (3D layer and waterfall on) are these swaps, one thing for one thing, and one thing added, the snow far off (8):
 
 1. The little planets are glass baubles: the same balls, sizes, places, patterns, faces and bobbing, with a cap in the place of the candy ring.
 2. The bubbles are snow: as many, falling slowly.
 3. The little stars on the ribbons and on the rings are the lights of a Christmas string, each brighter as its fifth of the spectrum sounds.
-4. One of the clouds shaped as instruments (the lyre) is shaped as a fir.
+4. Some of the clouds shaped as instruments (the clef, the lyre, the headphones, the quaver) are shaped as a present, a fir, a snowman; the piano, the bell, the trumpet and the drum stay, and there are as many clouds as before.
+5. The notes that rise from the clouds are bells, candy canes and small presents: the same white edge, size, number and movement. The little note in the song's name is a star.
+6. The puffy stars are gingerbread stars: as many, moving as they did.
+7. The moon in the sky wears a hat (the crescent in the middle does not). It hangs a little lower, to leave the hat room, and in an upright window it is a smaller one at the left, where it can be seen.
+8. Added: small pale snow far off, behind the clouds.
 
 It is one self-contained HTML file with buttons, a greeting on the first visit and a song of its own. English only. The player does not load any of it.
 
