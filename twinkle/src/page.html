@@ -3,28 +3,23 @@
 <head>
 <meta charset="utf-8">
 <title>Twinkle</title>
-<meta name="claude:search" content="An animated Christmas music visualizer. A crescent moon sits on top of a big snowy tree of fairy lights above a sea of pastel clouds, and its bulbs come on note by note as an original arrangement of Twinkle Twinkle Little Star turns into Jingle Bells. Press play, or drop in a song of your own and the lights, the ring round the moon and the camera follow it. A cute, kawaii Christmas card with music; Chinese and English.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="An animated Christmas music visualizer. A crescent moon hangs in a snowy wreath with the sound's spectrum round it, circled by strings of fairy lights that come on note by note as an original arrangement of Twinkle Twinkle Little Star turns into Jingle Bells. Below, the spectrum rolls towards you as snowy hills, past a small village of fir trees. Press play, or choose a song of your own and the lights follow it: a cute, kawaii Christmas night with music.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" media="print" onload="this.media='all'">
 <style>/*CSS*/</style>
 </head>
 <body>
-<canvas id="view" role="img" aria-label="Twinkle"></canvas>
-<main id="front">
-  <h1 class="unseen">Twinkle</h1>
-  <p id="line1"></p>
-  <div class="row"><button class="big" id="start" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg><span></span></button><button class="soft" id="mine" type="button"></button></div>
-</main>
-<div id="corner"></div>
-<div id="dock" class="away" role="group">
-  <span id="acts1" style="display:contents"></span>
-  <div id="line"><span id="name"></span><span id="time">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" step="1"></div>
-  <span id="acts2" style="display:contents"></span>
+<canvas id="view" role="img" aria-label="A crescent moon in a Christmas wreath over a snowy village at night, its lights moving with the music"></canvas>
+<h1 class="unseen">Twinkle</h1>
+<div id="hud" class="fresh" role="group" aria-label="Player">
+  <div id="line"><span id="time">0:00</span><span id="name"></span></div>
+  <div id="strip"><canvas id="wave"></canvas><input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in the song"></div>
+  <div id="keys"></div>
 </div>
 <div id="note" role="status" hidden></div>
-<div id="greet" role="dialog" aria-modal="true" aria-label="Merry Christmas" hidden><div class="paper"><canvas width="860" height="860"></canvas><button class="shut" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button class="big" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg><span></span></button></div></div>
-<input id="file" type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.opus,.m4a,.aac" hidden>
+<div id="greet" role="dialog" aria-modal="true" aria-label="Merry Christmas" hidden><div class="paper"><canvas width="860" height="860"></canvas><button class="shut" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button class="big" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg><span></span></button></div></div>
+<input id="file" type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.opus,.m4a,.aac" aria-label="A song of your own" hidden>
 <script>
 /*JS*/
 </script>

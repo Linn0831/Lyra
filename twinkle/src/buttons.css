@@ -1,10 +1,11 @@
-/* the buttons made by buttons.js; the colours come from --btn-ink, --btn-face, --btn-ring */
-.act { appearance: none; flex: none; min-width: 46px; height: 46px; padding: 0 10px; display: inline-grid; place-items: center; border: 0; border-radius: 23px; background: transparent; color: var(--btn-ink); font: 700 15px/1 var(--face); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .18s, transform .18s; }
-.act svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* the buttons made by buttons.js; the colours come from --btn-ink, --btn-face, --btn-over, --btn-edge, --btn-ring */
+.act { appearance: none; flex: none; min-width: 48px; height: 48px; padding: 0 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 2px solid var(--btn-edge); border-radius: 24px; background: var(--btn-face); color: var(--btn-ink); font: 700 15px/1 var(--face); white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .18s, transform .18s; }
+.act svg { flex: none; width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .act svg .fill { fill: currentColor; stroke: none; }
-.act:hover { background: var(--btn-face); }
-.act:active { transform: scale(.93); }
-.act:focus-visible { outline: 3px solid var(--btn-ring); outline-offset: 2px; }
-.act[aria-pressed=true] { background: var(--btn-face); }
-.act:disabled { opacity: .4; cursor: default; }
+.act:hover { background: var(--btn-over); }
+.act:active { transform: scale(.94); }
+.act:focus-visible { outline: 3px solid var(--btn-ring); outline-offset: 3px; }
+.act[aria-pressed=true] { background: var(--btn-over); }
+.act:disabled { opacity: .55; cursor: default; }
 .act[hidden] { display: none; }
+@media (max-width: 900px) { .act { padding: 0; } .act span { display: none; } }

@@ -4,7 +4,7 @@
 //   acts.bar(element, ['play', 'full']);   // puts those buttons in the element
 //   acts.listen(window);                   // and listens to the keys of all of them
 //   acts.sync();                           // after anything changed: icons, names, pressed and greyed states
-// icon: the inside of a 24x24 svg, or null with text: () => 'EN'. on: a toggle's state. off: greyed when true. hide: not shown when true (its keys rest too). repeat: a held key repeats.
+// icon: the inside of a 24x24 svg. label: () => 'Play', words beside it (buttons.css hides them where there is little room). on: a toggle's state. off: greyed when true. hide: not shown when true (its keys rest too). repeat: a held key repeats.
 class Actions {
   constructor(list) { this.list = list; this.els = []; }
   get(id) { return this.list.find(a => a.id === id); }
@@ -16,8 +16,8 @@ class Actions {
   keyName(k) { return { ' ': '␣', ArrowLeft: '←', ArrowRight: '→' }[k] || k.toUpperCase(); }
   sync() {
     for (const [b, a] of this.els) {
-      const name = a.name(), look = a.icon ? `<svg viewBox="0 0 24 24" aria-hidden="true">${a.icon()}</svg>` : null, text = a.text ? a.text() : '';
-      if (b.dataset.look !== (look || text)) { b.dataset.look = look || text; if (look) b.innerHTML = look; else b.textContent = text; }
+      const name = a.name(), look = `<svg viewBox="0 0 24 24" aria-hidden="true">${a.icon()}</svg>${a.label ? `<span>${a.label()}</span>` : ''}`;
+      if (b.dataset.look !== look) { b.dataset.look = look; b.innerHTML = look; }
       b.setAttribute('aria-label', name); b.title = a.keys && a.keys.length ? `${name} (${this.keyName(a.keys[0])})` : name; b.disabled = !!(a.off && a.off()); b.hidden = !!(a.hide && a.hide());
       if (a.on) b.setAttribute('aria-pressed', String(!!a.on()));
     }
