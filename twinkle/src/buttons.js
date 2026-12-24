@@ -1,0 +1,32 @@
+// Every action of a page in one table: a button for the finger or the mouse, and its keys for the keyboard, from the same line. It knows nothing of the
+// page it is on, so it can be taken elsewhere as it is (with buttons.css).
+//   const acts = new Actions([{ id: 'play', keys: [' '], icon: () => '<path .../>', name: () => 'Play', run: () => {...}, on: () => playing }, ...]);
+//   acts.bar(element, ['play', 'full']);   // puts those buttons in the element
+//   acts.listen(window);                   // and listens to the keys of all of them
+//   acts.sync();                           // after anything changed: icons, names, pressed and greyed states
+// icon: the inside of a 24x24 svg, or null with text: () => 'EN'. on: a toggle's state. off: greyed when true. hide: not shown when true (its keys rest too). repeat: a held key repeats.
+class Actions {
+  constructor(list) { this.list = list; this.els = []; }
+  get(id) { return this.list.find(a => a.id === id); }
+  run(id) { const a = this.get(id); if (!a || (a.off && a.off()) || (a.hide && a.hide())) return false; a.run(); this.sync(); return true; }
+  bar(el, ids) {
+    for (const id of ids) { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.dataset.act = id; b.addEventListener('click', () => this.run(id)); el.append(b); this.els.push([b, this.get(id)]); }
+    this.sync(); return this;
+  }
+  keyName(k) { return { ' ': '␣', ArrowLeft: '←', ArrowRight: '→' }[k] || k.toUpperCase(); }
+  sync() {
+    for (const [b, a] of this.els) {
+      const name = a.name(), look = a.icon ? `<svg viewBox="0 0 24 24" aria-hidden="true">${a.icon()}</svg>` : null, text = a.text ? a.text() : '';
+      if (b.dataset.look !== (look || text)) { b.dataset.look = look || text; if (look) b.innerHTML = look; else b.textContent = text; }
+      b.setAttribute('aria-label', name); b.title = a.keys && a.keys.length ? `${name} (${this.keyName(a.keys[0])})` : name; b.disabled = !!(a.off && a.off()); b.hidden = !!(a.hide && a.hide());
+      if (a.on) b.setAttribute('aria-pressed', String(!!a.on()));
+    }
+  }
+  listen(target) {
+    target.addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return; const el = e.target, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (el && el.matches && (el.matches('input[type=text], textarea, select') || (el.matches('button, a, input') && (k === ' ' || k === 'Enter')) || (el.matches('input[type=range]') && k.startsWith('Arrow')))) return; // those keep their own keys
+      const a = this.list.find(q => q.keys && q.keys.includes(k)); if (!a || (e.repeat && !a.repeat)) return; if (this.run(a.id)) e.preventDefault();
+    });
+  }
+}

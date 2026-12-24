@@ -1,0 +1,10 @@
+/* the buttons made by buttons.js; the colours come from --btn-ink, --btn-face, --btn-ring */
+.act { appearance: none; flex: none; min-width: 46px; height: 46px; padding: 0 10px; display: inline-grid; place-items: center; border: 0; border-radius: 23px; background: transparent; color: var(--btn-ink); font: 700 15px/1 var(--face); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .18s, transform .18s; }
+.act svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.act svg .fill { fill: currentColor; stroke: none; }
+.act:hover { background: var(--btn-face); }
+.act:active { transform: scale(.93); }
+.act:focus-visible { outline: 3px solid var(--btn-ring); outline-offset: 2px; }
+.act[aria-pressed=true] { background: var(--btn-face); }
+.act:disabled { opacity: .4; cursor: default; }
+.act[hidden] { display: none; }
