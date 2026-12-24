@@ -7,8 +7,9 @@ export function load(html, w, h) { // the page's script without its page: { Sky,
   Object.assign(globalThis, { Path2D, matchMedia: () => ({ matches: false, addEventListener() {} }), document: { createElement: () => createCanvas(1, 1), getElementById: () => canvas } });
   const api = new Function(js + ';return { Sky, Show, finish, listen, card, smooth, clamp }')(), map = JSON.parse(/id="map">(.*?)<\/script>/s.exec(page)[1]); return { ...api, map, canvas };
 }
+GlobalFonts.registerFromPath(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'rounded.woff2'), 'M PLUS Rounded 1c');
 export function wav(file) { const b = fs.readFileSync(file), d = new Int16Array(b.buffer.slice(b.byteOffset + 44)), n = d.length >> 1, ch = [new Float32Array(n), new Float32Array(n)]; for (let i = 0; i < n; i++) { ch[0][i] = d[2 * i] / 32768; ch[1][i] = d[2 * i + 1] / 32768; } return { getChannelData: c => ch[c], numberOfChannels: 2, sampleRate: 44100, duration: n / 44100, length: n }; }
-for (const f of (process.env.FONTS || '').split(':').filter(Boolean)) GlobalFonts.registerFromPath(f, 'Nunito');
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [html, out, w, h, t, mode = ''] = process.argv.slice(2), { Sky, Show, finish, card, map, canvas } = load(html, +w, +h), T = +t;
   if (mode === 'card') { const c = createCanvas(860, 860), g = c.getContext('2d'); g.scale(2.15, 2.15); card(g, 400, 400, T, false); fs.writeFileSync(out, c.toBuffer('image/png')); process.exit(); }

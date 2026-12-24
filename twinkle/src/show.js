@@ -36,7 +36,7 @@ class Show {
     const loud = b => { const open = s.k === 'chorus' || s.k === 'final' ? smooth((t - s.a - b.i / LIT_ALL * 0.55) / 0.12) : 1; return open * (0.52 + 0.6 * S.group[b.c]); };
     const song = b => { if (dark) return Math.max(0, 1 - (t - s.b + gap) * 9) * 0.6; if (quiet || build) { const q = (far - b.i) / step; return q <= 0 ? 0 : quiet ? (q < 1 ? smooth(since / 0.10) * (0.72 + 0.6 * Math.exp(-since * 2.5)) : 0.62 + 0.14 * Math.sin(clock * 1.5 + b.i)) : 0.35 + 0.65 * S.group[b.c]; } return loud(b) * (s.k === 'ride' ? 0.9 : 1); };
     const rest = b => 0.42 + 0.58 * S.group[b.c]; S.bulb = b => clamp(p <= 0 ? song(b) : p >= 1 ? rest(b) : lerp(song(b), rest(b), p), 0, 1.25);
-    if (dark && p < 0.5) { S.wreath *= 0.2; S.town *= 0.2; S.aurora = 0; }
+    S.dusk = (1 - p) * Math.max(0.34 * (1 - S.lit), dark ? 0.46 * smooth((t - s.b + gap) / 0.12) : 0); if (dark && p < 0.5) { S.wreath *= 0.2; S.town *= 0.2; S.aurora = 0; } // (dusk: how dark the quiet parts are; the choruses come up out of it)
     // the string along the top: a bulb a note, then a chase in threes
     const beat = this.map.bpm ? t * this.map.bpm / 60 : clock * 2; S.stringOn = id => { const r = 0.45 + 0.55 * S.group[id % 5]; let v; if (dark) v = 0; else if (quiet) { const q = here - 1 - id * 1; v = here > id ? 0.55 : 0.08; if (q === 0) v = 1; } else if (build) v = (id + Math.floor(beat)) % 2 ? 0.9 : 0.25; else v = still ? 0.7 : (id + Math.floor(beat)) % 3 === 0 ? 1 : 0.38; return lerp(v, r, p); };
     // once in a while: fireworks like snow crystals, and the sleigh

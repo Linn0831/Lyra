@@ -1,5 +1,5 @@
 :root { color-scheme: dark; --ink: #fff6fb; --night: rgba(58, 60, 134, .9); --edge: rgba(255, 233, 246, .92); --berry: #e0466f; --btn-ink: var(--ink); --btn-face: var(--night); --btn-over: #5a5cb4; --btn-edge: var(--edge); --btn-ring: #ffd98a;
-  --face: "Nunito", "Varela Round", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "Yuanti SC", YouYuan, "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", system-ui, sans-serif; }
+  --face: "M PLUS Rounded 1c", "Varela Round", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "Yuanti SC", YouYuan, "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", system-ui, sans-serif; }
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: #2a2c73; color: var(--ink); font: 700 15px/1.4 var(--face); }
 canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: linear-gradient(#1e2462, #4a4a9e 55%, #c98bc4 70%, #ece6ff 71%); }

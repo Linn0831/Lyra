@@ -5,7 +5,7 @@
 // music: the lights (the drums, the notes), the spectrum, the levels. The strings, the baubles, the houses never jump.
 const NIGHT = CUTE.night;
 NIGHT.candy = ['#86DCC6', '#BDE6B4', '#FFE6A3', '#FFB99C', '#FF8FA6']; NIGHT.acc = { violet: '#B8A8FF', violetL: '#D7CCFF', magenta: '#FF7F9C', cyan: '#8FE8CF' };
-const LAY = { tall: false, x: W / 2, y: H / 2, hy: 1010, u: 1, t: 0, S: null }; // the moon's middle, the horizon, the scale of the small text, the clock
+const LAY = { tall: false, x: W / 2, y: H / 2, hy: 1010, u: 1, t: 0, S: null, moon: null }; // the moon's middle, the horizon, the scale of the small text, the clock
 const OUT = 296; // where the spectrum starts: outside the wreath
 
 function view(w, h, css) { // the canvas in pixels, its width on the page
@@ -19,7 +19,7 @@ const top = v => VY0 + v, side = () => LAY.tall ? 34 : Math.min(110, 40 + (VX1 -
 // ---------- far away: the sky, its lights, what crosses it
 function sky(P, tt) { // the player's drawn sky and its sea of clouds, each laid with its horizon on ours
   const pic = lkScene(P), hy = LAY.hy, vw = VX1 - VX0, sw = Math.sin(tt * 0.21) * 9, sh = Math.cos(tt * 0.17) * 5, s = LAY.tall ? 1.28 : Math.max((vw + 60) / W, (hy - VY0 + 30) / 1010) * 1.02;
-  const x = LAY.tall ? Math.min(VX0 - 20, VX1 - 170 - 1946 * s) : W / 2 - W * s / 2, y = hy - 1010 * s + sh; if (y > VY0) { ctx.fillStyle = P.sky[0]; ctx.fillRect(VX0, VY0, vw, y - VY0 + 2); } ctx.drawImage(pic, x + sw, y, W * s, H * s);
+  const x = LAY.tall ? Math.min(VX0 - 20, VX1 - 170 - 1946 * s) : W / 2 - W * s / 2, y = hy - 1010 * s + sh; if (y > VY0) { ctx.fillStyle = P.sky[0]; ctx.fillRect(VX0, VY0, vw, y - VY0 + 2); } ctx.drawImage(pic, x + sw, y, W * s, H * s); LAY.moon = [x + sw + 0.76 * W * s, y + 0.24 * H * s, 132 * s];
   if (y > VY0) { const g = ctx.createLinearGradient(0, y - 2, 0, y + 330); g.addColorStop(0, P.sky[0]); g.addColorStop(1, P.sky[0] + '00'); ctx.fillStyle = g; ctx.fillRect(VX0, y - 2, vw, 332); } // (above its top edge, more of its blue)
 }
 function sea(P, tt) { const s = Math.max(1, (VX1 - VX0 + 60) / W) * 1.02, y = LAY.hy - 1010 * s + Math.cos(tt * 0.17) * 5; ctx.drawImage(lkScene(P, 'sea'), W / 2 - W * s / 2 + Math.sin(tt * 0.21) * 12, y, W * s, H * s); ctx.fillStyle = P.cloud; ctx.fillRect(VX0, y + H * s - 4, VX1 - VX0, Math.max(0, VY1 - y - H * s + 8)); }
@@ -49,11 +49,11 @@ const LN_LAYERS = [{ y: 330, s: 0.66, a: 0.62, v: 10, kinds: ['clef', 'fir', 'be
 // ---------- on the horizon: a small village in the snow, at both sides, clear of the moon
 const VILLAGE = [ // from the side of the view: what, how far in, how low, how big, its colour
   ['fir', 70, 26, 1.5, 1], ['fir', 690, 8, 0.85, 1], ['house', 560, 10, 0.95], ['fir', 455, 18, 1.45, 0], ['fir', 250, 14, 1.15, 2], ['house', 345, 34, 1.3], ['fir', 160, 46, 1.9, 0], ['fir', 628, 26, 1.0, 0]];
-function village(S, t) {
+function village(S, lights) { // the houses and the firs, or only their lights (over the dusk)
   for (const sd of [-1, 1]) VILLAGE.forEach(([what, x0, dy, k0, c], i) => { const far = LAY.tall ? 0.62 : Math.min(1, (VX1 - VX0) / 2560 + 0.08); if (LAY.tall && x0 > 470) return; if (sd > 0 && i === 2) c = 1; const k = k0 * (LAY.tall ? 1.05 : 1), x = (sd < 0 ? VX0 : VX1) - sd * (x0 * far + (sd > 0 ? 26 * Math.sin(i * 5) : 0)), y = LAY.hy + dy;
-    if (what === 'house') { ctx.globalCompositeOperation = 'lighter'; put(ctx, haze('#FFC98A'), x, y - 34 * k, 1.5 * k, 0.42); ctx.globalCompositeOperation = 'source-over'; ctx.save(); ctx.translate(x, y); ctx.scale(sd, 1); put(ctx, housePic(), 0, -66 * k, k); ctx.restore(); return; }
-    put(ctx, firPic((c + (sd > 0 ? 1 : 0)) % 3), x, y - 92 * k, k); // a fir, and its own small lights
-    ctx.globalCompositeOperation = 'lighter'; for (let n = 0; n < 11; n++) { const row = [0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 0][n], u = [0.28, 0.5, 0.74, 0.96][row], half = 72 * (0.10 + 0.90 * u) * 0.74, m = [2, 2, 3, 4][row], j = [0, 0, 1, 0, 1, 2, 0, 1, 2, 3, 1][n], bx = x + (m > 1 ? (j / (m - 1) - 0.5) * 2 * half : 0) * k, by = y - 92 * k + (-92 + 174 * u - 6 + 9 * (1 - Math.abs(m > 1 ? j / (m - 1) - 0.5 : 0) * 2)) * k, g = S.group[(n + i) % 5] * S.town;
+    if (what === 'house') { if (lights) { ctx.globalCompositeOperation = 'lighter'; put(ctx, haze('#FFC98A'), x, y - 34 * k, 1.5 * k, 0.5 * S.dusk); for (const w of [-36, 30]) put(ctx, haze('#FFC46B'), x + sd * w * k, y - 28 * k, 0.22 * k, 0.12 + 0.9 * S.dusk); ctx.globalCompositeOperation = 'source-over'; return; } put(ctx, haze('#FFC98A'), x, y - 34 * k, 1.5 * k, 0.35); ctx.save(); ctx.translate(x, y); ctx.scale(sd, 1); put(ctx, housePic(), 0, -66 * k, k); ctx.restore(); return; }
+    if (!lights) { put(ctx, firPic((c + (sd > 0 ? 1 : 0)) % 3), x, y - 92 * k, k); return; }
+    ctx.globalCompositeOperation = 'lighter'; for (let n = 0; n < 11; n++) { const row = [0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 0][n], u = [0.28, 0.5, 0.74, 0.96][row], half = 72 * (0.10 + 0.90 * u) * 0.74, m = [2, 2, 3, 4][row], j = [0, 0, 1, 0, 1, 2, 0, 1, 2, 3, 1][n], bx = x + (m > 1 ? (j / (m - 1) - 0.5) * 2 * half : 0) * k, by = y - 92 * k + (-92 + 174 * u - 6 + 9 * (1 - Math.abs(m > 1 ? j / (m - 1) - 0.5 : 0) * 2)) * k, g = S.group[(n + i) % 5] * S.town; if (LAY.tall && by > LAY.hy - 46) continue; // (the near clouds lie over the foot of the village there)
       put(ctx, glow(C.glows[(n + i) % 5]), bx, by, 0.52 * k, 0.25 + 0.75 * g); put(ctx, glow('#FFFFFF'), bx, by, 0.2 * k, 0.3 + 0.7 * g); } ctx.globalCompositeOperation = 'source-over';
   });
 }
@@ -189,9 +189,10 @@ function sign(on, t, still, merry) { // the words over the moon, at the start an
 function draw(tt, S, o) { // tt: the song's time, or null with no song on; S: the show's state (show.js); o: { clock, sign, merry, still }
   const P = lookOn(), t = o.still ? 6 : o.clock; idleSec = o.still ? 6 : o.clock; LAY.S = S; LAY.t = t; F = tt === null || !song ? null : features(Math.min(tt, song.dur)); const lt = F ? F.tt : idleSec, kick = lkKick();
   ctx.setTransform(VS, 0, 0, VS, VOX, VOY); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; sky(P, t); aurora(S.aurora * 0.55, t);
-  for (const b of S.bursts) KIT.burst(ctx, b, LAY.x + b.x * (VX1 - VX0) / 2, (LAY.tall ? 250 : 520) + b.y, 1.45); lnBack(P, t, 0); lkDrift(P, t, 'far'); if (S.sleigh) sleigh(S.sleigh, t); lnBack(P, t, 1); sea(P, t); village(S, t);
+  for (const b of S.bursts) KIT.burst(ctx, b, LAY.x + b.x * (VX1 - VX0) / 2, (LAY.tall ? 250 : 520) + b.y, 1.45); lnBack(P, t, 0); lkDrift(P, t, 'far'); if (S.sleigh) sleigh(S.sleigh, t); lnBack(P, t, 1); sea(P, t); village(S, false);
   { const g = ctx.createRadialGradient(LAY.x, LAY.y, 60, LAY.x, LAY.y, 900); g.addColorStop(0, P.glow + (0.20 + 0.12 * kick).toFixed(3) + ')'); g.addColorStop(1, P.glow + '0)'); ctx.fillStyle = g; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0); }
-  lnNear(P); lkDrift(P, t, 'near'); lkWaterfall(P); lkTwinkles(P, lt); snow(S, false); lkWaves(P); lkMeters(P); strings(S, t, false); middle(P, S, t); strings(S, t, true); lookBursts(); sign(o.sign || 0, t, o.still, o.merry); garland(S, t, o.merry ? o.sign || 0 : 0); lookScope(); lookType(); snow(S, true); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  lnNear(P); lkDrift(P, t, 'near'); lkWaterfall(P); if (S.dusk > 0.01) { ctx.fillStyle = `rgba(24,22,88,${S.dusk.toFixed(3)})`; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0); const [mx, my, mr] = LAY.moon; ctx.globalCompositeOperation = 'lighter'; put(ctx, haze('#FFE9C4'), mx, my, mr / 58, S.dusk * 0.9); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(0.8, S.dusk * 2.2); ctx.fillStyle = P.moon; ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; } village(S, true); // (the dusk; the moon shines on through it)
+  lkTwinkles(P, lt); snow(S, false); lkWaves(P); lkMeters(P); strings(S, t, false); middle(P, S, t); strings(S, t, true); lookBursts(); sign(o.sign || 0, t, o.still, o.merry); garland(S, t, o.merry ? o.sign || 0 : 0); lookScope(); lookType(); snow(S, true); ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 async function hear(buf, map, cancelled) { // the player's analysis of a decoded song; map: { bpm, first } when the tempo is known
   const s = await analyseSliced(buf, cancelled); if (s && map) s.map = { beats: null, bpm: map.bpm, first: map.first || 0 }; return s;

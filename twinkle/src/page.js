@@ -95,5 +95,6 @@ function startPage() {
     // a machine that can't keep up gets a smaller picture, step by step; if that made it no faster (a screen held at 30 frames), it goes back and stays
     if (dt > 0 && dt < 0.1 && clk > 6) { sum += dt; num++; } if (num >= 80) { const avg = sum / num; sum = num = 0; if (before && avg > before * 0.93) { scale = Math.min(1, scale / 0.8); tried = 9; size(); } before = 0; if (avg > 0.024 && scale > 0.5 && tried < 4) { before = avg; tried++; scale *= 0.8; size(); } }
   }
+  if (document.fonts && document.fonts.load) document.fonts.load('700 32px "M PLUS Rounded 1c"').catch(() => {}); // (the picture's words want it too)
   Sky.use(null, title()); layout(); const warm = [...Sky.WARM]; warm.shift()(); requestAnimationFrame(frame); const some = () => { const e = performance.now() + 6; while (warm.length && performance.now() < e) warm.shift()(); if (warm.length) setTimeout(some, 8); }; setTimeout(some, 60);
 }
