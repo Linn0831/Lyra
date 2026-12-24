@@ -1,4 +1,4 @@
-:root { color-scheme: dark; --ink: #fff6fb; --night: rgba(58, 60, 134, .9); --edge: rgba(255, 233, 246, .92); --berry: #e0466f; --btn-ink: var(--ink); --btn-face: var(--night); --btn-over: #5a5cb4; --btn-edge: var(--edge); --btn-ring: #ffd98a;
+:root { color-scheme: dark; --ink: #fff6fb; --night: rgba(58, 60, 134, .9); --edge: rgba(255, 233, 246, .92); --candy: #ff9ecf; --deep: #35307a; --btn-ink: var(--ink); --btn-face: var(--night); --btn-over: #5a5cb4; --btn-edge: var(--edge); --btn-ring: #fff6d8;
   --face: "M PLUS Rounded 1c", "Varela Round", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "Yuanti SC", YouYuan, "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", system-ui, sans-serif; }
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: #2a2c73; color: var(--ink); font: 700 15px/1.4 var(--face); }
@@ -18,34 +18,32 @@ button { font-family: inherit; }
 #seek { position: absolute; inset: 0 12px; width: calc(100% - 24px); height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: none; }
 #strip:has(#seek:focus-visible) { outline: 3px solid var(--btn-ring); outline-offset: 3px; }
 #keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-#keys [data-act=play] { background: var(--berry); min-width: 60px; padding: 0 22px; }
-#keys [data-act=play]:hover { background: #ee5c83; }
+#keys [data-act=play] { background: var(--candy); color: var(--deep); min-width: 60px; padding: 0 22px; }
+#keys [data-act=play]:hover { background: #ffb8dc; }
 #hud.fresh [data-act=play] { height: 54px; margin: -3px 0; border-radius: 27px; font-size: 18px; animation: glow 2.4s ease-in-out infinite; }
 #hud.fresh [data-act=play] span { display: inline; }
-@keyframes glow { 50% { box-shadow: 0 0 0 7px rgba(255, 190, 120, .42), 0 0 26px 8px rgba(255, 160, 140, .5); } }
+@keyframes glow { 50% { box-shadow: 0 0 0 6px rgba(255, 233, 246, .35); } }
 
-/* the greeting of the first visit */
-.big { appearance: none; border: 0; min-height: 56px; padding: 0 28px 0 22px; border-radius: 28px; background: var(--berry); color: #fff; font: 800 19px/1 var(--face); display: inline-flex; align-items: center; gap: 10px; cursor: pointer; box-shadow: 0 5px 0 #a92f58, 0 14px 26px rgba(60, 30, 110, .28); transition: transform .15s, box-shadow .15s; touch-action: manipulation; }
-.big svg { width: 24px; height: 24px; fill: currentColor; }
-.big:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #a92f58, 0 18px 30px rgba(60, 30, 110, .3); }
-.big:active { transform: translateY(4px); box-shadow: 0 1px 0 #a92f58, 0 6px 12px rgba(60, 30, 110, .3); }
-.big:disabled { opacity: .75; cursor: progress; }
-.big:focus-visible { outline: 3px solid #35307a; outline-offset: 3px; }
-#greet { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(27, 32, 89, .42); cursor: pointer; animation: veil .5s both; }
-#greet .paper { position: relative; width: min(440px, 88vw, 66vh); animation: pop .75s cubic-bezier(.3, 1.45, .5, 1) both; }
-#greet canvas { display: block; width: 100%; }
-#greet .big { position: absolute; left: 50%; bottom: 9.5%; translate: -50% 0; white-space: nowrap; }
-#greet .shut { position: absolute; right: 7%; top: 19%; width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: #a2557a; cursor: pointer; display: grid; place-items: center; }
-#greet .shut svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
-#greet .shut:focus-visible { outline: 3px solid #a2557a; }
+/* the greeting of the first visit: a card like the look's own labels */
+#greet { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(27, 32, 89, .34); cursor: pointer; animation: veil .5s both; }
+#greet .paper { position: relative; width: min(420px, 88vw); padding: 38px 28px 30px; text-align: center; background: rgba(58, 60, 134, .94); border: 3px solid var(--edge); border-radius: 40px; animation: pop .6s cubic-bezier(.3, 1.35, .5, 1) both; }
+#greet p { margin: 0 0 22px; font-size: clamp(30px, 9vw, 40px); line-height: 1.15; }
+.big { appearance: none; border: 0; min-height: 52px; padding: 0 26px 0 20px; border-radius: 26px; background: var(--candy); color: var(--deep); font: 700 18px/1 var(--face); display: inline-flex; align-items: center; gap: 9px; cursor: pointer; transition: background-color .15s, transform .15s; touch-action: manipulation; }
+.big svg { width: 22px; height: 22px; fill: currentColor; }
+.big:hover { background: #ffb8dc; }
+.big:active { transform: scale(.96); }
+.big:disabled { opacity: .7; cursor: progress; }
+.big:focus-visible, #greet .shut:focus-visible { outline: 3px solid var(--btn-ring); outline-offset: 3px; }
+#greet .shut { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+#greet .shut svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
 #greet.gone { opacity: 0; transition: opacity .45s; pointer-events: none; }
-#greet.gone .paper { transform: scale(1.12); transition: transform .45s; }
+#greet.gone .paper { transform: scale(1.05); transition: transform .45s; }
 @keyframes veil { from { opacity: 0; } }
-@keyframes pop { from { opacity: 0; transform: translateY(46px) scale(.7) rotate(-5deg); } }
+@keyframes pop { from { opacity: 0; transform: translateY(24px) scale(.9); } }
 
 #note { position: fixed; left: 50%; bottom: 190px; translate: -50% 0; max-width: calc(100vw - 40px); padding: 10px 20px; border-radius: 22px; background: var(--night); border: 2px solid var(--edge); text-align: center; }
 body.drag::after { content: ''; position: fixed; inset: 14px; border: 4px dashed #ffe9b0; border-radius: 28px; pointer-events: none; }
 @media (max-width: 900px) { #keys [data-act=play] { padding: 0 16px; } #hud.fresh [data-act=back], #hud.fresh [data-act=fwd] { display: none; } }
 @media (max-width: 430px) { #keys { gap: 5px; } #keys .act { min-width: 45px; height: 46px; } #keys [data-act=play] { min-width: 56px; } #hud.fresh #keys [data-act=play] { height: 52px; } }
-@media (max-height: 480px) { #hud { gap: 5px; } #strip { height: 30px; } #line { display: none; } .big { min-height: 48px; } #note { bottom: 110px; } }
+@media (max-height: 480px) { #hud { gap: 5px; } #strip { height: 30px; } #line { display: none; } #note { bottom: 110px; } }
 @media (prefers-reduced-motion: reduce) { #greet, #greet .paper, #hud.fresh [data-act=play] { animation: none; } .act, .big, #hud { transition: none; } }

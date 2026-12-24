@@ -1,14 +1,16 @@
 // Twinkle, the page: the sound, the buttons, the greeting, and a frame of the picture at a time.
-const SAY = { play: 'Play', pause: 'Pause', start: 'Light it up', load: 'One moment…', again: 'Play again', back: 'Back 5 seconds', fwd: 'Forward 5 seconds', mute: 'Sound off', unmute: 'Sound on', full: 'Full screen', unfull: 'Leave full screen', pick: 'Choose a song of your own', tune: 'Back to Twinkle’s own song',
-  open: 'Open it', song: 'Twinkle, Twinkle → Jingle Bells', hear: 'Listening through {n}…', bad: 'This file could not be read as a song. An MP3 or WAV should work.', none: 'The music could not be loaded here. Choose a song of your own to light it up.', nofull: 'Full screen is not available here.' };
+const SAY = { play: 'Play', pause: 'Pause', start: 'Play the song', load: 'One moment…', again: 'Play again', back: 'Back 5 seconds', fwd: 'Forward 5 seconds', mute: 'Sound off', unmute: 'Sound on', full: 'Full screen', unfull: 'Leave full screen', pick: 'Choose a song of your own', tune: 'Back to Twinkle’s own song',
+  open: 'Play the song', song: 'Twinkle, Twinkle → Jingle Bells', hear: 'Listening through {n}…', bad: 'This file could not be read as a song. An MP3 or WAV should work.', none: 'The music could not be loaded here. Choose a song of your own instead.', nofull: 'Full screen is not available here.' };
 const store = { get(k) { try { return localStorage.getItem('twinkle.' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('twinkle.' + k, v); } catch (e) { /* no storage here: it asks again next time */ } } };
+
+const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, u) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - u) + parseInt(b.slice(i, i + 2), 16) * u).toString(16).padStart(2, '0')).join('');
 
 function startPage() {
   const $ = id => document.getElementById(id), view = $('view'), hud = $('hud'), still = matchMedia('(prefers-reduced-motion: reduce)'), clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
   // ---------- the sound: a decoded song through a gain (for the mute). A pause stops the source; going on starts a new one from there. The picture is
   // drawn from what Sky.hear finds in the song, at the time that sounds; until it has heard it through, it moves as with no song
-  const own = { show: new Show(finish(JSON.parse($('map').textContent))), name: null, buf: null, sky: null }; let song = own, ac = null, vol = null, src = null, off = 0, t0 = 0, muted = false, begun = false, ended = false, busy = false, wants = false;
+  const own = { ...JSON.parse($('map').textContent), name: null, buf: null, sky: null }; let song = own, ac = null, vol = null, src = null, off = 0, t0 = 0, muted = false, begun = false, ended = false, busy = false, wants = false;
   let loading = true; // (the built-in song is the last thing in the page: the picture is up before it has come and been decoded)
   const decode = ab => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 44100).decodeAudioData(ab); // (needs no click, unlike a context that sounds)
   function wake() { // (from a click: a page may only make a sound after one)
@@ -17,7 +19,7 @@ function startPage() {
     if (ac.state !== 'running') ac.resume().catch(() => {});
   }
   function setMute(m) { muted = m; if (vol) vol.gain.value = m ? 0 : 1; }
-  const len = () => song.show.map.len, playing = () => !!src, pos = () => src ? Math.min(song.buf.duration, off + Math.max(0, ac.currentTime - t0)) : off;
+  const len = () => song.len, playing = () => !!src, pos = () => src ? Math.min(song.buf.duration, off + Math.max(0, ac.currentTime - t0)) : off;
   function silence() { if (!src) return; off = pos(); const s = src; src = null; s.onended = null; try { s.stop(); } catch (e) { /* it had ended */ } s.disconnect(); }
   function sound(at) { silence(); off = clamp(at, 0, song.buf.duration - 0.02); const s = ac.createBufferSource(); s.buffer = song.buf; s.connect(vol); s.onended = () => { if (src !== s) return; src = null; off = 0; ended = true; clockT = len(); layout(); awake(); }; t0 = ac.currentTime + 0.03; s.start(t0, off); src = s; clockT = off; }
   function play(from) { wake(); if (!song.buf) { wants = true; return; } const at = from !== undefined ? from : ended ? 0 : pos(); ended = false; begun = true; sound(at); awake(); layout(); }
@@ -26,13 +28,11 @@ function startPage() {
   function swap(s) { silence(); song = s; off = 0; show(); play(0); }
   const title = () => song.name || SAY.song; let shape = null;
   function show() { Sky.use(song.sky, title()); shape = song.sky ? Sky.outline(400) : null; wave.w = 0; }
-  async function heard(s) { const map = s.show.map; try { s.sky = await Sky.hear(s.buf, map.bpm ? { bpm: map.bpm } : null, () => song !== s && s !== own); } catch (e) { s.sky = null; } if (song === s) show(); }
-  async function take(file) { // a song of the visitor's own: its loud and quiet parts first, then it plays while the rest is heard. It stays in this page
+  async function heard(s) { try { s.sky = await Sky.hear(s.buf, s.bpm ? { bpm: s.bpm } : null, () => song !== s && s !== own); } catch (e) { s.sky = null; } if (song === s) show(); }
+  async function take(file) { // a song of the visitor's own: it plays at once, and the picture follows as soon as it has been heard through. It stays in this page
     if (!file || busy) return; busy = true; wake(); const was = playing(); if (was) silence(); say(SAY.hear.replace('{n}', file.name), true); acts.sync();
-    try { const buf = await decode(await file.arrayBuffer()); if (buf.duration < 5) throw new Error('short');
-      const m = buf.getChannelData(0).slice(); if (buf.numberOfChannels > 1) { const r = buf.getChannelData(1); for (let i = 0; i < m.length; i++) m[i] = (m[i] + r[i]) / 2; }
-      const map = await listen(m, buf.sampleRate), s = { show: new Show(map), name: file.name.replace(/\.[^.]+$/, ''), buf, sky: null }; say(''); busy = false; swap(s); heard(s);
-    } catch (e) { busy = false; say(SAY.bad); if (was) sound(off); acts.sync(); }
+    try { const buf = await decode(await file.arrayBuffer()); if (buf.duration < 5) throw new Error('short'); const s = { len: buf.duration, bpm: 0, name: file.name.replace(/\.[^.]+$/, ''), buf, sky: null }; busy = false; swap(s); heard(s).then(() => { if (song === s) say(''); }); }
+    catch (e) { busy = false; say(SAY.bad); if (was) sound(off); acts.sync(); }
   }
 
   // ---------- the buttons, each with its key (buttons.js)
@@ -55,13 +55,13 @@ function startPage() {
   const sk = $('seek'); let drag = false; sk.addEventListener('input', () => { if (!begun) { sk.value = 0; return; } drag = true; }); sk.addEventListener('change', () => { drag = false; seek(sk.value / 1000 * len()); });
   addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drag'); }); for (const k of ['dragleave', 'drop']) addEventListener(k, () => document.body.classList.remove('drag')); addEventListener('drop', e => { e.preventDefault(); const f = [...(e.dataTransfer ? e.dataTransfer.files : [])][0]; if (f) { shut(false); take(f); } });
 
-  // ---------- the strip: the song's own outline, what has sounded in the colours of the lights
+  // ---------- the strip: the song's own outline, what has sounded in the look's candy colours
   const wave = { c: $('wave'), w: 0, at: -1 }, wg = wave.c.getContext('2d');
   function strip() {
     const u = drag ? sk.value / 1000 : begun ? clamp(pos() / len()) : 0, k = Math.min(2, window.devicePixelRatio || 1), w = Math.round((wave.c.clientWidth || 300) * k), h = Math.round((wave.c.clientHeight || 40) * k), x0 = 14 * k, span = w - 28 * k, at = Math.round(u * span); if (wave.w === w && wave.at === at && wave.h === h) return;
-    if (wave.w !== w || wave.h !== h) { wave.c.width = w; wave.c.height = h; } Object.assign(wave, { w, h, at }); wg.clearRect(0, 0, w, h); const step = 5 * k, n = Math.floor(span / step), col = ['#FF8FA6', '#FFB99C', '#FFE6A3', '#BDE6B4', '#86DCC6']; wg.lineCap = 'round'; wg.lineWidth = 2.6 * k;
+    if (wave.w !== w || wave.h !== h) { wave.c.width = w; wave.c.height = h; } Object.assign(wave, { w, h, at }); wg.clearRect(0, 0, w, h); const step = 5 * k, n = Math.floor(span / step), col = ['#8FDCFF', '#A9C4FF', '#C6B6FF', '#EBB0F2', '#FFA6D2']; wg.lineCap = 'round'; wg.lineWidth = 2.6 * k;
     for (let i = 0; i < n; i++) { const v = (i + 0.5) / n, e = shape ? shape[Math.min(shape.length - 1, Math.floor(v * shape.length))] : 0.18 + 0.1 * Math.sin(i * 0.5), hh = Math.max(1.5 * k, e * (h * 0.5 - 6 * k)), x = x0 + v * span, on = v <= u && begun; wg.strokeStyle = on ? mix(col[Math.floor(v * 3.999)], col[Math.floor(v * 3.999) + 1], v * 3.999 % 1) : 'rgba(255,240,250,0.34)'; wg.beginPath(); wg.moveTo(x, h / 2 - hh); wg.lineTo(x, h / 2 + hh); wg.stroke(); }
-    if (begun) star4(wg, x0 + at, h / 2, 15 * k, '#FFF6D8');
+    if (begun) Sky.star(wg, x0 + at, h / 2, 15 * k, '#FFF6D8');
   }
 
   // ---------- what shows when: the buttons step aside while it plays, and come back at a touch
@@ -72,7 +72,7 @@ function startPage() {
   function layout() { hud.classList.toggle('fresh', !begun || ended); $('name').textContent = title(); const b = $('greet').querySelector('.big'); b.disabled = loading; b.querySelector('span').textContent = loading ? SAY.load : SAY.open; acts.sync(); }
 
   // ---------- the greeting: once, on the first visit; opening it starts the music
-  const greet = $('greet'), paper = greet.querySelector('canvas'), pg = paper.getContext('2d'); let greeting = false;
+  const greet = $('greet'); let greeting = false;
   function shut(go) { if (!greeting) return; greeting = false; store.set('greeted', '1'); greet.classList.add('gone'); setTimeout(() => { greet.hidden = true; }, 460); hud.inert = false; if (go) play(0); else hud.querySelector('[data-act=play]').focus({ preventScroll: true }); }
   if (!store.get('greeted')) setTimeout(() => { if (begun) return; greeting = true; greet.hidden = false; hud.inert = true; greet.querySelector('.big').focus({ preventScroll: true }); }, still.matches ? 0 : 1500);
   const fetchTune = async () => { try { const b = atob($('tune').textContent.trim()), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); own.buf = await decode(a.buffer); $('tune').textContent = ''; } catch (e) { say(SAY.none, true); } loading = false; layout(); if (greeting) greet.querySelector('.big').focus({ preventScroll: true }); if (own.buf) { heard(own); if (wants) play(0); } };
@@ -80,16 +80,14 @@ function startPage() {
   greet.addEventListener('click', e => { if (!loading || e.target.closest('.shut')) shut(!e.target.closest('.shut')); }); greet.addEventListener('keydown', e => { if (e.key === 'Escape') shut(false); else if (e.key === 'Tab') { e.preventDefault(); const b = greet.querySelector('.big'), x = greet.querySelector('.shut'); (document.activeElement === b ? x : b).focus(); } e.stopPropagation(); });
 
   // ---------- the frames
-  const t00 = performance.now(); let W = 0, H = 0, scale = 1, last = t00, poster = 1, clockT = 0, lit = 0, sum = 0, num = 0, before = 0, tried = 0;
+  const t00 = performance.now(); let W = 0, H = 0, scale = 1, last = t00, clockT = 0, sum = 0, num = 0, before = 0, tried = 0;
   function size() { const dpr = Math.min(window.devicePixelRatio || 1, 2.5), w = innerWidth, h = innerHeight, most = matchMedia('(pointer: coarse)').matches ? 1.7e6 : 3.2e6, k = Math.min(dpr, Math.sqrt(most / Math.max(1, w * h))) * scale; W = Math.max(2, Math.round(w * k)); H = Math.max(2, Math.round(h * k)); Sky.view(W, H, w); }
   addEventListener('resize', size); size();
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000), on = playing(), clk = (now - t00) / 1000; last = now;
     // the song's time: the sound's own steps can be coarse, so it runs on by itself and is drawn towards them
     if (on) { clockT += dt; const at = off + Math.max(0, ac.currentTime - t0 - Math.min(0.3, ac.outputLatency || 0)), d = at - clockT; clockT = Math.abs(d) > 0.12 ? at : clockT + d * 0.08; } const t = Math.max(0, clockT);
-    const ending = song === own && begun && !ended && t > len() - 9.5, rest = !begun || ended; poster += clamp((rest || ending ? 1 : 0) - poster, -dt / 2.4, dt / 4.5); lit = clamp(lit + (ended || ending ? dt / 1.7 : -dt / 0.7)); // (Merry Christmas, as the song ends)
-    Sky.draw(rest ? null : t, song.show.state(t, { poster, clock: clk + 20, still: still.matches }), { clock: clk + 20, still: still.matches, sign: still.matches ? +(ended || ending) : lit });
-    if (greeting) { pg.setTransform(2.15, 0, 0, 2.15, 0, 0); card(pg, 400, 400, clk, still.matches); }
+    Sky.draw(!begun || ended ? null : t, still.matches ? 6 : clk + 20);
     const idle = on && now - seen > 3200 && !(byKey && hud.contains(document.activeElement)) && !drag; hud.classList.toggle('away', idle); document.body.style.cursor = idle ? 'none' : '';
     if (!idle) { strip(); if (!drag && begun) sk.value = Math.round(clamp(pos() / len()) * 1000); const at = drag ? sk.value / 1000 * len() : ended ? len() : pos(), s = `${clock(at)} / ${clock(len())}`; if ($('time').textContent !== s) $('time').textContent = s; } if (now > noteAt) { say(''); noteAt = Infinity; }
     // a machine that can't keep up gets a smaller picture, step by step; if that made it no faster (a screen held at 30 frames), it goes back and stays
