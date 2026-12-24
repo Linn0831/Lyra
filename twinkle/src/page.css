@@ -17,6 +17,7 @@ button { font-family: inherit; }
 .big:active { transform: translateY(4px); box-shadow: 0 1px 0 #a92f58, 0 6px 12px rgba(60, 30, 110, .3); }
 .soft { appearance: none; border: 2px solid #7f74d8; min-height: 48px; padding: 0 20px; border-radius: 24px; background: rgba(255, 255, 255, .72); color: #35307a; font: 700 16px/1 var(--face); cursor: pointer; touch-action: manipulation; }
 .soft:hover { background: #fff; }
+.big:disabled, .soft:disabled { opacity: .75; cursor: progress; }
 .big:focus-visible, .soft:focus-visible, #seek:focus-visible { outline: 3px solid #35307a; outline-offset: 3px; }
 
 /* the buttons while it plays */

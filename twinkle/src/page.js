@@ -15,7 +15,7 @@ const store = { get(k) { try { return localStorage.getItem('twinkle.' + k); } ca
 function guessLang() { for (const l of navigator.languages || [navigator.language || 'en']) { const s = String(l).toLowerCase(); if (s.startsWith('zh')) return /hant|tw|hk|mo/.test(s) ? 'zh-Hant' : 'zh-Hans'; if (s.startsWith('en')) return 'en'; } return 'en'; }
 
 function startPage() {
-  const $ = id => document.getElementById(id), view = $('view'), g = view.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)');
+  const $ = id => document.getElementById(id), view = $('view'), g = view.getContext('2d', { alpha: false }), still = matchMedia('(prefers-reduced-motion: reduce)');
   let lang = TEXT[store.get('lang')] ? store.get('lang') : guessLang(); const T = (k, v) => TEXT[lang][k].replace('{n}', v || '');
 
   // ---------- the sound: a decoded song through an analyser (for the ring) and a gain (for the mute). A pause stops the source; going on starts a new one from there
