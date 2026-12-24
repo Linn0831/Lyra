@@ -1,5 +1,5 @@
 // Pictures of the page's drawing without a browser: the same script on @napi-rs/canvas (Skia, what Chrome draws with), its 3D layer on Mesa (gl.mjs).
-//   node shot.mjs TWINKLE.html OUT.png W H TIME|idle ...more OUT W H TIME     TOOLS=<node_modules with @napi-rs/canvas>; twinkle.wav in the current folder; python3 with moderngl, xvfb-run
+//   node shot.mjs TWINKLE.html SONG.wav OUT.png W H TIME|idle ...more OUT W H TIME     TOOLS=<node_modules with @napi-rs/canvas>; SONG: 16-bit stereo, or - with idle only; python3 with moderngl, xvfb-run
 import fs from 'fs'; import { createRequire } from 'module'; import path from 'path'; import { fileURLToPath } from 'url'; import { recorder, WebGL2RenderingContext } from './gl.mjs';
 const { createCanvas, Path2D, GlobalFonts, loadImage } = createRequire(import.meta.url)(path.join(process.env.TOOLS || '.', '@napi-rs/canvas'));
 GlobalFonts.registerFromPath(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'rounded.woff2'), 'M PLUS Rounded 1c');
@@ -13,5 +13,5 @@ export function wav(file) { const b = fs.readFileSync(file), d = new Int16Array(
 export async function shoot(it, w, h, t, clock = t === null ? 26 : t + 20) { // drawn twice: once for the 3D layer's calls, once more with its picture in place
   it.Sky.view(w, h, w); it.Sky.draw(t, clock); if (it.cv3) { const im = await loadImage(it.rec.png()), g = it.cv3.getContext('2d'); g.clearRect(0, 0, it.cv3.width, it.cv3.height); g.drawImage(im, 0, 0); it.Sky.draw(t, clock); } return it.canvas.toBuffer('image/png');
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) { const [html, ...a] = process.argv.slice(2), it = load(html); it.Sky.use(a.some((x, i) => i % 4 === 3 && x !== 'idle') ? await it.Sky.hear(wav('twinkle.wav'), { bpm: it.map.bpm }) : null, 'Twinkle, Twinkle → Jingle Bells');
+if (process.argv[1] === fileURLToPath(import.meta.url)) { const [html, file, ...a] = process.argv.slice(2), it = load(html), none = file === '-'; it.Sky.use(!none && a.some((x, i) => i % 4 === 3 && x !== 'idle') ? await it.Sky.hear(wav(file), it.map && it.map.bpm ? { bpm: it.map.bpm } : null) : null, it.map ? it.map.name : none ? '' : path.basename(file, '.wav'));
   for (let i = 0; i + 3 < a.length; i += 4) fs.writeFileSync(a[i], await shoot(it, +a[i + 1], +a[i + 2], a[i + 3] === 'idle' ? null : +a[i + 3])); process.exit(); }

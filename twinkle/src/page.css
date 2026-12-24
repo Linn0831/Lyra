@@ -28,7 +28,7 @@ button { font-family: inherit; }
 #greet { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(27, 32, 89, .34); cursor: pointer; animation: veil .5s both; }
 #greet .paper { position: relative; width: min(420px, 88vw); padding: 38px 28px 30px; text-align: center; background: rgba(58, 60, 134, .94); border: 3px solid var(--edge); border-radius: 40px; animation: pop .6s cubic-bezier(.3, 1.35, .5, 1) both; }
 #greet p { margin: 0 0 22px; font-size: clamp(30px, 9vw, 40px); line-height: 1.15; }
-#greet small { display: block; margin: 24px -10px -8px; font-size: 12px; font-weight: 500; line-height: 1.6; color: var(--ink); opacity: .72; text-wrap: balance; } /* who made the song that is in the page */
+#greet small { display: block; margin: 24px -10px -8px; font-size: 12px; font-weight: 500; line-height: 1.6; color: var(--ink); opacity: .72; text-wrap: balance; } /* who made the song that the page carries, if it carries one */
 #greet small span { white-space: nowrap; }
 .big { appearance: none; border: 0; min-height: 52px; padding: 0 26px 0 20px; border-radius: 26px; background: var(--candy); color: var(--deep); font: 700 18px/1 var(--face); display: inline-flex; align-items: center; gap: 9px; cursor: pointer; transition: background-color .15s, transform .15s; touch-action: manipulation; }
 .big svg { width: 22px; height: 22px; fill: currentColor; }

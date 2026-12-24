@@ -1,17 +1,19 @@
 // Christmas, the half of it that is drawn here (the other half: swaps.mjs). A name of the player's declared here takes its place.
 function farSnow(P, tt) { // small and pale, falling slowly behind the clouds and the moon's disc
   const n = Math.round(110 * (VX1 - VX0) / W), r = rng(1224), h = VY1 - VY0 + 60, t = lnStill() ? 0 : tt; ctx.fillStyle = '#FFFFFF';
-  for (let i = 0; i < n; i++) { const z = r(), x0 = VX0 + r() * (VX1 - VX0), off = r() * h, ph = TAU * r(), y = VY0 - 30 + (t * (16 + 26 * z) + off) % h; ctx.globalAlpha = 0.30 + 0.42 * z; ctx.beginPath(); ctx.arc(x0 + Math.sin(t * 0.4 + ph) * (10 + 16 * z), y, 2.4 + 3.4 * z, 0, TAU); ctx.fill(); }
+  for (let d = 0; d < 5; d++) { ctx.globalAlpha = 0.30 + 0.42 * (d + 0.5) / 5; ctx.beginPath(); // (five depths, each drawn at one go)
+    for (let i = d; i < n; i += 5) { const z = (d + r()) / 5, x0 = VX0 + r() * (VX1 - VX0), off = r() * h, ph = TAU * r(), x = x0 + Math.sin(t * 0.4 + ph) * (10 + 16 * z), y = VY0 - 30 + (t * (16 + 26 * z) + off) % h, q = 2.4 + 3.4 * z; ctx.moveTo(x + q, y); ctx.arc(x, y, q, 0, TAU); } ctx.fill(); }
   ctx.globalAlpha = 1;
 }
 // the bubbles are flakes of snow, near: as many, as big, swaying as they did, falling slowly
+const flakePic = (P, s, m) => lkCached(`flake-${s.toFixed(1)}-${P.name}`, 4 * m, 4 * m, g => { // a crystal of six arms, drawn with the bubbles' line
+  g.scale(2, 2); g.translate(m, m); g.lineCap = 'round'; g.strokeStyle = P.glow + '0.95)'; g.lineWidth = Math.max(2.6, s * 0.13); g.beginPath();
+  for (let k = 0; k < 6; k++) { const c = Math.cos(k * TAU / 6), q = Math.sin(k * TAU / 6), at = (u, v) => [c * u * s - q * v * s, q * u * s + c * v * s]; g.moveTo(0, 0); g.lineTo(...at(1, 0)); g.moveTo(...at(0.86, 0.26)); g.lineTo(...at(0.6, 0)); g.lineTo(...at(0.86, -0.26)); }
+  g.stroke(); });
 function lkBubbles(P, tt, kick) {
-  const n = Math.round(30 * +opt.cbubble), r = rng(808), span = VY1 - VY0 + 260; ctx.save(); ctx.lineCap = 'round';
+  const n = Math.round(30 * +opt.cbubble), r = rng(808), span = VY1 - VY0 + 260; ctx.save();
   for (let i = 0; i < n; i++) { const rr = 10 + 30 * r() * r(), speed = 16 + 26 * r(), x0 = VX0 + r() * (VX1 - VX0), off = r() * span, sw = 20 + 40 * r(), ph = TAU * r(), s = rr * 0.9 + 4, still = lnStill();
-    const y = VY0 - 130 + (((still ? 0 : tt) * speed + off) % span), x = x0 + Math.sin(tt * 0.5 + ph) * sw; ctx.globalAlpha = 0.9 * Math.min(1, Math.max(0, (VY1 - y) / 200)); ctx.save(); ctx.translate(x, y); ctx.rotate(ph + (still ? 0 : tt * 0.12 * (i % 2 ? 1 : -1)));
-    ctx.strokeStyle = P.glow + '0.95)'; ctx.lineWidth = Math.max(2.6, s * 0.13); ctx.beginPath(); // (a crystal of six arms, drawn with the bubbles' line)
-    for (let k = 0; k < 6; k++) { const c = Math.cos(k * TAU / 6), q = Math.sin(k * TAU / 6), at = (u, v) => [c * u * s - q * v * s, q * u * s + c * v * s]; ctx.moveTo(0, 0); ctx.lineTo(...at(1, 0)); ctx.moveTo(...at(0.86, 0.26)); ctx.lineTo(...at(0.6, 0)); ctx.lineTo(...at(0.86, -0.26)); }
-    ctx.stroke(); ctx.restore(); }
+    const y = VY0 - 130 + (((still ? 0 : tt) * speed + off) % span), x = x0 + Math.sin(tt * 0.5 + ph) * sw; ctx.globalAlpha = 0.9 * Math.min(1, Math.max(0, (VY1 - y) / 200)); ctx.save(); ctx.translate(x, y); ctx.rotate(ph + (still ? 0 : tt * 0.12 * (i % 2 ? 1 : -1))); const m = Math.ceil(s) + 6; ctx.drawImage(flakePic(P, s, m), -m, -m, 2 * m, 2 * m); ctx.restore(); }
   ctx.restore();
 }
 Object.assign(LN_KINDS, { // the clouds' new shapes, of the same puffs as the instruments

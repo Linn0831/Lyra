@@ -13,6 +13,9 @@ export const FIT = [ // the sound's parts keep to the window's edges in a window
   ['74-look.js', 'wfFar(1010,', 'wfFar(1010 + FIT.low,'], ['74-look.js', 'const yh = 1010, yb', 'const yh = 1010 + FIT.low, yb'],
   ['74-look.js', '[1, 1250, 1.1, 11, 3]]', '[1, 1250 + FIT.low, 1.1, 11, 3]]'],
   ['75-look-notes.js', 'let y = L.y +', 'let y = L.y + (li === 2 ? FIT.low : 0) +'], ['75-look-notes.js', 'y0 = 1130 + 60 * r()', 'y0 = 1130 + FIT.low + 60 * r()'],
+  // the graphics card lost: everything that was on it is made again, once the browser gives it back
+  ['80-gl3d.js', "e => { e.preventDefault(); G3.gl = null; G3.stars = null; G3M.gpu = null; });", "e => { e.preventDefault(); for (const k in G3) if (G3[k] && typeof G3[k] === 'object') G3[k] = null; G3.bad = 'lost'; });\n    cv.addEventListener && cv.addEventListener('webglcontextrestored', () => { G3.bad = ''; });"],
+  ['23-analysis-worker.js', '// Lyra: the whole-song analysis (built by the page from its own functions)\n', ''],
 ];
 export const SWAPS = [ // Christmas: one thing in the place of another (the other half, what is drawn anew, is in swaps.js)
   // 1. each little planet is a bauble: the same ball, size, place, pattern, face and bobbing; the candy ring gone, a cap and its loop on top
