@@ -83,9 +83,9 @@ function startPage() {
 
   // ---------- the frames
   const t00 = performance.now(); let last = t00, clockT = 0, stale = false;
-  // the picture in the screen's own pixels, as in the player. A new size empties the canvas, so it is only ever set at the head of a frame, which then draws
-  const touch = matchMedia('(pointer: coarse)').matches, fine = () => touch ? 0.75 : 1;
-  function size() { stale = false; const k = (window.devicePixelRatio || 1) * fine(); Sky.view(Math.max(2, Math.round(innerWidth * k)), Math.max(2, Math.round(innerHeight * k)), innerWidth); }
+  // the picture as fine as the player's, which always draws 2560 x 1440 and lets the browser fit it to the screen (a phone: fewer). A new size empties the canvas, so it is only ever set at the head of a frame, which then draws
+  const touch = matchMedia('(pointer: coarse)').matches, fine = () => touch ? 0.7 : 1;
+  function size() { stale = false; const k = fine() / Sky.view(innerWidth, innerHeight); Sky.view(Math.max(2, Math.round(innerWidth * k)), Math.max(2, Math.round(innerHeight * k)), innerWidth); }
   addEventListener('resize', () => { stale = true; }); size(); view.addEventListener('contextrestored', () => { Sky.forget(); }); // (the graphics card lost and given back)
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000), on = playing(), clk = (now - t00) / 1000; last = now; if (stale) size();

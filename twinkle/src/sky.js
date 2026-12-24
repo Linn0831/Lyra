@@ -1,9 +1,9 @@
 // The picture is the player's cute look by night, drawn by the player's own code (join.mjs takes it from ../src/js/). Here is only what stands round it:
 // the window, the order of a frame, the song. What is changed for Christmas is in swaps.mjs and swaps.js, and nowhere else.
 const FIT = { tall: false, side: 150, pill: 110, wave: 560, low: 0, u: 1 }; // the player's own numbers, and what a window that is not 16:9 makes of them
-function view(w, h, css) { // the canvas in pixels, its width on the page
-  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const tall = FIT.tall = w / h < 1.15;
-  VS = tall ? Math.min(w / 1240, h / 1900) : Math.min(w / 1900, h / H); VOX = (w - W * VS) / 2; VOY = (h - H * VS) / 2; VX0 = -VOX / VS; VY0 = -VOY / VS; VX1 = VX0 + w / VS; VY1 = VY0 + h / VS;
+function view(w, h, css) { // the canvas in pixels, its width on the page. Returns the picture's scale (1: as the player draws it); without css it says only that
+  const tall = w / h < 1.15, s = tall ? Math.min(w / 1240, h / 1900) : Math.min(w / 1900, h / H); if (!css) return s; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } FIT.tall = tall;
+  VS = s; VOX = (w - W * VS) / 2; VOY = (h - H * VS) / 2; VX0 = -VOX / VS; VY0 = -VOY / VS; VX1 = VX0 + w / VS; VY1 = VY0 + h / VS;
   const vw = VX1 - VX0; FIT.side = tall ? 44 : Math.max(60, Math.min(150, 150 + (vw - W) * 0.14)); FIT.pill = Math.max(40, Math.min(110, 110 + (vw - W) * 0.11)); FIT.wave = tall ? 0 : Math.min(560, vw / 2 - 720);
   FIT.low = 307 * (Math.max(vw / W, (VY1 - VY0) / H) - 1); FIT.u = Math.min(2, Math.max(1.2, 15 / (32 * VS * css / w))); // (the drawn sky covers the window, so its horizon sinks as it grows)
 }
