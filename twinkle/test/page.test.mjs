@@ -21,6 +21,7 @@ async function open({ store = {}, reduce = false, w = 1280, h = 720, pcm = null 
 }
 test('the first visit: the greeting pops up, opening it starts the song, and it does not come back', async () => {
   const p = await open(); assert.equal(p.$('greet').hidden, true); await wait(1700); assert.equal(p.$('greet').hidden, false); assert.equal(p.$('hud').inert, true);
+  assert.match(p.$('greet').querySelector('small').textContent, /^Music: Twinkle, Twinkle, Little Star \(trad\.\) \/ Jingle Bells \(James Lord Pierpont\)Arrangement: made with Claude$/);
   p.$('greet').querySelector('.big').click(); assert.equal(p.calls.play, 1); await wait(600); assert.equal(p.$('greet').hidden, true); assert.equal(p.win.localStorage.getItem('twinkle.greeted'), '1'); assert.equal(p.$('hud').classList.contains('fresh'), false); assert.deepEqual(p.errors, []); p.close();
   const q = await open({ store: { greeted: '1' } }); await wait(1700); assert.equal(q.$('greet').hidden, true); assert.equal(q.calls.play, 0); assert.deepEqual(q.errors, []); q.close();
 });
