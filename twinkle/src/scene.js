@@ -184,8 +184,8 @@ function word(g, text, x, y, k, on, t, still, paper) { // from x, y (the left en
   g.restore();
 }
 function title(g, W, H, on, t, still, greet = 0) { // the words of the start and the end, beside the tree (or over it on a phone); greet: Merry Christmas in their place
-  const wide = W / H > 1.15; if (greet) { const a = lettered('Merry').w, b = lettered('Christmas').w, k = wide ? Math.min(W * 0.345, H * 0.62) / b : Math.min(W * 0.82 / b, H * 0.19 / 330), x0 = wide ? W * 0.075 : (W - b * k) / 2; word(g, 'Merry', x0 + (wide ? 0 : (b - a) * k / 2), wide ? H * 0.315 : H * 0.155, k, on, t, still); word(g, 'Christmas', x0, wide ? H * 0.315 + 250 * k : H * 0.155 + 250 * k, k, on * 1.2 - 0.2, t, still); return; }
-  const w = lettered('Twinkle').w, k = wide ? Math.min(W * 0.36, H * 0.63) / w : Math.min(W * 0.80 / w, H * 0.15 / 206); word(g, 'Twinkle', wide ? W * 0.075 : (W - w * k) / 2, wide ? H * 0.47 : H * 0.215, k, on, t, still);
+  const wide = W / H > 1.15; if (greet) { const a = lettered('Merry').w, b = lettered('Christmas').w, k = wide ? Math.min(W * 0.345, H * 0.62) / b : Math.min(W * 0.82 / b, H * 0.16 / 330), x0 = wide ? W * 0.075 : (W - b * k) / 2; word(g, 'Merry', x0 + (wide ? 0 : (b - a) * k / 2), wide ? H * 0.315 : H * 0.175, k, on, t, still); word(g, 'Christmas', x0, wide ? H * 0.315 + 250 * k : H * 0.175 + 225 * k, k, on * 1.2 - 0.2, t, still); return; }
+  const w = lettered('Twinkle').w, k = wide ? Math.min(W * 0.36, H * 0.63) / w : Math.min(W * 0.80 / w, H * 0.15 / 206); word(g, 'Twinkle', wide ? W * 0.075 : (W - w * k) / 2, wide ? H * 0.47 : H * 0.25, k, on, t, still);
 }
 function card(g, w, h, t, still) { // the greeting that pops up on the first visit: a paper card under snow, a bow on top, small lights round it
   const r = 34, x0 = 14, y0 = 46, x1 = w - 14, y1 = h - 16; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(24,20,74,0.30)'; g.beginPath(); g.roundRect(x0 + 4, y0 + 12, x1 - x0 - 8, y1 - y0, r); g.fill();
@@ -205,7 +205,7 @@ const SKYBALLS = [[-0.80, -250, 58, 0, 0.62], [-0.52, -372, 34, 2, 0.5], [0.60, 
 const NEAR = [ // what stands on the banks of the sea: bank, x (of half the wide view), y, kind, size
   [0, -0.62, 166, 'fir1', 0.60], [0, -0.52, 176, 'fir2', 0.44], [0, 0.46, 172, 'fir1', 0.52], [0, 0.56, 164, 'fir0', 0.66], [0, 0.93, 170, 'fir2', 0.58], [0, -0.93, 168, 'fir0', 0.56],
   [1, -0.745, 128, 'house', 0.86], [1, -0.60, 210, 'fir0', 0.80], [1, -0.87, 214, 'fir2', 0.60], [1, 0.70, 204, 'fir2', 0.90], [1, 0.81, 194, 'fir1', 1.06], [1, 0.60, 222, 'fir0', 0.58],
-  [2, -0.96, 262, 'fir1', 1.16], [2, 0.93, 180, 'house', 1.16], [2, -0.50, 296, 'cane', 0.7], [2, 0.50, 300, 'cane', 0.76]];
+  [2, -0.96, 262, 'fir1', 1.16], [2, 0.93, 180, 'house', 1.16], [2, -0.47, 250, 'cane', 0.78], [2, 0.475, 252, 'cane', 0.84]];
 const thing = k => k === 'house' ? housePic() : k === 'cane' ? canePic() : firPic(+k[3]);
 
 function drawScene(g, W, H, S) { // W, H in pixels; S: see show.js
@@ -226,7 +226,7 @@ function drawScene(g, W, H, S) { // W, H in pixels; S: see show.js
   const wideTitle = S.poster && !tall ? S.poster : 0;
   // far clouds, and the glass balls hung in the sky among them
   for (let i = 0; i < 6; i++) { const d = i < 3 ? 0.35 : 0.5, s = (i < 3 ? 0.62 : 0.95) + 0.1 * (i % 3), span = hw * 2 + 700, sp = 5 + 3 * (i % 3), x = ((i * 0.371 * span + (still ? 0 : t * sp)) % span) - span / 2, y = [-300, -150, -210, -60, -250, 20][i]; const px = X(x, d), clear = wideTitle * smooth((W * 0.62 - px) / (W * 0.12)); put(g, cloudPic(i % 3, i < 3 ? '#6F6ABF' : '#9A92DC'), px, Y(y, d), s * K(d), (i < 3 ? 0.75 : 0.95) * (1 - clear)); }
-  for (const [fx, yy, r, b, d] of SKYBALLS) { const y = yy - (fx < 0.4 ? wideTitle * (fx < -0.9 ? 420 : fx < -0.6 ? 150 : fx < 0 ? 40 : 60) : 0), x = fx * hw, sw = still ? 0 : 0.05 * Math.sin(t * 0.55 + fx * 9), k = K(d), px = X(x, d), py0 = Math.min(-20, Y(y - 700, d)), L = Y(y, d) - py0, q = px + Math.sin(sw) * L, w = py0 + Math.cos(sw) * L;
+  for (const [fx, yy, r, b, d] of SKYBALLS) { const y = yy + (tall && fx > 0.55 && fx < 0.7 ? 110 * (S.poster || 0) : 0) - (fx < 0.4 ? wideTitle * (fx < -0.9 ? 420 : fx < -0.6 ? 150 : fx < 0 ? 40 : 60) : 0), x = fx * hw, sw = still ? 0 : 0.05 * Math.sin(t * 0.55 + fx * 9), k = K(d), px = X(x, d), py0 = Math.min(-20, Y(y - 700, d)), L = Y(y, d) - py0, q = px + Math.sin(sw) * L, w = py0 + Math.cos(sw) * L;
     if (tall && Math.abs(fx) < 0.55) continue; const y1 = w - r * k * 1.3, yt = Math.max(py0, y1 - 210 * k), f = g.createLinearGradient(0, yt, 0, y1); f.addColorStop(0, 'rgba(255,240,214,0)'); f.addColorStop(1, 'rgba(255,240,214,0.75)'); g.strokeStyle = f; g.lineWidth = Math.max(1, 1.7 * k); g.beginPath(); g.moveTo(lerp(px, q, (yt - py0) / (w - py0)), yt); g.lineTo(q, y1); g.stroke();
     g.globalCompositeOperation = 'lighter'; put(g, glow(BALLS[b][0]), q, w, r * k / 13, 0.20 + 0.22 * lit); g.globalCompositeOperation = 'source-over'; put(g, ballPic(b), q, w - 0.12 * r * k, r * k, 1, -sw * 0.8); }
   // the light behind the tree and the moon
@@ -239,7 +239,7 @@ function drawScene(g, W, H, S) { // W, H in pixels; S: see show.js
         if (kind !== 'cane') { g.globalCompositeOperation = 'lighter'; for (let j = 0; j < 9; j++) { const u = 0.2 + 0.72 * (j + 0.5) / 9, a = j * 2.4, xx = x + Math.sin(a) * 58 * u * kk, y1 = yb + (-144 + 170 * u) * kk, on = lit * (0.35 + 0.65 * S.group[(j + i) % 5]); put(g, glow(C.glows[j % 5]), xx, y1, 0.42 * kk + 0.1 * z0, on); } g.globalCompositeOperation = 'source-over'; } } }
     for (let x = off - w; x < W; x += w) g.drawImage(c, x, y0 - 280 * k, w + 1, 760 * k); };
   bank(0); bank(1); if (S.sleigh && S.sleigh.back) sleigh(g, S, X, Y, z, z0, hw); bank(2);
-  tree(g, S, X, Y, z);
+  if (S.swirl > 0.01) swirl(g, S, X, Y, z, false); tree(g, S, X, Y, z); if (S.swirl > 0.01) swirl(g, S, X, Y, z, true);
   g.globalCompositeOperation = 'lighter'; put(g, haze('#FFB27E'), X(0), Y(350), 2.9 * z, 0.30 * lit); g.globalCompositeOperation = 'source-over';
   bank(3); g.globalCompositeOperation = 'lighter'; put(g, haze('#FF9F86'), X(0), Y(410), 3.2 * z, 0.26 * lit); g.globalCompositeOperation = 'source-over';
   GIFTS.forEach(([x, gy, w, h, c, rb, a], i) => { g.fillStyle = 'rgba(96,84,190,0.35)'; g.beginPath(); g.ellipse(X(x) + 6 * z, Y(gy) + h * 0.52 * z, w * 0.68 * z, 9 * z, 0, 0, TAU); g.fill(); put(g, giftPic(i, w, h, c, rb), X(x), Y(gy - 10), z * 1.06, 1, a); }); // the presents at its foot
@@ -268,6 +268,11 @@ function tree(g, S, X, Y, z) { // the tree, its lights and its baubles: they go 
   g.globalAlpha = 1;
   for (const s of S.sparks) { const l = LIGHTS[s.i]; if (!l) continue; const [x, y, c] = at(l.u, l.a + spin, 1.03); if (c > 0) star4(g, X(x), Y(y), (10 + 26 * s.u) * z, C.white, s.u * 0.8, (1 - s.u) ** 1.5); }
 }
+function swirl(g, S, X, Y, z, front) { // the last chorus: two ribbons of small lights winding up round the tree, from the presents to the moon and out into the sky
+  const N = 210, t = S.t; g.globalCompositeOperation = 'lighter'; for (let b = 0; b < 2; b++) { const r = rng(400 + b); for (let i = 0; i < N; i++) { const j = r(), w = r() - 0.5, q = r(), u = ((i + j) / N + t * 0.045) % 1, a = b * Math.PI + u * 3.1 * TAU + t * 0.35, c = Math.cos(a); if ((c > 0) !== front) continue;
+      const open = smooth(u / 0.12) * smooth((1 - u) / 0.16), R = lerp(430, 150, u ** 0.8) + 60 * Math.sin(u * Math.PI) + w * 30, y = lerp(400, -455, u) + (front ? 1 : -1) * 20 * Math.abs(c) + w * 26, x = Math.sin(a) * R, tw = 0.55 + 0.45 * Math.sin(t * (3 + 3 * q) + i * 1.7), s = (0.32 + 0.62 * q * q * q) * (0.85 + 0.25 * c);
+      put(g, glow(i % 7 === 0 ? C.white : i % 3 === 0 ? (b ? C.ice : C.pink) : C.gold), X(x), Y(y), z * s * (0.7 + 0.6 * tw), S.swirl * open * (front ? 0.95 : 0.6) * (0.5 + 0.5 * tw)); } } g.globalCompositeOperation = 'source-over';
+}
 function moon(g, S, x, y, r, z0) { // the moon in its window: the ring of the spectrum, the wreath, the crescent and its three stars
   const n = S.spec.length, t = S.t, still = S.still, R0 = r * 1.46; g.save(); g.translate(x, y); g.lineCap = 'round';
   const RC = ['#FFA6D2', '#FFC9A8', '#FFE7A6', '#A9EBCB', '#8FDCFF', '#B9BBFF']; // the ring's colours, from the top down both sides
@@ -288,7 +293,7 @@ function sleigh(g, S, X, Y, z, z0, hw) { // it crosses the sky on a long curve, 
 }
 function burst(g, b, x, y, k) { // a firework in the shape of a snow crystal
   const e = 1 - (1 - b.u) ** 3, a = (1 - b.u) ** 1.4 * smooth((b.u - 0.05) / 0.12), R = b.r * k * e; g.globalCompositeOperation = 'lighter'; g.globalCompositeOperation = 'source-over'; star4(g, x, y, 46 * k * smooth(b.u / 0.05) * (1 - b.u) ** 3, C.white, b.u * 2, 1 - b.u); g.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 6; i++) { const q = i * TAU / 6 + b.rot, c = Math.cos(q), s = Math.sin(q); for (let j = 1; j <= 7; j++) { const f = j / 7, px = x + c * R * f, py = y + s * R * f + 26 * k * b.u * b.u; put(g, glow(j % 2 ? C.star : b.c), px, py, k * (0.95 - 0.3 * f), a); if (j === 4 || j === 6) for (const o of [-1, 1]) for (let m = 1; m < 4; m++) { const w = q + o * 0.95, l = R * 0.09 * m * (j === 4 ? 1.25 : 0.85); put(g, glow(b.c), px + Math.cos(w) * l, py + Math.sin(w) * l, k * 0.55, a); } } }
+  for (let i = 0; i < 6; i++) { const q = i * TAU / 6 + b.rot, c = Math.cos(q), s = Math.sin(q); for (let j = 1; j <= 7; j++) { const f = j / 7, px = x + c * R * f, py = y + s * R * f + 26 * k * b.u * b.u; put(g, glow(j % 2 ? C.star : b.c), px, py, k * (0.95 - 0.3 * f) * (0.3 + 0.7 * e), a); if (j === 4 || j === 6) for (const o of [-1, 1]) for (let m = 1; m < 4; m++) { const w = q + o * 0.95, l = R * 0.09 * m * (j === 4 ? 1.25 : 0.85); put(g, glow(b.c), px + Math.cos(w) * l, py + Math.sin(w) * l, k * 0.55 * (0.3 + 0.7 * e), a); } } }
   g.globalCompositeOperation = 'source-over';
 }
 function snow(g, W, H, S, z0, z) { // three sheets of it, the near one big and soft; it drifts, and the camera moves through it

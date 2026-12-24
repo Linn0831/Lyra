@@ -211,7 +211,7 @@ def chorus(sec, key, big):
             chords.append([round(t, 4), cc, key]); v = voice(cc, key, 57); r = root(cc, key)
             hits = [(0, 1.4), (1.5, .45), (2, .9), (3, .45), (3.5, .45)] if beats == 4 else [(0, .9), (1, .45), (1.5, .45)]
             for bt, ln in hits:
-                for m in v: put('chord', t + bt * B, chordtone(m, int(ln * B * 1000), 3400 if big else 2800), .040 if bt == 0 else .031, 0, .16)
+                for m in v: put('chord', t + bt * B, chordtone(m, int(ln * B * 1000), 5200 if big else 4400), .040 if bt == 0 else .031, 0, .16)
             for m in v: put('pad', t, padtone(m + 12, int(beats * B * 1000)), .013, 0, .4)
             for k in range(beats * 2): put('bass', t + k * .5 * B, basstone(r + (12 if k % 2 else 0), int(.46 * B * 1000)), .15 if k % 2 == 0 else .10)   # the oom-pah of it
             arp = [x + 12 for x in v] + [v[0] + 24, v[1] + 24]
@@ -281,7 +281,7 @@ notes.append([round(t, 4), 74, 4.0, 1, 'star'])
 t = np.arange(LEN) / SR; duck = np.ones(LEN)   # the kick leans on the chords, the pads and the bass, as in dance music
 for k in kicks:
     i = int(k * SR); m = min(LEN - i, int(.30 * SR)); deep = .55 if START['chorus'] * BAR <= k < START['ride'] * BAR or START['final'] * BAR <= k < START['outro'] * BAR else .25
-    u = np.arange(m) / SR; duck[i:i + m] = np.minimum(duck[i:i + m], 1 - deep * np.exp(-u / .085) * np.minimum(1, u / .004 + .3))
+    u = np.arange(m) / SR; duck[i:i + m] = np.minimum(duck[i:i + m], 1 - deep * np.exp(-u / .085) * np.minimum(1, u / .005))
 for k, a in (('chord', 1), ('pad', .8), ('bass', .9)): bus[k] *= (1 - a * (1 - duck))[:, None]
 # the room: noise that dies away, darker as it goes
 n = int(2.6 * SR); u = np.arange(n) / SR; ir = rng.standard_normal((n, 2)); ir = filt(ir, 'lowpass', 7000) * np.exp(-u * 3.6)[:, None] * .55 + filt(ir, 'lowpass', 2200) * np.exp(-u * 2.2)[:, None] * .6
@@ -293,12 +293,15 @@ def ride_level(points):   # a fader moved by hand: (section, level in dB), half 
     for k, v in points[1:]: s = START[k] * BAR; x += [s - .12 * BAR, s]; y += [y[-1], v]
     return 10 ** (np.interp(t, x, y) / 20)[:, None]
 LEVEL = {   # each group's level in the mix, then how it moves with the form
-    'bell': (-3.5, [('intro', -4), ('star', -4.5), ('build', -4), ('chorus', -3), ('ride', -2), ('hush', -6), ('build2', -4), ('final', -3), ('outro', -4.5)]),
-    'lead': (5.5, None), 'chord': (12.5, None), 'pad': (6, [('intro', -4), ('star', -4), ('build', -2), ('chorus', 0), ('ride', -2), ('hush', -9), ('build2', -1), ('final', 0), ('outro', -3)]),
-    'bass': (3.5, [('intro', -6), ('star', -6), ('build', -3), ('chorus', 0), ('ride', -1), ('hush', -7), ('build2', -3), ('final', 0), ('outro', -6)]), 'drum': (-1, None), 'sleigh': (9.5, None), 'fx': (0, None)}
-wet = ride_level([('intro', 0), ('star', -1.5), ('build', -3), ('chorus', -5), ('ride', -4), ('hush', 0), ('build2', -3), ('final', -5), ('outro', 0)])
-mix = rv * .50 * wet + dl * .7 * wet
-for k, (db, moves) in LEVEL.items(): mix += bus[k] * 10 ** (db / 20) * (ride_level(moves) if moves else 1)
+    'bell': (2.0, [('intro', -2), ('star', -6), ('build', -5), ('chorus', -2.5), ('ride', -2), ('hush', -6), ('build2', -5), ('final', -2.5), ('outro', -4)]),
+    'lead': (6.5, None), 'chord': (10.5, None), 'pad': (3, [('intro', 0), ('star', -3), ('build', -2), ('chorus', 3), ('ride', 0), ('hush', -7), ('build2', -2), ('final', 1), ('outro', -4)]),
+    'bass': (3.5, [('intro', 0), ('star', -3), ('build', -2), ('chorus', 0), ('ride', -1), ('hush', -6), ('build2', -1), ('final', 0), ('outro', -2)]), 'drum': (-1, [('intro', 0), ('star', -3), ('build', -2), ('chorus', 0), ('ride', -1.5), ('hush', 0), ('build2', -2), ('final', 0), ('outro', 0)]), 'sleigh': (14, [('intro', 0), ('star', 0), ('build', -1), ('chorus', 0), ('ride', -1), ('hush', 0), ('build2', -1), ('final', 0), ('outro', 0)]), 'fx': (0, None)}
+stem = lambda k: bus[k] * 10 ** (LEVEL[k][0] / 20) * (ride_level(LEVEL[k][1]) if LEVEL[k][1] else 1)
+dry = sum(stem(k) for k in LEVEL)
+rms = lambda x, a, b: np.sqrt((x[int(a * SR):int(b * SR)] ** 2).mean()) + 1e-9
+def under(x, room):   # how far below the dry sound an echo sits, section by section (in dB)
+    return x * ride_level([(k, 20 * np.log10(rms(dry, START[k] * BAR, (START[k] + b) * BAR) / rms(x, START[k] * BAR, (START[k] + b) * BAR)) - room[k]) for k, b in FORM])
+mix = dry + under(rv, dict(intro=5, star=8, build=11, chorus=15, ride=12, hush=5, build2=11, final=14, outro=6)) + under(dl, dict(intro=10, star=14, build=17, chorus=20, ride=17, hush=12, build2=17, final=19, outro=12))
 mix = filt(mix, 'highpass', 28)
 # up to level, then a soft ceiling
 MASTER = 3.0
@@ -313,5 +316,6 @@ wavfile.write(out + '/twinkle.wav', SR, (np.clip(mix, -1, 1) * 32767).astype(np.
 sections = [[k, round(START[k] * BAR, 3), round((START[k] + b) * BAR, 3)] for k, b in FORM]
 json.dump({'bpm': BPM, 'len': round(LEN / SR, 3), 'sections': sections, 'notes': sorted(notes), 'kicks': [round(k, 3) for k in sorted(set(kicks))], 'claps': [round(k, 3) for k in claps]}, open(out + '/song.json', 'w'), separators=(',', ':'))
 print('length', round(LEN / SR, 1), 's; peak', round(20 * np.log10(np.abs(mix).max()), 2), 'dBFS'); print(sections)
-for k in bus: print(k, 'rms', round(20 * np.log10(np.sqrt((bus[k] ** 2).mean()) + 1e-9), 1), 'peak', round(np.abs(bus[k]).max(), 2))
+print('each group in the mix, dB rms'); print('        ', *[k.rjust(7) for k, _, _ in sections])
+for k in bus: x = stem(k); print(k.ljust(8), *[('%.1f' % (20 * np.log10(rms(x, a, b)))).rjust(7) for _, a, b in sections])
 for k, a, b in sections: x = mix[int(a * SR):int(b * SR)]; print(k.ljust(8), 'rms', round(20 * np.log10(np.sqrt((x ** 2).mean())), 1), 'dB, limiter min', round(20 * np.log10(gain[int(a * SR):int(b * SR)].min()), 1))

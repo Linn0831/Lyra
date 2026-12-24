@@ -16,7 +16,7 @@ export const specAt = t => { const out = new Float32Array(32); for (let i = 24; 
 export const theSong = () => new Show(finish(JSON.parse(fs.readFileSync('song.json', 'utf8'))));
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [out, W, H, t, poster = 0, still = 0] = process.argv.slice(2), show = theSong(), c = createCanvas(+W, +H), g = c.getContext('2d'), wide = W / H > 1.15, t0 = Date.now();
-  const S = show.state(+t, { spec: +poster === 1 ? Float32Array.from({ length: 32 }, (_, i) => 0.18 + 0.12 * Math.sin(i * 0.9)) : specAt(+t), poster: +poster, clock: +t + 20, still: !!+still, wide });
+  const S = show.state(+t, { spec: +poster === 1 ? Float32Array.from({ length: 32 }, (_, i) => 0.18 + 0.12 * Math.sin(i * 0.9)) : specAt(+t), poster: +poster, clock: +t + 20, still: !!+still, wide, aspect: W / H });
   if (out.includes('card')) { g.scale(+W / 400, +W / 400); card(g, 400, 400 * H / W, +t, false); } else { drawScene(g, +W, +H, S); if (+poster > 0.5) title(g, +W, +H, 1, +t, false, out.includes('greet') ? 1 : 0); }
   fs.writeFileSync(out, c.toBuffer('image/png')); console.log(out, Date.now() - t0, 'ms');
 }
