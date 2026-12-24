@@ -1,12 +1,11 @@
 // The picture. This part is joined to the player's own cute look (build.mjs puts both in one scope, and a name declared here takes the place of the
 // player's), so the layout is the player's: the moon's disc in the middle with the spectrum round it, the song at the top left, the tempo and its
 // beats at the top right, a level tube at each side, the two waveforms, the vectorscope, the waterfall on the sea of clouds. What is new here is
-// Christmas: a wreath round the moon, strings of lights circling it, glass baubles, fir and snow, a village on the horizon. What moves with the
+// Christmas: strings of lights circling the moon, glass baubles, a garland, snow, a few pale firs in the clouds. What moves with the
 // music: the lights (the drums, the notes), the spectrum, the levels. The strings, the baubles, the houses never jump.
 const NIGHT = CUTE.night;
-NIGHT.candy = ['#86DCC6', '#BDE6B4', '#FFE6A3', '#FFB99C', '#FF8FA6']; NIGHT.acc = { violet: '#B8A8FF', violetL: '#D7CCFF', magenta: '#FF7F9C', cyan: '#8FE8CF' };
+const RING = NIGHT.candy; NIGHT.candy = ['#86DCC6', '#BDE6B4', '#FFE6A3', '#FFB99C', '#FF8FA6']; NIGHT.acc = { violet: '#B8A8FF', violetL: '#D7CCFF', magenta: '#FF7F9C', cyan: '#8FE8CF' };
 const LAY = { tall: false, x: W / 2, y: H / 2, hy: 1010, u: 1, t: 0, S: null, moon: null }; // the moon's middle, the horizon, the scale of the small text, the clock
-const OUT = 296; // where the spectrum starts: outside the wreath
 
 function view(w, h, css) { // the canvas in pixels, its width on the page
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const tall = LAY.tall = w / h < 1.15;
@@ -15,6 +14,14 @@ function view(w, h, css) { // the canvas in pixels, its width on the page
   LAY.u = Math.min(tall ? 1.75 : 1.5, Math.max(1, 14 / (32 * VS * css / w)));
 }
 const top = v => VY0 + v, side = () => LAY.tall ? 34 : Math.min(110, 40 + (VX1 - VX0 - 1900) * 0.11);
+
+// ---------- the player's rising notes, kept to the two sides, so that nothing passes over the spectrum
+function lnRise(P) {
+  if (!F || lnStill() || !song.hits) return; const LIFE = 3.6, ev = song.hits, room = (VX1 - VX0) / 2 - (LAY.tall ? 330 : 520) - 130;
+  for (let j = Math.max(0, lowerBound(ev, F.tt - LIFE)); j < ev.length && ev[j].t <= F.tt; j++) { const e = ev[j], age = F.tt - e.t, r = rng(9100 + j * 7); if (r() > 0.14 + 0.3 * e.s * e.g) continue;
+    const u = age / LIFE, v = r(), sd = r() < 0.5 ? -1 : 1, x0 = LAY.x + sd * ((LAY.tall ? 330 : 520) + v * room), y0 = LAY.hy + 110 + 60 * r(), ph = TAU * r(), x = x0 + Math.sin(age * 1.8 + ph) * 26, y = y0 - (380 + 330 * r()) * (1 - (1 - u) ** 1.6), s = (20 + 22 * e.s * e.g) * (0.5 + 0.5 * Math.min(1, age * 5));
+    lnNote(P, x, y, j % 3, s, (r() - 0.5) * 0.4 + Math.sin(age * 2.3 + ph) * 0.12, P.candy[(j * 3) % 5], 0.85 * Math.min(1, age * 6) * (1 - Math.max(0, (u - 0.62) / 0.38))); }
+}
 
 // ---------- far away: the sky, its lights, what crosses it
 function sky(P, tt) { // the player's drawn sky and its sea of clouds, each laid with its horizon on ours
@@ -46,16 +53,16 @@ Object.assign(LN_KINDS, {
 });
 const LN_LAYERS = [{ y: 330, s: 0.66, a: 0.62, v: 10, kinds: ['clef', 'fir', 'bell'], off: 0 }, { y: 590, s: 0.85, a: 0.94, v: 15, kinds: ['cane', 'star', 'gift'], off: 1500 }, { y: 790, s: 1.05, a: 1, v: 22, kinds: ['quaver', 'bell'], off: 3100 }];
 
-// ---------- on the horizon: a small village in the snow, at both sides, clear of the moon
-const VILLAGE = [ // from the side of the view: what, how far in, how low, how big, its colour
-  ['fir', 70, 26, 1.5, 1], ['fir', 690, 8, 0.85, 1], ['house', 560, 10, 0.95], ['fir', 455, 18, 1.45, 0], ['fir', 250, 14, 1.15, 2], ['house', 345, 34, 1.3], ['fir', 160, 46, 1.9, 0], ['fir', 628, 26, 1.0, 0]];
-function village(S, lights) { // the houses and the firs, or only their lights (over the dusk)
-  for (const sd of [-1, 1]) VILLAGE.forEach(([what, x0, dy, k0, c], i) => { const far = LAY.tall ? 0.62 : Math.min(1, (VX1 - VX0) / 2560 + 0.08); if (LAY.tall && x0 > 470) return; if (sd > 0 && i === 2) c = 1; const k = k0 * (LAY.tall ? 1.05 : 1), x = (sd < 0 ? VX0 : VX1) - sd * (x0 * far + (sd > 0 ? 26 * Math.sin(i * 5) : 0)), y = LAY.hy + dy;
-    if (what === 'house') { if (lights) { ctx.globalCompositeOperation = 'lighter'; put(ctx, haze('#FFC98A'), x, y - 34 * k, 1.5 * k, 0.5 * S.dusk); for (const w of [-36, 30]) put(ctx, haze('#FFC46B'), x + sd * w * k, y - 28 * k, 0.22 * k, 0.12 + 0.9 * S.dusk); ctx.globalCompositeOperation = 'source-over'; return; } put(ctx, haze('#FFC98A'), x, y - 34 * k, 1.5 * k, 0.35); ctx.save(); ctx.translate(x, y); ctx.scale(sd, 1); put(ctx, housePic(), 0, -66 * k, k); ctx.restore(); return; }
-    if (!lights) { put(ctx, firPic((c + (sd > 0 ? 1 : 0)) % 3), x, y - 92 * k, k); return; }
-    ctx.globalCompositeOperation = 'lighter'; for (let n = 0; n < 11; n++) { const row = [0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 0][n], u = [0.28, 0.5, 0.74, 0.96][row], half = 72 * (0.10 + 0.90 * u) * 0.74, m = [2, 2, 3, 4][row], j = [0, 0, 1, 0, 1, 2, 0, 1, 2, 3, 1][n], bx = x + (m > 1 ? (j / (m - 1) - 0.5) * 2 * half : 0) * k, by = y - 92 * k + (-92 + 174 * u - 6 + 9 * (1 - Math.abs(m > 1 ? j / (m - 1) - 0.5 : 0) * 2)) * k, g = S.group[(n + i) % 5] * S.town; if (LAY.tall && by > LAY.hy - 46) continue; // (the near clouds lie over the foot of the village there)
-      put(ctx, glow(C.glows[(n + i) % 5]), bx, by, 0.52 * k, 0.25 + 0.75 * g); put(ctx, glow('#FFFFFF'), bx, by, 0.2 * k, 0.3 + 0.7 * g); } ctx.globalCompositeOperation = 'source-over';
-  });
+// ---------- far off: a few firs and one house, flat and as pale as the clouds, their feet lost in the second bank; clear of the moon and of the level tubes
+const farFir = pic.bind(null, 'farfir', 200, 300, 2, g => { // three tiers, a little snow on the top one
+  const b = g.createLinearGradient(0, -140, 0, 150), tier = (y0, y1, hw, col, cut) => { const e = y0 + (y1 - y0) * cut, x = hw * cut, s = 2 * x / 3; g.fillStyle = col; g.beginPath(); g.moveTo(0, y0); g.bezierCurveTo(hw * 0.10, y0 + 6, hw * 0.5, y0 + (y1 - y0) * 0.62, x, e); if (cut < 1) for (let i = 0; i < 3; i++) g.quadraticCurveTo(x - s * (i + 0.5), e + s * 0.6, x - s * (i + 1), e); else g.quadraticCurveTo(0, y1 + hw * 0.16, -hw, y1); g.bezierCurveTo(-hw * 0.5, y0 + (y1 - y0) * 0.62, -hw * 0.10, y0 + 6, 0, y0); g.fill(); };
+  b.addColorStop(0, '#ADA4E4'); b.addColorStop(0.55, '#B7AEE8'); b.addColorStop(1, '#C8C0F0'); for (const [y0, y1, hw] of [[-20, 140, 92], [-82, 42, 70], [-138, -38, 47]]) tier(y0, y1, hw, b, 1); tier(-138, -38, 47, '#EFEBFF', 0.46); });
+const farHouse = pic.bind(null, 'farhouse', 190, 200, 2, g => { const b = g.createLinearGradient(0, -20, 0, 96); b.addColorStop(0, '#B4ABE7'); b.addColorStop(1, '#C8C0F0'); g.fillStyle = b; g.beginPath(); g.roundRect(-52, -14, 104, 110, 5); g.fill(); g.fillRect(28, -62, 18, 40); g.fillStyle = '#EFEBFF'; g.beginPath(); g.moveTo(-72, -8); g.quadraticCurveTo(-30, -34, 0, -70); g.quadraticCurveTo(30, -34, 72, -8); g.quadraticCurveTo(0, 8, -72, -8); g.fill(); g.fillStyle = '#FFE2A0'; g.beginPath(); g.roundRect(-13, 16, 26, 28, 7); g.fill(); });
+const FAR = [['fir', -1, 350, 0.62], ['fir', -1, 455, 0.92], ['house', -1, 704, 0.74], ['fir', 1, 610, 0.66], ['fir', 1, 372, 0.98], ['fir', 1, 482, 0.76]]; // what, at which side, how far in, how big
+function village(S, lights) { // the shapes, or the light in the window (over the dusk)
+  for (const [what, sd, x0, k] of FAR) { const x = (sd < 0 ? VX0 : VX1) - sd * (LAY.tall ? 96 + (x0 - 350) * 0.45 : side() + (x0 - 110) * Math.min(1, (VX1 - VX0) / 2560)), y = LAY.hy + (LAY.tall ? -40 : 4);
+    if (what === 'fir') { if (!lights) put(ctx, farFir(), x, y - 138 * k, k); continue; } if (!lights) { put(ctx, farHouse(), x, y - 90 * k, k); continue; }
+    ctx.globalCompositeOperation = 'lighter'; put(ctx, haze('#FFC46B'), x, y - 60 * k, 0.36 * k, 0.4 + 0.5 * S.dusk); ctx.globalCompositeOperation = 'source-over'; }
 }
 
 // ---------- the waterfall: the player's rows of the last 2.4 s, here as hills of snow, small lights lying on their ridges
@@ -79,16 +86,16 @@ function hills(P) {
   ctx.restore();
 }
 
-// ---------- the strings of lights that circle the moon, in the place of the player's rings: three circles in space, half of each behind the moon
+// ---------- the strings of lights that circle the moon, in the place of the player's rings: two circles in space, wide enough to pass outside the spectrum
 const STRINGS = [ // radius, how far it leans towards us, how it is turned, how fast it goes round, bulbs, a charm every so many bulbs
-  { r: 640, lean: 0.40, turn: -0.22, v: 0.055, n: 44, every: 6 }, { r: 760, lean: 0.46, turn: 0.34, v: -0.04, n: 52, every: 8 }, { r: 520, lean: 0.98, turn: 1.15, v: 0.07, n: 38, every: 10 }];
+  { r: 700, lean: 0.70, turn: -0.24, v: 0.045, n: 40, every: 8 }, { r: 820, lean: 0.60, turn: 0.30, v: -0.035, n: 46, every: 9 }];
 let from = 0; for (const s of STRINGS) { s.at = from; from += s.n; } const LIGHTS = from;
 const bulbPic = c => pic('bulb' + c, 30, 44, 3, g => { // a small glass bulb, hanging from its cap
   g.fillStyle = '#4E8F86'; g.beginPath(); g.roundRect(-4.5, -19, 9, 9, 2.5); g.fill(); const f = g.createLinearGradient(-8, -10, 8, 14); f.addColorStop(0, mix(C.bulbs[c], '#FFFFFF', 0.55)); f.addColorStop(0.5, C.bulbs[c]); f.addColorStop(1, mix(C.bulbs[c], '#6A4FB8', 0.3));
   g.fillStyle = f; g.beginPath(); g.moveTo(-4, -10); g.bezierCurveTo(-13, -2, -10, 13, 0, 17); g.bezierCurveTo(10, 13, 13, -2, 4, -10); g.fill(); g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.ellipse(-4, -2, 1.8, 4, 0.3, 0, TAU); g.fill(); });
 const charmPic = pic.bind(null, 'charm', 60, 60, 3, g => { g.shadowColor = 'rgba(143,220,255,0.9)'; g.shadowBlur = 14; g.strokeStyle = '#FFFFFF'; g.lineCap = 'round'; g.lineWidth = 3.2; for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * TAU / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -23); for (const [y, l] of [[-10, 6], [-17, 6]]) { g.moveTo(-l, y - l * 0.8); g.lineTo(0, y); g.lineTo(l, y - l * 0.8); } g.stroke(); g.restore(); } });
 function strings(S, t, front) {
-  const kk = LAY.tall ? 0.80 : 1; for (const [j, s] of STRINGS.entries()) { const R = s.r * kk, lean = s.lean + 0.05 * Math.sin(t * 0.13 + j * 2), turn = s.turn + 0.06 * Math.sin(t * 0.09 + j), sl = Math.sin(lean), cl = Math.cos(lean), ct = Math.cos(turn), st = Math.sin(turn);
+  const kk = 1; for (const [j, s] of STRINGS.entries()) { const R = s.r * kk, lean = s.lean + 0.03 * Math.sin(t * 0.13 + j * 2), turn = s.turn + 0.06 * Math.sin(t * 0.09 + j), sl = Math.sin(lean), cl = Math.cos(lean), ct = Math.cos(turn), st = Math.sin(turn);
     const at3 = a => { const x = Math.cos(a) * R, d = Math.sin(a), y = d * R * sl, z = d * cl, k = 1 / (1 - 0.22 * z); return [LAY.x + (x * ct - y * st) * k, LAY.y + (x * st + y * ct) * k, z, k]; };
     ctx.lineCap = 'round'; ctx.beginPath(); for (let i = 0; i <= 60; i++) { const a = (front ? 0 : Math.PI) + i / 60 * Math.PI, [x, y] = at3(a); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
     ctx.strokeStyle = `rgba(255,233,176,${front ? 0.13 : 0.07})`; ctx.lineWidth = 20; ctx.stroke(); ctx.strokeStyle = front ? '#5FA79A' : '#4F7FA0'; ctx.lineWidth = front ? 4.5 : 3; ctx.stroke();
@@ -99,19 +106,16 @@ function strings(S, t, front) {
   }
 }
 
-// ---------- the middle: the moon in its wreath, the spectrum round it
+// ---------- the middle, as the player has it: the moon's disc in its white rim, the spectrum close round it
 function middle(P, S, t) {
   const kick = lkKick(), N = NBAND / 2, still = lnStill(), bt = still ? 0 : lkBeats(lkTime()), sw = still ? 0 : Math.sin(Math.PI * bt), lvl = (b, i) => Math.sqrt(Math.min(1, Math.max(0, Math.max(b[2 * i], b[2 * i + 1])) * (1 + i / N)));
   if (!specAt(specNow(), spectrumLeft, spectrumRight)) { spectrumLeft.fill(0); spectrumRight.fill(0); } const band = [0, 0, 0]; for (const b of [spectrumLeft, spectrumRight]) for (let i = 0; i < N; i++) band[Math.min(2, Math.floor(i * 3 / N))] += lvl(b, i) / (2 * N / 3);
   ctx.save(); ctx.translate(LAY.x, LAY.y); ctx.lineCap = 'round'; { const g = ctx.createRadialGradient(0, 0, 200, 0, 0, 400); g.addColorStop(0, P.blush + (0.30 + 0.3 * kick).toFixed(3) + ')'); g.addColorStop(1, P.blush + '0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 400, 0, TAU); ctx.fill(); }
-  const LIM = 128; for (const sd of [-1, 1]) { const b = sd < 0 ? spectrumLeft : spectrumRight; for (let i = 0; i < N; i++) { const a = Math.PI / 2 - sd * (i + 0.5) * Math.PI / N, v = lvl(b, i), len = 12 + v * LIM + kick * 8, c = Math.cos(a), s = Math.sin(a);
-    ctx.strokeStyle = lkCandy(P, 1 - i / (N - 1)); ctx.lineWidth = 17; ctx.beginPath(); ctx.moveTo(c * OUT, s * OUT); ctx.lineTo(c * (OUT + len), s * (OUT + len)); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.arc(c * (OUT + len), s * (OUT + len), 5.5, 0, TAU); ctx.fill(); } } // (a grain of snow on each tip)
-  const bd = lkBadge(P); ctx.drawImage(bd, -bd.width / 2, -bd.height / 2); ctx.save(); const e = 1 - (1 - (bt - Math.floor(bt))) ** 3; ctx.rotate((Math.floor(bt) + e) * TAU / 32); ctx.setLineDash([2, 16]); ctx.lineWidth = 6; ctx.strokeStyle = '#8F8AD9'; ctx.beginPath(); ctx.arc(0, 0, 182, 0, TAU); ctx.stroke(); ctx.restore(); ctx.setLineDash([]);
-  { const r = KIT.rng(12); ctx.fillStyle = '#FFFFFF'; for (let i = 0; i < 16; i++) { const a = r() * TAU, d = 165 * Math.sqrt(r()), y = ((d * Math.sin(a) + S.snowT * (16 + 14 * r()) + 170) % 340 + 340) % 340 - 170, x = d * Math.cos(a) + 8 * Math.sin(t + i), w = 1 - (x * x + y * y) / 29000; if (w > 0) { ctx.globalAlpha = 0.8 * Math.min(1, w * 4); ctx.beginPath(); ctx.arc(x, y, 2 + 2 * r(), 0, TAU); ctx.fill(); } } ctx.globalAlpha = 1; } // (it snows in there too)
-  ctx.save(); ctx.translate(0, -7 * kick); ctx.rotate(0.13 * sw); const a = lkBadgeArt(P, 'moon'); ctx.drawImage(a, -a.width / 2, -a.height / 2);
-  { const hx = 26, hy = -92, l = 66, w = 0.10 * Math.sin(t * 1.1) - 0.13 * sw; ctx.save(); ctx.translate(hx, hy); ctx.rotate(w); ctx.strokeStyle = '#FFF1D2'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, l); ctx.stroke(); ctx.globalCompositeOperation = 'lighter'; put(ctx, glow('#FFC45E'), 0, l + 24, 2.6 + 1.2 * band[0], 0.5 + 0.4 * kick); ctx.globalCompositeOperation = 'source-over'; lkStar(ctx, 0, l + 26, 34 + 10 * band[0], '#FFD98A', 0); ctx.restore(); } ctx.restore(); // (a star on a thread, from the moon's tip)
-  lkStar(ctx, Math.cos(t * 0.3) * 136, Math.sin(t * 0.3) * 136, 13 + 12 * band[1], P.candy[4], t * 0.2); lkStar(ctx, Math.cos(t * 0.3 + 2.4) * 140, Math.sin(t * 0.3 + 2.4) * 140, 11 + 11 * band[2], P.candy[0], -t * 0.2);
-  put(ctx, wreathPic(), 0, 0, 214); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 20; i++) { const q2 = i / 20 * TAU + 0.16, c = i % 5, v = S.wreath * (0.3 + 0.7 * S.group[c]); if (Math.abs(q2 - Math.PI / 2) < 0.34) continue; put(ctx, glow(C.glows[c]), Math.cos(q2) * 240, Math.sin(q2) * 240, 1.25, v); put(ctx, glow('#FFFFFF'), Math.cos(q2) * 240, Math.sin(q2) * 240, 0.42, v); } ctx.globalCompositeOperation = 'source-over'; ctx.restore();
+  const R0 = 236, LIM = 150; for (const sd of [-1, 1]) { const b = sd < 0 ? spectrumLeft : spectrumRight; for (let i = 0; i < N; i++) { const a = Math.PI / 2 - sd * (i + 0.5) * Math.PI / N, v = lvl(b, i), len = 10 + v * LIM + kick * 8, c = Math.cos(a), s = Math.sin(a);
+    ctx.strokeStyle = lkCandy({ candy: RING }, i / (N - 1)); ctx.lineWidth = 15; ctx.beginPath(); ctx.moveTo(c * R0, s * R0); ctx.lineTo(c * (R0 + len), s * (R0 + len)); ctx.stroke(); } }
+  const bd = lkBadge(P); ctx.drawImage(bd, -bd.width / 2, -bd.height / 2); ctx.save(); const e = 1 - (1 - (bt - Math.floor(bt))) ** 3; ctx.rotate((Math.floor(bt) + e) * TAU / 32); ctx.setLineDash([2, 16]); ctx.lineWidth = 6; ctx.strokeStyle = '#8F8AD9'; ctx.beginPath(); ctx.arc(0, 0, 188, 0, TAU); ctx.stroke(); ctx.restore(); ctx.setLineDash([]);
+  ctx.save(); ctx.translate(0, -7 * kick); ctx.rotate(0.13 * sw); const a = lkBadgeArt(P, 'moon'); ctx.drawImage(a, -a.width / 2, -a.height / 2); ctx.restore();
+  [[0.6, 118, 30, RING[4]], [-0.05, 146, 16, RING[0]], [-1.62, 128, 12, P.star]].forEach(([a0, d, z, col], i) => { const w = a0 + t * 0.18; lkStar(ctx, Math.cos(w) * d, Math.sin(w) * d, z * (0.75 + 0.9 * band[i]), col, t * 0.12 + i); }); ctx.restore(); // (the player's three little stars, each with its part of the spectrum)
 }
 
 // ---------- the sound's own parts, as the player has them, dressed for the night
@@ -119,7 +123,7 @@ function lkWaves(P) { // the two waveforms as ribbons flowing in towards the moo
   if (LAY.tall) return; const a0 = side() + 130, len = Math.min(560, (VX1 - VX0) / 2 - 480 - a0), step = 8, ym = LAY.y; if (len < 130) return;
   ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; for (const [a, dir, c] of [[VX0 + a0, 1, 0], [VX1 - a0, -1, 1]]) { const ch = F ? (c ? song.chR : song.chL) : null, p = new Path2D(), dots = []; let px = a, py = ym; p.moveTo(px, py);
     for (let s = step; s <= len; s += step) { const u = s / len, x = a + dir * s, env = Math.sin(Math.PI * u) ** 0.7, v = ch ? scope(ch, F.tt - u * SCOPE, step * SCOPE / len) * 150 : 34 * Math.sin(s / 26 - TAU * 0.5 * idleSec) * (0.7 + 0.3 * Math.sin(s / 71)), yy = ym + Math.max(-90, Math.min(90, v)) * env; p.quadraticCurveTo(px, py, (px + x) / 2, (py + yy) / 2); px = x; py = yy; if (s % 80 === 40) dots.push([x, yy]); }
-    p.lineTo(px, py); const g = ctx.createLinearGradient(a, 0, a + dir * len, 0); g.addColorStop(0, P.candy[0]); g.addColorStop(0.5, P.candy[2]); g.addColorStop(1, P.candy[4]); ctx.strokeStyle = P.glow + '0.45)'; ctx.lineWidth = 16; ctx.stroke(p); ctx.strokeStyle = g; ctx.lineWidth = 6; ctx.stroke(p);
+    p.lineTo(px, py); const g = ctx.createLinearGradient(a, 0, a + dir * len, 0); g.addColorStop(0, RING[4]); g.addColorStop(0.5, RING[2]); g.addColorStop(1, RING[0]); ctx.strokeStyle = P.glow + '0.45)'; ctx.lineWidth = 16; ctx.stroke(p); ctx.strokeStyle = g; ctx.lineWidth = 6; ctx.stroke(p);
     dots.forEach(([x, y], i) => { const k = LAY.S.group[i % 5]; put(ctx, glow(C.glows[i % 5]), x, y, 1.1, 0.35 + 0.6 * k); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, TAU); ctx.fill(); }); } ctx.restore();
 }
 function lkMeters(P) { // the two levels as candy canes: the stripes fill from the foot, a star holds the peak of the last 1.5 s, the light at the crook goes red when the channel clips
@@ -178,21 +182,20 @@ function snow(S, near) { // sheets of it, the near one big and soft
   for (let i = 0; i < n; i++) { const d = near ? 1.5 + 1.1 * r() : 0.4 + 0.95 * r() * r(), x0 = r(), y0 = r(), sw = r(), ph = r() * TAU, sz = 3 + 5 * d * d; let x = x0 * vw + T2 * (22 + 16 * sw) * d + Math.sin(T2 * 0.6 + ph) * 34 * d, y = y0 * vh + T2 * (64 + 40 * sw) * d; x = ((x % vw) + vw) % vw + VX0 - 100; y = ((y % vh) + vh) % vh + VY0 - 100;
     if (near) put(ctx, haze('#FFFFFF'), x, y, sz * 1.5 / 128, 0.5); else if (i % 6 === 0 && d > 0.6) put(ctx, flakePic(i % 4 ? 0 : 1), x, y, sz / 8, 0.9, T2 * 0.3 + ph); else { ctx.fillStyle = `rgba(255,255,255,${(0.45 + 0.4 * Math.min(1, d)).toFixed(2)})`; ctx.beginPath(); ctx.arc(x, y, sz * 0.62, 0, TAU); ctx.fill(); } }
 }
-function sign(on, t, still, merry) { // the words over the moon, at the start and at the end
-  if (on <= 0) return; const tall = LAY.tall, one = (s, x, y, k, o) => word(ctx, s, x, y, k, o, t, still), w = s => lettered(s).w;
-  if (!merry) { const k = Math.min(tall ? 1.35 : 1.0, (VX1 - VX0) * (tall ? 0.76 : 0.3) / w('Twinkle')); one('Twinkle', LAY.x - w('Twinkle') * k / 2, tall ? top(680) : top(318), k, on); return; }
-  if (tall) { const k = Math.min(1.0, (VX1 - VX0) * 0.80 / w('Christmas')); one('Merry', LAY.x - w('Merry') * k / 2, top(560), k, on); one('Christmas', LAY.x - w('Christmas') * k / 2, top(560) + 205 * k, k, on * 1.2 - 0.2); return; }
+function sign(on, t, still) { // the words over the moon at the end of the song
+  if (on <= 0) return; const one = (s, x, y, k, o) => word(ctx, s, x, y, k, o, t, still), w = s => lettered(s).w;
+  if (LAY.tall) { const k = Math.min(1.0, (VX1 - VX0) * 0.80 / w('Christmas')); one('Merry', LAY.x - w('Merry') * k / 2, top(560), k, on); one('Christmas', LAY.x - w('Christmas') * k / 2, top(560) + 205 * k, k, on * 1.2 - 0.2); return; }
   const k = 0.68, gap = 46, a = w('Merry') * k, b = w('Christmas') * k, x = LAY.x - (a + gap + b) / 2; one('Merry', x, top(262), k, on); one('Christmas', x + a + gap, top(262), k, on * 1.2 - 0.2);
 }
 
 // ---------- a frame, back to front
-function draw(tt, S, o) { // tt: the song's time, or null with no song on; S: the show's state (show.js); o: { clock, sign, merry, still }
+function draw(tt, S, o) { // tt: the song's time, or null with no song on; S: the show's state (show.js); o: { clock, sign, still }
   const P = lookOn(), t = o.still ? 6 : o.clock; idleSec = o.still ? 6 : o.clock; LAY.S = S; LAY.t = t; F = tt === null || !song ? null : features(Math.min(tt, song.dur)); const lt = F ? F.tt : idleSec, kick = lkKick();
   ctx.setTransform(VS, 0, 0, VS, VOX, VOY); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; sky(P, t); aurora(S.aurora * 0.55, t);
   for (const b of S.bursts) KIT.burst(ctx, b, LAY.x + b.x * (VX1 - VX0) / 2, (LAY.tall ? 250 : 520) + b.y, 1.45); lnBack(P, t, 0); lkDrift(P, t, 'far'); if (S.sleigh) sleigh(S.sleigh, t); lnBack(P, t, 1); sea(P, t); village(S, false);
   { const g = ctx.createRadialGradient(LAY.x, LAY.y, 60, LAY.x, LAY.y, 900); g.addColorStop(0, P.glow + (0.20 + 0.12 * kick).toFixed(3) + ')'); g.addColorStop(1, P.glow + '0)'); ctx.fillStyle = g; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0); }
   lnNear(P); lkDrift(P, t, 'near'); lkWaterfall(P); if (S.dusk > 0.01) { ctx.fillStyle = `rgba(24,22,88,${S.dusk.toFixed(3)})`; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0); const [mx, my, mr] = LAY.moon; ctx.globalCompositeOperation = 'lighter'; put(ctx, haze('#FFE9C4'), mx, my, mr / 58, S.dusk * 0.9); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(0.8, S.dusk * 2.2); ctx.fillStyle = P.moon; ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; } village(S, true); // (the dusk; the moon shines on through it)
-  lkTwinkles(P, lt); snow(S, false); lkWaves(P); lkMeters(P); strings(S, t, false); middle(P, S, t); strings(S, t, true); lookBursts(); sign(o.sign || 0, t, o.still, o.merry); garland(S, t, o.merry ? o.sign || 0 : 0); lookScope(); lookType(); snow(S, true); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  lkTwinkles(P, lt); snow(S, false); lkWaves(P); lkMeters(P); strings(S, t, false); strings(S, t, true); middle(P, S, t); lookBursts(); sign(o.sign || 0, t, o.still); garland(S, t, o.sign || 0); lookScope(); lookType(); snow(S, true); ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 async function hear(buf, map, cancelled) { // the player's analysis of a decoded song; map: { bpm, first } when the tempo is known
   const s = await analyseSliced(buf, cancelled); if (s && map) s.map = { beats: null, bpm: map.bpm, first: map.first || 0 }; return s;
@@ -201,4 +204,4 @@ const use = (s, title, artist) => { song = s; NOW.title = title; NOW.artist = ar
 function outline(n) { // the song's loudness in n columns, for the position strip
   if (!song) return null; const d = song.f.db, o = new Float32Array(n); for (let i = 0; i < n; i++) { let m = -90; for (let j = Math.floor(i / n * d.length), e = Math.max(j + 1, Math.floor((i + 1) / n * d.length)); j < e; j++) if (d[j] > m) m = d[j]; o[i] = Math.min(1, Math.max(0.03, (m + 42) / 38)); } return o;
 }
-const WARM = [() => lkScene(NIGHT), sleighPic, housePic, wreathPic, swagPic, bowPic, charmPic, () => flakePic(0), () => flakePic(1), ...[0, 1, 2].map(k => () => firPic(k)), ...[0, 1, 2, 3, 4, 5, 6].map(k => () => ballPic(k)), ...['clef', 'fir', 'bell', 'cane', 'star', 'gift', 'quaver'].map(k => () => lnCloudPic(NIGHT, k))]; // (what is drawn once: the page has it done before the first song)
+const WARM = [() => lkScene(NIGHT), sleighPic, farFir, farHouse, swagPic, bowPic, charmPic, () => flakePic(0), () => flakePic(1), ...[0, 1, 2, 3, 4, 5, 6].map(k => () => ballPic(k)), ...['clef', 'fir', 'bell', 'cane', 'star', 'gift', 'quaver'].map(k => () => lnCloudPic(NIGHT, k))]; // (what is drawn once: the page has it done before the first song)

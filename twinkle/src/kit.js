@@ -1,4 +1,4 @@
-// Twinkle, the pieces the picture is made of: colours, soft lights, baubles, firs, houses, a wreath, a sleigh, snow crystals, and the words written in
+// Twinkle, the pieces the picture is made of: colours, soft lights, baubles, a sleigh, snow crystals, and the words written in
 // lights. Each is drawn by code, once, and kept as a picture. Nothing here knows of the song or the page.
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, u) => a + (b - a) * u, smooth = u => { u = clamp(u); return u * u * (3 - 2 * u); };
@@ -68,37 +68,6 @@ const giftPic = (i, w, h, c, rb) => pic('gift' + i, w + 40, h + 60, 2.4, g => { 
   g.fillStyle = mix(c, C.white, 0.22); g.beginPath(); g.roundRect(-w / 2 - 4, -h / 2 - 2, w + 8, lid, 5); g.fill(); g.fillStyle = rgba(d, 0.5); g.beginPath(); g.roundRect(w * 0.18, -h / 2 - 2, w * 0.32 + 4, lid, 5); g.fill();
   g.fillStyle = mix(rb, C.white, 0.2); g.fillRect(-w * 0.09, -h / 2 - 2, w * 0.18, lid); g.translate(0, -h / 2 - 4); bow(g, Math.min(w, 60) * 0.3, rb);
 });
-const housePic = pic.bind(null, 'house', 190, 180, 2.2, g => { g.translate(0, 26);   // a small house with its windows lit
-  g.fillStyle = '#7A5FB4'; g.beginPath(); g.roundRect(34, -84, 22, 44, 3); g.fill(); g.fillStyle = C.white; g.beginPath(); g.roundRect(30, -92, 30, 12, 6); g.fill();
-  g.fillStyle = '#F3B6C9'; g.beginPath(); g.roundRect(-58, -26, 116, 78, 4); g.fill(); g.fillStyle = 'rgba(122,95,190,0.42)'; g.fillRect(20, -26, 38, 78); g.fillRect(-58, -26, 116, 10);
-  g.fillStyle = '#8A6CC2'; g.beginPath(); g.moveTo(-76, -20); g.lineTo(0, -82); g.lineTo(76, -20); g.closePath(); g.fill();
-  g.fillStyle = '#F7F2FF'; g.beginPath(); g.moveTo(-84, -18); g.quadraticCurveTo(-52, -52, 0, -92); g.quadraticCurveTo(52, -52, 84, -18); g.arc(70, -18, 14, 0, Math.PI); g.arc(43, -22, 14, 0, Math.PI); g.arc(16, -26, 13, 0.2, Math.PI); g.arc(-10, -26, 13, 0, Math.PI); g.arc(-38, -22, 15, 0, Math.PI); g.arc(-68, -18, 15, 0, Math.PI); g.fill();
-  g.fillStyle = 'rgba(169,161,232,0.5)'; g.beginPath(); g.moveTo(0, -92); g.quadraticCurveTo(52, -52, 84, -18); g.arc(70, -18, 14, 0, Math.PI); g.arc(43, -22, 14, 0, Math.PI); g.quadraticCurveTo(24, -58, 0, -92); g.fill();
-  for (const x of [-36, 30]) { g.fillStyle = '#FFE7A6'; g.beginPath(); g.roundRect(x - 14, -4, 28, 28, 6); g.fill(); g.strokeStyle = '#FFF8EC'; g.lineWidth = 4; g.stroke(); g.lineWidth = 2.6; g.beginPath(); g.moveTo(x, -4); g.lineTo(x, 24); g.moveTo(x - 14, 10); g.lineTo(x + 14, 10); g.stroke(); }
-  g.fillStyle = '#A9507F'; g.beginPath(); g.moveTo(-12, 52); g.lineTo(-12, 22); g.arc(-3, 22, 9, Math.PI, TAU); g.lineTo(6, 52); g.fill(); g.fillStyle = C.gold; g.beginPath(); g.arc(2, 36, 1.8, 0, TAU); g.fill(); });
-function tiers(g, n, half, top, foot, cols, snow, k = 1) { // a fir as a pile of scalloped skirts, the lowest first; snow lies on each
-  const H = foot - top;
-  for (let i = n - 1; i >= 0; i--) {
-    const u0 = Math.max(0, (i - 0.55) / n), u1 = (i + 1) / n, y0 = top + H * u0, y1 = top + H * u1, w0 = half(u0) * 0.42, w1 = half(u1), m = Math.max(3, Math.round(3 + i * (k === 1 ? 1.15 : 0.7))) | (k === 1 ? 1 : 0), sc = w1 * 2 / m;
-    const skirt = (dy, grow = 0) => { g.beginPath(); g.moveTo(-w0, y0); g.quadraticCurveTo(-w1 * 0.62, lerp(y0, y1, 0.62), -w1 - grow, y1 - sc * 0.22 + dy);
-      for (let j = 0; j < m; j++) { const x = -w1 + sc * (j + 0.5), edge = Math.abs(x / w1); g.arc(x, y1 - sc * (0.2 + 0.24 * edge * edge) + dy, sc * 0.54 + grow * 0.4, Math.PI * (0.98 - 0.1 * edge), Math.PI * 0.02 + 0.1 * edge, true); }
-      g.quadraticCurveTo(w1 * 0.62, lerp(y0, y1, 0.62), w0, y0); if (i === 0) g.quadraticCurveTo(0, y0 - 16 * k, -w0, y0); g.closePath(); };
-    if (i < n - 1) { g.fillStyle = 'rgba(30,38,104,0.34)'; skirt(sc * 0.30); g.fill(); } // its shadow on the skirt below
-    const f = g.createLinearGradient(-w1, y0, w1 * 0.7, y1); f.addColorStop(0, cols[3]); f.addColorStop(0.34, cols[2]); f.addColorStop(0.7, cols[1]); f.addColorStop(1, cols[0]); if (snow) { g.fillStyle = '#C4BCF2'; skirt(sc * 0.05); g.fill(); g.fillStyle = '#F6F2FF'; skirt(0); g.fill(); g.save(); skirt(0); g.clip(); g.fillStyle = f; skirt(-sc * 0.15); g.fill(); g.restore(); } else { g.fillStyle = f; skirt(0); g.fill(); }
-    g.save(); skirt(snow ? -sc * 0.15 : 0); g.clip(); // the darker hem, and the snow on the shoulders
-    g.fillStyle = rgba(cols[0], 0.32); for (let j = 0; j < m; j++) { const x = -w1 + sc * (j + 0.5); g.beginPath(); g.arc(x + sc * 0.1, y1 + sc * 0.42, sc * 0.6, 0, TAU); g.fill(); }
-    g.restore();
-  }
-}
-const FIRS = [['#2F6F86', '#3F8F95', '#5DB3A4', '#93D9BC'], ['#5A5BB2', '#7674CC', '#9A94E2', '#C9C2FA'], ['#A65C9C', '#CE7FB2', '#EFA3C8', '#FFCFE2']];
-const firPic = k => pic('fir' + k, 170, 210, 2, g => { g.fillStyle = '#6B4C93'; g.fillRect(-8, 70, 16, 34); tiers(g, 4, u => 72 * (0.10 + 0.90 * u), -92, 82, FIRS[k], true, 0.4); });
-const BUSH = [C.leaf[0], C.leaf[1], C.leaf[2], C.leaf[3]];
-const wreathPic = pic.bind(null, 'wreath', 3.2, 3.2, 230, g => { // the wreath round the moon's window (the window's radius is 1)
-  const r = rng(5150), N = 26; for (const [rad, sz, c, dx] of [[1.135, 0.175, 1, 0.012], [1.13, 0.155, 2, -0.006], [1.115, 0.105, 3, -0.03]]) for (let i = 0; i < N; i++) { const a = (i + (c % 2) * 0.5) / N * TAU, q = sz * (0.85 + 0.3 * r());
-    if (c === 3 && Math.sin(a) > 0.35) continue; g.fillStyle = BUSH[c]; g.beginPath(); g.arc(Math.cos(a) * rad + dx, Math.sin(a) * rad + dx, q, 0, TAU); g.fill(); }
-  for (let i = 0; i < 11; i++) { const a = -Math.PI / 2 + (i - 5) * 0.21, q = 0.075 * (1.2 - Math.abs(i - 5) * 0.09); g.fillStyle = '#F4F0FF'; g.beginPath(); g.ellipse(Math.cos(a) * 1.2, Math.sin(a) * 1.2, q * 1.5, q, a + Math.PI / 2, 0, TAU); g.fill(); }
-  for (const [a, c] of [[0.35, 0], [0.75, 1], [2.4, 0], [2.85, 1], [3.6, 0], [5.8, 1]]) for (let j = 0; j < 3; j++) { const x = Math.cos(a) * 1.13 + Math.cos(j * 2.1) * 0.06, y = Math.sin(a) * 1.13 + Math.sin(j * 2.1) * 0.06; g.fillStyle = c ? C.gold : C.berry; g.beginPath(); g.arc(x, y, 0.052, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.arc(x - 0.016, y - 0.018, 0.014, 0, TAU); g.fill(); }
-  g.translate(0, 1.15); bow(g, 0.27, C.berry); });
 const flakePic = k => pic('flake' + k, 40, 40, 2, g => { g.strokeStyle = '#FFFFFF'; g.lineCap = 'round'; g.lineWidth = 2.4; // a snow crystal
   for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * TAU / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -16); for (const [y, l] of k ? [[-7, 5], [-12, 4]] : [[-10, 6]]) { g.moveTo(-l * 0.8, y - l * 0.7); g.lineTo(0, y); g.lineTo(l * 0.8, y - l * 0.7); } g.stroke(); g.restore(); } });
 const sleighPic = pic.bind(null, 'sleigh', 330, 210, 2, g => { // a sleigh full of presents, nobody in it
@@ -111,9 +80,9 @@ const sleighPic = pic.bind(null, 'sleigh', 330, 210, 2, g => { // a sleigh full 
   g.lineWidth = 6; g.beginPath(); g.moveTo(-104, 72); g.lineTo(96, 72); g.bezierCurveTo(140, 72, 146, 34, 122, 30); g.stroke(); g.lineWidth = 4.5; for (const x of [-52, 8, 62]) { g.beginPath(); g.moveTo(x, 46); g.lineTo(x + 4, 72); g.stroke(); }
   g.fillStyle = '#FFF3D6'; star4(g, -8, 24, 13, '#FFF3D6'); });
 const GLYPH = {
-  T: [132, 'M2,-172 C26,-196 54,-176 88,-180 C118,-184 136,-196 158,-206', 'M88,-180 C84,-124 82,-66 70,-24 C62,4 36,10 20,-8'], w: [152, 'M0,-94 C-6,-58 -8,-2 18,-2 C44,-2 50,-46 50,-74 C50,-40 54,-2 80,-2 C110,-2 118,-58 108,-96'],
-  i: [64, 'M0,-92 C-4,-58 -8,-2 16,-2 C28,-2 36,-10 42,-20'], n: [108, 'M0,-92 C0,-62 -2,-30 -4,-2', 'M-2,-46 C6,-80 28,-98 46,-94 C68,-88 60,-44 60,-24 C60,-4 70,0 84,-10'],
-  k: [110, 'M6,-198 C4,-132 2,-62 0,-2', 'M58,-94 C44,-70 24,-56 4,-48 C28,-44 40,-4 64,-2 C76,-1 84,-8 90,-16'], l: [74, 'M0,-58 C28,-104 46,-196 26,-200 C4,-204 0,-122 0,-62 C0,-18 8,0 28,-4 C38,-6 46,-14 52,-26'], e: [88, 'M0,-50 C26,-50 56,-60 54,-80 C52,-102 22,-104 8,-80 C-12,-46 -4,-2 34,-2 C56,-2 72,-14 82,-28'],
+  
+  i: [64, 'M0,-92 C-4,-58 -8,-2 16,-2 C28,-2 36,-10 42,-20'], 
+  e: [88, 'M0,-50 C26,-50 56,-60 54,-80 C52,-102 22,-104 8,-80 C-12,-46 -4,-2 34,-2 C56,-2 72,-14 82,-28'],
   M: [218, 'M8,-6 C22,-60 34,-130 46,-186', 'M46,-186 C58,-130 74,-84 96,-50 C116,-86 138,-140 154,-188', 'M154,-188 C160,-120 164,-60 172,-24 C176,-4 188,0 200,-12'], r: [80, 'M4,-92 C6,-60 4,-30 2,-2', 'M4,-50 C12,-80 34,-100 60,-90'],
   y: [92, 'M2,-94 C-2,-60 0,-22 28,-20 C52,-18 62,-56 64,-92', 'M64,-92 C64,-40 62,10 46,42 C32,68 4,62 4,40 C4,20 40,2 82,-22'], C: [158, 'M136,-152 C122,-198 72,-204 40,-160 C6,-112 8,-40 46,-12 C78,8 118,-8 142,-40'],
   h: [108, 'M8,-198 C6,-132 4,-62 2,-2', 'M4,-46 C12,-80 34,-98 52,-94 C74,-88 66,-44 66,-24 C66,-4 76,0 90,-10'], s: [82, 'M58,-80 C42,-102 8,-96 12,-72 C16,-50 60,-52 58,-24 C56,2 14,4 0,-18'], t: [78, 'M32,-166 C28,-110 22,-50 28,-20 C32,0 50,0 64,-14', 'M2,-104 C22,-108 42,-108 62,-112'],

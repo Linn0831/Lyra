@@ -14,6 +14,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [html, out, w, h, t, mode = ''] = process.argv.slice(2), { Sky, Show, finish, card, map, canvas } = load(html, +w, +h), T = +t;
   if (mode === 'card') { const c = createCanvas(860, 860), g = c.getContext('2d'); g.scale(2.15, 2.15); card(g, 400, 400, T, false); fs.writeFileSync(out, c.toBuffer('image/png')); process.exit(); }
   const show = new Show(finish(map)), poster = mode === 'start' || mode === 'end' ? 1 : 0; Sky.use(null, 'Twinkle, Twinkle → Jingle Bells'); let t0 = Date.now(); const s = await Sky.hear(wav('twinkle.wav'), { bpm: map.bpm, first: 0 }); console.log('heard in', Date.now() - t0, 'ms'); Sky.use(s, 'Twinkle, Twinkle → Jingle Bells');
-  Sky.view(+w, +h, +w / (process.env.DPR || 1)); const go = () => Sky.draw(poster ? null : T, show.state(T, { poster, clock: T + 20, still: mode === 'still' }), { clock: T + 20, still: mode === 'still', sign: poster, merry: mode === 'end' });
+  Sky.view(+w, +h, +w / (process.env.DPR || 1)); const go = () => Sky.draw(poster ? null : T, show.state(T, { poster, clock: T + 20, still: mode === 'still' }), { clock: T + 20, still: mode === 'still', sign: +(mode === 'end') });
   t0 = Date.now(); go(); const a = Date.now() - t0; t0 = Date.now(); for (let i = 0; i < 5; i++) go(); console.log('first', a, 'ms, then', (Date.now() - t0) / 5, 'ms'); fs.writeFileSync(out, canvas.toBuffer('image/png')); process.exit();
 }

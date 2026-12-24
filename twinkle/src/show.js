@@ -24,11 +24,10 @@ class Show {
   // t: the song's time; poster 0..1: how far the lights stand as at the start and the end, all on and at rest; clock: seconds that always run
   state(t, { poster = 0, clock = t, still = false } = {}) {
     const s = this.at(t), p = poster, S = { poster: p, bursts: [], sleigh: null }, on = p < 1;
-    S.lit = lerp(this.level(t, 'lit'), 0.95, p); S.aurora = lerp(this.level(t, 'sky'), 0.7, p); S.snow = lerp(this.level(t, 'snow'), 0.85, p); S.snowT = still ? 40 : this.tab(this.snowT, t) + clock * 0.35; S.town = lerp(0.55 + 0.45 * S.lit, 1, p);
+    S.lit = lerp(this.level(t, 'lit'), 0.95, p); S.aurora = lerp(this.level(t, 'sky'), 0.7, p); S.snow = lerp(this.level(t, 'snow'), 0.85, p); S.snowT = still ? 40 : this.tab(this.snowT, t) + clock * 0.35;
     // the drums: a kick lights two of the five colours, a clap the other three; each dies away before the next
     const nk = on ? lastAt(this.kicks, t) : 0, nc = lastAt(this.claps, t), dk = nk ? t - this.kicks[nk - 1] : 9, dc = nc ? t - this.claps[nc - 1] : 9;
     S.group = [0, 1, 2, 3, 4].map(i => { const idle = still ? 0.8 : 0.62 + 0.38 * Math.sin(clock * 1.3 + i * 1.257); if (still) return idle; const g = (i + nk) % 5 < 2 ? Math.exp(-dk * 3.2) : (i + nc) % 5 >= 2 ? Math.exp(-dc * 3.2) * 0.9 : 0; return lerp(clamp(0.22 + 0.9 * g), idle, Math.max(p, nk && dk < 3 ? 0 : clamp((dk - 1) / 2))); });
-    S.wreath = 0.25 + 0.75 * S.lit;
     // which bulbs of the strings are on
     const count = lastAt(this.notes, t), quiet = s.k === 'star' || s.k === 'intro' || s.k === 'hush', build = s.k === 'build' || s.k === 'build2', from = lastAt(this.notes, s.a - 0.02), here = count - from, total = Math.max(1, lastAt(this.notes, s.b - 0.02) - from), gap = this.map.gap || 0;
     const base = build && this.sec[s.i - 1] && this.sec[s.i - 1][0] !== 'hush' ? 0.5 : 0.12, far = quiet ? (here / total) * (s.k === 'hush' ? 0.3 : 0.5) * LIT_ALL : LIT_ALL * lerp(base, 1, s.u * 1.12), dark = build && t > s.b - gap;
@@ -36,12 +35,12 @@ class Show {
     const loud = b => { const open = s.k === 'chorus' || s.k === 'final' ? smooth((t - s.a - b.i / LIT_ALL * 0.55) / 0.12) : 1; return open * (0.52 + 0.6 * S.group[b.c]); };
     const song = b => { if (dark) return Math.max(0, 1 - (t - s.b + gap) * 9) * 0.6; if (quiet || build) { const q = (far - b.i) / step; return q <= 0 ? 0 : quiet ? (q < 1 ? smooth(since / 0.10) * (0.72 + 0.6 * Math.exp(-since * 2.5)) : 0.62 + 0.14 * Math.sin(clock * 1.5 + b.i)) : 0.35 + 0.65 * S.group[b.c]; } return loud(b) * (s.k === 'ride' ? 0.9 : 1); };
     const rest = b => 0.42 + 0.58 * S.group[b.c]; S.bulb = b => clamp(p <= 0 ? song(b) : p >= 1 ? rest(b) : lerp(song(b), rest(b), p), 0, 1.25);
-    S.dusk = (1 - p) * Math.max(0.34 * (1 - S.lit), dark ? 0.46 * smooth((t - s.b + gap) / 0.12) : 0); if (dark && p < 0.5) { S.wreath *= 0.2; S.town *= 0.2; S.aurora = 0; } // (dusk: how dark the quiet parts are; the choruses come up out of it)
+    S.dusk = (1 - p) * Math.max(0.34 * (1 - S.lit), dark ? 0.46 * smooth((t - s.b + gap) / 0.12) : 0); if (dark && p < 0.5) { S.aurora = 0; } // (dusk: how dark the quiet parts are; the choruses come up out of it)
     // the string along the top: a bulb a note, then a chase in threes
     const beat = this.map.bpm ? t * this.map.bpm / 60 : clock * 2; S.stringOn = id => { const r = 0.45 + 0.55 * S.group[id % 5]; let v; if (dark) v = 0; else if (quiet) { const q = here - 1 - id * 1; v = here > id ? 0.55 : 0.08; if (q === 0) v = 1; } else if (build) v = (id + Math.floor(beat)) % 2 ? 0.9 : 0.25; else v = still ? 0.7 : (id + Math.floor(beat)) % 3 === 0 ? 1 : 0.38; return lerp(v, r, p); };
     // once in a while: fireworks like snow crystals, and the sleigh
     if (!still && p < 0.9) {
-      const bars = this.map.bursts || []; for (const [i, b] of bars.entries()) { const u = (t - b[0]) / 2.6; if (u > 0 && u < 1) for (const [j, q] of (b[1] ? [[-0.62, -250, 170], [0.62, -300, 190], [0.30, -120, 110]] : [[i % 2 ? 0.66 : -0.66, -240, 190]]).entries()) { const v = u - j * 0.09; if (v > 0) S.bursts.push({ x: q[0], y: q[1], r: q[2], u: v, c: [C.pink, C.ice, C.gold][(i + j) % 3], rot: 0.26 * (i + j) }); } }
+      const bars = this.map.bursts || []; for (const [i, b] of bars.entries()) { const u = (t - b[0]) / 2.6; if (u > 0 && u < 1) for (const [j, q] of (b[1] ? [[-0.62, -250, 170], [0.62, -300, 190]] : [[i % 2 ? 0.66 : -0.66, -240, 190]]).entries()) { const v = u - j * 0.09; if (v > 0) S.bursts.push({ x: q[0], y: q[1], r: q[2], u: v, c: [C.pink, C.ice, C.gold][(i + j) % 3], rot: 0.26 * (i + j) }); } }
       for (const [a, d, dir, back, y0, k] of this.map.sleighs || []) if (t > a && t < a + d) S.sleigh = { u: (t - a) / d, dir, back, y: y0, k };
     }
     return S;

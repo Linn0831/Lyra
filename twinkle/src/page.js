@@ -87,8 +87,8 @@ function startPage() {
     requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000), on = playing(), clk = (now - t00) / 1000; last = now;
     // the song's time: the sound's own steps can be coarse, so it runs on by itself and is drawn towards them
     if (on) { clockT += dt; const at = off + Math.max(0, ac.currentTime - t0 - Math.min(0.3, ac.outputLatency || 0)), d = at - clockT; clockT = Math.abs(d) > 0.12 ? at : clockT + d * 0.08; } const t = Math.max(0, clockT);
-    const ending = song === own && begun && !ended && t > len() - 9.5, rest = !begun || ended; poster += clamp((rest || ending ? 1 : 0) - poster, -dt / 2.4, dt / 4.5); lit = clamp(lit + (poster > 0.5 && !greeting && clk > 0.3 ? dt / 1.7 : -dt / 0.7)); // (the words make room for the greeting)
-    Sky.draw(rest ? null : t, song.show.state(t, { poster, clock: clk + 20, still: still.matches }), { clock: clk + 20, still: still.matches, sign: still.matches ? (poster > 0.5 && !greeting ? 1 : 0) : lit, merry: ended || ending });
+    const ending = song === own && begun && !ended && t > len() - 9.5, rest = !begun || ended; poster += clamp((rest || ending ? 1 : 0) - poster, -dt / 2.4, dt / 4.5); lit = clamp(lit + (ended || ending ? dt / 1.7 : -dt / 0.7)); // (Merry Christmas, as the song ends)
+    Sky.draw(rest ? null : t, song.show.state(t, { poster, clock: clk + 20, still: still.matches }), { clock: clk + 20, still: still.matches, sign: still.matches ? +(ended || ending) : lit });
     if (greeting) { pg.setTransform(2.15, 0, 0, 2.15, 0, 0); card(pg, 400, 400, clk, still.matches); }
     const idle = on && now - seen > 3200 && !(byKey && hud.contains(document.activeElement)) && !drag; hud.classList.toggle('away', idle); document.body.style.cursor = idle ? 'none' : '';
     if (!idle) { strip(); if (!drag && begun) sk.value = Math.round(clamp(pos() / len()) * 1000); const at = drag ? sk.value / 1000 * len() : ended ? len() : pos(), s = `${clock(at)} / ${clock(len())}`; if ($('time').textContent !== s) $('time').textContent = s; } if (now > noteAt) { say(''); noteAt = Infinity; }
