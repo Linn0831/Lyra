@@ -137,14 +137,14 @@ test('the star look\'s settings are ordinary settings: checked, described and se
   assert.deepEqual(JSON.parse(run('JSON.stringify([opt.look, opt.sspec, opt.sstars, opt.smeteor, opt.sturn, opt.smove])')), ['star', 'astrolabe', 1, 0, 0.25, 1]);
   assert.equal(run('PDEF.smove'), 0.6);
   const d = JSON.parse(run('JSON.stringify(lyraBridge.describe().options)'));
-  assert.deepEqual(d.look.choices, ['default', 'cute', 'star']); assert.deepEqual(d.sspec.choices, ['astrolabe', 'horizon', 'off']);
+  assert.deepEqual(d.look.choices, ['default', 'cute', 'star', 'crystal']); assert.deepEqual(d.sspec.choices, ['astrolabe', 'horizon', 'off']);
   assert.match(run("lyrFont(46, 'ほし')"), /^500 46px "Cormorant Garamond"/);
   assert.deepEqual(JSON.parse(run("JSON.stringify(lyraBridge.set({ sspec: 'horizon', sturn: 1, smove: 0.3, sbounce: 0.8 }))")).set, { sspec: 'horizon', sturn: 1, smove: 0.3, sbounce: 0.8 });
   const lk = JSON.parse(run('let r; lyraBridge.look({}).then(x => r = x); null') || 'null'); void lk;
   await new Promise(r => setTimeout(r, 0));
   const r = JSON.parse(run('JSON.stringify(r)'));
   assert.equal(r.look, 'star'); assert.equal(r.palette, 'night'); assert.equal(r.spectrum, 'horizon'); assert.equal(r.settings.sturn, 1); assert.equal(r.settings.smove, 0.3); assert.equal(r.settings.sbounce, 0.8);
-  assert.deepEqual(r.looks, ['default', 'cute', 'star']);
+  assert.deepEqual(r.looks, ['default', 'cute', 'star', 'crystal']);
 });
 test('a subject in the star look goes in the middle of the astrolabe, not over the view', async () => {
   const pre = "subjUse(mk(400, 300), 'test', 'own');", none = 'mk(400, 300);';

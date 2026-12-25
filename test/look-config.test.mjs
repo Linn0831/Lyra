@@ -9,11 +9,11 @@ import { lookFiles } from '../tools/look-files.mjs';
 import { windowChars } from '../tools/window-chars.mjs';
 
 const page = (query = '', store = {}) => loadPage(query, undefined, store).then(p => Object.assign(p, { J: s => JSON.parse(p.run(`JSON.stringify(${s})`) ?? 'null'), kept: () => JSON.parse(p.run(`localStorage.getItem('lyra.looks')`)) }));
-const LOOKS = ['default', 'cute', 'star'];
+const LOOKS = ['default', 'cute', 'star', 'crystal'], DRESSED = LOOKS.slice(0, 3); // (the crystal look's window wears the standard look's dress for now: 87-look-crystal.js)
 
 test('every setting is either shared or in the file of the looks that use it, with words for it in the three languages', async () => {
   const p = await page(), all = p.J('Object.keys(PDEF)'), shared = p.J('LCSHARED'), used = p.J('Object.fromEntries(LOOKS.map(l => [l, lcUsed(l)]))');
-  assert.deepEqual(p.J('LOOKS'), LOOKS); assert.equal(shared.length, 16); assert.deepEqual(LOOKS.map(l => used[l].length), [51, 48, 45]);
+  assert.deepEqual(p.J('LOOKS'), LOOKS); assert.equal(shared.length, 16); assert.deepEqual(LOOKS.map(l => used[l].length), [51, 48, 45, 20]);
   assert.deepEqual([...new Set([...shared, ...Object.values(used).flat()])].sort(), all.slice().sort()); // (a new setting has to be put in a category, or among the shared)
   for (const l of LOOKS) { assert.equal(new Set(used[l]).size, used[l].length, l); assert.ok(!used[l].some(k => shared.includes(k)), l); }
   const off = p.J('LKOFF'); for (const l of ['cute', 'star']) for (const k of off[l]) assert.ok(!used[l].includes(k), `${l} ${k}`); // (what a look is said not to use is not in its file)
@@ -30,7 +30,7 @@ test('the settings kept before move over to every look the first time, presets a
   const p = await page('', { lyra: JSON.stringify(before), 'lyra.presets': JSON.stringify({ Mine: { look: 'cute', csparkle: 1, sens: 3 } }) });
   for (const [k, v] of Object.entries(before)) assert.equal(p.J(`opt.${k}`), v, k); // (in force as before)
   const k = p.kept(); assert.equal(k.v, 1);
-  for (const l of LOOKS) { assert.equal(k.looks[l].disc, 'off', l); assert.equal(k.looks[l].g3, 'on', l); assert.equal(k.looks[l].fx, 'blur@back:0.4', l); assert.equal(k.looks[l].sens, undefined, l); }
+  for (const l of LOOKS) { assert.equal(k.looks[l].disc, 'off', l); assert.equal(k.looks[l].g3, l === 'crystal' ? undefined : 'on', l); assert.equal(k.looks[l].fx, 'blur@back:0.4', l); assert.equal(k.looks[l].sens, undefined, l); }
   assert.equal(k.looks.default.shatter, 1.7); assert.equal(k.looks.cute.csparkle, 0.2); assert.equal(k.looks.star.smeteor, 0.9); assert.equal(k.looks.star.shatter, undefined);
   assert.deepEqual(p.J('presetAll()'), { Mine: { look: 'cute', csparkle: 1, sens: 3 } });
   p.run(`presetLoad('Mine')`); assert.deepEqual([p.J('opt.look'), p.J('opt.csparkle'), p.J('opt.sens')], ['cute', 1, 3]); // (an old preset still sets the sensitivity it held)
@@ -140,7 +140,7 @@ test('the window reads well in every look, light and dark: text at 4.5 to 1 or b
   const css = fs.readFileSync(new URL('../src/panel.css', import.meta.url), 'utf8');
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), lum = c => rgb(c).map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  for (const look of LOOKS) for (const mode of ['light', 'dark']) {
+  for (const look of DRESSED) for (const mode of ['light', 'dark']) {
     const block = new RegExp(`#panel\\.look-${look}\\.${mode} \\{([^}]*)\\}`).exec(css)[1], V = Object.fromEntries([...block.matchAll(/(--[\w-]+): ([^;]+);/g)].map(m => [m[1], m[2]])), v = k => /^#[0-9A-F]{6}$/i.test(V[k]) ? V[k] : V[k] === 'transparent' || V[k] === undefined ? V['--wb'] : assert.fail(`${look} ${mode} ${k} ${V[k]}`);
     const need = (a, b, min) => assert.ok(ratio(v(a), v(b)) >= min, `${look} ${mode}: ${a} on ${b} is ${ratio(v(a), v(b)).toFixed(2)}, needs ${min}`);
     for (const ground of ['--wb', '--fb', '--nb', '--wbs']) { need('--ink', ground, 7); need('--dim', ground, 4.5); need('--btc', ground, 4.5); }
@@ -153,7 +153,7 @@ test('the window\'s styles are whole: braces close, every variable used is there
   const css = fs.readFileSync(new URL('../src/panel.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''); let depth = 0; for (const c of css) { if (c === '{') depth++; if (c === '}') depth--; assert.ok(depth >= 0 && depth <= 2); } assert.equal(depth, 0);
   assert.doesNotMatch(css, /url\(/); // (no pictures: the page draws its own)
   const outside = new Set(['--dock', '--pwh', '--w', '--p', '--thstar']); // (written on the page or the element by 61-panel-window.js, each with a value to fall back on)
-  for (const look of LOOKS) for (const mode of ['light', 'dark']) { const own = new Set(outside);
+  for (const look of DRESSED) for (const mode of ['light', 'dark']) { const own = new Set(outside);
     for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) if (sel.split(',').some(s => { const m = /\.look-(\w+)(\.\w+)?/.exec(s); return !m || m[1] === look && (!m[2] || m[2] === '.' + mode); })) for (const d of body.matchAll(/(--[\w-]+)\s*:/g)) own.add(d[1]);
     for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) { const m = /\.look-(\w+)(\.\w+)?/.exec(sel); if (m && (m[1] !== look || m[2] && m[2] !== '.' + mode)) continue; for (const u of body.matchAll(/var\((--[\w-]+)(,)?/g)) assert.ok(own.has(u[1]) || u[2], `${look} ${mode}: ${u[1]} in ${sel.trim()}`); } }
 });
