@@ -72,6 +72,11 @@ function tkIdleRow(k) { // no song: the player's own idle cloud, at the clock's 
   for (let b = 0; b < TKB; b++) { const i = TKE[b], w = 0.6 + 0.4 * Math.sin(1.9 * k + 2.4 * b) * Math.sin(0.7 * k + b); r.lv[b] = 0.55 * Math.max(0, tkIdleL[i]) ** 2 * w; r.lv[b + TKB] = 0.55 * Math.max(0, tkIdleR[i]) ** 2 * w; } return r;
 }
 
+const tkGateOf = new WeakMap();
+function tkGates(on, tt) { // the seconds at which a phrase begins (at least six seconds apart)
+  if (!on) { const k = Math.floor(tt / 48) * 48; return [-16, -8, 2, 10, 18, 26, 34, 42, 50, 58, 66, 74].map(x => k + x); }
+  const v = phrNow(tt).view; let g = tkGateOf.get(v); if (!g) { g = []; for (const p of v.phrases) if (p.t > 1 && (!g.length || p.t - g[g.length - 1] >= 6)) g.push(p.t); tkGateOf.set(v, g); } return g;
+}
 // ---------- the moment: everything the drawing needs, from the song's time alone (an export draws the same frames)
 const tkMul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; };
 function tkInv(m) { const a = Array.from({ length: 4 }, (_, r) => [m[r], m[4 + r], m[8 + r], m[12 + r], +(r === 0), +(r === 1), +(r === 2), +(r === 3)]); // Gauss-Jordan, with the largest pivot first
@@ -80,12 +85,17 @@ function tkInv(m) { const a = Array.from({ length: 4 }, (_, r) => [m[r], m[4 + r
 function tkView(eye, dir, roll) { let r = [-dir[2], 0, dir[0]]; const n = Math.hypot(...r), c = Math.cos(roll), s = Math.sin(roll); r = r.map(v => v / n); const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], u = cross(r, dir), r2 = r.map((v, i) => c * v + s * u[i]), u2 = u.map((v, i) => c * v - s * r[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   return Float32Array.of(r2[0], u2[0], -dir[0], 0, r2[1], u2[1], -dir[1], 0, r2[2], u2[2], -dir[2], 0, -dot(r2, eye), -dot(u2, eye), dot(dir, eye), 1); }
 const tkPersp = (fovy, asp, n, f) => { const t1 = 1 / Math.tan(fovy * Math.PI / 360); return Float32Array.of(t1 / asp, 0, 0, 0, 0, t1, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0); };
+// the night's own things, by direction (x: the view's left, y: up, z: ahead): the Lyre's six stars as they stand to each other in the sky, four times as large, and the moon
+const TKNIGHT = (() => { const at3 = (az, el) => [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)], L = [[0, 0, 1], [-1.95, 0.9, 0.42], [-2.05, -0.95, 0.42], [-3.6, -4.55, 0.5], [-5.45, -5.4, 0.6], [-3.75, -6.0, 0.66]]; // (degrees from Vega: epsilon, zeta, delta, gamma, beta)
+  return { lyre: Float32Array.from(L.flatMap(([x, y, b]) => [...at3((-34 + 3.2 * x) * Math.PI / 180, (33 + 3.2 * y) * Math.PI / 180), b])), moon: Float32Array.of(...at3(-0.50, 0.40), 0.052) }; })();
 const TKA = { path: new Float32Array(TKPN * 12), rows: new Float32Array(TKRN * 36), wake: new Float32Array(1024) }; // (the tables, used again every frame)
 function tkScene(asp) {
   const on = !!(F && song), still = tkStill(), V = TKV * +opt.tspeed, land = tkLand(V), spans = tkSpans(); let tt = on ? F.tt : idleSec;
   const snd = tt; if (still) tt = on ? phrNow(tt).view.phrases[phrNow(tt).phrase].t + 1 : 12; // (reduced motion: one place a phrase, the light still follows the sound)
   let day = 0, near = 0, burst = 0; for (const [a, b] of spans) { day = Math.max(day, tkStep(a - 0.1, a + 0.9, tt) * (1 - tkStep(b - 0.4, b + 1.8, tt))); near = Math.max(near, tkStep(a - 9, a, tt) * (1 - tkStep(a, a + 1.4, tt))); burst = Math.max(burst, tkStep(a - 0.35, a + 0.2, tt) * (1 - tkStep(a + 0.2, a + 1.1, tt))); }
-  if (light) day = 1;
+  // the morning: it comes on through the whole song. In the valley less of it is seen than outside, but each valley is lighter than the one before, and so is each way out
+  const dur = on ? song.dur : 48, u = on ? snd : ((snd % 48) + 48) % 48, first = on ? (spans.length ? Math.max(0, spans[0][0]) : dur * 0.4) : 26, last = on ? (spans.length ? Math.min(dur, spans[spans.length - 1][1]) : dur) : 48, along = Math.min(1, Math.max(0, u / dur)), out = day;
+  day = tkLerp(tkLerp(0.05, 0.52, along), tkLerp(0.50, 1, Math.min(1, Math.max(0, (u - first) / Math.max(1, last - first)))), out); if (light) day = 1;
   const se = V * tt - TKLEAD, o0 = land.open(se), E = tkFrame(land, se), f2 = v => v[0] * v[0], x0 = E.x, kick = still || !on ? 0 : Math.min(1, F.kick), time = still ? 0 : snd; void f2;
   // the road's table
   const P = TKA.path, base = Math.floor(se / TKPD) * TKPD - 24; for (let i = 0; i < TKPN; i++) { const s = base + i * TKPD, q = tkFrame(land, s), k = i * 4, a = TKPN * 4, b = TKPN * 8; P[k] = q.x - x0; P[k + 1] = q.y; P[k + 2] = s - se; P[k + 3] = land.open(s); P.set(q.r, a + k); P.set(q.u, b + k); }
@@ -93,8 +103,11 @@ function tkScene(asp) {
   const R = TKA.rows, c = on ? tkSound() : null, dv = c ? c.div : 4, row = k => c ? tkRow(c, k) : tkIdleRow(k), t0 = (se - 7) / V, k0 = Math.ceil((c ? beatPos(t0 - opt.offset / 1000, song.map) : t0 * idleMap().bpm / 60) * dv);
   for (let i = 0; i < TKRN; i++) { const r = row(k0 + i), k = i * 36; R.set(r.lv, k); R[k + 30] = r.t * V - se; R[k + 31] = r.loud; R[k + 32] = r.kind; }
   const step = V * 60 / (c ? song.map.bpm : idleMap().bpm) / dv;
+  // the gates: one where each phrase begins. Its light climbs from the water to the top in the two bars before, and it flashes as the leading crystal goes through
+  const bar = c ? 240 / song.map.bpm : 2, G = tkGates(on, tt).filter(t => t * V - se > -14 && t * V - se < 600).slice(0, 5), gt = new Float32Array(20); G.forEach((t, i) => { const ago = tt - t; gt.set([t * V - se, Math.min(1.2, Math.max(0, 1.05 + ago / (2 * bar))), ago > -0.05 ? tkStep(-0.05, 0.03, ago) * Math.exp(-Math.max(0, ago) / 0.55) : 0, Math.round(t * 10) & 1023], i * 4); });
+  const loud = spans.find(([a, b]) => tt > a + 0.2 && tt < b), flock = loud && !still ? Float32Array.of(tt - loud[0] - 0.4, loud[1] - tt, time, 44) : null;
   // the camera: just over the road, looking along it; outside a little higher and turned towards the sun
-  const eye = [E.r[0] * -0.6 * o0 + E.u[0] * tkLerp(2.35, 3.5, o0), E.y + E.r[1] * -0.6 * o0 + E.u[1] * tkLerp(2.35, 3.5, o0), E.r[2] * -0.6 * o0 + E.u[2] * tkLerp(2.35, 3.5, o0)], far = tkFrame(land, se + 40), az = tkLerp(0.07, 0.25, day), el = tkLerp(0.115, 0.215, day);
+  const eye = [E.r[0] * -0.6 * o0 + E.u[0] * tkLerp(2.35, 3.5, o0), E.y + E.r[1] * -0.6 * o0 + E.u[1] * tkLerp(2.35, 3.5, o0), E.r[2] * -0.6 * o0 + E.u[2] * tkLerp(2.35, 3.5, o0)], far = tkFrame(land, se + 40), az = tkLerp(0.07, 0.25, out), el = tkLerp(0.105, 0.225, along);
   const sun = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)], yaw = Math.atan2(far.x - x0 - eye[0], 40) * (1 - 0.35 * o0) + az * 0.4 * o0, pit = Math.atan2(far.y + 4.4 - eye[1], 40) * tkLerp(1, 0.55, o0) + 0.075 * o0, dir = [Math.sin(yaw) * Math.cos(pit), Math.sin(pit), Math.cos(yaw) * Math.cos(pit)], roll = tkFrame(land, se + 12).bank * 0.4;
   const fov0 = tkLerp(58, 66, o0), fov = asp >= 1.2 ? fov0 : Math.min(92, 2 * Math.atan(Math.tan(fov0 * Math.PI / 360) * Math.min(1.75, 1.35 / asp)) * 180 / Math.PI), pr = tkPersp(fov, asp, 0.3, 2600), vp = tkMul(pr, tkView(eye, dir, roll));
   const bk = tkFrame(land, se - 1), back = [eye[0] - (x0 - bk.x) * 1.1, eye[1] - (E.y - bk.y) * 1.1, eye[2] - 1.1], prev = tkMul(pr, tkView(back, dir, roll)), flip = Float32Array.of(1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1), vm = tkMul(vp, flip);
@@ -105,13 +118,13 @@ function tkScene(asp) {
   let wake = null; if (opt.waves && !still) { wake = TKA.wake; const n = 128; // the wakes: where the leading crystal has just been, as wide and as bright as its channel was loud at that moment
     for (let ch = 0; ch < 2; ch++) for (let i = 0; i < n; i++) { const ago = i / (n - 1) * 15.5, q = tkFrame(land, se + TKLEAD - 0.5 - ago), t = snd - (0.5 + ago) / V; let v = 0; if (on) { v = Math.max(0, Math.min(1, 1 + at(ch ? song.f.mR : song.f.mL, Math.max(0, t)) / 24)) ** 2; } else v = 0.45 + 0.3 * Math.sin(t * 5 + ch);
       const sg = ch ? -1 : 1, r = sg * (0.22 + 0.10 * ago + 0.006 * ago * ago), h = up - 1.1 + 0.05 * ago + 0.10 * Math.sin(t * 2.2 + ch * 2), k = (ch * n + i) * 4; for (let m = 0; m < 3; m++) wake[k + m] = [q.x - x0, q.y, TKLEAD - 0.5 - ago][m] + q.r[m] * r + q.u[m] * h; wake[k + 3] = v * Math.min(1, ago / 1.2) * (1 - tkStep(5, 14.5, ago)); } }
-  const cell = (len, from) => { const i = Math.floor((se + from) / len); return [i, i * len - se]; }, meters = on ? [dbF(at(song.f.mL, snd)), dbF(at(song.f.mR, snd))] : [0.5 + 0.2 * Math.sin(snd * 2), 0.5 + 0.2 * Math.sin(snd * 2.3 + 1)], fogD = tkLerp(0.005, 0.0011, day);
+  const cell = (len, from) => { const i = Math.floor((se + from) / len); return [i, i * len - se]; }, meters = on ? [dbF(at(song.f.mL, snd)), dbF(at(song.f.mR, snd))] : [0.5 + 0.2 * Math.sin(snd * 2), 0.5 + 0.2 * Math.sin(snd * 2.3 + 1)], fogD = tkLerp(0.005, 0.0011, out);
   let anyOpen = false; for (let i = 0; i < 150; i += 6) if (P[i * 4 + 3] > 0.01) { anyOpen = true; break; }
   return { p0: base - se, path: P, rows: R, wake, k0, time, day, sun, glow: 1 + 0.9 * near, low: on ? Math.min(1, dr(at(song.f.low, snd)) * 0.5 + 0.5 * F.kick) : 0.4, lev: meters, anyOpen,
-    fog: [fogD, tkLerp(0.03, 0.02, day), 0, tkLerp(0.97, 0.9, day)], key: [tkLerp(1.6, 3.2, day), tkLerp(1, 2, day), tkLerp(0.6, 1.1, day)], teeth: [+opt.tcrystal, 1, step, TKRN], px: 2 * Math.tan(fov * Math.PI / 360),
-    view: { eye, vp, inv: tkInv(vp), clip: -1e6 }, mir: { eye: [eye[0], -eye[1], eye[2]], vp: vm, inv: tkInv(vm), clip: -0.02, up: 2 }, prev, blur: still ? 0 : tkLerp(0.8, 0.5, day),
+    fog: [fogD, tkLerp(0.03, 0.02, out), 0, tkLerp(0.97, 0.9, out)], key: [tkLerp(1.6, 3.2, day), tkLerp(1, 2, day), tkLerp(0.6, 1.1, day)], teeth: [+opt.tcrystal, 1, step, TKRN], px: 2 * Math.tan(fov * Math.PI / 360),
+    view: { eye, vp, inv: tkInv(vp), clip: -1e6 }, mir: { eye: [eye[0], -eye[1], eye[2]], vp: vm, inv: tkInv(vm), clip: -0.02, up: 2 }, prev, blur: still ? 0 : tkLerp(0.8, 0.5, out), ...TKNIGHT,
     hero: { uHp: Float32Array.from(hp), uHa: Float32Array.from(ha), uHs: Float32Array.from(hs), uHt: [tkLerp(0.86, 1, oH), tkLerp(0.93, 0.88, oH), tkLerp(1, 0.76, oH), 1] },
-    c0: cell(8, -32), c1: cell(16, -16), c2: cell(8, 0), walls: opt.tspace === 'open' ? 0 : 60, isles: opt.tspace === 'valley' ? 0 : 42, rowsR: 64, show: { teeth: +opt.tcrystal > 0, bars: !!opt.bar, meters: !!opt.meters },
+    c0: cell(8, -32), c1: cell(16, -16), c2: cell(8, 0), c3: cell(150, 0), gt, gates: G.length, flock, walls: opt.tspace === 'open' ? 0 : 60, isles: opt.tspace === 'valley' ? 0 : 42, rowsR: 64, show: { teeth: +opt.tcrystal > 0, bars: !!opt.bar, meters: !!opt.meters },
     thr: tkLerp(0.9, 1.25, day), post: [tkLerp(1.15, 0.86, day) * (1 + 0.5 * burst * (light ? 0.3 : 1)), tkLerp(0.055, 0.045, day) * (1 + 1.2 * burst), 0.45, 0.012], roll };
 }
 

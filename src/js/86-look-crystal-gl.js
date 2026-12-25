@@ -40,13 +40,30 @@ vec3 skyDay(vec3 d) {
   float dog = exp(-sq(dh / 1.1)) * (exp(-sq((abs(da) - 22.6) / .9)) * 3.4 + smoothstep(22., 23.5, abs(da)) * exp(-(abs(da) - 23.) * .16) * .9);
   y += dog * mix(vec3(1.5, .75, .42), vec3(.75, .85, 1.25), smoothstep(22.2, 24.5, abs(da)));
   return y + vec3(.9, .72, .70) * exp(-sq((th - 46.) / 1.3)) * .10 + vec3(1.4, .85, .6) * exp(-abs(da) * 1.1) * smoothstep(0., 2., dh) * exp(-dh * .10) * .55; }
-vec3 sky(vec3 d) { return uDay <= 0. ? skyNight(d) : uDay >= 1. ? skyDay(d) : mix(skyNight(d), skyDay(d), uDay); }`;
+// one sky, both at once: round the sun it is day, overhead and behind it is still night. uDay: how far the morning has come (0: a glow on the horizon, 1: nearly all of it)
+float dayAt(vec3 d) { float th = degrees(acos(clamp(dot(d, uSun), -1., 1.))), m = th * (1. - .38 * exp(-abs(d.y) * 5.)), R = 9. * pow(14., uDay); return smoothstep(.12, .42, uDay) * (1. - smoothstep(R * .5, R * 1.35 + 6., m)); }
+vec3 aurora(vec3 d, float t) { float a = atan(d.x, d.z), e = d.y, s = 0.; vec3 c = vec3(0.); if (e < .02) return c;
+  for (int i = 0; i < 2; i++) { float k = float(i), q = a * (1.5 + .5 * k) + k * 2.7 + t * .012, h = .20 + .15 * k + .16 * (fbm(vec2(q * 1.3, k * 7. + t * .010)) - .5) + .05 * sin(q * 3.), x = e - h, fold = vn(vec2(q * 9. + 3. * vn(vec2(q * 4., t * .05)), k + t * .04)), ray = .45 + .55 * vn(vec2(q * 46., t * .22 + k * 5.));
+    float v = smoothstep(-.015, .02, x) * exp(-max(x, 0.) * (7. - 2. * fold)) * smoothstep(.30, .75, fold) * ray; c += v * mix(vec3(.10, .95, .70), vec3(.50, .24, 1.05), smoothstep(.02, .34, x)); }
+  return c; }
+vec3 sky(vec3 d, float t) { float w = dayAt(d); vec3 n = w < 1. ? skyNight(d) + aurora(d, t) * .34 * (1. - w) : vec3(0.), y = w > 0. ? skyDay(d) : vec3(0.);
+  return mix(n, y, w) + vec3(.34, .13, .42) * w * (1. - w) * .42; }`;
+// what is only in the night part: the stars (two sizes, one to a cell of a cube's faces), the Lyre's own among them a little brighter, and a moon lit from where the sun is
+const TKSTARS = `
+uniform float uAng; uniform vec4 uLy[6]; uniform vec4 uMoon; // uAng: a pixel, in radians; uLy: the Lyre's stars and their light; uMoon: where, and its half size
+vec3 cell(vec3 d, float N, float cut, float sz, float t) { vec3 a = abs(d); vec2 p = a.z >= a.x && a.z >= a.y ? d.xy / d.z : a.x >= a.y ? d.yz / d.x + 7. : d.zx / d.y + 13.; p *= N; vec2 i = floor(p), f = p - i; float r = h21(i + N); if (r < cut) return vec3(0.);
+  float b = (r - cut) / (1. - cut), q = h21(i * 1.7 + 3.), x = length(f - .25 - .5 * vec2(h21(i + 11.), h21(i + 23.))) / N * .75, s = uAng * sz * (.8 + .5 * b * b); return mix(vec3(.72, .84, 1.25), vec3(1.25, .98, .78), step(.72, q)) * exp(-x * x / (s * s)) * (.10 + 1.5 * b * b * b * b) * (.78 + .22 * sin(t * (1. + 2. * q) + q * 40.)); }
+vec3 stars(vec3 d, float t) { float band = exp(-sq(dot(d, normalize(vec3(.62, .45, -.30))) * 3.2)), dust = fbm(vec2(atan(d.x, d.z) * 3., d.y * 4.) + 9.); vec3 c = cell(d, 74., .72 - .40 * band, .80, t) * .9 + cell(d, 21., .80, 1.15, t) * 2.2 + band * smoothstep(.25, .8, dust) * vec3(.030, .040, .085);
+  for (int i = 0; i < 6; i++) { float x = acos(clamp(dot(d, uLy[i].xyz), -1., 1.)) / uAng; c += uLy[i].w * vec3(.80, .92, 1.3) * (3.2 * exp(-x * x / 4.5) + .16 / (1. + x * x * .06) * smoothstep(60., 0., x)); }
+  return c * smoothstep(-.02, .16, d.y); }
+vec4 moon(vec3 d, float w) { vec3 m = uMoon.xyz, u = normalize(cross(vec3(0, 1, 0), m)), v = cross(m, u); vec2 q = vec2(dot(d, u), dot(d, v)) / uMoon.w; float r2 = dot(q, q), a = smoothstep(1., 1. - 2.5 * uAng / uMoon.w, sqrt(r2)) * step(0., dot(d, m)); if (r2 > 9.) return vec4(0.);
+  vec3 n = u * q.x + v * q.y - m * sqrt(max(0., 1. - r2)); float l = smoothstep(-.03, .30, dot(n, uSun)), sea = .72 + .5 * fbm(q * 2.3 + 4.); return vec4(vec3(1.7, 1.6, 1.55) * l * sea * a + vec3(.012, .017, .034) * sea * a + vec3(.35, .45, .80) * .10 * exp(-max(0., sqrt(r2) - 1.) * 3.5) * (1. - a) * (1. - w), a); }`;
 // the same sky as a square picture (an octahedron unfolded): what the crystals mirror and bend costs one look-up. With soft tall lights in it, so that facets differ
 const TKOCT = `
 vec2 oct(vec3 d) { d /= abs(d.x) + abs(d.y) + abs(d.z); vec2 p = d.y >= 0. ? d.xz : (1. - abs(d.zx)) * vec2(d.x >= 0. ? 1. : -1., d.z >= 0. ? 1. : -1.); return p * .5 + .5; }
 vec3 unoct(vec2 p) { p = p * 2. - 1.; vec3 d = vec3(p.x, 1. - abs(p.x) - abs(p.y), p.y); if (d.y < 0.) d.xz = (1. - abs(d.zx)) * vec2(d.x >= 0. ? 1. : -1., d.z >= 0. ? 1. : -1.); return normalize(d); }`;
-const TKENV = `in vec2 uv; out vec4 o; ${TKNOISE}${TKSKY}${TKOCT}
-void main() { vec3 d = unoct(uv), c = sky(d); float a = atan(d.x, d.z);
+const TKENV = `in vec2 uv; uniform float uTime; out vec4 o; ${TKNOISE}${TKSKY}${TKOCT}
+void main() { vec3 d = unoct(uv), c = sky(d, uTime); float a = atan(d.x, d.z);
   float s = smoothstep(.93, 1., sin(a * 3. + 1.3)) * smoothstep(.02, .35, d.y) * smoothstep(.95, .5, d.y), s2 = smoothstep(.985, 1., sin(a * 7. + d.y * 5.)) * smoothstep(-.6, .2, d.y);
   c += mix(vec3(.16, .30, .80), vec3(.55, .36, .36), uDay) * s * mix(.55, .6, uDay) + mix(vec3(.12, .24, .60), vec3(.2, .26, .6), uDay) * s2 * .5;
   c = mix(c, c * vec3(.42, .52, .80), uDay * smoothstep(.35, -.05, d.y) * (1. - smoothstep(.85, 1., dot(d, uSun))));
@@ -98,8 +115,19 @@ void main() { int row = gl_InstanceID / ${2 * TKB}, n = gl_InstanceID - row * ${
   gem(P, ax, rn(0., 6.28), r * .866 * vec3(rn(.86, 1.1), rn(.86, 1.1), rn(.86, 1.1)), h, h * (1. - tip), h * .22 * o, tint, glow, vec4(-.2, 1.05, mix(1.3, .75, o), mix(.34, .50, o))); }`;
 // the walls: big dark crystals leaning over the road. They never move with the sound; a few hold a light that breathes with the low notes. In the open: islands far out on the water
 const TKWALLV = `${TKROAD}${TKHASH}${TKGEMV}
-uniform int uC0; uniform float uCs, uLow; uniform vec2 uWall; // uCs: how far ahead cell uC0 begins; uWall: 0 valley 1 islands, how many cells
-void main() { bool isl = uWall.x > .5; int per = isl ? 6 : 24, c = gl_InstanceID / per, j = gl_InstanceID - c * per; float len = isl ? 16. : 8., o, far = uWall.y * len; vec3 P, R, U, T; vec3 A; float h, s, x; vec3 ax;
+uniform int uC0; uniform float uCs, uLow; uniform vec2 uWall; uniform vec4 uGt[5]; // uCs: how far ahead cell uC0 begins; uWall: 0 valley 1 islands 2 islands in the air 3 gates, how many cells; uGt: a gate's place, how far round it is lit, its flash, its own number
+void isle() { int c = gl_InstanceID / 16, k = gl_InstanceID - c * 16; sd = uint(uC0 + c) * 389u; float s = uCs + (float(c) + .2 + .6 * rn()) * 150., sg = ((uC0 + c) & 1) == 0 ? 1. : -1., x = sg * rn(105., 210.), y = rn(44., 74.), r = rn(15., 25.), o, far = uWall.y * 150.; vec3 P, R, U, T; road(s, P, R, U, T, o);
+  float g = smoothstep(far, far - 130., s); if (g <= 0.) { gl_Position = vec4(0, 0, -2, 1); return; } vec3 C = vec3(P.x + x, y, P.z); sd = hs(sd) + uint(k) * 77u; float w = float(k) * 2.39996 + rn(-.3, .3), q; vec3 ax, A;
+  if (k < 8) { q = k == 0 ? 0. : r * rn(.55, 1.05); float a = k == 0 ? r * .60 : r * rn(.26, .40), h = (k == 0 ? r * 3.1 : r * rn(.9, 2.0) * (1.3 - .6 * q / r)) * g; ax = normalize(vec3(-cos(w) * .16 * min(q, 1.), -1., -sin(w) * .16 * min(q, 1.))); A = a * vec3(rn(.85, 1.1), rn(.8, 1.1), rn(.85, 1.1));
+    gem(C + vec3(cos(w) * q, k == 0 ? 0. : rn(-.10, .06) * r, sin(w) * q), ax, rn(0., 6.28), A, h, h * .16, 0., vec3(.62, .70, 1.), .05, vec4(-.2, .5, .8, .6)); }
+  else { q = r * sqrt(rn()) * .62; float h = r * (k == 8 ? 2.3 : rn(.5, 1.7) * (1.15 - q / r)) * g, a = h * rn(.07, .12), lit = k < 11 ? 1. : 0.; if (k == 8) q = r * .12; ax = normalize(vec3(cos(w) * .30 * q / r, 1., sin(w) * .30 * q / r)); A = a * vec3(rn(.85, 1.1), rn(.8, 1.1), rn(.85, 1.1));
+    gem(C + vec3(cos(w) * q, -.03 * r, sin(w) * q), ax, rn(0., 6.28), A, h, h * (1. - rn(.2, .35)), 0., mix(vec3(.62, .74, 1.), vec3(1., .80, .60), lit), lit * (.20 + .8 * uLow), vec4(-.2, .95, .8, .5)); } }
+void gate() { int c = gl_InstanceID / 24, k = gl_InstanceID - c * 24, i = k % 12; vec4 G = uGt[c]; vec3 P, R, U, T; float o; road(G.x, P, R, U, T, o); bool ray = k >= 12; float w = (float(i) + (ray ? .5 : 0.)) * .5235988, up = .5 - .5 * cos(w), rad = 12.8, lit = smoothstep(up * 1.05 - .12, up * 1.05, G.y); sd = uint(k) * 53u + uint(G.w);
+  vec3 u0 = normalize(mix(vec3(0, 1, 0), U, o)), C = mix(vec3(P.x, 0., P.z), P + U * 3.4, o), e = R * sin(w) - u0 * cos(w), t = R * cos(w) + u0 * sin(w); // (from the lowest point round; in the valley the lower half is the water's mirror image)
+  vec3 cool = mix(vec3(.46, .68, 1.), vec3(.86, .84, 1.), o), tint = mix(cool, vec3(1., .74, .42), .75 * lit); float gl = .04 + .9 * lit + 2.8 * G.z;
+  if (ray) { bool top = i == 5 || i == 6; float h = (i & 1) == 0 ? 3.2 : 6.6; h *= top ? 1.35 : 1.; gem(C + e * (rad - .1 * h), normalize(e + T * .10), rn(0., 6.28), .30 * vec3(1., .78, .9) * (h > 4. ? 1.35 : 1.), h, h * .34, h * .16, tint, gl, vec4(-.2, 1., .7, .7)); }
+  else { float h = 9.6 * rn(.96, 1.06), sg = (i & 1) == 0 ? 1. : -1.; gem(C + e * (rad + .28 * sg) - (t + T * .05 * sg) * h * .5, normalize(t + T * .05 * sg), w + .4 * sg, .72 * vec3(1., .74, .90), h, h * .52, h * .48, tint, gl, vec4(.0, 1., .5, .8)); } }
+void main() { if (uWall.x > 2.5) { gate(); return; } if (uWall.x > 1.5) { isle(); return; } bool isl = uWall.x > .5; int per = isl ? 6 : 24, c = gl_InstanceID / per, j = gl_InstanceID - c * per; float len = isl ? 16. : 8., o, far = uWall.y * len; vec3 P, R, U, T; vec3 A; float h, s, x; vec3 ax;
   if (!isl) { sd = uint(uC0 + c) * 131u + uint(j); float sg = (j & 1) == 0 ? 1. : -1., d = rn(); s = uCs + (float(c) + rn()) * len; x = sg * (21. + 34. * pow(d, 1.2)); float r = rn(1.6, 5.2) * (1. + .3 * d); h = rn(16., 34.) * (1. + 1.3 * d);
     float o2; road(s + 16., P, R, U, T, o2); road(s - 16., P, R, U, T, o); o2 = max(o, o2); road(s, P, R, U, T, o); if (o > .4) { gl_Position = vec4(0, 0, -2, 1); return; } h *= (1. - .5 * o2) * smoothstep(far, far - 70., s - uCs);
     P = vec3(P.x + R.x * x, -2., P.z + R.z * x); ax = normalize(vec3(-sg * rn(-.05, .62) + rg() * .1, 1., rn(-.35, .10))); A = r * .866 * vec3(rn(.8, 1.1), rn(.7, 1.1), rn(.8, 1.1)); float tip = rn(.14, .34), lit = rn() < .10 ? 1. : 0.;
@@ -167,8 +195,25 @@ const TKWAKEV = `uniform sampler2D uWk; uniform mat4 uVP; uniform vec3 uEye; uni
 void main() { int i = gl_VertexID >> 1, ch = gl_InstanceID; vec4 a = texelFetch(uWk, ivec2(i, ch), 0), b = texelFetch(uWk, ivec2(min(i + 1, 127), ch), 0), z = texelFetch(uWk, ivec2(max(i - 1, 0), ch), 0); vec3 d = a.xyz - uEye, t = normalize(b.xyz - z.xyz + 1e-5); float L = length(d), m = L * uPx, w = max(abs(a.w) * .09 + .006, m); 
   vD = float(gl_VertexID & 1) * 2. - 1.; vA = a.w * min(1., (a.w * .09 + .006) / w); vW = a.xyz + normalize(cross(t, d)) * vD * w; vC = mix(vec3(.7, .95, 1.7), vec3(1.9, 1.35, .95), uDay); gl_Position = uVP * vec4(vW, 1.); }`;
 
+// the flock of the loud parts: birds folded out of crystal. They rise from the water on both sides, find their places ahead and fly on towards the light. uFl: seconds since they rose, seconds until they leave, the clock, how many
+const TKBIRDV = `${TKROAD}${TKHASH}
+uniform mat4 uVP; uniform vec3 uEye; uniform vec4 uFl; out vec3 vW, vB; flat out float vS;
+const vec3 B[11] = vec3[11](vec3(0, .02, 1.15), vec3(0, .02, -1.2), vec3(0, .17, .15), vec3(0, -.12, .15), vec3(.13, .04, .50), vec3(.11, .03, -.42), vec3(1.05, .0, .62), vec3(.98, .0, -.10), vec3(2.35, .0, -.42), vec3(.34, .02, -1.55), vec3(-.34, .02, -1.55));
+const int I[36] = int[36](4,6,5, 6,7,5, 6,8,7, 0,2,4, 0,4,3, 2,1,5, 2,5,4, 3,4,5, 3,5,1, 1,9,2, 1,2,10, 4,6,5);
+void main() { int v = gl_VertexID, n = gl_InstanceID; float sd2 = v >= 36 ? -1. : 1.; v = v % 36; vec3 b = B[I[v]]; b.x *= sd2; sd = uint(n) * 271u + 9u; float at0 = (float(n) + rn()) / uFl.w, ph = rn() * 6.28, fast = rn(4.6, 6.4), age = uFl.x - rn() * .5, o, big = rn(.8, 1.2);
+  // one long stream across the sky: it comes up from the water below the sun and winds over to the other side, near the eye. All set out at its far end and spread along it
+  float rise = smoothstep(0., 5.2, age), q0 = at0 * rise, go = smoothstep(2.2, 0., uFl.y + .8 * (1. - at0)), vis = smoothstep(0., .7, age) * (1. - go), wide = 2.4 + 6. * q0; if (vis <= 0. || n >= int(uFl.w)) { gl_Position = vec4(0, 0, -2, 1); return; }
+  float s = mix(190., 44., pow(q0, .75)) + rg() * wide * 1.4 + go * 160., x = mix(48., -34., q0) + 13. * sin(q0 * 6.6 + .4 + uFl.z * .11) + rg() * wide, y = mix(-8., 25., smoothstep(0., .85, q0)) + 5. * sin(q0 * 8. - uFl.z * .55) * smoothstep(0., .25, q0) + rg() * wide * .55 + go * 16.;
+  vec3 P, R, U, T; road(s, P, R, U, T, o); T = vec3(0, 0, 1); R = vec3(1, 0, 0); vec3 C = vec3(uEye.x + x, max(uEye.y + y, 1.2) + .7 * sin(uFl.z * .8 + ph * 2.), uEye.z + s); // (it keeps to the sun, not to the road's bends)
+  float flap = sin(uFl.z * fast + ph) * mix(1., .62, rise), climb = (1. - rise) * .5; float ax = abs(b.x), a1 = flap * .62 + .12, a2 = a1 + .55 * sin(uFl.z * fast + ph - 1.0); // (the outer half of a wing follows the inner)
+  if (ax > .5) { float in1 = min(ax, 1.05), out1 = max(0., ax - 1.05); b.x = sd2 * (in1 * cos(a1) + out1 * cos(a2)); b.y += in1 * sin(a1) + out1 * sin(a2); }
+  vec3 f = normalize(T * vec3(1, .35, 1) + vec3(0, climb, 0) + R * .10 * sin(uFl.z * .5 + ph)), r = normalize(cross(vec3(0, 1, 0), f)), u = cross(f, r); vW = C + (r * b.x + u * b.y + f * b.z) * big * vis * 1.55; vB = B[I[v]]; vS = rn(); gl_Position = uVP * vec4(vW, 1.); }`;
+const TKBIRDF = `in vec3 vW, vB; flat in float vS; uniform float uDay; uniform vec3 uKeyDir, uKeyCol; out vec4 o; ${TKOCT}${TKFOG}
+void main() { vec3 d = normalize(vW - uEye), n = normalize(cross(dFdx(vW), dFdy(vW))); if (dot(n, d) > 0.) n = -n; float c = max(0., -dot(d, n)), fr = .06 + .94 * pow(1. - c, 4.); vec3 through = env(normalize(d + n * .35)), tint = mix(vec3(.72, .84, 1.1), vec3(1.15, .92, .78), vS);
+  vec3 k = env(reflect(d, n)) * fr + through * tint * .85 * (1. - fr) + uKeyCol * tint * (.12 + .16 * abs(dot(n, uKeyDir)) + .30 * pow(max(0., dot(d, uKeyDir)), 6.)); float le = smoothstep(.10, .0, abs(vB.z - mix(.50, .62, clamp(vB.x, 0., 1.)) + max(0., vB.x - 1.05) * .8)) * step(.12, vB.x); k += tint * le * .8; o = vec4(fog(k, vW, uDay), 1.); }`;
 const TKQUADV = 'out vec2 uv; void main() { uv = vec2(gl_VertexID == 1 ? 2. : 0., gl_VertexID == 2 ? 2. : 0.); gl_Position = vec4(uv * 2. - 1., .99999, 1.); }';
-const TKSKYF = `in vec2 uv; uniform mat4 uInv; uniform vec3 uEye; out vec4 o; ${TKNOISE}${TKSKY} void main() { vec4 a = uInv * vec4(uv * 2. - 1., 1., 1.); o = vec4(sky(normalize(a.xyz / a.w - uEye)), 1.); }`;
+const TKSKYF = `in vec2 uv; uniform mat4 uInv; uniform vec3 uEye; uniform float uTime; out vec4 o; ${TKNOISE}${TKSKY}${TKSTARS}
+void main() { vec4 a = uInv * vec4(uv * 2. - 1., 1., 1.); vec3 d = normalize(a.xyz / a.w - uEye), c = sky(d, uTime); float w = dayAt(d); vec4 m = moon(d, w); c += stars(d, uTime) * (1. - m.a) * sq(1. - w); c = mix(c, c * .88, m.a * (1. - w)) + m.rgb * mix(1., .35, w); o = vec4(c, 1.); }`;
 const TKBLURF = `in vec2 uv; uniform sampler2D tC, tD; uniform mat4 uInv, uPrev; uniform float uMB; out vec4 o; float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() { float d = textureLod(tD, uv, 0.).r; vec4 a = uInv * vec4(uv * 2. - 1., d * 2. - 1., 1.), q = uPrev * vec4(a.xyz / a.w, 1.); vec2 v = (uv - (q.xy / q.w * .5 + .5)) * uMB; float L = length(v); if (L > .024) v *= .024 / L; if (q.w <= 0.) v = vec2(0.);
   vec3 c = vec3(0.); float j = h21(gl_FragCoord.xy) - .5; const int K = 12; for (int i = 0; i < K; i++) c += min(textureLod(tC, uv - v * ((float(i) + .5 + j) / float(K) - .5), 0.).rgb, vec3(24.)); o = vec4(c / float(K), 1.); }`;
@@ -183,8 +228,8 @@ void main() { vec2 q = uv - .5, ca = q * dot(q, q) * .006; vec3 c = vec3(texture
 
 // ---------- the drawing
 function tkProgs(gl) { // every program: all compiled and linked first and asked about later (tkInit), so that the browser can work on them side by side
-  const V = { gem: TKTOOTHV, wall: TKWALLV, hero: TKHEROV, floor: TKFLOORV, bar: TKBARV, dust: TKDUSTV, wake: TKWAKEV, quad: TKQUADV };
-  const L = { tooth: ['gem', TKGEMF(2)], wall: ['wall', TKGEMF(3)], hero: ['hero', TKGEMF(5)], toothR: ['gem', TKGEMF(1, true)], wallR: ['wall', TKGEMF(1, true)], heroR: ['hero', TKGEMF(1, true)], floor: ['floor', TKFLOORF], bar: ['bar', TKLINEF], dust: ['dust', TKLINEF], wake: ['wake', TKLINEF],
+  const V = { gem: TKTOOTHV, wall: TKWALLV, hero: TKHEROV, floor: TKFLOORV, bar: TKBARV, dust: TKDUSTV, wake: TKWAKEV, bird: TKBIRDV, quad: TKQUADV };
+  const L = { tooth: ['gem', TKGEMF(2)], wall: ['wall', TKGEMF(3)], hero: ['hero', TKGEMF(5)], toothR: ['gem', TKGEMF(1, true)], wallR: ['wall', TKGEMF(1, true)], heroR: ['hero', TKGEMF(1, true)], floor: ['floor', TKFLOORF], bar: ['bar', TKLINEF], dust: ['dust', TKLINEF], wake: ['wake', TKLINEF], bird: ['bird', TKBIRDF],
     env: ['quad', TKENV], sky: ['quad', TKSKYF], blur: ['quad', TKBLURF], copy: ['quad', TKCOPYF], down: ['quad', TKDOWNF], up: ['quad', TKUPF], post: ['quad', TKPOSTF] };
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, TKHEAD + src); gl.compileShader(s); return s; }, vs = {}, out = {};
   for (const k in V) vs[k] = sh(gl.VERTEX_SHADER, V[k]);
@@ -238,13 +283,14 @@ function tkDraw(S, w, h) {
   const to = (f, a, b) => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, a, b); }, table = (t, a, b, d) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, a, b, gl.RGBA, gl.FLOAT, d); };
   table(TK.path, TKPN, 3, S.path); table(TK.rows, 9, TKRN, S.rows); if (S.wake) table(TK.wk, 128, 2, S.wake);
   gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.depthMask(true);
-  const lit = { uSun: S.sun, uDay: S.day, uGlow: S.glow }; if (Math.abs(S.day * 4 + S.glow - TK.day) > 0.01) { TK.day = S.day * 4 + S.glow; to(TK.env.f, 512, 512); tkUse(gl, 'env', lit); tri(3); gl.bindTexture(gl.TEXTURE_2D, TK.env.t); gl.generateMipmap(gl.TEXTURE_2D); }
+  const lit = { uSun: S.sun, uDay: S.day, uGlow: S.glow, uTime: S.time, uLy: S.lyre, uMoon: S.moon }, now = S.day * 4 + S.glow + S.sun[1] * 9 + Math.floor(S.time * 2) * 0.02; if (Math.abs(now - TK.day) > 0.01) { TK.day = now; to(TK.env.f, 512, 512); tkUse(gl, 'env', lit); tri(3); gl.bindTexture(gl.TEXTURE_2D, TK.env.t); gl.generateMipmap(gl.TEXTURE_2D); }
   const all = v => ({ ...lit, uEye: v.eye, uVP: v.vp, uInv: v.inv, uClip: v.clip, uEnv: [1, TK.env.t], uPath: [2, TK.path], uP0: S.p0, uRows: [3, TK.rows], uK0: S.k0, uFog: S.fog, uKeyDir: S.sun, uKeyCol: S.key, uPx: S.px / h * 0.8 * (v.up || 1), uTeeth: S.teeth, uLow: S.low, uTime: S.time, uIor: 1.45 });
   const world = (v, mir) => { const A0 = all(v); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(mir ? gl.CW : gl.CCW);
     if (S.show.teeth) { tkUse(gl, mir ? 'toothR' : 'tooth', A0); tri(S.day < 1 && !S.anyOpen ? 54 : 72, 2 * TKB * (mir ? S.rowsR : TKRN)); }
     const wl = mir ? 'wallR' : 'wall'; tkUse(gl, wl, { ...A0, uIor: 1.5, uC0: S.c0[0], uCs: S.c0[1], uWall: [0, S.walls] }); if (S.walls) tri(54, 24 * S.walls); if (S.isles) { tkUse(gl, wl, { uC0: S.c1[0], uCs: S.c1[1], uWall: [1, S.isles] }); tri(54, 6 * S.isles); }
+    if (S.isles) { tkUse(gl, wl, { uC0: S.c3[0], uCs: S.c3[1], uWall: [2, 4] }); tri(54, 16 * 4); } if (S.gates) { tkUse(gl, wl, { uGt: S.gt, uWall: [3, 0] }); tri(72, 24 * S.gates); }
     if (mir && S.hero) { tkUse(gl, 'heroR', { ...A0, uIor: 1.52, ...S.hero }); tri(72, 3); } gl.disable(gl.CULL_FACE); };
-  const sky = v => { gl.depthFunc(gl.LEQUAL); gl.depthMask(false); tkUse(gl, 'sky', { ...lit, uEye: v.eye, uInv: v.inv }); tri(3); gl.depthMask(true); };
+  const sky = v => { gl.depthFunc(gl.LEQUAL); gl.depthMask(false); tkUse(gl, 'sky', { ...lit, uEye: v.eye, uInv: v.inv, uAng: S.px / h * (v.up || 1) }); tri(3); gl.depthMask(true); };
   // the mirror image
   const M = S.mir, V = S.view; to(FB.ref.f, FB.ref.w, FB.ref.h); gl.clear(gl.DEPTH_BUFFER_BIT); world(M, true); sky(M); gl.disable(gl.DEPTH_TEST); gl.bindTexture(gl.TEXTURE_2D, FB.ref.t); gl.generateMipmap(gl.TEXTURE_2D);
   // the world
@@ -258,6 +304,7 @@ function tkDraw(S, w, h) {
   // over the blur: what flies with the camera
   to(FB.ms.f, w, h); tkUse(gl, 'copy', { t: [0, FB.b.t] }); tri(3); gl.enable(gl.DEPTH_TEST);
   if (S.wake) { gl.enable(gl.BLEND); gl.depthMask(false); tkUse(gl, 'wake', { ...all(V), uWk: [6, TK.wk] }); strip(256, 2); gl.disable(gl.BLEND); gl.depthMask(true); }
+  if (S.flock) { tkUse(gl, 'bird', { ...all(V), uFl: S.flock }); tri(72, S.flock[3]); }
   if (S.hero) { gl.enable(gl.CULL_FACE); gl.frontFace(gl.CCW); tkUse(gl, 'hero', { ...all(V), uIor: 1.52, ...S.hero, uScene: [0, FB.b.t], uReach: [.75, 26], uVPs: V.vp }); tri(72, 3); gl.disable(gl.CULL_FACE); }
   gl.disable(gl.DEPTH_TEST); settle(gl.COLOR_BUFFER_BIT);
   // the glow round what is bright, then the picture's tone
