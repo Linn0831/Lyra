@@ -33,7 +33,6 @@ test('the loud part is the open land, the quiet parts the valley; the setting ov
   assert.equal(p.J('go(8).out'), 0); assert.equal(p.J('go(24).out'), 1); assert.equal(p.J('go(42).out'), 0);
   { const d = p.J('[2, 14, 20, 31, 36, 46].map(t => go(t).day)'); assert.ok(d[0] < 0.1 && d[0] < d[1] && d[1] < d[4] && d[4] < d[5] && d[5] < d[2] && d[2] < d[3] && d[3] <= 1, d.join(' ')); } // (day and night in one sky: each quiet part lighter than the one before, and the way out lighter still) assert.ok(p.J('go(24).path[3]') > 0.99); assert.equal(p.J('go(8).path[3]'), 0);
   p.run(`setOpt('tspace', 'open')`); assert.equal(p.J('go(8).out'), 1); p.run(`setOpt('tspace', 'valley')`); assert.equal(p.J('go(24).out'), 0); assert.equal(p.J('go(24).path[3]'), 0); p.run(`setOpt('tspace', 'auto')`);
-  p.run(`light = true`); assert.equal(p.J('go(8).day'), 1); assert.equal(p.J('go(8).path[3]'), 0); p.run(`light = false`); // (the light theme: dawn in the valley too)
   const idle = await page('&look=crystal'); assert.deepEqual(idle.J('(idleSec = 10, F = null, tkSpans())').slice(1, 2), [[26, 48]]);
 });
 
@@ -58,7 +57,7 @@ test('the settings are ordinary ones: checked, kept with the look, in the window
   p.run(`setOpt('look', 'star')`); assert.equal(p.J('LC.looks.crystal.tcrystal'), 0.4); const store = { lyra: p.run(`localStorage.getItem('lyra')`), 'lyra.looks': p.run(`localStorage.getItem('lyra.looks')`) };
   const q = await page('', store); assert.equal(q.J('opt.look'), 'star'); q.run(`setOpt('look', 'crystal')`); assert.deepEqual([q.J('opt.tspace'), q.J('opt.tcrystal')], ['open', 0.4]);
   const r = await page('', { lyra: q.run(`localStorage.getItem('lyra')`), 'lyra.looks': q.run(`localStorage.getItem('lyra.looks')`) }); assert.deepEqual([r.J('opt.look'), r.J('opt.tspace'), r.J('opt.tcrystal'), r.J('opt.tspeed')], ['crystal', 'open', 0.4, 1.6]); // (opened again: the look last used, with its own settings)
-  const u = await page('&look=crystal&tspace=valley'); assert.deepEqual([u.J('opt.look'), u.J('opt.tspace')], ['crystal', 'valley']); const l = await B.look({ look: 'crystal' }); assert.equal(l.palette, 'night'); assert.equal(l.settings.tspace, 'open');
+  const u = await page('&look=crystal&tspace=valley'); assert.deepEqual([u.J('opt.look'), u.J('opt.tspace')], ['crystal', 'valley']); const l = await B.look({ look: 'crystal' }); assert.equal(l.palette, 'day and night'); assert.equal(l.settings.tspace, 'open');
 });
 
 test('the shaders keep to what every WebGL2 has: no power of a negative number, every setting the drawing gives is one they read', () => {
@@ -79,4 +78,11 @@ test('the waterfall runs ahead along the road: a row is struck on the beat grid 
     const v = (lead - a[0].s) && (rows(t + 0.02).find(r => String(r.lv) === String(a[3].lv)).s - a[3].s) / 0.02; assert.ok(v > 15 && v < 45, 'forward, ' + v + ' units a second'); assert.ok(b.length >= a.length);
     const hit = a.find(r => r.beat && r.s < lead + 3), later = (lead - hit.s) / v; const c = rows(t + later).find(r => r.beat && Math.abs(r.s - lead) < 0.6); assert.ok(c, 'there a beat later'); }
   p.run("opt.tfall = 'off'"); assert.equal(p.J('go(24).fall'), null); p.run("opt.tfall = 'on'; RMQ.matches = true"); assert.equal(p.J('go(24).fall'), null); p.run('RMQ.matches = false');
+});
+
+test('one sky for day and night, so one dress: the light or dark choice changes nothing here and is kept for the other looks', async () => {
+  const p = await played(), key = k => p.run(`onKey({ key: '${k}', target: {}, preventDefault() {} })`), seen = () => p.J(`(() => { let v = null; const was = tkBack; tkBack = () => { v = light; }; try { render(); } finally { tkBack = was; } return v; })()`);
+  p.run('light = true'); const day = p.J('go(8).day'); p.run('playing = false'); assert.ok(day < 0.2, 'night in the first valley, ' + day); assert.equal(seen(), false, 'a frame is drawn dark'); assert.equal(p.J('light'), true, 'and the choice stands');
+  key('t'); assert.equal(p.J('light'), true, 'T leaves it alone here'); p.run('pwSkin()'); assert.equal(p.J('light'), true); assert.doesNotMatch(String(p.J('panelEl.className')), /\blight\b/);
+  p.world.lyraBridge.set({ theme: 'dark' }); assert.equal(p.J('light'), false); p.world.lyraBridge.set({ theme: 'light', look: 'star' }); assert.deepEqual([p.J('light'), p.J('opt.look')], [true, 'star']); key('t'); assert.equal(p.J('light'), false, 'in the other looks T works as before');
 });

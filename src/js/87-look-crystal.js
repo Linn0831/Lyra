@@ -3,7 +3,7 @@
 //
 // Where the player's readouts went, so that nothing stands in front of the view: the spectrum is the crystals on both sides of the road (left channel left, low notes
 // by the road), the beat clock is the lines across the road, the two meters are the light running along the road's two edges, the waveforms are the leading
-// crystal's two wakes, the cover is a small disc beside the title. Settings: tspace auto|valley|open (auto: the loud sections are the open land), tspeed 0.5..1.6,
+// crystal's two wakes, the waterfall is cut into the road and runs ahead, the cover is a small disc beside the title. Settings: tfall off|on (the waterfall), tspace auto|valley|open (auto: the loud sections are the open land), tspeed 0.5..1.6,
 // tcrystal 0..1.5 (how tall the crystals by the road are; 0: none), tquality auto|540..1440 (lines of the 3D picture; auto starts at 1080 and goes down while frames come
 // late), tstat off|on (frames a second and the picture's size, in a corner). With reduced motion the camera stands still and moves on once a phrase ----------
 LOOKS.push('crystal'); PCHO.look.push('crystal');
@@ -12,13 +12,13 @@ Object.assign(PCHO, { tspace: ['auto', 'valley', 'open'], tquality: ['auto', '54
 const TKT = {
   en: { o_lk_crystal: 'crystal track', lw_n_crystal: 'crystal track', lw_track: 'The flight', lw_track_x: 'where the road leads and how fast', lw_g_land: 'Land', lw_g_pict: 'Picture', lw_road: 'On the road', lw_road_x: 'what the sound does along the road',
     lw_g_road: 'By and on the road', lw_g_corner: 'In the corners', l_tspace: 'land', o_ts_auto: 'by section', o_ts_valley: 'always the valley', o_ts_open: 'always open', l_tspeed: 'speed', l_tcrystal: 'height of the crystals', l_tquality: 'quality (lines)', o_tq_auto: 'automatic',
-    l_tstat: 'frame rate', l_tfall: 'waterfall', o_tn_off: 'hidden', o_tn_on: 'shown', lw_c_bar: 'beat lines', lw_c_meters: 'level lights', lw_c_waves: 'wakes', lw_c_loud: 'tempo and loudness', x_crystal: 'Dark: night in the valley, dawn outside. Light: dawn all the way (key T).', x_tknone: 'This look needs WebGL2, which this browser does not give.' },
+    l_tstat: 'frame rate', l_tfall: 'waterfall', o_tn_off: 'hidden', o_tn_on: 'shown', lw_c_bar: 'beat lines', lw_c_meters: 'level lights', lw_c_waves: 'wakes', lw_c_loud: 'tempo and loudness', x_crystal: 'Day and night share one sky here, so this look has no light version and key T does nothing.', x_tknone: 'This look needs WebGL2, which this browser does not give.' },
   'zh-Hans': { o_lk_crystal: '水晶轨道', lw_n_crystal: '水晶轨道', lw_track: '往前飞', lw_track_x: '路通到哪、飞多快', lw_g_land: '地形', lw_g_pict: '画质', lw_road: '路上的声音', lw_road_x: '声音在路边、路面上变成什么',
     lw_g_road: '路边和路面', lw_g_corner: '角落', l_tspace: '地形', o_ts_auto: '跟着段落', o_ts_valley: '一直在谷里', o_ts_open: '一直在谷外', l_tspeed: '速度', l_tcrystal: '水晶高度', l_tquality: '画质（行数）', o_tq_auto: '自动',
-    l_tstat: '帧数', l_tfall: '瀑布频谱', o_tn_off: '不显示', o_tn_on: '显示', lw_c_bar: '节拍线', lw_c_meters: '音量光', lw_c_waves: '尾光', lw_c_loud: '速度和响度', x_crystal: '深色：谷里是夜，谷外是黎明。浅色：一路都是黎明（T 键）。', x_tknone: '这个外观要用 WebGL2，这个浏览器没有。' },
+    l_tstat: '帧数', l_tfall: '瀑布频谱', o_tn_off: '不显示', o_tn_on: '显示', lw_c_bar: '节拍线', lw_c_meters: '音量光', lw_c_waves: '尾光', lw_c_loud: '速度和响度', x_crystal: '白天和黑夜在同一片天里，所以这个外观不分深色浅色，T 键在这里不起作用。', x_tknone: '这个外观要用 WebGL2，这个浏览器没有。' },
   'zh-Hant': { o_lk_crystal: '水晶軌道', lw_n_crystal: '水晶軌道', lw_track: '往前飛', lw_track_x: '路通到哪、飛多快', lw_g_land: '地形', lw_g_pict: '畫質', lw_road: '路上的聲音', lw_road_x: '聲音在路邊、路面上變成什麼',
     lw_g_road: '路邊和路面', lw_g_corner: '角落', l_tspace: '地形', o_ts_auto: '跟著段落', o_ts_valley: '一直在谷裡', o_ts_open: '一直在谷外', l_tspeed: '速度', l_tcrystal: '水晶高度', l_tquality: '畫質（行數）', o_tq_auto: '自動',
-    l_tstat: '幀數', l_tfall: '瀑布頻譜', o_tn_off: '不顯示', o_tn_on: '顯示', lw_c_bar: '節拍線', lw_c_meters: '音量光', lw_c_waves: '尾光', lw_c_loud: '速度和響度', x_crystal: '深色：谷裡是夜，谷外是黎明。淺色：一路都是黎明（T 鍵）。', x_tknone: '這個外觀要用 WebGL2，這個瀏覽器沒有。' } };
+    l_tstat: '幀數', l_tfall: '瀑布頻譜', o_tn_off: '不顯示', o_tn_on: '顯示', lw_c_bar: '節拍線', lw_c_meters: '音量光', lw_c_waves: '尾光', lw_c_loud: '速度和響度', x_crystal: '白天和黑夜在同一片天裡，所以這個外觀不分深色淺色，T 鍵在這裡不起作用。', x_tknone: '這個外觀要用 WebGL2，這個瀏覽器沒有。' } };
 for (const l in TKT) if (I18N[l]) Object.assign(I18N[l], TKT[l]);
 const TKL = { name: 'crystal', theme: { bg: '#070B1A', fg: '#F3F6FF', faint: 'rgba(226,234,255,', axis: '#16204A' }, acc: { violet: '#7C93E8', violetL: '#B7C6FF', magenta: '#FFC38C', cyan: '#9FD4FF' }, soft: '#B4C2EA', gold: '#FFD3A0' };
 const tkOn = () => LOOK.on === TKL, tkStill = () => !!(RMQ && RMQ.matches), tkStep = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }, tkLerp = (a, b, u) => a + (b - a) * u;
@@ -95,7 +95,7 @@ function tkScene(asp) {
   let day = 0, near = 0, burst = 0; for (const [a, b] of spans) { day = Math.max(day, tkStep(a - 0.1, a + 0.9, tt) * (1 - tkStep(b - 0.4, b + 1.8, tt))); near = Math.max(near, tkStep(a - 9, a, tt) * (1 - tkStep(a, a + 1.4, tt))); burst = Math.max(burst, tkStep(a - 0.35, a + 0.2, tt) * (1 - tkStep(a + 0.2, a + 1.1, tt))); }
   // the morning: it comes on through the whole song. In the valley less of it is seen than outside, but each valley is lighter than the one before, and so is each way out
   const dur = on ? song.dur : 48, u = on ? snd : ((snd % 48) + 48) % 48, first = on ? (spans.length ? Math.max(0, spans[0][0]) : dur * 0.4) : 26, last = on ? (spans.length ? Math.min(dur, spans[spans.length - 1][1]) : dur) : 48, along = Math.min(1, Math.max(0, u / dur)), out = day;
-  day = tkLerp(tkLerp(0.05, 0.52, along), tkLerp(0.50, 1, Math.min(1, Math.max(0, (u - first) / Math.max(1, last - first)))), out); if (light) day = 1;
+  day = tkLerp(tkLerp(0.05, 0.52, along), tkLerp(0.50, 1, Math.min(1, Math.max(0, (u - first) / Math.max(1, last - first)))), out);
   const se = V * tt - TKLEAD, o0 = land.open(se), E = tkFrame(land, se), f2 = v => v[0] * v[0], x0 = E.x, kick = still || !on ? 0 : Math.min(1, F.kick), time = still ? 0 : snd; void f2;
   // the road's table
   const P = TKA.path, base = Math.floor(se / TKPD) * TKPD - 24; for (let i = 0; i < TKPN; i++) { const s = base + i * TKPD, q = tkFrame(land, s), k = i * 4, a = TKPN * 4, b = TKPN * 8; P[k] = q.x - x0; P[k + 1] = q.y; P[k + 2] = s - se; P[k + 3] = land.open(s); P.set(q.r, a + k); P.set(q.u, b + k); }
@@ -130,8 +130,8 @@ function tkScene(asp) {
     fog: [fogD, tkLerp(0.03, 0.02, out), 0, tkLerp(0.97, 0.9, out)], key: [tkLerp(1.6, 3.2, day), tkLerp(1, 2, day), tkLerp(0.6, 1.1, day)], teeth: [+opt.tcrystal, 1, step, TKRN], px: 2 * Math.tan(fov * Math.PI / 360),
     view: { eye, vp, inv: tkInv(vp), clip: -1e6 }, mir: { eye: [eye[0], -eye[1], eye[2]], vp: vm, inv: tkInv(vm), clip: -0.02, up: 2 }, prev, blur: still ? 0 : tkLerp(0.8, 0.5, out), ...TKNIGHT,
     hero: { uHp: Float32Array.from(hp), uHa: Float32Array.from(ha), uHs: Float32Array.from(hs), uHt: [tkLerp(0.86, 1, oH), tkLerp(0.93, 0.88, oH), tkLerp(1, 0.76, oH), 1] },
-    c0: cell(8, -32), c1: cell(16, -16), c2: cell(8, 0), c3: cell(190, 0), fall, fa: [2.2, 84, 1, 0], gt, gates: G.length, flock, fo, turn: turn % 120, walls: opt.tspace === 'open' ? 0 : 60, isles: opt.tspace === 'valley' ? 0 : 42, rowsR: 64, show: { teeth: +opt.tcrystal > 0, bars: !!opt.bar, meters: !!opt.meters },
-    thr: tkLerp(0.9, 1.25, day), post: [tkLerp(1.15, 0.86, day) * (1 + 0.5 * burst * (light ? 0.3 : 1)), tkLerp(0.055, 0.045, day) * (1 + 1.2 * burst), 0.45, 0.012], roll };
+    c0: cell(8, -32), c1: cell(16, -16), c2: cell(8, 0), c3: cell(190, 0), fall, fa: [2.2, 84, on && LY.cur && opt.lyr && opt.lpos !== 'top' ? 0.42 : 1, 0], gt, gates: G.length, flock, fo, turn: turn % 120, walls: opt.tspace === 'open' ? 0 : 60, isles: opt.tspace === 'valley' ? 0 : 42, rowsR: 64, show: { teeth: +opt.tcrystal > 0, bars: !!opt.bar, meters: !!opt.meters },
+    thr: tkLerp(0.9, 1.25, day), post: [tkLerp(1.15, 0.86, day) * (1 + 0.5 * burst), tkLerp(0.055, 0.045, day) * (1 + 1.2 * burst), 0.45, 0.012], roll };
 }
 
 // ---------- the picture into the view. Quality: live, "auto" keeps to the frame rate by drawing fewer lines when frames come late; an export draws every line
@@ -195,7 +195,17 @@ lookPanel = (prev => function () { prev(); if (!panelEl.innerHTML || !pGet('o_lo
   for (const k of ['tspace', 'tquality', 'tstat', 'tfall']) pGet('o_' + k).addEventListener('change', e => { setOpt(k, e.target.value); e.target.blur(); }); for (const k of ['tspeed', 'tcrystal']) pGet('o_' + k).addEventListener('input', e => setOpt(k, e.target.value)); })(lookPanel);
 lookSync = (prev => function () { prev(); const $ = id => pGet('o_' + id); if (!$('look') || !$('crystalset') || !$('lookset')) return; $('crystalset').hidden = opt.look !== 'crystal'; if (opt.look === 'crystal') { $('lookset').hidden = true; if ($('starset')) $('starset').hidden = true; }
   for (const k of ['tspace', 'tquality', 'tstat', 'tfall']) $(k).value = opt[k]; for (const k of ['tspeed', 'tcrystal']) { if (pDoc().activeElement !== $(k)) $(k).value = opt[k]; const o = pGet('v_' + k); if (o) o.textContent = Math.round(opt[k] * 100) + '%'; } })(lookSync);
-pwSkin = (prev => function () { prev(); if (opt.look === 'crystal' && panelEl.classList) panelEl.classList.add('look-default'); })(pwSkin); // (the window has no dress of its own for this look yet: the standard one)
+// one sky for day and night, so one dress: whatever reads the light or dark choice reads dark while this look is the one drawn (the seek bar, the lyrics' second rows, the
+// settings window, the media keys' picture, the words handed to AE and Blender). The choice itself is kept for the other looks: here T and the window's two buttons leave it alone
+const tkDark = f => function (...a) { if (WE || opt.look !== 'crystal') return f.apply(this, a); const was = light; light = false; try { return f.apply(this, a); } finally { light = was; } };
+const tkKeyT = () => { const el = document.getElementById('keys'); if (WE || !el || !el.querySelector) return; let s = el.querySelector('.tkt'); // (the key line's word on T, faint in this look)
+  if (!s) { const b = Array.from(el.querySelectorAll('b')).find(x => x.textContent === 'T'); if (!b || !b.nextSibling) return; s = document.createElement('span'); s.className = 'tkt'; const w = b.nextSibling; b.before(s); s.append(b, w); }
+  const on = opt.look === 'crystal'; s.style.opacity = on ? '0.35' : ''; s.title = on ? tr('x_crystal') : ''; };
+render = tkDark(render); msArt = tkDark(msArt); brWords = tkDark(brWords); cropDraw = tkDark(cropDraw);
+pwSkin = (prev => function () { prev(); if (WE || !panelEl.querySelector) return; const on = opt.look === 'crystal'; tkKeyT(); if (on && panelEl.classList) panelEl.classList.add('look-default'); // (the window has no dress of its own for this look yet: the standard one)
+  for (const b of panelEl.querySelectorAll('.pwmodes button')) { b.disabled = on; b.title = on ? tr('x_crystal') : ''; } })(tkDark(pwSkin));
+applyLang = (prev => function () { prev(); tkKeyT(); })(applyLang);
+{ const was = onKey; onKey = function (e) { const keep = light, here = !WE && opt.look === 'crystal'; was(e); if (here) light = keep; }; if (!WE && typeof removeEventListener === 'function') { removeEventListener('keydown', was); addEventListener('keydown', onKey); } }
 PWEMB.crystal = '<svg viewBox="0 0 40 40" fill="none" stroke-width="1.8" stroke-linejoin="round"><path stroke="#9FD4FF" d="M20 4 28 15v11l-8 10-8-10V15ZM12 15l8 4 8-4M20 19v17M12 26l8-7 8 7"/></svg>';
 LCAT.crystal = () => [['track', 'lw_track', 'shard', [['lw_g_land', ['tspace', 'tspeed', '~x_crystal']], ['lw_g_pict', ['tquality', 'tstat']]]],
   ['spectrum', 'lw_road', 'bars', [['lw_g_road', ['tcrystal', 'tfall', 'bar', 'meters', 'waves']], ['lw_g_corner', ['loud', 'scope']], LCFX]], ['disc', 'lw_disc', 'disc', [['lw_g_where', ['disc', 'dstyle', 'dhole']], ['lw_g_spin', ['spin', 'rpm']], ['lw_g_pic', ['dsrc', '@imgpick,imgclear,crop', '%dinfo', '~x_disc']]]], LCWORDS];
@@ -206,5 +216,5 @@ if (!WE) { // the settings were read, and each look's own set put in place, befo
   const mine = raw && raw.looks.crystal, moved = raw && LOOKS.every(l => l === 'crystal' || JSON.stringify(raw.looks[l]) === JSON.stringify(lcFix(l, flat))); // (moved: every look has just been given the one set kept before, so this one gets it too; else it starts at its defaults)
   LC.looks.crystal = lcFix('crystal', mine || (moved ? flat : {})); if (!mine) lcStore(['crystal']); for (const k of ['tspace', 'tspeed', 'tcrystal', 'tquality', 'tstat', 'tfall']) { opt[k] = pFix(k, q.has(k) ? q.get(k) : LC.looks.crystal[k]); if (q.has(k)) LC.url.add(k); }
   if (pFix('look', q.has('look') ? q.get('look') : flat.look) === 'crystal') { opt.look = 'crystal'; lcLive(); }
-  if (window.lyraBridge && window.lyraBridge.look) { const prev = window.lyraBridge.look; window.lyraBridge.look = async function (a = {}) { const r = await prev.call(this, a); if (opt.look === 'crystal') { r.palette = light ? 'dawn' : 'night'; r.spectrum = 'road'; } if (r.settings) Object.assign(r.settings, { tspace: opt.tspace, tspeed: opt.tspeed, tcrystal: opt.tcrystal, tquality: opt.tquality, tstat: opt.tstat, tfall: opt.tfall }); return r; }; }
+  if (window.lyraBridge && window.lyraBridge.look) { const prev = window.lyraBridge.look; window.lyraBridge.look = async function (a = {}) { const r = await prev.call(this, a); if (opt.look === 'crystal') { r.palette = 'day and night'; r.spectrum = 'road'; } if (r.settings) Object.assign(r.settings, { tspace: opt.tspace, tspeed: opt.tspeed, tcrystal: opt.tcrystal, tquality: opt.tquality, tstat: opt.tstat, tfall: opt.tfall }); return r; }; }
 }
