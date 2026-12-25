@@ -12,6 +12,7 @@ tstat = "off"              # frame rate: off = hidden, on = shown · 帧数：of
 
 [spectrum]  # On the road · 路上的声音
 tcrystal = 1               # height of the crystals, 0 to 1.5 · 水晶高度，0 到 1.5
+tfall = "on"               # waterfall: off = hidden, on = shown · 瀑布频谱：off = 不显示、on = 显示
 bar = true                 # beat lines · 节拍线
 meters = true              # level lights · 音量光
 waves = true               # wakes · 尾光

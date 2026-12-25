@@ -13,7 +13,7 @@ const LOOKS = ['default', 'cute', 'star', 'crystal'], DRESSED = LOOKS.slice(0, 3
 
 test('every setting is either shared or in the file of the looks that use it, with words for it in the three languages', async () => {
   const p = await page(), all = p.J('Object.keys(PDEF)'), shared = p.J('LCSHARED'), used = p.J('Object.fromEntries(LOOKS.map(l => [l, lcUsed(l)]))');
-  assert.deepEqual(p.J('LOOKS'), LOOKS); assert.equal(shared.length, 16); assert.deepEqual(LOOKS.map(l => used[l].length), [51, 48, 45, 20]);
+  assert.deepEqual(p.J('LOOKS'), LOOKS); assert.equal(shared.length, 16); assert.deepEqual(LOOKS.map(l => used[l].length), [51, 48, 45, 21]);
   assert.deepEqual([...new Set([...shared, ...Object.values(used).flat()])].sort(), all.slice().sort()); // (a new setting has to be put in a category, or among the shared)
   for (const l of LOOKS) { assert.equal(new Set(used[l]).size, used[l].length, l); assert.ok(!used[l].some(k => shared.includes(k)), l); }
   const off = p.J('LKOFF'); for (const l of ['cute', 'star']) for (const k of off[l]) assert.ok(!used[l].includes(k), `${l} ${k}`); // (what a look is said not to use is not in its file)

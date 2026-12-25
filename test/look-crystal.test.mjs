@@ -25,7 +25,7 @@ test('the camera only flies forward, at one speed, over the road, and the walls 
   const p = await played(); let was = null; // (the picture's origin moves with the camera; a fixed beat's distance shows how far it went)
   for (let i = 0; i < 90; i++) { const t = 12 + i / 5, r = p.J(`(() => { const S = go(${t}), c = tkSound(), f = tkFrame(tkLand(TKV), TKV * ${t} - TKLEAD); return { z: S.rows[36 * 20 + 30], at: tkRow(c, S.k0 + 20).t, eye: S.view.eye, y: f.y, vp: Array.from(S.view.vp), day: S.day, open: S.path[3] }; })()`);
     near((r.at - t) * 24 + 17, r.z, 1e-3, 'one speed'); const h = Math.hypot(r.eye[0], r.eye[1] - r.y); assert.ok(h > 2.2 && h < 3.8, `over the road at ${t}: ${h}`); assert.ok(r.vp.every(Number.isFinite)); if (was) { near(r.y, was.y, 6, 'no jump up or down'); near(r.day, was.day, 0.75, 'the light turns, it does not cut'); } was = r; }
-  const g = src('86-look-crystal-gl.js'); assert.match(g, /x = sg \* \(21\. \+ 34\. \* pow\(d, 1\.2\)\)/); assert.match(g, /x = sg \* rn\(85\., 380\.\)/);
+  const g = src('86-look-crystal-gl.js'); assert.match(g, /x = sg \* \(pil \? 20\.5 : 24\. \+ 32\. \* pow\(d, 1\.2\)\)/); assert.match(g, /x = sg \* rn\(85\., 380\.\)/); assert.match(g, /x = sg \* \(big \? 150\. : 98\.\)/);
 });
 
 test('the loud part is the open land, the quiet parts the valley; the setting overrules it, and a song loud all the way still has both', async () => {
@@ -71,4 +71,12 @@ test('a gate stands where each phrase begins, lit before the leading crystal com
   const p = await played(), g = p.J('(go(20), tkGates(true, 20))'); assert.ok(g.length > 1 && g.every((t, i) => !i || t - g[i - 1] >= 6), g.join(' '));
   const at = t => p.J(`(S => Array.from(S.gt).slice(0, 4))(go(${t}))`), lead = p.J('TKLEAD'); near(at(g[0])[0], lead, 0.01, 'the gate is where the leading crystal is'); assert.ok(at(g[0] - 3)[1] < at(g[0] - 0.5)[1]); assert.ok(at(g[0] - 0.5)[2] === 0 && at(g[0] + 0.05)[2] > 0.8);
   assert.equal(p.J('go(8).flock'), null); assert.ok(p.J('Array.from(go(24).flock)')[3] > 0); p.run('RMQ.matches = true'); assert.equal(p.J('go(24).flock'), null); p.run('RMQ.matches = false');
+});
+
+test('the waterfall runs ahead along the road: a row is struck on the beat grid at the foot of the picture, keeps its shape, and a beat\'s row is at the leading crystal one beat later', async () => {
+  const p = await played(), n = p.run('TKFN'), lead = p.run('TKLEAD'), rows = t => { const a = p.J(`Array.from(go(${t}).fall)`); return [...Array(n).keys()].filter(i => a[i * 36 + 31] > 0).map(i => ({ s: a[i * 36 + 30], beat: a[i * 36 + 32] > 0, lv: a.slice(i * 36, i * 36 + 30) })); };
+  for (const t of [9.03, 24.4, 30.17]) { const a = rows(t), b = rows(t + 0.02); assert.ok(a.length > 12, 'rows ' + a.length); assert.ok(a.every((r, i) => r.s > 2 && (!i || r.s > a[i - 1].s)), 'in order, all ahead of the camera');
+    const v = (lead - a[0].s) && (rows(t + 0.02).find(r => String(r.lv) === String(a[3].lv)).s - a[3].s) / 0.02; assert.ok(v > 15 && v < 45, 'forward, ' + v + ' units a second'); assert.ok(b.length >= a.length);
+    const hit = a.find(r => r.beat && r.s < lead + 3), later = (lead - hit.s) / v; const c = rows(t + later).find(r => r.beat && Math.abs(r.s - lead) < 0.6); assert.ok(c, 'there a beat later'); }
+  p.run("opt.tfall = 'off'"); assert.equal(p.J('go(24).fall'), null); p.run("opt.tfall = 'on'; RMQ.matches = true"); assert.equal(p.J('go(24).fall'), null); p.run('RMQ.matches = false');
 });

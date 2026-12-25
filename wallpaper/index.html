@@ -9321,7 +9321,7 @@ if (!WE) Object.assign(window.lyraBridge, {
 // Every place comes from two small tables written each frame by the page: TKP, the road's own frame every 2 units, and TKR, a row of band levels for each step of
 // the beat grid. The crystals themselves are made in the vertex shader from their number, so the page sends no geometry ----------
 const TKV = 24, TKLEAD = 17; // units a second; how far ahead of the eye the leading crystal flies: that place is "now"
-const TKPN = 352, TKPD = 2, TKRN = 112, TKB = 15; // the road's table (entries, units between them), rows of crystals, bands a side
+const TKPN = 352, TKPD = 2, TKRN = 112, TKB = 15, TKFN = 32; // the road's table (entries, units between them), rows of crystals, bands a side, lines of the waterfall
 const TK = { cv: null, gl: null, wait: null, bad: '', p: null, size: '', fb: null, day: -1 };
 
 const TKHEAD = '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n';
@@ -9409,45 +9409,53 @@ void gem(vec3 P, vec3 ax, float spin, vec3 A, float h, float hs, float lo, vec3 
   else if (v < 9) { o = v == 6 ? vec3(a.x, hs, a.y) : v == 7 ? vec3(0., h, 0.) : vec3(b.x, hs, b.y); vN = normalize(vec3(n2.x * (h - hs), d, n2.y * (h - hs))); }
   else { o = v == 9 ? vec3(b.x, lo, b.y) : v == 10 ? vec3(0.) : vec3(a.x, lo, a.y); vN = normalize(vec3(n2.x * lo, -d, n2.y * lo)); }
   vO = o; vP = P; vW = P + vX * o.x + vY * o.y + vZ * o.z; vec3 e = uEye - P; vE = vec3(dot(e, vX), dot(e, vY), dot(e, vZ)); vA = A; vH = vec4(h, hs, lo, 0.); vT = vec4(tint, glow); vM = misc;
-  gl_Position = uVP * vec4(vW, 1.); }`;
+  gl_Position = uVP * vec4(vW, 1.); }
+void gemx(vec3 P, vec3 ax, vec3 to, vec3 A, float h, float hs, float lo, vec3 tint, float glow, vec4 misc) { vec3 q = abs(ax.z) < .9 ? vec3(0, 0, 1) : vec3(1, 0, 0), x0 = normalize(cross(ax, q)), z0 = cross(x0, ax); gem(P, ax, atan(dot(to, z0), dot(to, x0)), A, h, hs, lo, tint, glow, misc); } // (turned so that the first pair of its sides faces the way "to")
+void none() { gl_Position = vec4(0, 0, -2, 1); }
+float tick(float b, float n) { float q = clamp(b + n, 0., n), f = floor(q); return (f + smoothstep(.55, 1., q - f)) / n; } // a movement made in n steps, each landing on a beat, the last one at b = 0`;
 // the crystals by the road: row by row from the eye outwards, the two channels, 15 bands each (low by the road). A row lights up as the leading crystal passes it
 const TKTOOTHV = `${TKROAD}${TKHASH}${TKGEMV}
 uniform sampler2D uRows; uniform int uK0; uniform vec4 uTeeth; // uTeeth: how tall, how much light, the step's length, rows
 void main() { int row = gl_InstanceID / ${2 * TKB}, n = gl_InstanceID - row * ${2 * TKB}, ch = n / ${TKB}, b = n - ch * ${TKB}; float sg = ch == 0 ? 1. : -1., f = float(b) / ${TKB - 1}.;
-  sd = uint(uK0 + row) * 97u + uint(n); vec4 inf = texelFetch(uRows, ivec2(7, row), 0), v4 = texelFetch(uRows, ivec2(n >> 2, row), 0); float e = v4[n & 3] * (1.35 - .5 * abs(f - .35)), s = inf.z + rg() * .5 * uTeeth.z / 3., loud = inf.w, r1 = rn();
+  sd = uint(uK0 + row) * 97u + uint(n); vec4 inf = texelFetch(uRows, ivec2(7, row), 0), v4 = texelFetch(uRows, ivec2(n >> 2, row), 0); float e = v4[n & 3] * (1.35 - .5 * abs(f - .35)), s = inf.z, loud = inf.w; // (in exact ranks: made, not grown)
   vec3 P, R, U, T; float o; road(s, P, R, U, T, o); e *= mix(.42 + .3 * loud, 1., o); float near = smoothstep(1., ${TKLEAD + 4}., inf.z);
   float hv = (.30 + 6. * e) * (1. + .09 * float(b)) * mix(.38, 1., near), ho = (.25 + 11.5 * pow(e, 1.3)) * (.62 + .05 * float(b)) * mix(.55, 1., near), h = mix(hv, ho, o) * uTeeth.x * smoothstep(${TKRN}., ${TKRN - 14}., float(row));
-  if (inf.z < -8. || r1 > mix(smoothstep(.25, 2.1, hv / mix(.38, 1., near)), step(.9, h), o) || (o > .5 && ((uK0 + row + b) & 1) == 1 && b > 0)) { gl_Position = vec4(0, 0, -2, 1); return; }
-  float xv = 3. + .95 + float(b) * 1.02 + rg() * .16, xo = 3. + 2.2 + float(b) * 1.9 + rg() * .25, q = rn(.85, 1.2), age = (${TKLEAD}. - inf.z) / ${TKV}., hit = smoothstep(-.03, .02, age) * exp(-max(age, 0.) / .20);
+  if (inf.z < -8. || .62 > mix(smoothstep(.25, 2.1, hv / mix(.38, 1., near)), step(.9, h), o) || (o > .5 && ((uK0 + row + b) & 1) == 1 && b > 0)) { gl_Position = vec4(0, 0, -2, 1); return; }
+  float xv = 3. + .95 + float(b) * 1.02, xo = 3. + 2.2 + float(b) * 1.9, q = 1., age = (${TKLEAD}. - inf.z) / ${TKV}., hit = smoothstep(-.03, .02, age) * exp(-max(age, 0.) / .20);
   P += R * sg * mix(xv, xo, o) + U * mix(-.05, -2.6 + 13.5 * pow(f, 1.8), o);
-  vec3 ax = normalize(mix(normalize(R * sg * (.10 + .02 * float(b)) + U - T * .24), normalize(U * (1. - .25 * f) + R * sg * .75 * f - T * .42), o) + vec3(rg(), rg(), rg()) * .035);
-  float r = mix(.34 * q * (.5 + .5 * smoothstep(.3, 2.4, hv)) * (1. + .2 * e), (.17 + .040 * h) * q, o), tip = mix(min(.45, .66 / h + .10), .62, o), w = clamp(o * 1.2, 0., 1.);
-  vec3 tint = mix(vec3(.42, .66, 1.), mix(vec3(.60, .74, 1.), vec3(1., .80, .64), min(1., 1.3 * e)), w); tint = mix(tint, vec3(1., .74, .46), hit * .55 * (1. - w));
+  vec3 ax = normalize(mix(normalize(R * sg * (.10 + .02 * float(b)) + U - T * .24), normalize(U + R * sg * .10 * f), o));
+  float r = mix(.34 * q * (.5 + .5 * smoothstep(.3, 2.4, hv)) * (1. + .2 * e), (.17 + .040 * h) * q, o), tip = mix(min(.45, .66 / h + .10), .50, o), w = clamp(o * 1.2, 0., 1.);
+  vec3 tint = mix(vec3(.42, .66, 1.), mix(vec3(.62, .74, 1.), vec3(.96, .88, .98), min(1., 1.3 * e)), w); tint = mix(tint, vec3(1., .74, .46), hit * .55 * (1. - w));
   float glow = mix(.02 + .30 * e, .30 * e * e, w) + hit * e * mix(1.5, 1.1, w) * uTeeth.y;
-  gem(P, ax, rn(0., 6.28), r * .866 * vec3(rn(.86, 1.1), rn(.86, 1.1), rn(.86, 1.1)), h, h * (1. - tip), h * .22 * o, tint, glow, vec4(-.2, 1.05, mix(1.3, .75, o), mix(.34, .50, o))); }`;
+  gemx(P, ax, T, r * .866 * mix(vec3(.98), vec3(.62, 1.02, 1.02), o), h, h * (1. - tip), h * .20 * o, tint, glow, vec4(-.2, 1.05, mix(1.3, .75, o), mix(.34, .50, o))); }`;
 // the walls: big dark crystals leaning over the road. They never move with the sound; a few hold a light that breathes with the low notes. In the open: islands far out on the water
 const TKWALLV = `${TKROAD}${TKHASH}${TKGEMV}
-uniform int uC0; uniform float uCs, uLow; uniform vec2 uWall; uniform vec4 uGt[5]; // uCs: how far ahead cell uC0 begins; uWall: 0 valley 1 islands 2 islands in the air 3 gates, how many cells; uGt: a gate's place, how far round it is lit, its flash, its own number
-void isle() { int c = gl_InstanceID / 16, k = gl_InstanceID - c * 16; sd = uint(uC0 + c) * 389u; float s = uCs + (float(c) + .2 + .6 * rn()) * 150., sg = ((uC0 + c) & 1) == 0 ? 1. : -1., x = sg * rn(105., 210.), y = rn(44., 74.), r = rn(15., 25.), o, far = uWall.y * 150.; vec3 P, R, U, T; road(s, P, R, U, T, o);
-  float g = smoothstep(far, far - 130., s); if (g <= 0.) { gl_Position = vec4(0, 0, -2, 1); return; } vec3 C = vec3(P.x + x, y, P.z); sd = hs(sd) + uint(k) * 77u; float w = float(k) * 2.39996 + rn(-.3, .3), q; vec3 ax, A;
-  if (k < 8) { q = k == 0 ? 0. : r * rn(.55, 1.05); float a = k == 0 ? r * .60 : r * rn(.26, .40), h = (k == 0 ? r * 3.1 : r * rn(.9, 2.0) * (1.3 - .6 * q / r)) * g; ax = normalize(vec3(-cos(w) * .16 * min(q, 1.), -1., -sin(w) * .16 * min(q, 1.))); A = a * vec3(rn(.85, 1.1), rn(.8, 1.1), rn(.85, 1.1));
-    gem(C + vec3(cos(w) * q, k == 0 ? 0. : rn(-.10, .06) * r, sin(w) * q), ax, rn(0., 6.28), A, h, h * .16, 0., vec3(.62, .70, 1.), .05, vec4(-.2, .5, .8, .6)); }
-  else { q = r * sqrt(rn()) * .62; float h = r * (k == 8 ? 2.3 : rn(.5, 1.7) * (1.15 - q / r)) * g, a = h * rn(.07, .12), lit = k < 11 ? 1. : 0.; if (k == 8) q = r * .12; ax = normalize(vec3(cos(w) * .30 * q / r, 1., sin(w) * .30 * q / r)); A = a * vec3(rn(.85, 1.1), rn(.8, 1.1), rn(.85, 1.1));
-    gem(C + vec3(cos(w) * q, -.03 * r, sin(w) * q), ax, rn(0., 6.28), A, h, h * (1. - rn(.2, .35)), 0., mix(vec3(.62, .74, 1.), vec3(1., .80, .60), lit), lit * (.20 + .8 * uLow), vec4(-.2, .95, .8, .5)); } }
-void gate() { int c = gl_InstanceID / 24, k = gl_InstanceID - c * 24, i = k % 12; vec4 G = uGt[c]; vec3 P, R, U, T; float o; road(G.x, P, R, U, T, o); bool ray = k >= 12; float w = (float(i) + (ray ? .5 : 0.)) * .5235988, up = .5 - .5 * cos(w), rad = 12.8, lit = smoothstep(up * 1.05 - .12, up * 1.05, G.y); sd = uint(k) * 53u + uint(G.w);
-  vec3 u0 = normalize(mix(vec3(0, 1, 0), U, o)), C = mix(vec3(P.x, 0., P.z), P + U * 3.4, o), e = R * sin(w) - u0 * cos(w), t = R * cos(w) + u0 * sin(w); // (from the lowest point round; in the valley the lower half is the water's mirror image)
-  vec3 cool = mix(vec3(.46, .68, 1.), vec3(.86, .84, 1.), o), tint = mix(cool, vec3(1., .74, .42), .75 * lit); float gl = .04 + .9 * lit + 1.3 * G.z;
-  if (ray) { bool top = i == 5 || i == 6; float h = (i & 1) == 0 ? 3.2 : 6.6; h *= top ? 1.35 : 1.; gem(C + e * (rad - .1 * h), normalize(e + T * .10), rn(0., 6.28), .30 * vec3(1., .78, .9) * (h > 4. ? 1.35 : 1.), h, h * .34, h * .16, tint, gl, vec4(-.2, 1., .7, .7)); }
-  else { float h = 9.6 * rn(.96, 1.06), sg = (i & 1) == 0 ? 1. : -1.; gem(C + e * (rad + .28 * sg) - (t + T * .05 * sg) * h * .5, normalize(t + T * .05 * sg), w + .4 * sg, .72 * vec3(1., .74, .90), h, h * .501, h * .499, tint, gl, vec4(.0, 1., .5, .8)); } }
+uniform int uC0; uniform float uCs, uLow, uTime; uniform vec2 uWall; uniform vec4 uGt[5]; // uCs: how far ahead cell uC0 begins; uWall: 0 valley 1 islands 2 islands in the air 3 gates, how many cells; uGt: a gate's place, how far round it is lit, its flash, its own number
+// a shrine in the air, always in pairs, one on each side of the road and facing it: a tall spire, four round it, eight round those, eight roots under it, and a ring of twelve that turns
+void isle() { int c = gl_InstanceID / 70, k = gl_InstanceID - c * 70; float sg = k < 35 ? 1. : -1.; k = k % 35; bool big = ((uC0 + c) & 1) == 0; float s = uCs + (float(c) + .5) * 190., x = sg * (big ? 150. : 98.), y = big ? 66. : 44., r = big ? 25. : 13., o, far = uWall.y * 190.; vec3 P, R, U, T; road(s, P, R, U, T, o);
+  float g = smoothstep(far - 40., far - 150., s); if (g <= 0.) { none(); return; } T = vec3(0, 0, 1); R = vec3(1, 0, 0); vec3 C = vec3(P.x + x, y, P.z), up = vec3(0, 1, 0), cool = vec3(.62, .72, 1.), gold = vec3(1., .80, .56);
+  if (k < 9) { float w = float(k - 1) * .7853982, q = k == 0 ? 0. : .66 * r, h = r * (k == 0 ? 2.7 : (k & 1) == 1 ? 1.35 : .85) * g, a = r * (k == 0 ? .40 : .235); vec3 e = R * sin(w) - T * cos(w); gemx(C + e * q, -up, k == 0 ? T : e, a * vec3(.95), h, h * (k == 0 ? .10 : .16), 0., cool, .04, vec4(-.2, .4, .8, .6)); }
+  else if (k < 22) { bool in1 = k > 9 && k < 14; float w = in1 ? float(k - 10) * 1.5707963 + .7853982 : float(k - 14) * .7853982, q = k == 9 ? 0. : in1 ? .27 * r : .60 * r, h = r * (k == 9 ? 2.6 : in1 ? 1.5 : .72) * g, a = r * (k == 9 ? .105 : in1 ? .070 : .055); vec3 e = R * sin(w) - T * cos(w);
+    gemx(C + e * q - up * .02 * r, up, T, a * vec3(.95), h, h * (k == 9 ? .74 : .70), 0., mix(cool, gold, k == 9 ? 1. : in1 ? .45 : 0.), k == 9 ? .22 + .8 * uLow : in1 ? .10 + .3 * uLow : 0., vec4(-.2, 1., .7, .6)); }
+  else if (k < 34) { float w = float(k - 22) * .5235988 + uTime * .06, h = r * .42 * g; vec3 e = R * sin(w) - T * cos(w); gemx(C + e * r * 1.38 + up * (.10 * r - .5 * h), up, e, r * vec3(.022, .05, .05), h, h * .8, 0., gold, .25, vec4(-.2, 1.1, .5, .8)); }
+  else none(); }
+// a gate: a ring in three layers, cut to one measure. While it waits the layers stand apart, turned out of line. On the four beats before the phrase begins they turn a notch at a time and
+// slide together, its two halves shut, and it locks as the leading crystal goes through. uGt: its place, beats until then (below 0), its flash
+void gate() { int c = gl_InstanceID / 64, k = gl_InstanceID - c * 64; vec4 G = uGt[c]; vec3 P, R, U, T; float o; road(G.x, P, R, U, T, o); float cl = tick(G.y, 4.), off = 1. - cl; vec3 u0 = normalize(mix(vec3(0, 1, 0), U, o)), C = mix(vec3(P.x, 0., P.z), P + U * 3.6, o), cool = mix(vec3(.50, .70, 1.), vec3(.80, .82, 1.), o), gold = vec3(1., .80, .52); // (in the valley the lower half is the water's mirror image)
+  #define RING(w, e, t) vec3 e = R * sin(w) - u0 * cos(w), t = R * cos(w) + u0 * sin(w)
+  if (k < 24) { float w = (float(k) + .5) * .2617994 + off * 1.0471976, h = 3.42; RING(w, e, t); float up = .5 - .5 * cos(w), lit = smoothstep(up - .10, up, cl * 1.1); gemx(C + e * 13.2 - t * h * .5 - T * 5. * off + R * (k < 12 ? 5.5 : -5.5) * off, t, T, vec3(.34, .62, .62), h, h * .985, h * .015, mix(cool, gold, .8 * lit), .05 + .75 * lit + 1.2 * G.z, vec4(0., 1., .5, .7)); }
+  else if (k < 48) { float w = float(k - 24) * .2617994 - off * 2.0943951, h = 2.98 * (1. - .29 * off); RING(w, e, t); gemx(C + e * (11.75 - 3.4 * off) - t * h * .5 + T * 5. * off, t, T, vec3(.09, .12, .12), h, h * .985, h * .015, mix(cool, gold, cl), .3 + .5 * cl + 1.2 * G.z, vec4(0., 1., .3, .9)); }
+  else if (k < 60) { int i = k - 48; if (o < .5 && (i == 3 || i == 9)) { none(); return; } float w = float(i) * .5235988, a = off * 1.3089969, h = i % 3 == 0 ? 6.2 : 3.6; RING(w, e, t); vec3 d = e * cos(a) + t * sin(a); gemx(C + e * (14.1 + h * .5) - d * h * .5, d, T, vec3(.17, .34, .34) * (i % 3 == 0 ? 1.25 : 1.), h, h * .30, h * .12, mix(cool, gold, .6 * cl), .04 + .5 * cl + 1.1 * G.z, vec4(0., 1., .5, .7)); }
+  else { float w = float(k - 60) * 1.5707963, h = 3.4; RING(w, e, t); gemx(C + e * (13.2 - h * .5), e, T, vec3(.62), h, h * .5 + .01, h * .5 - .01, mix(cool, gold, cl), .10 + .8 * cl + 1.4 * G.z, vec4(0., 1., .3, .9)); } }
 void main() { if (uWall.x > 2.5) { gate(); return; } if (uWall.x > 1.5) { isle(); return; } bool isl = uWall.x > .5; int per = isl ? 6 : 24, c = gl_InstanceID / per, j = gl_InstanceID - c * per; float len = isl ? 16. : 8., o, far = uWall.y * len; vec3 P, R, U, T; vec3 A; float h, s, x; vec3 ax;
-  if (!isl) { sd = uint(uC0 + c) * 131u + uint(j); float sg = (j & 1) == 0 ? 1. : -1., d = rn(); s = uCs + (float(c) + rn()) * len; x = sg * (21. + 34. * pow(d, 1.2)); float r = rn(1.6, 5.2) * (1. + .3 * d); h = rn(16., 34.) * (1. + 1.3 * d);
+  if (!isl) { sd = uint(uC0 + c) * 131u + uint(j >> 1); float sg = (j & 1) == 0 ? 1. : -1., d = rn(); bool pil = j < 2 && (uC0 + c) % 3 == 0; s = uCs + (float(c) + (pil ? .5 : rn())) * len; x = sg * (pil ? 20.5 : 24. + 32. * pow(d, 1.2)); float r = pil ? 2.5 : rn(1.8, 5.2) * (1. + .3 * d); h = pil ? 46. : rn(16., 34.) * (1. + 1.3 * d);
     float o2; road(s + 16., P, R, U, T, o2); road(s - 16., P, R, U, T, o); o2 = max(o, o2); road(s, P, R, U, T, o); if (o > .4) { gl_Position = vec4(0, 0, -2, 1); return; } h *= (1. - .5 * o2) * smoothstep(far, far - 70., s - uCs);
-    P = vec3(P.x + R.x * x, -2., P.z + R.z * x); ax = normalize(vec3(-sg * rn(-.05, .62) + rg() * .1, 1., rn(-.35, .10))); A = r * .866 * vec3(rn(.8, 1.1), rn(.7, 1.1), rn(.8, 1.1)); float tip = rn(.14, .34), lit = rn() < .10 ? 1. : 0.;
-    gem(P, ax, rn(0., 6.28), A, h, h * (1. - tip), 0., vec3(.34, .46, .78), .02 + lit * (.10 + .9 * uLow), vec4(-.2, .8, 1.1, .36)); }
+    P = vec3(P.x + R.x * x, -2., P.z + R.z * x); ax = normalize(vec3(-sg * (pil ? .24 : rn(.10, .44)), 1., pil ? 0. : rn(-.14, .02))); A = r * .866 * (pil ? vec3(1.) : vec3(1., rn(.8, 1.), rn(.8, 1.))); float tip = pil ? .20 : rn(.16, .32), lit = pil ? .8 : rn() < .06 ? 1. : 0.;
+    gemx(P, ax, T, A, h, h * (1. - tip), 0., pil ? vec3(.52, .60, .86) : vec3(.34, .46, .78), .02 + lit * (.10 + .8 * uLow), vec4(-.2, .8, 1.1, pil ? .6 : .36)); }
   else { int g = j / 3, k = j - g * 3; sd = uint(uC0 + c) * 211u + uint(g); float sg = rn() < .5 ? -1. : 1.; s = uCs + (float(c) + rn()) * len; x = sg * rn(85., 380.); int cnt = 1 + int(rn() * 3.); road(s, P, R, U, T, o);
     if (o < .6 || k >= cnt) { gl_Position = vec4(0, 0, -2, 1); return; } for (int i = 0; i < k * 11; i++) rn(); float r = rn(3., 9.) * (1. - .25 * float(k)); h = r * rn(3.5, 8.) * smoothstep(far, far - 140., s - uCs) * smoothstep(.6, 1., o);
-    P = vec3(P.x + x + rg() * 9., -3., P.z + rg() * 9.); ax = normalize(vec3(rg() * .25, 1., rg() * .25)); A = r * .866 * vec3(rn(.8, 1.1), rn(.7, 1.05), rn(.8, 1.1));
-    gem(P, ax, rn(0., 6.28), A, h, h * (1. - rn(.14, .3)), 0., vec3(.62, .68, .95), 0., vec4(0., 1., 1.1, .5)); } }`;
+    P = vec3(P.x + x + float(k) * r * 1.9 * sg, -3., P.z); ax = vec3(0, 1, 0); A = r * .866 * vec3(rn(.8, 1.1), rn(.7, 1.05), rn(.8, 1.1));
+    gemx(P, ax, T, A, h, h * (1. - rn(.14, .3)), 0., vec3(.62, .68, .95), 0., vec4(0., 1., 1.1, .5)); } }`;
 const TKHEROV = `${TKGEMV}
 uniform vec4 uHp[3], uHa[3], uHs[3]; uniform vec4 uHt; // place and spin; axis and length; half widths and light
 void main() { int i = gl_InstanceID; float h = uHa[i].w; gem(uHp[i].xyz, uHa[i].xyz, uHp[i].w, uHs[i].xyz, h, h * .60, h * .34, uHt.rgb, uHs[i].w, vec4(.10, .92, .30, .9)); }`;
@@ -9494,8 +9502,8 @@ void main() { vec3 v = vW - uEye; float L = length(v), on = uKind; v /= L; vec2 
 const TKBARV = `${TKROAD}
 uniform mat4 uVP; uniform vec3 uEye; uniform sampler2D uRows; uniform float uPx; out vec3 vC; out float vA, vD; out vec3 vW;
 void main() { vec4 inf = texelFetch(uRows, ivec2(7, gl_InstanceID), 0); float kind = texelFetch(uRows, ivec2(8, gl_InstanceID), 0).x, s = inf.z, o; vec3 P, R, U, T; if (kind < .5 || s < -8.) { gl_Position = vec4(0, 0, -2, 1); return; }
-  road(s, P, R, U, T, o); vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; float w = kind > 1.5 ? .15 : .05, m = length(P - uEye) * uPx * 1.1, age = (${TKLEAD}. - s) / ${TKV}., hit = smoothstep(-.03, .02, age) * exp(-max(age, 0.) / .22); m *= max(1., length(P - uEye) / 6.);
-  vA = min(1., w / m); w = max(w, m) * (1. + hit); vW = P + R * q.x * 2.5 + U * .03 + T * q.y * w; vD = q.y; vC = mix(vec3(.62, .80, 1.25), vec3(1.5, 1.12, .80), max(o, hit)) * (kind > 1.5 ? 2.4 : .8) * (.5 + 2.4 * hit); gl_Position = uVP * vec4(vW, 1.); }`;
+  road(s, P, R, U, T, o); vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; float w = kind > 1.5 ? .15 : .05, m = length(P - uEye) * uPx * 1.1, age = (${TKLEAD}. - s) / ${TKV}., hit = smoothstep(-.03, .02, age) * exp(-max(age, 0.) / .22), spent = mix(1., .22, smoothstep(.05, .35, age)); m *= max(1., length(P - uEye) / 6.);
+  vA = min(1., w / m) * spent; w = max(w, m) * (1. + hit); vW = P + R * q.x * 2.5 + U * .03 + T * q.y * w; vD = q.y; vC = mix(vec3(.62, .80, 1.25), vec3(1.5, 1.12, .80), max(o, hit)) * (kind > 1.5 ? 2.4 : .8) * (.5 + 2.4 * hit); gl_Position = uVP * vec4(vW, 1.); }`;
 const TKLINEF = `in vec3 vC, vW; in float vA, vD; uniform float uClip; ${TKOCT}${TKFOG} out vec4 o; void main() { if (vW.y < uClip) discard; float L = length(vW - uEye); o = vec4(vC * vA * smoothstep(1., .5, abs(vD)) * exp(-L * uFog.x * .8), 0.); }`;
 // light streaks in the air that show the speed, and the two thin wakes of the leading crystal: the left and the right channel's own wave, left behind in the air
 const TKDUSTV = `${TKROAD}${TKHASH}
@@ -9507,25 +9515,48 @@ const TKWAKEV = `uniform sampler2D uWk; uniform mat4 uVP; uniform vec3 uEye; uni
 void main() { int i = gl_VertexID >> 1, ch = gl_InstanceID; vec4 a = texelFetch(uWk, ivec2(i, ch), 0), b = texelFetch(uWk, ivec2(min(i + 1, 127), ch), 0), z = texelFetch(uWk, ivec2(max(i - 1, 0), ch), 0); vec3 d = a.xyz - uEye, t = normalize(b.xyz - z.xyz + 1e-5); float L = length(d), m = L * uPx, w = max(abs(a.w) * .09 + .006, m); 
   vD = float(gl_VertexID & 1) * 2. - 1.; vA = a.w * min(1., (a.w * .09 + .006) / w); vW = a.xyz + normalize(cross(t, d)) * vD * w; vC = mix(vec3(.7, .95, 1.7), vec3(1.9, 1.35, .95), uDay); gl_Position = uVP * vec4(vW, 1.); }`;
 
-// the flock of the loud parts: birds folded out of crystal. They rise from the water on both sides, find their places ahead and fly on towards the light. uFl: seconds since they rose, seconds until they leave, the clock, how many
-const TKBIRDV = `${TKROAD}${TKHASH}
-uniform mat4 uVP; uniform vec3 uEye; uniform vec4 uFl; out vec3 vW, vB; flat out float vS;
-const vec3 B[11] = vec3[11](vec3(0, .02, 1.15), vec3(0, .02, -1.2), vec3(0, .17, .15), vec3(0, -.12, .15), vec3(.13, .04, .50), vec3(.11, .03, -.42), vec3(1.05, .0, .62), vec3(.98, .0, -.10), vec3(2.35, .0, -.42), vec3(.34, .02, -1.55), vec3(-.34, .02, -1.55));
-const int I[36] = int[36](4,6,5, 6,7,5, 6,8,7, 0,2,4, 0,4,3, 2,1,5, 2,5,4, 3,4,5, 3,5,1, 1,9,2, 1,2,10, 4,6,5);
-void main() { int v = gl_VertexID, n = gl_InstanceID; float sd2 = v >= 36 ? -1. : 1.; v = v % 36; vec3 b = B[I[v]]; b.x *= sd2; sd = uint(n) * 271u + 9u; float at0 = (float(n) + rn()) / uFl.w, ph = rn() * 6.28, fast = rn(4.6, 6.4), age = uFl.x - rn() * .5, o, big = rn(.8, 1.2);
-  // one long stream across the sky: it comes up from the water below the sun and winds over to the other side, near the eye. All set out at its far end and spread along it
-  float rise = smoothstep(0., 3.8, age), q0 = at0 * rise, go = smoothstep(2.2, 0., uFl.y + .8 * (1. - at0)), vis = smoothstep(0., .7, age) * (1. - go), wide = 2.4 + 6. * q0; if (vis <= 0. || n >= int(uFl.w)) { gl_Position = vec4(0, 0, -2, 1); return; }
-  float s = mix(190., 44., pow(q0, .75)) + rg() * wide * 1.4 + go * 160., x = mix(48., -34., q0) + 13. * sin(q0 * 6.6 + .4 + uFl.z * .11) + rg() * wide, y = mix(-8., 25., smoothstep(0., .85, q0)) + 5. * sin(q0 * 8. - uFl.z * .55) * smoothstep(0., .25, q0) + rg() * wide * .55 + go * 16.;
-  vec3 P, R, U, T; road(s, P, R, U, T, o); T = vec3(0, 0, 1); R = vec3(1, 0, 0); vec3 C = vec3(uEye.x + x, max(uEye.y + y, 1.2) + .7 * sin(uFl.z * .8 + ph * 2.), uEye.z + s); // (it keeps to the sun, not to the road's bends)
-  float flap = sin(uFl.z * fast + ph) * mix(1., .62, rise), climb = (1. - rise) * .5; float ax = abs(b.x), a1 = flap * .62 + .12, a2 = a1 + .55 * sin(uFl.z * fast + ph - 1.0); // (the outer half of a wing follows the inner)
-  if (ax > .5) { float in1 = min(ax, 1.05), out1 = max(0., ax - 1.05); b.x = sd2 * (in1 * cos(a1) + out1 * cos(a2)); b.y += in1 * sin(a1) + out1 * sin(a2); }
-  vec3 f = normalize(T * vec3(1, .35, 1) + vec3(0, climb, 0) + R * .10 * sin(uFl.z * .5 + ph)), r = normalize(cross(vec3(0, 1, 0), f)), u = cross(f, r); vW = C + (r * b.x + u * b.y + f * b.z) * big * vis * 1.55; vB = B[I[v]]; vS = rn(); gl_Position = uVP * vec4(vW, 1.); }`;
-const TKBIRDF = `in vec3 vW, vB; flat in float vS; uniform float uDay; uniform vec3 uKeyDir, uKeyCol; out vec4 o; ${TKOCT}${TKFOG}
-void main() { vec3 d = normalize(vW - uEye), n = normalize(cross(dFdx(vW), dFdy(vW))); if (dot(n, d) > 0.) n = -n; float c = max(0., -dot(d, n)), fr = .06 + .94 * pow(1. - c, 4.); vec3 through = env(normalize(d + n * .35)), tint = mix(vec3(.72, .84, 1.1), vec3(1.15, .92, .78), vS);
-  vec3 k = env(reflect(d, n)) * fr + through * tint * .72 * (1. - fr) + uKeyCol * tint * (.02 + .50 * dot(n, uKeyDir) * dot(n, uKeyDir) + .24 * pow(max(0., dot(d, uKeyDir)), 6.)); float le = smoothstep(.10, .0, abs(vB.z - mix(.50, .62, clamp(vB.x, 0., 1.)) + max(0., vB.x - 1.05) * .8)) * step(.12, vB.x); k += tint * le * .8; o = vec4(fog(k, vW, uDay), 1.); }`;
+// the birds of the loud parts are made things: a body, a head and a tail of cut crystal, and five blades a side that open like a fan, held by a thread of light and never beating. Five fly in one
+// order over the road, a leader and two pairs, the same on both sides. They come from behind the eye folded shut, a pair a beat, open in their places, and at the end fold and go ahead into the light.
+// uFl: seconds since the loud part began, until it ends, a beat, the clock; uFo: the way the road goes, and how high it is there
+const TKFLOCK = `
+uniform vec4 uFl, uFo;
+float out3(float x) { x = 1. - clamp(x, 0., 1.); return 1. - x * x * x; }
+bool bird(int n, out vec3 C, out vec3 f, out vec3 r, out vec3 u, out float S, out float open, out float glow) { int m = (n + 1) / 2; float sg = (n & 1) == 0 ? 1. : -1., M = float(m), age = uFl.x - (.5 + M) * uFl.z, up = out3(age / 2.1), go = smoothstep(1.9, 0., uFl.y - .10 * M);
+  f = vec3(uFo.x, 0., uFo.y); r = vec3(f.z, 0., -f.x); u = vec3(0, 1, 0); if (age < 0. || go >= 1.) { C = vec3(0.); S = open = glow = 0.; return false; } float still = sin(uFl.w * .6 - M * .5);
+  C = vec3(uEye.x, uFo.z, uEye.z) + f * (mix(-16., 46. + 15. * M, up) + go * go * 300.) + r * sg * 21. * M * (1. - .85 * go) + u * (mix(13., 18.5 + 2.2 * M + .35 * still, up) - 6. * go); S = (n == 0 ? 1.75 : 1.30) * (1. - .5 * go);
+  open = clamp((age - .9) / .9, 0., 1.) * (1. - smoothstep(0., .30, go)); float tilt = mix(.10, 1.12, smoothstep(.1, 1., open)) + .03 * still; f = normalize(f * cos(tilt) + u * sin(tilt)); u = cross(f, r); glow = .34 + .10 * still + 1.3 * exp(-abs(age - 1.75) / .25) + 1.4 * go; return true; }
+void blade(int i, float sg, float open, vec3 f, vec3 r, vec3 u, out vec3 at, out vec3 d) { float I = float(i), q = clamp(open * 1.9 - I * .22, 0., 1.), e = 1. - (1. - q) * (1. - q) * (1. - q), a = mix(1.50, mix(1.28, -.34, I / 4.), e); // (one after the other, each quick and then exact)
+  at = r * sg * mix(.34 + .05 * I, .52 + .40 * I, e) + f * mix(.5 - .1 * I, .20 + .34 * I, e) - u * .10 * I * e; d = normalize(r * sg * cos(a) - f * sin(a) - u * .10 * e); }`;
+const TKBIRDV = `${TKGEMV}${TKFLOCK}
+void main() { int n = gl_InstanceID / 15, k = gl_InstanceID - n * 15; vec3 C, f, r, u; float S, open, gl; if (!bird(n, C, f, r, u, S, open, gl)) { none(); return; } vec3 ice = vec3(.74, .86, 1.), gold = vec3(1., .84, .62); vec4 m = vec4(0., 1., .9, .52);
+  if (k == 0) { float h = 3.6 * S; gemx(C - f * h * .5, f, u, S * vec3(.34, .50, .50), h, h * .60, h * .34, ice, gl * 1.6, m); } else if (k == 1) { float h = 1.65 * S; gemx(C + f * 1.50 * S, f, u, S * vec3(.20, .29, .29), h, h * .42, h * .30, gold, gl * 1.3, m); }
+  else if (k < 5) { float w = float(k - 3), h = (k == 3 ? 3.1 : 2.3) * S; vec3 d = normalize(-f + r * w * .26 * open); gemx(C - f * 1.42 * S + r * w * .20 * S, d, u, S * vec3(.08, .23, .23), h, h * .68, h * .12, ice, gl * .8, m); }
+  else { int j = k - 5, i = j % 5; float sg = j < 5 ? 1. : -1., h = (2.1 + .62 * float(i)) * S; vec3 at, d; blade(i, sg, open, f, r, u, at, d); vec3 t = normalize(u - d * dot(u, d)); gemx(C + at * S, d, t, S * vec3(.10, .34, .34), h, h * .60, h * .14, mix(ice, gold, .16 * float(i)), gl * .7, m); } }`;
+// the threads that hold them: from the body out through the root of each blade
+const TKTHREADV = `uniform mat4 uVP; uniform vec3 uEye; uniform float uPx;${TKFLOCK} out vec3 vC, vW; out float vA, vD;
+void main() { int n = gl_InstanceID / 2, v = gl_VertexID >> 1; float sg = (gl_InstanceID & 1) == 0 ? 1. : -1., S, open, gl; vec3 C, f, r, u, at, d; if (!bird(n, C, f, r, u, S, open, gl)) { gl_Position = vec4(0, 0, -2, 1); return; } vec3 a = vec3(0.); if (v > 0) { blade(min(v, 5) - 1, sg, open, f, r, u, at, d); a = at; } if (v == 6) a = at + d * 1.2;
+  vec3 p = C + a * S; float L = length(p - uEye), m = L * uPx * 1.1, w = max(.035 * S, m); vD = float(gl_VertexID & 1) * 2. - 1.; vA = min(1., .035 * S / m) * smoothstep(.02, .3, open) * (v == 6 ? 0. : 1.); vW = p + f * w * vD; vC = vec3(1.7, 1.35, .95) * (.7 + gl); gl_Position = uVP * vec4(vW, 1.); }`;
+// the waterfall: the spectrum just heard, cut into the road's own surface as rows of light. A row is struck at the foot of the picture on each step of the beat grid and runs ahead along the road, over
+// its bends and rises, faster than the camera, until it fades far off. (Struck at the leading crystal it could hardly be seen: the road beyond is a sliver.) The low notes are in the middle, the same on both sides; the louder, the further a bar
+// reaches forwards. It has no height, so it covers nothing
+const TKFALLV = `${TKROAD}
+uniform mat4 uVP; uniform vec3 uEye; uniform sampler2D uRows; uniform float uPx; uniform vec4 uFa; out vec3 vC, vW; out float vA, vD; // uFa: where it sets out, where it ends, how strong
+void main() { int row = gl_InstanceID / ${2 * TKB}, n = gl_InstanceID - row * ${2 * TKB}, b = n % ${TKB}, m = b + ${TKB}; vec4 inf = texelFetch(uRows, ivec2(7, row), 0); float kind = texelFetch(uRows, ivec2(8, row), 0).x, s = inf.z, far = clamp((s - uFa.x) / (uFa.y - uFa.x), 0., 1.), e = .5 * (texelFetch(uRows, ivec2(b >> 2, row), 0)[b & 3] + texelFetch(uRows, ivec2(m >> 2, row), 0)[m & 3]);
+  if (inf.w <= 0. || far >= 1.) { gl_Position = vec4(0, 0, -2, 1); return; } e = pow(e, .7); vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1); vec3 P, R, U, T; float oo; road(s + (.10 + 3.3 * e) * q.y, P, R, U, T, oo); float L = length(P - uEye), w0 = .062, w = max(w0, L * uPx * .9);
+  vD = (q.x * 2. - 1.) * .8; vW = P + R * (n < ${TKB} ? 1. : -1.) * (.13 + (float(b) + .5) * .157 + (q.x - .5) * 2. * w) + U * .10; vA = .82 * min(1., w0 / w) * smoothstep(0., .03, far) * pow(1. - far, 1.5) * mix(.10, 1., q.y * q.y);
+  vC = mix(vec3(.50, .78, 1.40), vec3(1.8, 1.25, .75), clamp(e * 1.1 + (kind > .5 ? .30 : 0.), 0., 1.)) * (.18 + 1.6 * e) * (kind > .5 ? 1.5 : 1.) * uFa.z; gl_Position = uVP * vec4(vW, 1.); }`;
 const TKQUADV = 'out vec2 uv; void main() { uv = vec2(gl_VertexID == 1 ? 2. : 0., gl_VertexID == 2 ? 2. : 0.); gl_Position = vec4(uv * 2. - 1., .99999, 1.); }';
-const TKSKYF = `in vec2 uv; uniform mat4 uInv; uniform vec3 uEye; uniform float uTime; out vec4 o; ${TKNOISE}${TKSKY}${TKSTARS}
-void main() { vec4 a = uInv * vec4(uv * 2. - 1., 1., 1.); vec3 d = normalize(a.xyz / a.w - uEye), c = sky(d, uTime); float w = dayAt(d); vec4 m = moon(d, w); c += stars(d, uTime) * (1. - m.a) * sq(1. - w); c = mix(c, c * .88, m.a * (1. - w)) + m.rgb * mix(1., .35, w); o = vec4(c, 1.); }`;
+// the halo, cut like an instrument: fine circles, a scale that turns a notch each bar, and eight long rays, the cross of them longer
+const TKDIAL = `
+uniform float uTurn;
+float hair(float x, float w, float p) { float s = max(w, p); return exp(-x * x / (s * s)) * min(1., w / s); }
+vec3 dial(vec3 d, float w) { float c = dot(d, uSun); if (c < .80 || uDay < .2) return vec3(0.); float th = degrees(acos(min(c, 1.))), p = degrees(uAng) * .62; vec3 u = normalize(cross(vec3(0, 1, 0), uSun)), v = cross(uSun, u); float a = degrees(atan(dot(d, u), dot(d, v))), q = th * .0174533;
+  float n = a / 3. + uTurn, k = floor(n + .5), t = abs(n - k) * 3. * q, big = mod(k, 10.) == 0. ? 1. : 0., l = .55 * hair(th - 20.4, .035, p) + .75 * hair(th - 25.2, .045, p) + .30 * hair(th - 25.75, .025, p);
+  l += .8 * hair(t, .045 + .03 * big, p) * smoothstep(25.75, 25.8, th) * smoothstep(26.5 + 1.1 * big, 26.4 + 1.1 * big, th);
+  float r8 = floor(a / 45. + .5), o = abs(a - r8 * 45.) * q, lng = mod(r8, 2.) == 0. ? 1. : 0., e = clamp((th - 28.) / mix(4.2, 8.5, lng), 0., 1.), wd = mix(.16, .24, lng) * smoothstep(0., .18, e) * (1. - e); l += e > 0. && e < 1. ? .75 * smoothstep(wd + p, wd - p, o) * min(1., wd / p) * (.55 + .45 * step(0., a - r8 * 45.)) : 0.;
+  return vec3(1.35, 1.12, .98) * l * smoothstep(.2, .5, uDay) * mix(.40, .85, w) * smoothstep(-.01, .03, d.y); }`;
+const TKSKYF = `in vec2 uv; uniform mat4 uInv; uniform vec3 uEye; uniform float uTime; out vec4 o; ${TKNOISE}${TKSKY}${TKSTARS}${TKDIAL}
+void main() { vec4 a = uInv * vec4(uv * 2. - 1., 1., 1.); vec3 d = normalize(a.xyz / a.w - uEye), c = sky(d, uTime); float w = dayAt(d); vec4 m = moon(d, w); c += stars(d, uTime) * (1. - m.a) * sq(1. - w); c = mix(c, c * .88, m.a * (1. - w)) + m.rgb * mix(1., .35, w) + dial(d, w); o = vec4(c, 1.); }`;
 const TKBLURF = `in vec2 uv; uniform sampler2D tC, tD; uniform mat4 uInv, uPrev; uniform float uMB; out vec4 o; float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() { float d = textureLod(tD, uv, 0.).r; vec4 a = uInv * vec4(uv * 2. - 1., d * 2. - 1., 1.), q = uPrev * vec4(a.xyz / a.w, 1.); vec2 v = (uv - (q.xy / q.w * .5 + .5)) * uMB; float L = length(v); if (L > .024) v *= .024 / L; if (q.w <= 0.) v = vec2(0.);
   vec3 c = vec3(0.); float j = h21(gl_FragCoord.xy) - .5; const int K = 12; for (int i = 0; i < K; i++) c += min(textureLod(tC, uv - v * ((float(i) + .5 + j) / float(K) - .5), 0.).rgb, vec3(24.)); o = vec4(c / float(K), 1.); }`;
@@ -9540,8 +9571,8 @@ void main() { vec2 q = uv - .5, ca = q * dot(q, q) * .006; vec3 c = vec3(texture
 
 // ---------- the drawing
 function tkProgs(gl) { // every program: all compiled and linked first and asked about later (tkInit), so that the browser can work on them side by side
-  const V = { gem: TKTOOTHV, wall: TKWALLV, hero: TKHEROV, floor: TKFLOORV, bar: TKBARV, dust: TKDUSTV, wake: TKWAKEV, bird: TKBIRDV, quad: TKQUADV };
-  const L = { tooth: ['gem', TKGEMF(2)], wall: ['wall', TKGEMF(3)], hero: ['hero', TKGEMF(5)], toothR: ['gem', TKGEMF(1, true)], wallR: ['wall', TKGEMF(1, true)], heroR: ['hero', TKGEMF(1, true)], floor: ['floor', TKFLOORF], bar: ['bar', TKLINEF], dust: ['dust', TKLINEF], wake: ['wake', TKLINEF], bird: ['bird', TKBIRDF],
+  const V = { gem: TKTOOTHV, wall: TKWALLV, hero: TKHEROV, floor: TKFLOORV, bar: TKBARV, dust: TKDUSTV, wake: TKWAKEV, bird: TKBIRDV, thread: TKTHREADV, fall: TKFALLV, quad: TKQUADV };
+  const L = { tooth: ['gem', TKGEMF(2)], wall: ['wall', TKGEMF(3)], hero: ['hero', TKGEMF(5)], toothR: ['gem', TKGEMF(1, true)], wallR: ['wall', TKGEMF(1, true)], heroR: ['hero', TKGEMF(1, true)], floor: ['floor', TKFLOORF], bar: ['bar', TKLINEF], dust: ['dust', TKLINEF], wake: ['wake', TKLINEF], bird: ['bird', TKGEMF(3)], thread: ['thread', TKLINEF], fall: ['fall', TKLINEF],
     env: ['quad', TKENV], sky: ['quad', TKSKYF], blur: ['quad', TKBLURF], copy: ['quad', TKCOPYF], down: ['quad', TKDOWNF], up: ['quad', TKUPF], post: ['quad', TKPOSTF] };
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, TKHEAD + src); gl.compileShader(s); return s; }, vs = {}, out = {};
   for (const k in V) vs[k] = sh(gl.VERTEX_SHADER, V[k]);
@@ -9561,7 +9592,7 @@ function tkInit(now = false) { // true: ready to draw. The shaders are made on t
     const { cv, gl, side, p } = TK.wait; if (!now && side && side.COMPLETION_STATUS_KHR && !gl.isContextLost() && Object.values(p).some(o => !gl.getProgramParameter(o.p, side.COMPLETION_STATUS_KHR))) return false;
     TK.wait = null; tkNames(gl, p); TK.p = p; TK.vao = gl.createVertexArray(); gl.bindVertexArray(TK.vao); // (no arrays: every corner is worked out from its number)
     const data = (w, h) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, null); tkFilter(gl, gl.NEAREST, gl.NEAREST); return t; };
-    TK.path = data(TKPN, 3); TK.rows = data(9, TKRN); TK.wk = data(128, 2); TK.env = tkTex(gl, 512, 512, true); TK.msaa = Math.min(4, (gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) || [])[0] || 0);
+    TK.path = data(TKPN, 3); TK.rows = data(9, TKRN); TK.wk = data(128, 2); TK.fl = data(9, TKFN); TK.env = tkTex(gl, 512, 512, true); TK.msaa = Math.min(4, (gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) || [])[0] || 0);
     if (cv.addEventListener) cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (TK.cv === cv) Object.assign(TK, { cv: null, gl: null, size: '', fb: null, day: -1 }); }); // (the next frame starts again on a new canvas)
     TK.cv = cv; TK.gl = gl; TK.size = ''; TK.day = -1; return true;
   } catch (e) { TK.wait = null; TK.bad = String(e && e.message || e); return false; }
@@ -9593,14 +9624,14 @@ function tkUse(gl, name, U) { // a program and its settings by name: numbers, li
 function tkDraw(S, w, h) {
   const gl = TK.gl; tkSize(gl, w, h); gl.bindVertexArray(TK.vao); const FB = TK.fb, tri = (n, k = 0) => k ? gl.drawArraysInstanced(gl.TRIANGLES, 0, n, k) : gl.drawArrays(gl.TRIANGLES, 0, n);
   const to = (f, a, b) => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, a, b); }, table = (t, a, b, d) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, a, b, gl.RGBA, gl.FLOAT, d); };
-  table(TK.path, TKPN, 3, S.path); table(TK.rows, 9, TKRN, S.rows); if (S.wake) table(TK.wk, 128, 2, S.wake);
+  table(TK.path, TKPN, 3, S.path); table(TK.rows, 9, TKRN, S.rows); if (S.wake) table(TK.wk, 128, 2, S.wake); if (S.fall) table(TK.fl, 9, TKFN, S.fall);
   gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.depthMask(true);
-  const lit = { uSun: S.sun, uDay: S.day, uGlow: S.glow, uTime: S.time, uLy: S.lyre, uMoon: S.moon }, now = S.day * 4 + S.glow + S.sun[1] * 9 + Math.floor(S.time * 2) * 0.02; if (Math.abs(now - TK.day) > 0.01) { TK.day = now; to(TK.env.f, 512, 512); tkUse(gl, 'env', lit); tri(3); gl.bindTexture(gl.TEXTURE_2D, TK.env.t); gl.generateMipmap(gl.TEXTURE_2D); }
+  const lit = { uSun: S.sun, uDay: S.day, uGlow: S.glow, uTime: S.time, uLy: S.lyre, uMoon: S.moon, uTurn: S.turn }, now = S.day * 4 + S.glow + S.sun[1] * 9 + Math.floor(S.time * 2) * 0.02; if (Math.abs(now - TK.day) > 0.01) { TK.day = now; to(TK.env.f, 512, 512); tkUse(gl, 'env', lit); tri(3); gl.bindTexture(gl.TEXTURE_2D, TK.env.t); gl.generateMipmap(gl.TEXTURE_2D); }
   const all = v => ({ ...lit, uEye: v.eye, uVP: v.vp, uInv: v.inv, uClip: v.clip, uEnv: [1, TK.env.t], uPath: [2, TK.path], uP0: S.p0, uRows: [3, TK.rows], uK0: S.k0, uFog: S.fog, uKeyDir: S.sun, uKeyCol: S.key, uPx: S.px / h * 0.8 * (v.up || 1), uTeeth: S.teeth, uLow: S.low, uTime: S.time, uIor: 1.45 });
   const world = (v, mir) => { const A0 = all(v); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(mir ? gl.CW : gl.CCW);
     if (S.show.teeth) { tkUse(gl, mir ? 'toothR' : 'tooth', A0); tri(S.day < 1 && !S.anyOpen ? 54 : 72, 2 * TKB * (mir ? S.rowsR : TKRN)); }
     const wl = mir ? 'wallR' : 'wall'; tkUse(gl, wl, { ...A0, uIor: 1.5, uC0: S.c0[0], uCs: S.c0[1], uWall: [0, S.walls] }); if (S.walls) tri(54, 24 * S.walls); if (S.isles) { tkUse(gl, wl, { uC0: S.c1[0], uCs: S.c1[1], uWall: [1, S.isles] }); tri(54, 6 * S.isles); }
-    if (S.isles) { tkUse(gl, wl, { uC0: S.c3[0], uCs: S.c3[1], uWall: [2, 4] }); tri(54, 16 * 4); } if (S.gates) { tkUse(gl, wl, { uGt: S.gt, uWall: [3, 0] }); tri(72, 24 * S.gates); }
+    if (S.isles) { tkUse(gl, wl, { uC0: S.c3[0], uCs: S.c3[1], uWall: [2, 3] }); tri(54, 70 * 3); } if (S.gates) { tkUse(gl, wl, { uGt: S.gt, uWall: [3, 0] }); tri(72, 64 * S.gates); }
     if (mir && S.hero) { tkUse(gl, 'heroR', { ...A0, uIor: 1.52, ...S.hero }); tri(72, 3); } gl.disable(gl.CULL_FACE); };
   const sky = v => { gl.depthFunc(gl.LEQUAL); gl.depthMask(false); tkUse(gl, 'sky', { ...lit, uEye: v.eye, uInv: v.inv, uAng: S.px / h * (v.up || 1) }); tri(3); gl.depthMask(true); };
   // the mirror image
@@ -9609,14 +9640,15 @@ function tkDraw(S, w, h) {
   to(FB.ms.f, w, h); gl.clear(gl.DEPTH_BUFFER_BIT); world(V, false); const fl = { ...all(V), uRef: [4, FB.ref.t], uRes: [w, h], uLev: S.lev, uMet: S.show.meters ? 1 : 0 };
   tkUse(gl, 'floor', { ...fl, uKind: 1 }); tri(6 * 170); tkUse(gl, 'floor', { uKind: 0 }); tri(3); sky(V);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); const strip = (n, k) => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, n, k);
-  if (S.show.bars) { tkUse(gl, 'bar', all(V)); strip(4, TKRN); } tkUse(gl, 'dust', { ...all(V), uC0: S.c2[0], uCs: S.c2[1] }); strip(4, 12 * 20); gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
+  if (S.show.bars) { tkUse(gl, 'bar', all(V)); strip(4, TKRN); }  tkUse(gl, 'dust', { ...all(V), uC0: S.c2[0], uCs: S.c2[1] }); strip(4, 12 * 20); gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
   const settle = bits => { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, FB.ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, FB.a.f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, bits, gl.NEAREST); };
   settle(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   to(FB.b.f, w, h); tkUse(gl, 'blur', { tC: [0, FB.a.t], tD: [5, FB.a.d], uInv: V.inv, uPrev: S.prev, uMB: S.blur }); tri(3); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FB.b.t); gl.generateMipmap(gl.TEXTURE_2D);
   // over the blur: what flies with the camera
   to(FB.ms.f, w, h); tkUse(gl, 'copy', { t: [0, FB.b.t] }); tri(3); gl.enable(gl.DEPTH_TEST);
-  if (S.wake) { gl.enable(gl.BLEND); gl.depthMask(false); tkUse(gl, 'wake', { ...all(V), uWk: [6, TK.wk] }); strip(256, 2); gl.disable(gl.BLEND); gl.depthMask(true); }
-  if (S.flock) { tkUse(gl, 'bird', { ...all(V), uFl: S.flock }); tri(72, S.flock[3]); }
+  gl.enable(gl.BLEND); gl.depthMask(false); if (S.fall) { tkUse(gl, 'fall', { ...all(V), uRows: [3, TK.fl], uFa: S.fa }); strip(4, 2 * TKB * TKFN); } if (S.wake) { tkUse(gl, 'wake', { ...all(V), uWk: [6, TK.wk] }); strip(256, 2); } gl.disable(gl.BLEND); gl.depthMask(true);
+  if (S.flock) { gl.enable(gl.CULL_FACE); gl.frontFace(gl.CCW); tkUse(gl, 'bird', { ...all(V), uIor: 1.5, uFl: S.flock, uFo: S.fo }); tri(72, 15 * 5); gl.disable(gl.CULL_FACE);
+    gl.enable(gl.BLEND); gl.depthMask(false); tkUse(gl, 'thread', { ...all(V), uFl: S.flock, uFo: S.fo }); strip(14, 10); gl.disable(gl.BLEND); gl.depthMask(true); }
   if (S.hero) { gl.enable(gl.CULL_FACE); gl.frontFace(gl.CCW); tkUse(gl, 'hero', { ...all(V), uIor: 1.52, ...S.hero, uScene: [0, FB.b.t], uReach: [.75, 26], uVPs: V.vp }); tri(72, 3); gl.disable(gl.CULL_FACE); }
   gl.disable(gl.DEPTH_TEST); settle(gl.COLOR_BUFFER_BIT);
   // the glow round what is bright, then the picture's tone
@@ -9633,18 +9665,18 @@ function tkDraw(S, w, h) {
 // tcrystal 0..1.5 (how tall the crystals by the road are; 0: none), tquality auto|540..1440 (lines of the 3D picture; auto starts at 1080 and goes down while frames come
 // late), tstat off|on (frames a second and the picture's size, in a corner). With reduced motion the camera stands still and moves on once a phrase ----------
 LOOKS.push('crystal'); PCHO.look.push('crystal');
-Object.assign(PDEF, { tspace: 'auto', tspeed: 1, tcrystal: 1, tquality: 'auto', tstat: 'off' }); Object.assign(PNUM, { tspeed: [0.5, 1.6], tcrystal: [0, 1.5] });
-Object.assign(PCHO, { tspace: ['auto', 'valley', 'open'], tquality: ['auto', '540', '720', '900', '1080', '1440'], tstat: ['off', 'on'] });
+Object.assign(PDEF, { tspace: 'auto', tspeed: 1, tcrystal: 1, tquality: 'auto', tstat: 'off', tfall: 'on' }); Object.assign(PNUM, { tspeed: [0.5, 1.6], tcrystal: [0, 1.5] });
+Object.assign(PCHO, { tspace: ['auto', 'valley', 'open'], tquality: ['auto', '540', '720', '900', '1080', '1440'], tstat: ['off', 'on'], tfall: ['off', 'on'] });
 const TKT = {
   en: { o_lk_crystal: 'crystal track', lw_n_crystal: 'crystal track', lw_track: 'The flight', lw_track_x: 'where the road leads and how fast', lw_g_land: 'Land', lw_g_pict: 'Picture', lw_road: 'On the road', lw_road_x: 'what the sound does along the road',
     lw_g_road: 'By and on the road', lw_g_corner: 'In the corners', l_tspace: 'land', o_ts_auto: 'by section', o_ts_valley: 'always the valley', o_ts_open: 'always open', l_tspeed: 'speed', l_tcrystal: 'height of the crystals', l_tquality: 'quality (lines)', o_tq_auto: 'automatic',
-    l_tstat: 'frame rate', o_tn_off: 'hidden', o_tn_on: 'shown', lw_c_bar: 'beat lines', lw_c_meters: 'level lights', lw_c_waves: 'wakes', lw_c_loud: 'tempo and loudness', x_crystal: 'Dark: night in the valley, dawn outside. Light: dawn all the way (key T).', x_tknone: 'This look needs WebGL2, which this browser does not give.' },
+    l_tstat: 'frame rate', l_tfall: 'waterfall', o_tn_off: 'hidden', o_tn_on: 'shown', lw_c_bar: 'beat lines', lw_c_meters: 'level lights', lw_c_waves: 'wakes', lw_c_loud: 'tempo and loudness', x_crystal: 'Dark: night in the valley, dawn outside. Light: dawn all the way (key T).', x_tknone: 'This look needs WebGL2, which this browser does not give.' },
   'zh-Hans': { o_lk_crystal: '水晶轨道', lw_n_crystal: '水晶轨道', lw_track: '往前飞', lw_track_x: '路通到哪、飞多快', lw_g_land: '地形', lw_g_pict: '画质', lw_road: '路上的声音', lw_road_x: '声音在路边、路面上变成什么',
     lw_g_road: '路边和路面', lw_g_corner: '角落', l_tspace: '地形', o_ts_auto: '跟着段落', o_ts_valley: '一直在谷里', o_ts_open: '一直在谷外', l_tspeed: '速度', l_tcrystal: '水晶高度', l_tquality: '画质（行数）', o_tq_auto: '自动',
-    l_tstat: '帧数', o_tn_off: '不显示', o_tn_on: '显示', lw_c_bar: '节拍线', lw_c_meters: '音量光', lw_c_waves: '尾光', lw_c_loud: '速度和响度', x_crystal: '深色：谷里是夜，谷外是黎明。浅色：一路都是黎明（T 键）。', x_tknone: '这个外观要用 WebGL2，这个浏览器没有。' },
+    l_tstat: '帧数', l_tfall: '瀑布频谱', o_tn_off: '不显示', o_tn_on: '显示', lw_c_bar: '节拍线', lw_c_meters: '音量光', lw_c_waves: '尾光', lw_c_loud: '速度和响度', x_crystal: '深色：谷里是夜，谷外是黎明。浅色：一路都是黎明（T 键）。', x_tknone: '这个外观要用 WebGL2，这个浏览器没有。' },
   'zh-Hant': { o_lk_crystal: '水晶軌道', lw_n_crystal: '水晶軌道', lw_track: '往前飛', lw_track_x: '路通到哪、飛多快', lw_g_land: '地形', lw_g_pict: '畫質', lw_road: '路上的聲音', lw_road_x: '聲音在路邊、路面上變成什麼',
     lw_g_road: '路邊和路面', lw_g_corner: '角落', l_tspace: '地形', o_ts_auto: '跟著段落', o_ts_valley: '一直在谷裡', o_ts_open: '一直在谷外', l_tspeed: '速度', l_tcrystal: '水晶高度', l_tquality: '畫質（行數）', o_tq_auto: '自動',
-    l_tstat: '幀數', o_tn_off: '不顯示', o_tn_on: '顯示', lw_c_bar: '節拍線', lw_c_meters: '音量光', lw_c_waves: '尾光', lw_c_loud: '速度和響度', x_crystal: '深色：谷裡是夜，谷外是黎明。淺色：一路都是黎明（T 鍵）。', x_tknone: '這個外觀要用 WebGL2，這個瀏覽器沒有。' } };
+    l_tstat: '幀數', l_tfall: '瀑布頻譜', o_tn_off: '不顯示', o_tn_on: '顯示', lw_c_bar: '節拍線', lw_c_meters: '音量光', lw_c_waves: '尾光', lw_c_loud: '速度和響度', x_crystal: '深色：谷裡是夜，谷外是黎明。淺色：一路都是黎明（T 鍵）。', x_tknone: '這個外觀要用 WebGL2，這個瀏覽器沒有。' } };
 for (const l in TKT) if (I18N[l]) Object.assign(I18N[l], TKT[l]);
 const TKL = { name: 'crystal', theme: { bg: '#070B1A', fg: '#F3F6FF', faint: 'rgba(226,234,255,', axis: '#16204A' }, acc: { violet: '#7C93E8', violetL: '#B7C6FF', magenta: '#FFC38C', cyan: '#9FD4FF' }, soft: '#B4C2EA', gold: '#FFD3A0' };
 const tkOn = () => LOOK.on === TKL, tkStill = () => !!(RMQ && RMQ.matches), tkStep = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }, tkLerp = (a, b, u) => a + (b - a) * u;
@@ -9714,7 +9746,7 @@ const tkPersp = (fovy, asp, n, f) => { const t1 = 1 / Math.tan(fovy * Math.PI / 
 // the night's own things, by direction (x: the view's left, y: up, z: ahead): the Lyre's six stars as they stand to each other in the sky, four times as large, and the moon
 const TKNIGHT = (() => { const at3 = (az, el) => [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)], L = [[0, 0, 1], [-1.95, 0.9, 0.42], [-2.05, -0.95, 0.42], [-3.6, -4.55, 0.5], [-5.45, -5.4, 0.6], [-3.75, -6.0, 0.66]]; // (degrees from Vega: epsilon, zeta, delta, gamma, beta)
   return { lyre: Float32Array.from(L.flatMap(([x, y, b]) => [...at3((-34 + 3.2 * x) * Math.PI / 180, (33 + 3.2 * y) * Math.PI / 180), b])), moon: Float32Array.of(...at3(-0.50, 0.40), 0.052) }; })();
-const TKA = { path: new Float32Array(TKPN * 12), rows: new Float32Array(TKRN * 36), wake: new Float32Array(1024) }; // (the tables, used again every frame)
+const TKA = { path: new Float32Array(TKPN * 12), rows: new Float32Array(TKRN * 36), wake: new Float32Array(1024), fall: new Float32Array(TKFN * 36) }; // (the tables, used again every frame)
 function tkScene(asp) {
   const on = !!(F && song), still = tkStill(), V = TKV * +opt.tspeed, land = tkLand(V), spans = tkSpans(); let tt = on ? F.tt : idleSec;
   const snd = tt; if (still) tt = on ? phrNow(tt).view.phrases[phrNow(tt).phrase].t + 1 : 12; // (reduced motion: one place a phrase, the light still follows the sound)
@@ -9730,13 +9762,19 @@ function tkScene(asp) {
   for (let i = 0; i < TKRN; i++) { const r = row(k0 + i), k = i * 36; R.set(r.lv, k); R[k + 30] = r.t * V - se; R[k + 31] = r.loud; R[k + 32] = r.kind; }
   const step = V * 60 / (c ? song.map.bpm : idleMap().bpm) / dv;
   // the gates: one where each phrase begins. Its light climbs from the water to the top in the two bars before, and it flashes as the leading crystal goes through
-  const bar = c ? 240 / song.map.bpm : 2, G = tkGates(on, tt).filter(t => t * V - se > -14 && t * V - se < 600).slice(0, 5), gt = new Float32Array(20); G.forEach((t, i) => { const ago = tt - t; gt.set([t * V - se, Math.min(1.2, Math.max(0, 1.05 + ago / (2 * bar))), ago > -0.05 ? tkStep(-0.05, 0.03, ago) * Math.exp(-Math.max(0, ago) / 0.55) : 0, Math.round(t * 10) & 1023], i * 4); });
-  const loud = spans.find(([a, b]) => tt > a + 0.2 && tt < b), flock = loud && !still ? Float32Array.of(tt - loud[0] - 0.4, loud[1] - tt, time, 44) : null;
+  const beat0 = 60 / (c ? song.map.bpm : idleMap().bpm), beat = beat0 < 0.36 ? beat0 * 2 : beat0, G = tkGates(on, tt).filter(t => t * V - se > -14 && t * V - se < 600).slice(0, 4), gt = new Float32Array(20); G.forEach((t, i) => { const ago = tt - t; gt.set([t * V - se, ago / beat, ago > -0.05 ? tkStep(-0.05, 0.03, ago) * Math.exp(-Math.max(0, ago) / 0.55) : 0, 0], i * 4); });
+  const loud = spans.find(([a, b]) => tt > a && tt < b), flock = loud && !still ? Float32Array.of(tt - loud[0], loud[1] - tt, beat, time) : null;
+  const bars = c ? (beatPos(tt - opt.offset / 1000, song.map) - song.map.first) / meter().qBar : tt / (4 * beat0), turn = still ? 0 : Math.floor(bars) + tkStep(0.86, 1, bars - Math.floor(bars)); // (the halo's scale: a notch a bar)
+
+  // the waterfall: the last steps of the beat grid, each as far ahead as it has run since it was struck at the foot of the picture. In one beat it reaches the leading crystal, so a beat's line comes there as the road's own line for the next beat does
+  let fall = null; const s0 = 2.2, run = (TKLEAD - s0) / (beat > 0.72 ? beat / 2 : beat); if (opt.tfall === 'on' && !still) { fall = TKA.fall; const q0 = c ? beatPos(tt - opt.offset / 1000, song.map) : tt * idleMap().bpm / 60, gd = Math.max(1, dv / (beat0 / dv < 0.085 ? 2 : 1)), kf = Math.floor(q0 * gd + 1e-6);
+    for (let i = 0; i < TKFN; i++) { const r = row((kf - i) * dv / gd), k = i * 36, ago = tt - r.t; fall.set(r.lv, k); fall[k + 30] = s0 + run * ago; fall[k + 31] = ago >= 0 && r.t > 0 ? 1 : 0; fall[k + 32] = r.kind; } }
   // the camera: just over the road, looking along it; outside a little higher and turned towards the sun
   const eye = [E.r[0] * -0.6 * o0 + E.u[0] * tkLerp(2.35, 3.5, o0), E.y + E.r[1] * -0.6 * o0 + E.u[1] * tkLerp(2.35, 3.5, o0), E.r[2] * -0.6 * o0 + E.u[2] * tkLerp(2.35, 3.5, o0)], far = tkFrame(land, se + 40), az = tkLerp(0.07, 0.25, out), el = tkLerp(0.105, 0.225, along);
   const sun = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)], yaw = Math.atan2(far.x - x0 - eye[0], 40) * (1 - 0.35 * o0) + az * 0.4 * o0, pit = Math.atan2(far.y + 4.4 - eye[1], 40) * tkLerp(1, 0.55, o0) + 0.075 * o0, dir = [Math.sin(yaw) * Math.cos(pit), Math.sin(pit), Math.cos(yaw) * Math.cos(pit)], roll = tkFrame(land, se + 12).bank * 0.4;
   const fov0 = tkLerp(58, 66, o0), fov = asp >= 1.2 ? fov0 : Math.min(92, 2 * Math.atan(Math.tan(fov0 * Math.PI / 360) * Math.min(1.75, 1.35 / asp)) * 180 / Math.PI), pr = tkPersp(fov, asp, 0.3, 2600), vp = tkMul(pr, tkView(eye, dir, roll));
   const bk = tkFrame(land, se - 1), back = [eye[0] - (x0 - bk.x) * 1.1, eye[1] - (E.y - bk.y) * 1.1, eye[2] - 1.1], prev = tkMul(pr, tkView(back, dir, roll)), flip = Float32Array.of(1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1), vm = tkMul(vp, flip);
+  const qF = tkFrame(land, se + 62), dF = [qF.x - x0 - eye[0], 62 - eye[2]], nF = Math.hypot(...dF), fo = [dF[0] / nF, dF[1] / nF, qF.y, 0]; // (the way the birds fly)
   // the crystal that leads, and its two small companions: they turn slowly on themselves; a kick only lights them
   const H = tkFrame(land, se + TKLEAD), put = (r, u, t) => [0, 1, 2].map(i => [H.x - x0, H.y, TKLEAD][i] + H.r[i] * r + H.u[i] * u + H.t[i] * t), axis = (r, u, t) => { const v = [0, 1, 2].map(i => H.r[i] * r + H.u[i] * u + H.t[i] * t), n = Math.hypot(...v); return v.map(x => x / n); }, oH = land.open(se + TKLEAD), up = tkLerp(4.1, 4.6, oH) + 0.12 * Math.sin(time * 0.9);
   const hp = [], ha = [], hs = []; for (const [len, off, dy, dt, w, w2, g, lean, ph] of [[5, 0, 0, 0, 0.92, 0.78, 1, 0.10, 0.35], [2.5, 1.75, -0.3, -0.6, 0.36, 0.30, 0.8, -0.22, 1.9], [1.9, -1.6, 0.35, -0.6, 0.36, 0.30, 0.8, 0.22, 0.1]]) { const ax = axis(lean, 1, 0.42), mid = put(off, up + dy + (off ? 0.14 * Math.sin(time * 1.1 + off) : 0), dt);
@@ -9750,7 +9788,7 @@ function tkScene(asp) {
     fog: [fogD, tkLerp(0.03, 0.02, out), 0, tkLerp(0.97, 0.9, out)], key: [tkLerp(1.6, 3.2, day), tkLerp(1, 2, day), tkLerp(0.6, 1.1, day)], teeth: [+opt.tcrystal, 1, step, TKRN], px: 2 * Math.tan(fov * Math.PI / 360),
     view: { eye, vp, inv: tkInv(vp), clip: -1e6 }, mir: { eye: [eye[0], -eye[1], eye[2]], vp: vm, inv: tkInv(vm), clip: -0.02, up: 2 }, prev, blur: still ? 0 : tkLerp(0.8, 0.5, out), ...TKNIGHT,
     hero: { uHp: Float32Array.from(hp), uHa: Float32Array.from(ha), uHs: Float32Array.from(hs), uHt: [tkLerp(0.86, 1, oH), tkLerp(0.93, 0.88, oH), tkLerp(1, 0.76, oH), 1] },
-    c0: cell(8, -32), c1: cell(16, -16), c2: cell(8, 0), c3: cell(150, 0), gt, gates: G.length, flock, walls: opt.tspace === 'open' ? 0 : 60, isles: opt.tspace === 'valley' ? 0 : 42, rowsR: 64, show: { teeth: +opt.tcrystal > 0, bars: !!opt.bar, meters: !!opt.meters },
+    c0: cell(8, -32), c1: cell(16, -16), c2: cell(8, 0), c3: cell(190, 0), fall, fa: [2.2, 84, 1, 0], gt, gates: G.length, flock, fo, turn: turn % 120, walls: opt.tspace === 'open' ? 0 : 60, isles: opt.tspace === 'valley' ? 0 : 42, rowsR: 64, show: { teeth: +opt.tcrystal > 0, bars: !!opt.bar, meters: !!opt.meters },
     thr: tkLerp(0.9, 1.25, day), post: [tkLerp(1.15, 0.86, day) * (1 + 0.5 * burst * (light ? 0.3 : 1)), tkLerp(0.055, 0.045, day) * (1 + 1.2 * burst), 0.45, 0.012], roll };
 }
 
@@ -9811,22 +9849,22 @@ if (typeof lookSubj === 'function') lookSubj = (prev => function () { return tkO
 lyrLayer = (prev => function () { return tkOn() ? tkLyr() : prev(); })(lyrLayer);
 lookPanel = (prev => function () { prev(); if (!panelEl.innerHTML || !pGet('o_lookset') || pGet('o_crystalset')) return;
   const row = (id, ctl, out = '') => `<label><span>${tr('l_' + id)}</span>${ctl}<output id="v_${out}"></output></label>`, sel = (id, pre) => row(id, `<select id="o_${id}">${PCHO[id].map(k => `<option value="${k}">${I18N.en['o_' + pre + k] ? tr('o_' + pre + k) : k}</option>`).join('')}</select>`), sl = id => row(id, `<input type="range" id="o_${id}" min="${PNUM[id][0]}" max="${PNUM[id][1]}" step="0.05">`, id);
-  pGet('o_lookset').insertAdjacentHTML('afterend', `<div id="o_crystalset">${sel('tspace', 'ts_')}${sl('tspeed')}${sl('tcrystal')}${sel('tquality', 'tq_')}${sel('tstat', 'tn_')}</div>`);
-  for (const k of ['tspace', 'tquality', 'tstat']) pGet('o_' + k).addEventListener('change', e => { setOpt(k, e.target.value); e.target.blur(); }); for (const k of ['tspeed', 'tcrystal']) pGet('o_' + k).addEventListener('input', e => setOpt(k, e.target.value)); })(lookPanel);
+  pGet('o_lookset').insertAdjacentHTML('afterend', `<div id="o_crystalset">${sel('tspace', 'ts_')}${sl('tspeed')}${sl('tcrystal')}${sel('tquality', 'tq_')}${sel('tstat', 'tn_')}${sel('tfall', 'tn_')}</div>`);
+  for (const k of ['tspace', 'tquality', 'tstat', 'tfall']) pGet('o_' + k).addEventListener('change', e => { setOpt(k, e.target.value); e.target.blur(); }); for (const k of ['tspeed', 'tcrystal']) pGet('o_' + k).addEventListener('input', e => setOpt(k, e.target.value)); })(lookPanel);
 lookSync = (prev => function () { prev(); const $ = id => pGet('o_' + id); if (!$('look') || !$('crystalset') || !$('lookset')) return; $('crystalset').hidden = opt.look !== 'crystal'; if (opt.look === 'crystal') { $('lookset').hidden = true; if ($('starset')) $('starset').hidden = true; }
-  for (const k of ['tspace', 'tquality', 'tstat']) $(k).value = opt[k]; for (const k of ['tspeed', 'tcrystal']) { if (pDoc().activeElement !== $(k)) $(k).value = opt[k]; const o = pGet('v_' + k); if (o) o.textContent = Math.round(opt[k] * 100) + '%'; } })(lookSync);
+  for (const k of ['tspace', 'tquality', 'tstat', 'tfall']) $(k).value = opt[k]; for (const k of ['tspeed', 'tcrystal']) { if (pDoc().activeElement !== $(k)) $(k).value = opt[k]; const o = pGet('v_' + k); if (o) o.textContent = Math.round(opt[k] * 100) + '%'; } })(lookSync);
 pwSkin = (prev => function () { prev(); if (opt.look === 'crystal' && panelEl.classList) panelEl.classList.add('look-default'); })(pwSkin); // (the window has no dress of its own for this look yet: the standard one)
 PWEMB.crystal = '<svg viewBox="0 0 40 40" fill="none" stroke-width="1.8" stroke-linejoin="round"><path stroke="#9FD4FF" d="M20 4 28 15v11l-8 10-8-10V15ZM12 15l8 4 8-4M20 19v17M12 26l8-7 8 7"/></svg>';
 LCAT.crystal = () => [['track', 'lw_track', 'shard', [['lw_g_land', ['tspace', 'tspeed', '~x_crystal']], ['lw_g_pict', ['tquality', 'tstat']]]],
-  ['spectrum', 'lw_road', 'bars', [['lw_g_road', ['tcrystal', 'bar', 'meters', 'waves']], ['lw_g_corner', ['loud', 'scope']], LCFX]], ['disc', 'lw_disc', 'disc', [['lw_g_where', ['disc', 'dstyle', 'dhole']], ['lw_g_spin', ['spin', 'rpm']], ['lw_g_pic', ['dsrc', '@imgpick,imgclear,crop', '%dinfo', '~x_disc']]]], LCWORDS];
-LCNAME.crystal = { bar: 'lw_c_bar', meters: 'lw_c_meters', waves: 'lw_c_waves', loud: 'lw_c_loud' }; Object.assign(LCW, { tspace: 'o_ts_', tstat: 'o_tn_', tquality: { auto: 'o_tq_auto', 540: 'o_tq_540', 720: 'o_tq_720', 900: 'o_tq_900', 1080: 'o_tq_1080', 1440: 'o_tq_1440' } });
+  ['spectrum', 'lw_road', 'bars', [['lw_g_road', ['tcrystal', 'tfall', 'bar', 'meters', 'waves']], ['lw_g_corner', ['loud', 'scope']], LCFX]], ['disc', 'lw_disc', 'disc', [['lw_g_where', ['disc', 'dstyle', 'dhole']], ['lw_g_spin', ['spin', 'rpm']], ['lw_g_pic', ['dsrc', '@imgpick,imgclear,crop', '%dinfo', '~x_disc']]]], LCWORDS];
+LCNAME.crystal = { bar: 'lw_c_bar', meters: 'lw_c_meters', waves: 'lw_c_waves', loud: 'lw_c_loud' }; Object.assign(LCW, { tspace: 'o_ts_', tstat: 'o_tn_', tfall: 'o_tn_', tquality: { auto: 'o_tq_auto', 540: 'o_tq_540', 720: 'o_tq_720', 900: 'o_tq_900', 1080: 'o_tq_1080', 1440: 'o_tq_1440' } });
 for (const l in TKT) for (const k of PCHO.tquality.slice(1)) I18N[l]['o_tq_' + k] = k;
 if (!WE) { // the settings were read, and each look's own set put in place, before this part added the look: do both again for it
   const raw = lcRaw(); let flat = {}; try { flat = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { /* none yet, or storage off */ }
   const mine = raw && raw.looks.crystal, moved = raw && LOOKS.every(l => l === 'crystal' || JSON.stringify(raw.looks[l]) === JSON.stringify(lcFix(l, flat))); // (moved: every look has just been given the one set kept before, so this one gets it too; else it starts at its defaults)
-  LC.looks.crystal = lcFix('crystal', mine || (moved ? flat : {})); if (!mine) lcStore(['crystal']); for (const k of ['tspace', 'tspeed', 'tcrystal', 'tquality', 'tstat']) { opt[k] = pFix(k, q.has(k) ? q.get(k) : LC.looks.crystal[k]); if (q.has(k)) LC.url.add(k); }
+  LC.looks.crystal = lcFix('crystal', mine || (moved ? flat : {})); if (!mine) lcStore(['crystal']); for (const k of ['tspace', 'tspeed', 'tcrystal', 'tquality', 'tstat', 'tfall']) { opt[k] = pFix(k, q.has(k) ? q.get(k) : LC.looks.crystal[k]); if (q.has(k)) LC.url.add(k); }
   if (pFix('look', q.has('look') ? q.get('look') : flat.look) === 'crystal') { opt.look = 'crystal'; lcLive(); }
-  if (window.lyraBridge && window.lyraBridge.look) { const prev = window.lyraBridge.look; window.lyraBridge.look = async function (a = {}) { const r = await prev.call(this, a); if (opt.look === 'crystal') { r.palette = light ? 'dawn' : 'night'; r.spectrum = 'road'; } if (r.settings) Object.assign(r.settings, { tspace: opt.tspace, tspeed: opt.tspeed, tcrystal: opt.tcrystal, tquality: opt.tquality, tstat: opt.tstat }); return r; }; }
+  if (window.lyraBridge && window.lyraBridge.look) { const prev = window.lyraBridge.look; window.lyraBridge.look = async function (a = {}) { const r = await prev.call(this, a); if (opt.look === 'crystal') { r.palette = light ? 'dawn' : 'night'; r.spectrum = 'road'; } if (r.settings) Object.assign(r.settings, { tspace: opt.tspace, tspeed: opt.tspeed, tcrystal: opt.tcrystal, tquality: opt.tquality, tstat: opt.tstat, tfall: opt.tfall }); return r; }; }
 }
 field.width = opt.width;
 if (WE) { // the wallpaper: WE's listeners, set at the end of the body as WE asks (not in an onload handler)
