@@ -84,7 +84,7 @@ const TKA = { path: new Float32Array(TKPN * 12), rows: new Float32Array(TKRN * 3
 function tkScene(asp) {
   const on = !!(F && song), still = tkStill(), V = TKV * +opt.tspeed, land = tkLand(V), spans = tkSpans(); let tt = on ? F.tt : idleSec;
   const snd = tt; if (still) tt = on ? phrNow(tt).view.phrases[phrNow(tt).phrase].t + 1 : 12; // (reduced motion: one place a phrase, the light still follows the sound)
-  let day = 0, near = 0, burst = 0; for (const [a, b] of spans) { day = Math.max(day, tkStep(a - 0.1, a + 0.9, tt) * (1 - tkStep(b - 0.4, b + 1.8, tt))); if (tt < a) near = Math.max(near, tkStep(a - 9, a, tt)); burst = Math.max(burst, tt > a - 0.1 ? Math.exp(-(((tt - a - 0.25) / 0.35) ** 2)) : 0); }
+  let day = 0, near = 0, burst = 0; for (const [a, b] of spans) { day = Math.max(day, tkStep(a - 0.1, a + 0.9, tt) * (1 - tkStep(b - 0.4, b + 1.8, tt))); near = Math.max(near, tkStep(a - 9, a, tt) * (1 - tkStep(a, a + 1.4, tt))); burst = Math.max(burst, tkStep(a - 0.35, a + 0.2, tt) * (1 - tkStep(a + 0.2, a + 1.1, tt))); }
   if (light) day = 1;
   const se = V * tt - TKLEAD, o0 = land.open(se), E = tkFrame(land, se), f2 = v => v[0] * v[0], x0 = E.x, kick = still || !on ? 0 : Math.min(1, F.kick), time = still ? 0 : snd; void f2;
   // the road's table
