@@ -26,7 +26,7 @@ test('lyra_look switches the look, and lyra_describe and lyra_set know its setti
   const s = await setup();
   try {
     let r = await s.call('lyra_look', {});
-    assert.equal(r.look, 'default'); assert.deepEqual(r.looks, ['default', 'cute', 'star']); assert.equal(r.keyVisual, null);
+    assert.equal(r.look, 'default'); assert.deepEqual(r.looks, ['default', 'cute', 'star', 'crystal']); assert.equal(r.keyVisual, null);
     r = await s.call('lyra_look', { look: 'cute' });
     assert.equal(r.look, 'cute'); assert.equal(r.palette, 'night'); assert.equal(r.spectrum, 'ring');
     const d = await s.call('lyra_describe');

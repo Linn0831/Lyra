@@ -1,0 +1,34 @@
+# Settings of the crystal track look. One setting a line, # starts a note; a line left out means the default.
+# 水晶轨道外观的设置文件。一行一个设置，# 后面是说明；没写的行用默认值。
+format = "lyra-look"
+version = 1
+look = "crystal"
+
+[track]  # The flight · 往前飞
+tspace = "auto"            # land: auto = by section, valley = always the valley, open = always open · 地形：auto = 跟着段落、valley = 一直在谷里、open = 一直在谷外
+tspeed = 1                 # speed, 0.5 to 1.6 · 速度，0.5 到 1.6
+tquality = "auto"          # quality (lines): auto = automatic, 540, 720, 900, 1080, 1440 · 画质（行数）：auto = 自动、540、720、900、1080、1440
+tstat = "off"              # frame rate: off = hidden, on = shown · 帧数：off = 不显示、on = 显示
+
+[spectrum]  # On the road · 路上的声音
+tcrystal = 1               # height of the crystals, 0 to 1.5 · 水晶高度，0 到 1.5
+tfall = "on"               # waterfall: off = hidden, on = shown · 瀑布频谱：off = 不显示、on = 显示
+bar = true                 # beat lines · 节拍线
+meters = true              # level lights · 音量光
+waves = true               # wakes · 尾光
+loud = true                # tempo and loudness · 速度和响度
+scope = false              # vectorscope · 矢量示波器
+fx = ""                    # effects, such as blur@back:0.4;scan@all:0.3 (static, invert, blur, scan, glitch; at back, logo or all) · 特效，例如 blur@back:0.4;scan@all:0.3（static 雪花、invert 反色、blur 模糊、scan 扫描线、glitch 错位；位置 back 背景、logo 中间、all 全部）
+
+[disc]  # Disc · 唱盘
+disc = "corner"            # where: corner = lower right, dial = inside the dial, behind = large, behind the logo, off · 位置：corner = 右下角、dial = 表盘里、behind = 大，在 logo 后面、off = 关
+dstyle = "picture"         # look: picture = picture disc, label = vinyl with label · 样式：picture = 图片唱盘、label = 黑胶加标签
+dhole = true               # centre hole · 中心孔
+spin = "auto"              # spin: auto = 33⅓ (still if motion is reduced), 33 = 33⅓ rpm, 45 = 45 rpm, man = manual, 0 = still · 转速：auto = 33⅓（减少动态效果时静止）、33 = 33⅓ 转、45 = 45 转、man = 手动、0 = 静止
+rpm = 16                   # manual rpm, 1 to 78 · 手动转速，1 到 78
+dsrc = "cover"             # picture: cover = song's cover first, image = my picture first · 图片：cover = 优先用歌曲封面、image = 优先用我的图片
+
+[lyrics]  # Lyrics on screen · 歌词样子
+lpos = "low"               # where: low = under the logo, top = at the top · 位置：low = 标志下方、top = 顶部
+lsize = "m"                # size: s = small, m = medium, l = large · 大小：s = 小、m = 中、l = 大
+lscale = 65                # size of the rows below, 30 to 100 · 下面几行的大小，30 到 100
