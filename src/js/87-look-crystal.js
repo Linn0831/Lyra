@@ -120,7 +120,7 @@ function tkScene(asp) {
       const sg = ch ? -1 : 1, r = sg * (0.22 + 0.10 * ago + 0.006 * ago * ago), h = up - 1.1 + 0.05 * ago + 0.10 * Math.sin(t * 2.2 + ch * 2), k = (ch * n + i) * 4; for (let m = 0; m < 3; m++) wake[k + m] = [q.x - x0, q.y, TKLEAD - 0.5 - ago][m] + q.r[m] * r + q.u[m] * h; wake[k + 3] = v * Math.min(1, ago / 1.2) * (1 - tkStep(5, 14.5, ago)); } }
   const cell = (len, from) => { const i = Math.floor((se + from) / len); return [i, i * len - se]; }, meters = on ? [dbF(at(song.f.mL, snd)), dbF(at(song.f.mR, snd))] : [0.5 + 0.2 * Math.sin(snd * 2), 0.5 + 0.2 * Math.sin(snd * 2.3 + 1)], fogD = tkLerp(0.005, 0.0011, out);
   let anyOpen = false; for (let i = 0; i < 150; i += 6) if (P[i * 4 + 3] > 0.01) { anyOpen = true; break; }
-  return { p0: base - se, path: P, rows: R, wake, k0, time, day, sun, glow: 1 + 0.9 * near, low: on ? Math.min(1, dr(at(song.f.low, snd)) * 0.5 + 0.5 * F.kick) : 0.4, lev: meters, anyOpen,
+  return { p0: base - se, path: P, rows: R, wake, k0, time, day, out, sun, glow: 1 + 0.9 * near, low: on ? Math.min(1, dr(at(song.f.low, snd)) * 0.5 + 0.5 * F.kick) : 0.4, lev: meters, anyOpen,
     fog: [fogD, tkLerp(0.03, 0.02, out), 0, tkLerp(0.97, 0.9, out)], key: [tkLerp(1.6, 3.2, day), tkLerp(1, 2, day), tkLerp(0.6, 1.1, day)], teeth: [+opt.tcrystal, 1, step, TKRN], px: 2 * Math.tan(fov * Math.PI / 360),
     view: { eye, vp, inv: tkInv(vp), clip: -1e6 }, mir: { eye: [eye[0], -eye[1], eye[2]], vp: vm, inv: tkInv(vm), clip: -0.02, up: 2 }, prev, blur: still ? 0 : tkLerp(0.8, 0.5, out), ...TKNIGHT,
     hero: { uHp: Float32Array.from(hp), uHa: Float32Array.from(ha), uHs: Float32Array.from(hs), uHt: [tkLerp(0.86, 1, oH), tkLerp(0.93, 0.88, oH), tkLerp(1, 0.76, oH), 1] },

@@ -30,8 +30,9 @@ test('the camera only flies forward, at one speed, over the road, and the walls 
 
 test('the loud part is the open land, the quiet parts the valley; the setting overrules it, and a song loud all the way still has both', async () => {
   const p = await played(); const s = p.J('(go(20), tkSpans())'); assert.equal(s.length, 1); near(s[0][0], 16, 1.1, 'the way out'); near(s[0][1], 32, 1.1, 'the way back in');
-  assert.equal(p.J('go(8).day'), 0); assert.equal(p.J('go(24).day'), 1); assert.equal(p.J('go(42).day'), 0); assert.ok(p.J('go(24).path[3]') > 0.99); assert.equal(p.J('go(8).path[3]'), 0);
-  p.run(`setOpt('tspace', 'open')`); assert.equal(p.J('go(8).day'), 1); p.run(`setOpt('tspace', 'valley')`); assert.equal(p.J('go(24).day'), 0); assert.equal(p.J('go(24).path[3]'), 0); p.run(`setOpt('tspace', 'auto')`);
+  assert.equal(p.J('go(8).out'), 0); assert.equal(p.J('go(24).out'), 1); assert.equal(p.J('go(42).out'), 0);
+  { const d = p.J('[2, 14, 20, 31, 36, 46].map(t => go(t).day)'); assert.ok(d[0] < 0.1 && d[0] < d[1] && d[1] < d[4] && d[4] < d[5] && d[5] < d[2] && d[2] < d[3] && d[3] <= 1, d.join(' ')); } // (day and night in one sky: each quiet part lighter than the one before, and the way out lighter still) assert.ok(p.J('go(24).path[3]') > 0.99); assert.equal(p.J('go(8).path[3]'), 0);
+  p.run(`setOpt('tspace', 'open')`); assert.equal(p.J('go(8).out'), 1); p.run(`setOpt('tspace', 'valley')`); assert.equal(p.J('go(24).out'), 0); assert.equal(p.J('go(24).path[3]'), 0); p.run(`setOpt('tspace', 'auto')`);
   p.run(`light = true`); assert.equal(p.J('go(8).day'), 1); assert.equal(p.J('go(8).path[3]'), 0); p.run(`light = false`); // (the light theme: dawn in the valley too)
   const idle = await page('&look=crystal'); assert.deepEqual(idle.J('(idleSec = 10, F = null, tkSpans())').slice(1, 2), [[26, 48]]);
 });
@@ -64,4 +65,10 @@ test('the shaders keep to what every WebGL2 has: no power of a negative number, 
   const g = src('86-look-crystal-gl.js'), k = g.indexOf('// ---------- the drawing'), glsl = g.slice(0, k), js = g.slice(k); assert.doesNotMatch(glsl.replace(/pow\(c \* \(1/g, ''), /pow\([^()]*-[^()]*, 2\.\)/);
   const read = new Set([...glsl.replace(/\$\{mir \? ', (\w+)' : ''\}/g, ', $1').matchAll(/uniform (?:highp )?\w+ ([^;]+);/g)].flatMap(m => m[1].split(',').map(x => x.trim().replace(/\[\d+\]$/, '')))), given = new Set([...js.matchAll(/[{,(\s](u[A-Z]\w*|t[A-D]|px|thr|k|t): /g)].map(m => m[1])); given.add('uHp'); for (const x of ['uHp', 'uHa', 'uHs', 'uHt']) given.add(x);
   for (const x of given) assert.ok(read.has(x), `${x} is given but no shader reads it`); for (const x of read) assert.ok(given.has(x), `${x} is read but never given`);
+});
+
+test('a gate stands where each phrase begins, lit before the leading crystal comes and bright as it goes through; birds only in the loud part', async () => {
+  const p = await played(), g = p.J('(go(20), tkGates(true, 20))'); assert.ok(g.length > 1 && g.every((t, i) => !i || t - g[i - 1] >= 6), g.join(' '));
+  const at = t => p.J(`(S => Array.from(S.gt).slice(0, 4))(go(${t}))`), lead = p.J('TKLEAD'); near(at(g[0])[0], lead, 0.01, 'the gate is where the leading crystal is'); assert.ok(at(g[0] - 3)[1] < at(g[0] - 0.5)[1]); assert.ok(at(g[0] - 0.5)[2] === 0 && at(g[0] + 0.05)[2] > 0.8);
+  assert.equal(p.J('go(8).flock'), null); assert.ok(p.J('Array.from(go(24).flock)')[3] > 0); p.run('RMQ.matches = true'); assert.equal(p.J('go(24).flock'), null); p.run('RMQ.matches = false');
 });
